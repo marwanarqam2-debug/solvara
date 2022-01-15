@@ -1,0 +1,60 @@
+[build-system]
+requires = ["hatchling>=1.11"]
+build-backend = "hatchling.build"
+
+[project]
+name = "solvara"
+version = "0.1.0"
+description = "Operations CLI for renewable-energy generation fleets"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Marwan Othman", email = "marwanarqam2@gmail.com" }]
+maintainers = [{ name = "Marwan Othman", email = "marwanarqam2@gmail.com" }]
+keywords = ["renewable-energy", "solar", "wind", "battery", "metering", "cli", "sqlite"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering"
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/marwanothman99"
+
+[project.scripts]
+solvara = "solvara.cli:main"
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=7.2",
+  "pytest-cov>=4.0",
+  "mypy>=0.991",
+  "pip-audit>=2.4"
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/solvara"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+mypy_path = "src"
+files = "src"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["solvara"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
