@@ -1,0 +1,68 @@
+"""Instant and period handling. All instants are timezone-aware UTC."""
+
+from __future__ import annotations
+
+from datetime import UTC, date, datetime, timedelta
+
+from solvara.errors import ValidationError
+
+
+def parse_instant(text: str, field: str = "timestamp") -> datetime:
+    """Parse an ISO-8601 instant; a timezone offset is required."""
+    stripped = text.strip()
+    candidate = stripped[:-1] + "+00:00" if stripped.endswith(("Z", "z")) else stripped
+    try:
+        parsed = datetime.fromisoformat(candidate)
+    except ValueError:
+        raise ValidationError(
+            f"{field} is not an ISO-8601 timestamp: {text!r}", code="bad_timestamp"
+        ) from None
+    if parsed.tzinfo is None:
+        raise ValidationError(
+            f"{field} must carry a timezone offset: {text!r}", code="naive_timestamp"
+        )
+    return parsed.astimezone(UTC)
+
+
+def format_instant(moment: datetime) -> str:
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_day(text: str, field: str = "date") -> date:
+    try:
+        return date.fromisoformat(text.strip())
+    except ValueError:
+        raise ValidationError(f"{field} is not an ISO date: {text!r}", code="bad_date") from None
+
+
+def day_bounds(day: date) -> tuple[datetime, datetime]:
+    start = datetime(day.year, day.month, day.day, tzinfo=UTC)
+    return start, start + timedelta(days=1)
+
+
+def require_period(start: datetime, end: datetime, field: str = "period") -> None:
+    if end <= start:
+        raise ValidationError(f"{field} end must be after start", code="bad_period")
+
+
+def overlaps(a_start: datetime, a_end: datetime, b_start: datetime, b_end: datetime) -> bool:
+    """Half-open [start, end) overlap; touching periods do not overlap."""
+    return a_start < b_end and b_start < a_end
+
+
+def period_seconds(start: datetime, end: datetime) -> int:
+    return int((end - start).total_seconds())
+
+
+def overlap_seconds(
+    a_start: datetime, a_end: datetime, b_start: datetime, b_end: datetime
+) -> int:
+    start = max(a_start, b_start)
+    end = min(a_end, b_end)
+    if end <= start:
+        return 0
+    return int((end - start).total_seconds())
+
+
+def now_utc() -> datetime:
+    return datetime.now(UTC).replace(microsecond=0)

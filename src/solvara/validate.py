@@ -1,0 +1,64 @@
+"""Field validation shared by every domain module."""
+
+from __future__ import annotations
+
+import re
+
+from solvara.errors import ValidationError
+
+_CODE_RE = re.compile(r"^[A-Z0-9][A-Z0-9_-]{1,31}$")
+
+
+def require_code(text: str, field: str = "code") -> str:
+    """Entity codes are uppercase, speakable, and stable in exports."""
+    code = text.strip()
+    if not _CODE_RE.match(code):
+        raise ValidationError(
+            f"{field} must be 2-32 chars of A-Z, 0-9, '-' or '_', starting "
+            f"alphanumeric: {text!r}",
+            code="bad_code",
+        )
+    return code
+
+
+def require_name(text: str, field: str = "name", *, max_len: int = 160) -> str:
+    name = " ".join(text.split())
+    if not name:
+        raise ValidationError(f"{field} must not be blank", code="blank_value")
+    if len(name) > max_len:
+        raise ValidationError(f"{field} exceeds {max_len} characters", code="value_too_long")
+    return name
+
+
+def optional_text(text: str | None, field: str, *, max_len: int = 500) -> str:
+    if text is None:
+        return ""
+    cleaned = text.strip()
+    if len(cleaned) > max_len:
+        raise ValidationError(f"{field} exceeds {max_len} characters", code="value_too_long")
+    return cleaned
+
+
+def require_choice(text: str, choices: tuple[str, ...], field: str) -> str:
+    value = text.strip()
+    if value not in choices:
+        raise ValidationError(
+            f"{field} must be one of {', '.join(choices)}: {text!r}", code="bad_choice"
+        )
+    return value
+
+
+def require_actor(text: str | None) -> str:
+    actor = (text or "").strip()
+    if not actor:
+        raise ValidationError(
+            "an actor is required for every mutation (--actor)", code="actor_required"
+        )
+    if len(actor) > 80:
+        raise ValidationError("actor exceeds 80 characters", code="value_too_long")
+    return actor
+
+
+def escape_like(text: str) -> str:
+    """Escape LIKE wildcards so search text is matched literally."""
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
