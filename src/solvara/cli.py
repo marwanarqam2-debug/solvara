@@ -10,29 +10,22 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from solvara import __version__
+from solvara import __version__, cli_assets, cli_core, cli_sites
 from solvara.errors import SolvaraError
 from solvara.render import Payload, emit, emit_error
 from solvara.store import Store
 
 Handler = Callable[[argparse.Namespace, Store], tuple[Payload, list[str], int]]
+Registrar = Callable[[argparse._SubParsersAction[Any]], None]
 
-_REGISTRARS: list[Callable[[argparse._SubParsersAction[Any]], None]] = []
-
-
-def registrar(fn: Callable[[argparse._SubParsersAction[Any]], None]) -> Callable[..., None]:
-    _REGISTRARS.append(fn)
-    return fn
-
-
-def _load_registrars() -> None:
-    # Imported here so each cli_* module registers its commands on import;
-    # the list is the single dispatch table for the whole CLI surface.
-    from solvara import cli_assets, cli_core, cli_sites  # noqa: F401
+REGISTRARS: tuple[Registrar, ...] = (
+    cli_core.register,
+    cli_sites.register,
+    cli_assets.register,
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
-    _load_registrars()
     parser = argparse.ArgumentParser(
         prog="solvara",
         description="Operations CLI for renewable-energy generation fleets.",
@@ -42,7 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
     parser.add_argument("--version", action="version", version=f"solvara {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
-    for register in _REGISTRARS:
+    for register in REGISTRARS:
         register(sub)
     return parser
 
@@ -75,9 +68,7 @@ def main(argv: list[str] | None = None) -> int:
         emit_error(exc.payload(), as_json=bool(args.json))
         return exc.exit_status
     except sqlite3.Error as exc:
-        emit_error(
-            {"error": "database_error", "message": str(exc)}, as_json=bool(args.json)
-        )
+        emit_error({"error": "database_error", "message": str(exc)}, as_json=bool(args.json))
         return 2
     emit(payload, lines, as_json=bool(args.json))
     return status
