@@ -46,10 +46,8 @@ def _list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], i
 
 
 def _show(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    row = assets.get_asset_row(store, args.code)
-    rows = assets.list_assets(store, site_code=str(row["site_code"]))
-    match = next(item for item in rows if item["code"] == args.code)
-    return {"asset": match}, kv(match, _ASSET_KEYS), 0
+    asset = assets.get_asset(store, args.code)
+    return {"asset": asset}, kv(asset, _ASSET_KEYS), 0
 
 
 def _status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:

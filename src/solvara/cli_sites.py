@@ -43,12 +43,8 @@ def _list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], i
 
 
 def _show(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    rows = [s for s in sites.list_sites(store) if s["code"] == args.code]
-    if not rows:
-        from solvara.errors import NotFoundError
-
-        raise NotFoundError(f"site not found: {args.code}", code="site_not_found")
-    return {"site": rows[0]}, kv(rows[0], _SITE_KEYS), 0
+    site = sites.get_site(store, args.code)
+    return {"site": site}, kv(site, _SITE_KEYS), 0
 
 
 def _status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:

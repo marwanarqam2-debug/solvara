@@ -135,6 +135,10 @@ def set_asset_status(store: Store, actor: str, code: str, status: str) -> Payloa
         return _present(get_asset_row(store, code))
 
 
+def get_asset(store: Store, code: str) -> Payload:
+    return _present(get_asset_row(store, code))
+
+
 def list_assets(
     store: Store,
     *,

@@ -108,6 +108,10 @@ def _require_operating_assets(store: Store, site_id: int, code: str) -> None:
         )
 
 
+def get_site(store: Store, code: str) -> Payload:
+    return _present(get_site_row(store, code))
+
+
 def list_sites(
     store: Store, *, status: str | None = None, kind: str | None = None, search: str = ""
 ) -> list[Payload]:
