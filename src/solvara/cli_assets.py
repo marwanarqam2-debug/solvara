@@ -55,7 +55,7 @@ def _status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str],
     return {"asset": asset}, [f"{asset['code']} is now {asset['status']}"], 0
 
 
-def register(sub: argparse._SubParsersAction[Any]) -> None:
+def register(sub: Any) -> None:
     asset = sub.add_parser("asset", help="generation and storage assets")
     actions = asset.add_subparsers(dest="asset_action", required=True)
     add = actions.add_parser("add", help="add an asset")

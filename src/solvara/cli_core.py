@@ -57,7 +57,7 @@ def _audit(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], 
     return {"audit": entries, "count": len(entries)}, lines, 0
 
 
-def register(sub: argparse._SubParsersAction[Any]) -> None:
+def register(sub: Any) -> None:
     init = sub.add_parser("init", help="create or migrate the database")
     init.set_defaults(handler=_init)
     status = sub.add_parser("status", help="version, schema and row counts")

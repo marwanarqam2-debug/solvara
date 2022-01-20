@@ -69,7 +69,7 @@ def _capacity(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str
     return {"capacity": report}, lines, 1 if report["over_grid_limit"] else 0
 
 
-def register(sub: argparse._SubParsersAction[Any]) -> None:
+def register(sub: Any) -> None:
     site = sub.add_parser("site", help="generation sites")
     actions = site.add_subparsers(dest="site_action", required=True)
     add = actions.add_parser("add", help="add a site")

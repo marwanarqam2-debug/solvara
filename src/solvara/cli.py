@@ -16,7 +16,7 @@ from solvara.render import Payload, emit, emit_error
 from solvara.store import Store
 
 Handler = Callable[[argparse.Namespace, Store], tuple[Payload, list[str], int]]
-Registrar = Callable[[argparse._SubParsersAction[Any]], None]
+Registrar = Callable[[Any], None]
 
 REGISTRARS: tuple[Registrar, ...] = (
     cli_core.register,
