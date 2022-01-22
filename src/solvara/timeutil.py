@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta, timezone
 
-UTC = timezone.utc
-
 from solvara.errors import ValidationError
+
+UTC = timezone.utc
 
 
 def parse_instant(text: str, field: str = "timestamp") -> datetime:
