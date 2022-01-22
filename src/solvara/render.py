@@ -29,16 +29,17 @@ def table(rows: list[Payload], columns: list[tuple[str, str]]) -> list[str]:
     if not rows:
         return ["(none)"]
     widths = [
-        max(len(heading), *(len(str(row.get(key, ""))) for row in rows))
-        for key, heading in columns
+        max(len(heading), *(len(str(row.get(key, ""))) for row in rows)) for key, heading in columns
     ]
-    header = "  ".join(heading.ljust(width) for (_, heading), width in zip(columns, widths))
+    header = "  ".join(
+        heading.ljust(width) for (_, heading), width in zip(columns, widths, strict=True)
+    )
     lines = [header, "  ".join("-" * width for width in widths)]
     for row in rows:
         lines.append(
             "  ".join(
                 str(row.get(key, "")).ljust(width)
-                for (key, _), width in zip(columns, widths)
+                for (key, _), width in zip(columns, widths, strict=True)
             ).rstrip()
         )
     return lines

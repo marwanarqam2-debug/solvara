@@ -119,6 +119,13 @@ class Store:
             (format_instant(now_utc()), require_actor(actor), action, entity, code, detail),
         )
 
+    def count_rows(self, table: str) -> int:
+        """Row count for a table named by sqlite_master, never by a user."""
+        if table not in self.table_names():
+            raise ValidationError(f"unknown table: {table}", code="unknown_table")
+        row = self.fetch_one(f"SELECT COUNT(*) AS n FROM {table}")  # noqa: S608
+        return int(row["n"]) if row else 0
+
     def table_names(self) -> list[str]:
         rows = self.fetch_all(
             "SELECT name FROM sqlite_master WHERE type = 'table'"

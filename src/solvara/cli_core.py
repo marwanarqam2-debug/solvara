@@ -20,10 +20,7 @@ def _init(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], i
 
 
 def _status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    counts: dict[str, int] = {}
-    for name in store.table_names():
-        row = store.fetch_one(f"SELECT COUNT(*) AS n FROM {name}")  # noqa: S608 - allowlisted name
-        counts[name] = int(row["n"]) if row else 0
+    counts = {name: store.count_rows(name) for name in store.table_names()}
     payload: Payload = {
         "version": __version__,
         "schema_version": store.schema_version(),
@@ -35,24 +32,25 @@ def _status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str],
 
 
 def _audit(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    clauses: list[str] = []
-    params: list[object] = []
-    if args.entity:
-        clauses.append("entity = ?")
-        params.append(args.entity)
-    if args.code:
-        clauses.append("entity_code = ?")
-        params.append(args.code)
-    where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
     rows = store.fetch_all(
-        f"SELECT * FROM audit_log{where} ORDER BY id DESC LIMIT ?",
-        [*params, args.limit],
+        "SELECT * FROM audit_log"
+        " WHERE (? IS NULL OR entity = ?)"
+        " AND (? IS NULL OR entity_code = ?)"
+        " ORDER BY id DESC LIMIT ?",
+        (args.entity, args.entity, args.code, args.code, args.limit),
     )
     entries = [dict(row) for row in reversed(rows)]
     lines = table(
         entries,
-        [("id", "id"), ("at", "at"), ("actor", "actor"), ("action", "action"),
-         ("entity", "entity"), ("entity_code", "code"), ("detail", "detail")],
+        [
+            ("id", "id"),
+            ("at", "at"),
+            ("actor", "actor"),
+            ("action", "action"),
+            ("entity", "entity"),
+            ("entity_code", "code"),
+            ("detail", "detail"),
+        ],
     )
     return {"audit": entries, "count": len(entries)}, lines, 0
 

@@ -146,17 +146,14 @@ def list_assets(
     kind: str | None = None,
     status: str | None = None,
 ) -> list[Payload]:
-    clauses: list[str] = []
-    params: list[object] = []
-    if site_code is not None:
-        clauses.append("sites.code = ?")
-        params.append(require_code(site_code))
-    if kind is not None:
-        clauses.append("assets.kind = ?")
-        params.append(require_choice(kind, ASSET_KINDS, "kind"))
-    if status is not None:
-        clauses.append("assets.status = ?")
-        params.append(require_choice(status, ASSET_STATUSES, "status"))
-    where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
-    rows = store.fetch_all(f"{_SELECT}{where} ORDER BY assets.code", params)
+    site_code = require_code(site_code) if site_code is not None else None
+    kind = require_choice(kind, ASSET_KINDS, "kind") if kind is not None else None
+    status = require_choice(status, ASSET_STATUSES, "status") if status is not None else None
+    rows = store.fetch_all(
+        _SELECT + " WHERE (? IS NULL OR sites.code = ?)"
+        " AND (? IS NULL OR assets.kind = ?)"
+        " AND (? IS NULL OR assets.status = ?)"
+        " ORDER BY assets.code",
+        (site_code, site_code, kind, kind, status, status),
+    )
     return [_present(row) for row in rows]

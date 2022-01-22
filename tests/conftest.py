@@ -36,12 +36,54 @@ def run(db_path: Path, capsys: pytest.CaptureFixture[str]) -> Runner:
 @pytest.fixture()
 def seeded(run: Runner) -> Runner:
     """A hybrid site with one operating solar array and one battery."""
-    assert run("site", "add", "SITE-01", "--name", "North Field", "--kind", "hybrid",
-               "--grid-limit-kw", "1000")[0] == 0
-    assert run("asset", "add", "PV-01", "--site", "SITE-01", "--kind", "solar_array",
-               "--name", "Array 1", "--rated-kw", "500")[0] == 0
-    assert run("asset", "add", "BAT-01", "--site", "SITE-01", "--kind", "battery",
-               "--name", "Battery 1", "--rated-kw", "250", "--capacity-kwh", "1000")[0] == 0
+    assert (
+        run(
+            "site",
+            "add",
+            "SITE-01",
+            "--name",
+            "North Field",
+            "--kind",
+            "hybrid",
+            "--grid-limit-kw",
+            "1000",
+        )[0]
+        == 0
+    )
+    assert (
+        run(
+            "asset",
+            "add",
+            "PV-01",
+            "--site",
+            "SITE-01",
+            "--kind",
+            "solar_array",
+            "--name",
+            "Array 1",
+            "--rated-kw",
+            "500",
+        )[0]
+        == 0
+    )
+    assert (
+        run(
+            "asset",
+            "add",
+            "BAT-01",
+            "--site",
+            "SITE-01",
+            "--kind",
+            "battery",
+            "--name",
+            "Battery 1",
+            "--rated-kw",
+            "250",
+            "--capacity-kwh",
+            "1000",
+        )[0]
+        == 0
+    )
     for code in ("PV-01", "BAT-01"):
         assert run("asset", "status", code, "installed")[0] == 0
         assert run("asset", "status", code, "operating")[0] == 0

@@ -60,7 +60,9 @@ def add_site(
     kind = require_choice(kind, SITE_KINDS, "kind")
     require_non_negative(grid_limit_w, "grid_limit")
     tz = optional_text(timezone, "timezone", max_len=64) or "UTC"
-    commissioned = parse_day(commissioned_on, "commissioned_on").isoformat() if commissioned_on else None
+    commissioned = (
+        parse_day(commissioned_on, "commissioned_on").isoformat() if commissioned_on else None
+    )
     now = format_instant(now_utc())
     with store.transaction():
         if store.fetch_one("SELECT id FROM sites WHERE code = ?", (code,)) is not None:
@@ -115,20 +117,17 @@ def get_site(store: Store, code: str) -> Payload:
 def list_sites(
     store: Store, *, status: str | None = None, kind: str | None = None, search: str = ""
 ) -> list[Payload]:
-    clauses: list[str] = []
-    params: list[object] = []
-    if status is not None:
-        clauses.append("status = ?")
-        params.append(require_choice(status, SITE_STATUSES, "status"))
-    if kind is not None:
-        clauses.append("kind = ?")
-        params.append(require_choice(kind, SITE_KINDS, "kind"))
-    if search:
-        clauses.append("(code LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\')")
-        pattern = f"%{escape_like(search)}%"
-        params.extend([pattern, pattern])
-    where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
-    rows = store.fetch_all(f"SELECT * FROM sites{where} ORDER BY code", params)
+    status = require_choice(status, SITE_STATUSES, "status") if status is not None else None
+    kind = require_choice(kind, SITE_KINDS, "kind") if kind is not None else None
+    pattern = f"%{escape_like(search)}%" if search else None
+    rows = store.fetch_all(
+        "SELECT * FROM sites"
+        " WHERE (? IS NULL OR status = ?)"
+        " AND (? IS NULL OR kind = ?)"
+        " AND (? IS NULL OR code LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\')"
+        " ORDER BY code",
+        (status, status, kind, kind, pattern, pattern, pattern),
+    )
     return [_present(row) for row in rows]
 
 

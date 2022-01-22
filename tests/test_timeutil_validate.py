@@ -3,8 +3,8 @@ import pytest
 from solvara.errors import ValidationError
 from solvara.timeutil import (
     format_instant,
-    overlaps,
     overlap_seconds,
+    overlaps,
     parse_day,
     parse_instant,
     require_period,

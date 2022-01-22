@@ -64,7 +64,7 @@ def main(argv: list[str]) -> int:
     for path, file_lines in by_file.items():
         for index in range(len(file_lines) - 5):
             block = "\n".join(file_lines[index : index + 6])
-            digest = hashlib.sha1(block.encode()).hexdigest()
+            digest = hashlib.sha256(block.encode()).hexdigest()
             blocks[digest].append(f"{path}:{index + 1}")
     repeated = {digest: places for digest, places in blocks.items() if len(places) > 1}
     bodies = function_bodies(roots)

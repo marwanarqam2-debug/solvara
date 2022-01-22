@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
+
+UTC = timezone.utc
 
 from solvara.errors import ValidationError
 
@@ -54,9 +56,7 @@ def period_seconds(start: datetime, end: datetime) -> int:
     return int((end - start).total_seconds())
 
 
-def overlap_seconds(
-    a_start: datetime, a_end: datetime, b_start: datetime, b_end: datetime
-) -> int:
+def overlap_seconds(a_start: datetime, a_end: datetime, b_start: datetime, b_end: datetime) -> int:
     start = max(a_start, b_start)
     end = min(a_end, b_end)
     if end <= start:

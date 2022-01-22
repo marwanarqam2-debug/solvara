@@ -12,8 +12,12 @@ from solvara.units import parse_power_w
 from solvara.validate import require_actor
 
 _SITE_KEYS = [
-    ("code", "code"), ("name", "name"), ("kind", "kind"), ("status", "status"),
-    ("grid_limit_kw", "grid limit kW"), ("timezone", "timezone"),
+    ("code", "code"),
+    ("name", "name"),
+    ("kind", "kind"),
+    ("status", "status"),
+    ("grid_limit_kw", "grid limit kW"),
+    ("timezone", "timezone"),
     ("commissioned_on", "commissioned"),
 ]
 
@@ -36,8 +40,13 @@ def _list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], i
     rows = sites.list_sites(store, status=args.status, kind=args.kind, search=args.search or "")
     lines = table(
         rows,
-        [("code", "code"), ("name", "name"), ("kind", "kind"), ("status", "status"),
-         ("grid_limit_kw", "grid kW")],
+        [
+            ("code", "code"),
+            ("name", "name"),
+            ("kind", "kind"),
+            ("status", "status"),
+            ("grid_limit_kw", "grid kW"),
+        ],
     )
     return {"sites": rows, "count": len(rows)}, lines, 0
 
@@ -63,8 +72,13 @@ def _capacity(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str
     ]
     lines += table(
         list(report["breakdown"]),
-        [("kind", "kind"), ("status", "status"), ("assets", "assets"),
-         ("rated_w", "rated W"), ("capacity_wh", "capacity Wh")],
+        [
+            ("kind", "kind"),
+            ("status", "status"),
+            ("assets", "assets"),
+            ("rated_w", "rated W"),
+            ("capacity_wh", "capacity Wh"),
+        ],
     )
     return {"capacity": report}, lines, 1 if report["over_grid_limit"] else 0
 

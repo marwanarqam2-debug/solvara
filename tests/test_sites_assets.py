@@ -14,10 +14,20 @@ def test_site_and_asset_happy_path(seeded: Runner) -> None:
 
 
 def test_capacity_over_grid_limit_is_negative_answer(run: Runner) -> None:
-    run("site", "add", "SITE-01", "--name", "Small", "--kind", "solar",
-        "--grid-limit-kw", "100")
-    run("asset", "add", "PV-01", "--site", "SITE-01", "--kind", "solar_array",
-        "--name", "Array", "--rated-kw", "500")
+    run("site", "add", "SITE-01", "--name", "Small", "--kind", "solar", "--grid-limit-kw", "100")
+    run(
+        "asset",
+        "add",
+        "PV-01",
+        "--site",
+        "SITE-01",
+        "--kind",
+        "solar_array",
+        "--name",
+        "Array",
+        "--rated-kw",
+        "500",
+    )
     run("asset", "status", "PV-01", "installed")
     run("asset", "status", "PV-01", "operating")
     status, payload, _ = run("site", "capacity", "SITE-01")
@@ -26,35 +36,72 @@ def test_capacity_over_grid_limit_is_negative_answer(run: Runner) -> None:
 
 
 def test_duplicate_and_mismatch_refused(run: Runner) -> None:
-    assert run("site", "add", "SITE-01", "--name", "Windy", "--kind", "wind",
-               "--grid-limit-kw", "100")[0] == 0
-    status, payload, _ = run("site", "add", "SITE-01", "--name", "Again", "--kind", "wind",
-                             "--grid-limit-kw", "100")
+    assert (
+        run(
+            "site", "add", "SITE-01", "--name", "Windy", "--kind", "wind", "--grid-limit-kw", "100"
+        )[0]
+        == 0
+    )
+    status, payload, _ = run(
+        "site", "add", "SITE-01", "--name", "Again", "--kind", "wind", "--grid-limit-kw", "100"
+    )
     assert status == 1
     assert payload["error"] == "duplicate_code"  # type: ignore[index]
-    status, payload, _ = run("asset", "add", "PV-01", "--site", "SITE-01",
-                             "--kind", "solar_array", "--name", "Wrong", "--rated-kw", "10")
+    status, payload, _ = run(
+        "asset",
+        "add",
+        "PV-01",
+        "--site",
+        "SITE-01",
+        "--kind",
+        "solar_array",
+        "--name",
+        "Wrong",
+        "--rated-kw",
+        "10",
+    )
     assert status == 1
     assert payload["error"] == "asset_site_mismatch"  # type: ignore[index]
 
 
 def test_battery_capacity_rules(run: Runner) -> None:
-    run("site", "add", "SITE-01", "--name", "Store", "--kind", "storage",
-        "--grid-limit-kw", "100")
-    status, payload, _ = run("asset", "add", "BAT-01", "--site", "SITE-01",
-                             "--kind", "battery", "--name", "B", "--rated-kw", "10")
+    run("site", "add", "SITE-01", "--name", "Store", "--kind", "storage", "--grid-limit-kw", "100")
+    status, payload, _ = run(
+        "asset",
+        "add",
+        "BAT-01",
+        "--site",
+        "SITE-01",
+        "--kind",
+        "battery",
+        "--name",
+        "B",
+        "--rated-kw",
+        "10",
+    )
     assert status == 2
     assert payload["error"] == "capacity_required"  # type: ignore[index]
-    status, payload, _ = run("asset", "add", "INV-01", "--site", "SITE-01",
-                             "--kind", "inverter", "--name", "I", "--rated-kw", "10",
-                             "--capacity-kwh", "5")
+    status, payload, _ = run(
+        "asset",
+        "add",
+        "INV-01",
+        "--site",
+        "SITE-01",
+        "--kind",
+        "inverter",
+        "--name",
+        "I",
+        "--rated-kw",
+        "10",
+        "--capacity-kwh",
+        "5",
+    )
     assert status == 2
     assert payload["error"] == "capacity_not_applicable"  # type: ignore[index]
 
 
 def test_lifecycle_transitions_enforced(run: Runner) -> None:
-    run("site", "add", "SITE-01", "--name", "North", "--kind", "hybrid",
-        "--grid-limit-kw", "100")
+    run("site", "add", "SITE-01", "--name", "North", "--kind", "hybrid", "--grid-limit-kw", "100")
     status, payload, _ = run("site", "status", "SITE-01", "operating")
     assert status == 1
     assert payload["error"] == "bad_transition"  # type: ignore[index]
@@ -68,8 +115,18 @@ def test_lifecycle_transitions_enforced(run: Runner) -> None:
 
 
 def test_actor_required_for_mutations(run: Runner) -> None:
-    status, payload, _ = run("site", "add", "SITE-01", "--name", "North", "--kind", "solar",
-                             "--grid-limit-kw", "100", actor="")
+    status, payload, _ = run(
+        "site",
+        "add",
+        "SITE-01",
+        "--name",
+        "North",
+        "--kind",
+        "solar",
+        "--grid-limit-kw",
+        "100",
+        actor="",
+    )
     assert status == 2
     assert payload["error"] == "actor_required"  # type: ignore[index]
 
