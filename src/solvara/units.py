@@ -1,0 +1,123 @@
+"""Exact unit arithmetic.
+
+Money is USD cents (integers). Energy is watt-hours (integers) and power
+is watts (integers). Decimal input is parsed exactly; fractional cents,
+fractional watt-hours, and non-finite values are refused, never rounded
+silently. Ratios are basis points (1 bp = 0.01%) computed with integer
+arithmetic and explicit half-up rounding where a ratio is reported.
+"""
+
+from __future__ import annotations
+
+from decimal import Decimal, InvalidOperation
+
+from solvara.errors import ValidationError
+
+
+def _parse_decimal(text: str, field: str) -> Decimal:
+    stripped = text.strip()
+    if not stripped:
+        raise ValidationError(f"{field} must not be blank", code="blank_value")
+    try:
+        value = Decimal(stripped)
+    except InvalidOperation:
+        raise ValidationError(f"{field} is not a number: {text!r}", code="not_a_number") from None
+    if not value.is_finite():
+        raise ValidationError(f"{field} must be finite: {text!r}", code="not_finite")
+    return value
+
+
+def _scaled_int(text: str, field: str, scale: int, unit: str) -> int:
+    scaled = _parse_decimal(text, field) * scale
+    if scaled != scaled.to_integral_value():
+        raise ValidationError(
+            f"{field} has fractional {unit} and cannot be stored exactly: {text!r}",
+            code="fractional_unit",
+        )
+    return int(scaled)
+
+
+def parse_money_cents(text: str, field: str = "amount") -> int:
+    """Parse a USD amount such as ``12.34`` into integer cents."""
+    return _scaled_int(text, field, 100, "cents")
+
+
+def parse_energy_wh(text: str, field: str = "energy_kwh") -> int:
+    """Parse kilowatt-hours such as ``1.250`` into integer watt-hours."""
+    return _scaled_int(text, field, 1000, "watt-hours")
+
+
+def parse_power_w(text: str, field: str = "power_kw") -> int:
+    """Parse kilowatts such as ``499.5`` into integer watts."""
+    return _scaled_int(text, field, 1000, "watts")
+
+
+def parse_price_cents_per_kwh(text: str, field: str = "price") -> int:
+    """Parse a price in USD per kWh into micro-cents per kWh, exactly.
+
+    Settlement arithmetic multiplies watt-hours by this integer and divides
+    once, so no float ever touches money.
+    """
+    return _scaled_int(text, field, 100_000_000, "micro-cents per kWh")
+
+
+def format_cents(cents: int) -> str:
+    sign = "-" if cents < 0 else ""
+    whole, frac = divmod(abs(cents), 100)
+    return f"{sign}{whole}.{frac:02d}"
+
+
+def format_kwh(wh: int) -> str:
+    sign = "-" if wh < 0 else ""
+    whole, frac = divmod(abs(wh), 1000)
+    return f"{sign}{whole}.{frac:03d}"
+
+
+def format_kw(watts: int) -> str:
+    sign = "-" if watts < 0 else ""
+    whole, frac = divmod(abs(watts), 1000)
+    return f"{sign}{whole}.{frac:03d}"
+
+
+def ratio_bp(numerator: int, denominator: int) -> int | None:
+    """Ratio in basis points, half-up; None when the denominator is zero."""
+    if denominator == 0:
+        return None
+    if denominator < 0:
+        raise ValidationError("ratio denominator must not be negative", code="negative_ratio")
+    scaled = numerator * 10_000
+    quotient, remainder = divmod(scaled, denominator)
+    if remainder * 2 >= denominator:
+        quotient += 1
+    return quotient
+
+
+def format_bp(bp: int | None) -> str:
+    if bp is None:
+        return "n/a"
+    sign = "-" if bp < 0 else ""
+    whole, frac = divmod(abs(bp), 100)
+    return f"{sign}{whole}.{frac:02d}%"
+
+
+def require_non_negative(value: int, field: str) -> int:
+    if value < 0:
+        raise ValidationError(f"{field} must not be negative", code="negative_value")
+    return value
+
+
+def require_positive(value: int, field: str) -> int:
+    if value <= 0:
+        raise ValidationError(f"{field} must be positive", code="non_positive_value")
+    return value
+
+
+def energy_value_cents(wh: int, micro_cents_per_kwh: int) -> int:
+    """Value of ``wh`` watt-hours at a price, half-up to whole cents."""
+    # wh/1000 kWh * micro_cents/1e6 cents = wh*micro / 1e9 cents.
+    numerator = wh * micro_cents_per_kwh
+    denominator = 1_000_000_000
+    quotient, remainder = divmod(numerator, denominator)
+    if remainder * 2 >= denominator:
+        quotient += 1
+    return quotient

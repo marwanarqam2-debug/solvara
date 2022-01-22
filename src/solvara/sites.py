@@ -1,0 +1,168 @@
+"""Generation sites: lifecycle state machine and capacity rollups."""
+
+from __future__ import annotations
+
+from solvara.errors import ConflictError, NotFoundError, ValidationError
+from solvara.render import Payload
+from solvara.store import Row, Store
+from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.units import format_kw, require_non_negative
+from solvara.validate import escape_like, optional_text, require_choice, require_code, require_name
+
+SITE_KINDS = ("solar", "wind", "hybrid", "storage")
+SITE_STATUSES = ("planned", "commissioning", "operating", "suspended", "decommissioned")
+
+# Decommissioned is terminal; suspended sites may return to operating.
+TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "planned": ("commissioning", "decommissioned"),
+    "commissioning": ("operating", "suspended", "decommissioned"),
+    "operating": ("suspended", "decommissioned"),
+    "suspended": ("operating", "decommissioned"),
+    "decommissioned": (),
+}
+
+
+def _present(row: Row) -> Payload:
+    return {
+        "code": row["code"],
+        "name": row["name"],
+        "kind": row["kind"],
+        "status": row["status"],
+        "grid_limit_w": row["grid_limit_w"],
+        "grid_limit_kw": format_kw(int(row["grid_limit_w"])),
+        "timezone": row["timezone"],
+        "commissioned_on": row["commissioned_on"],
+        "created_at": row["created_at"],
+        "updated_at": row["updated_at"],
+    }
+
+
+def get_site_row(store: Store, code: str) -> Row:
+    row = store.fetch_one("SELECT * FROM sites WHERE code = ?", (require_code(code),))
+    if row is None:
+        raise NotFoundError(f"site not found: {code}", code="site_not_found")
+    return row
+
+
+def add_site(
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    name: str,
+    kind: str,
+    grid_limit_w: int,
+    timezone: str = "UTC",
+    commissioned_on: str | None = None,
+) -> Payload:
+    code = require_code(code)
+    name = require_name(name)
+    kind = require_choice(kind, SITE_KINDS, "kind")
+    require_non_negative(grid_limit_w, "grid_limit")
+    tz = optional_text(timezone, "timezone", max_len=64) or "UTC"
+    commissioned = (
+        parse_day(commissioned_on, "commissioned_on").isoformat() if commissioned_on else None
+    )
+    now = format_instant(now_utc())
+    with store.transaction():
+        if store.fetch_one("SELECT id FROM sites WHERE code = ?", (code,)) is not None:
+            raise ConflictError(f"site code already exists: {code}", code="duplicate_code")
+        store.execute(
+            "INSERT INTO sites(code, name, kind, status, grid_limit_w, timezone,"
+            " commissioned_on, created_at, updated_at) VALUES (?, ?, ?, 'planned', ?, ?, ?, ?, ?)",
+            (code, name, kind, grid_limit_w, tz, commissioned, now, now),
+        )
+        store.audit(actor, "site.add", "site", code, f"{kind} grid_limit_w={grid_limit_w}")
+        return _present(get_site_row(store, code))
+
+
+def set_site_status(store: Store, actor: str, code: str, status: str) -> Payload:
+    status = require_choice(status, SITE_STATUSES, "status")
+    with store.transaction():
+        row = get_site_row(store, code)
+        current = str(row["status"])
+        if status == current:
+            raise ConflictError(f"site {code} is already {status}", code="already_in_status")
+        if status not in TRANSITIONS[current]:
+            raise ConflictError(
+                f"site {code} cannot move from {current} to {status}",
+                code="bad_transition",
+            )
+        if status == "operating":
+            _require_operating_assets(store, int(row["id"]), code)
+        store.execute(
+            "UPDATE sites SET status = ?, updated_at = ? WHERE id = ?",
+            (status, format_instant(now_utc()), row["id"]),
+        )
+        store.audit(actor, "site.status", "site", str(row["code"]), f"{current}->{status}")
+        return _present(get_site_row(store, code))
+
+
+def _require_operating_assets(store: Store, site_id: int, code: str) -> None:
+    row = store.fetch_one(
+        "SELECT COUNT(*) AS n FROM assets WHERE site_id = ? AND status = 'operating'",
+        (site_id,),
+    )
+    if row is None or int(row["n"]) == 0:
+        raise ConflictError(
+            f"site {code} has no operating assets and cannot enter operating status",
+            code="no_operating_assets",
+        )
+
+
+def get_site(store: Store, code: str) -> Payload:
+    return _present(get_site_row(store, code))
+
+
+def list_sites(
+    store: Store, *, status: str | None = None, kind: str | None = None, search: str = ""
+) -> list[Payload]:
+    status = require_choice(status, SITE_STATUSES, "status") if status is not None else None
+    kind = require_choice(kind, SITE_KINDS, "kind") if kind is not None else None
+    pattern = f"%{escape_like(search)}%" if search else None
+    rows = store.fetch_all(
+        "SELECT * FROM sites"
+        " WHERE (? IS NULL OR status = ?)"
+        " AND (? IS NULL OR kind = ?)"
+        " AND (? IS NULL OR code LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\')"
+        " ORDER BY code",
+        (status, status, kind, kind, pattern, pattern, pattern),
+    )
+    return [_present(row) for row in rows]
+
+
+def site_capacity(store: Store, code: str) -> Payload:
+    """Rated capacity by asset kind/status against the grid export limit."""
+    site = get_site_row(store, code)
+    rows = store.fetch_all(
+        "SELECT kind, status, COUNT(*) AS n, SUM(rated_power_w) AS watts,"
+        " SUM(capacity_wh) AS wh FROM assets WHERE site_id = ?"
+        " GROUP BY kind, status ORDER BY kind, status",
+        (site["id"],),
+    )
+    breakdown = [
+        {
+            "kind": row["kind"],
+            "status": row["status"],
+            "assets": int(row["n"]),
+            "rated_w": int(row["watts"] or 0),
+            "capacity_wh": int(row["wh"] or 0),
+        }
+        for row in rows
+    ]
+    operating_w = sum(b["rated_w"] for b in breakdown if b["status"] == "operating")
+    installed_w = sum(
+        b["rated_w"] for b in breakdown if b["status"] not in ("planned", "decommissioned")
+    )
+    grid_limit_w = int(site["grid_limit_w"])
+    if grid_limit_w < 0:  # pragma: no cover - schema CHECK prevents this
+        raise ValidationError("grid limit is negative", code="negative_value")
+    return {
+        "site": site["code"],
+        "status": site["status"],
+        "grid_limit_w": grid_limit_w,
+        "operating_rated_w": operating_w,
+        "installed_rated_w": installed_w,
+        "over_grid_limit": grid_limit_w > 0 and operating_w > grid_limit_w,
+        "breakdown": breakdown,
+    }

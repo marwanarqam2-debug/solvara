@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to Solvara are documented here. The format follows
+Keep a Changelog; versions follow semantic versioning.
+
+## [Unreleased]
+
+## [0.1.0] - 2023-12-23
+
+### Added
+
+- Project scaffold: typed errors with stable codes, exact money/energy
+  unit arithmetic, UTC instant handling, SQLite store with append-only
+  migrations and an audit trail.
+- Generation sites with a lifecycle state machine and capacity rollup
+  against the grid export limit.
+- Solar, wind, battery and inverter assets with site-kind rules and
+  lifecycle transitions.
+- CLI with `--json` output and the 0/1/2 exit-code contract, CI with
+  lint, strict types, duplication gate, dependency audit and a
+  Python/OS test matrix.

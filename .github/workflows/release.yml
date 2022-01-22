@@ -1,0 +1,33 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-python@v4
+        with:
+          python-version: "3.12"
+      - name: Verify tag matches package version
+        run: |
+          version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          test "v$version" = "$GITHUB_REF_NAME"
+      - name: Install locked toolchain and test
+        run: |
+          echo "Installing deps..."
+          pip install -e ".[dev]"
+          pytest --cov --cov-report=term-missing
+      - name: Build distributions
+        run: uv build
+      - name: Build and smoke-test container
+        run: |
+          docker build -t solvara:release .
+          docker run --rm solvara:release status
