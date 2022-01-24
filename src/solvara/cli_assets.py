@@ -6,7 +6,8 @@ import argparse
 from typing import Any
 
 from solvara import assets
-from solvara.render import Payload, kv, table
+from solvara.cli_common import listing, showing, status_change
+from solvara.render import Payload, kv
 from solvara.store import Store
 from solvara.units import parse_energy_wh, parse_power_w
 from solvara.validate import require_actor
@@ -40,28 +41,27 @@ def _add(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], in
 
 def _list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     rows = assets.list_assets(store, site_code=args.site, kind=args.kind, status=args.status)
-    lines = table(
-        rows,
-        [
-            ("code", "code"),
-            ("site", "site"),
-            ("kind", "kind"),
-            ("status", "status"),
-            ("rated_kw", "rated kW"),
-            ("capacity_kwh", "capacity kWh"),
-        ],
-    )
-    return {"assets": rows, "count": len(rows)}, lines, 0
+    columns = [
+        ("code", "code"),
+        ("site", "site"),
+        ("kind", "kind"),
+        ("status", "status"),
+        ("rated_kw", "rated kW"),
+        ("capacity_kwh", "capacity kWh"),
+    ]
+    return listing("assets", rows, columns)
 
 
 def _show(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    asset = assets.get_asset(store, args.code)
-    return {"asset": asset}, kv(asset, _ASSET_KEYS), 0
+    return showing("asset", assets.get_asset(store, args.code), _ASSET_KEYS)
 
 
 def _status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    asset = assets.set_asset_status(store, require_actor(args.actor), args.code, args.status)
-    return {"asset": asset}, [f"{asset['code']} is now {asset['status']}"], 0
+    return status_change(
+        "asset",
+        args.actor,
+        lambda actor: assets.set_asset_status(store, actor, args.code, args.status),
+    )
 
 
 def register(sub: Any) -> None:
