@@ -5,6 +5,14 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.1.1] - 2023-12-23
+
+### Fixed
+
+- Coverage raised to 95.6% with store/CLI failure-path tests; coverage
+  floor raised to 95. Shared CLI handler shapes replace duplicated
+  list/show/status handler bodies.
+
 ## [0.1.0] - 2023-12-23
 
 ### Added
