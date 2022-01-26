@@ -132,8 +132,7 @@ def list_meters(
     kind = require_choice(kind, METER_KINDS, "kind") if kind is not None else None
     status = require_choice(status, METER_STATUSES, "status") if status is not None else None
     rows = store.fetch_all(
-        _SELECT
-        + " WHERE (? IS NULL OR sites.code = ?)"
+        _SELECT + " WHERE (? IS NULL OR sites.code = ?)"
         " AND (? IS NULL OR meters.kind = ?)"
         " AND (? IS NULL OR meters.status = ?)"
         " ORDER BY meters.code",
@@ -198,9 +197,11 @@ def add_reading(
                 " meter was replaced or rolled over",
                 code="counter_backwards",
             )
-        if following and not following[0]["is_reset"] and int(
-            following[0]["cumulative_wh"]
-        ) < cumulative_wh:
+        if (
+            following
+            and not following[0]["is_reset"]
+            and int(following[0]["cumulative_wh"]) < cumulative_wh
+        ):
             raise ConflictError(
                 "reading exceeds the next recorded counter value",
                 code="counter_backwards",
@@ -218,9 +219,7 @@ def add_reading(
                 format_instant(now_utc()),
             ),
         )
-        store.audit(
-            actor, "reading.add", "meter", str(meter["code"]), f"{stamp} {cumulative_wh}Wh"
-        )
+        store.audit(actor, "reading.add", "meter", str(meter["code"]), f"{stamp} {cumulative_wh}Wh")
         rows = _reading_rows(store, int(meter["id"]))
         presented = _with_deltas(rows, int(meter["multiplier"]))
         return next(item for item in presented if item["at"] == stamp)
@@ -308,9 +307,7 @@ def energy_between(
             previous_at = at
         total_wh += meter_wh
         partial = partial or meter_partial
-        per_meter.append(
-            {"meter": meter["code"], "energy_wh": meter_wh, "partial": meter_partial}
-        )
+        per_meter.append({"meter": meter["code"], "energy_wh": meter_wh, "partial": meter_partial})
     return {
         "site": site["code"],
         "kind": kind,

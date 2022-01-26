@@ -10,7 +10,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from solvara import __version__, cli_assets, cli_core, cli_sites
+from solvara import __version__, cli_assets, cli_core, cli_metering, cli_sites
 from solvara.errors import SolvaraError
 from solvara.render import Payload, emit, emit_error
 from solvara.store import Store
@@ -22,6 +22,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_core.register,
     cli_sites.register,
     cli_assets.register,
+    cli_metering.register,
 )
 
 
