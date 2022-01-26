@@ -6,6 +6,7 @@ import argparse
 from typing import Any
 
 from solvara import sites
+from solvara.cli_common import listing, showing, status_change
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 from solvara.units import parse_power_w
@@ -38,27 +39,26 @@ def _add(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], in
 
 def _list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     rows = sites.list_sites(store, status=args.status, kind=args.kind, search=args.search or "")
-    lines = table(
-        rows,
-        [
-            ("code", "code"),
-            ("name", "name"),
-            ("kind", "kind"),
-            ("status", "status"),
-            ("grid_limit_kw", "grid kW"),
-        ],
-    )
-    return {"sites": rows, "count": len(rows)}, lines, 0
+    columns = [
+        ("code", "code"),
+        ("name", "name"),
+        ("kind", "kind"),
+        ("status", "status"),
+        ("grid_limit_kw", "grid kW"),
+    ]
+    return listing("sites", rows, columns)
 
 
 def _show(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    site = sites.get_site(store, args.code)
-    return {"site": site}, kv(site, _SITE_KEYS), 0
+    return showing("site", sites.get_site(store, args.code), _SITE_KEYS)
 
 
 def _status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    site = sites.set_site_status(store, require_actor(args.actor), args.code, args.status)
-    return {"site": site}, [f"{site['code']} is now {site['status']}"], 0
+    return status_change(
+        "site",
+        args.actor,
+        lambda actor: sites.set_site_status(store, actor, args.code, args.status),
+    )
 
 
 def _capacity(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
