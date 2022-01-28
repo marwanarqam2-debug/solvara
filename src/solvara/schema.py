@@ -59,6 +59,41 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "CREATE INDEX assets_site_idx ON assets(site_id, status)",
         ),
     ),
+    (
+        2,
+        (
+            """
+            CREATE TABLE meters (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                asset_id INTEGER REFERENCES assets(id),
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('generation','export','import','charge','discharge')),
+                status TEXT NOT NULL CHECK (status IN ('active','retired')),
+                multiplier INTEGER NOT NULL DEFAULT 1 CHECK (multiplier > 0),
+                installed_on TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX meters_site_idx ON meters(site_id, kind, status)",
+            """
+            CREATE TABLE readings (
+                id INTEGER PRIMARY KEY,
+                meter_id INTEGER NOT NULL REFERENCES meters(id),
+                at TEXT NOT NULL,
+                cumulative_wh INTEGER NOT NULL CHECK (cumulative_wh >= 0),
+                quality TEXT NOT NULL CHECK (quality IN ('actual','estimated')),
+                is_reset INTEGER NOT NULL DEFAULT 0 CHECK (is_reset IN (0, 1)),
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                UNIQUE (meter_id, at)
+            )
+            """,
+            "CREATE INDEX readings_meter_at_idx ON readings(meter_id, at)",
+        ),
+    ),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]

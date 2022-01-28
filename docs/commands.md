@@ -32,3 +32,21 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `asset list [--site SITE] [--kind K] [--status S]`
 - `asset show CODE`
 - `asset status CODE planned|installed|operating|maintenance|faulted|curtailed|decommissioned`
+
+## Meters and readings
+
+- `meter add CODE --site SITE --kind generation|export|import|charge|discharge [--asset ASSET] [--multiplier N] [--installed-on DATE]`
+  — generation/charge/discharge meters attach to an asset (charge and
+  discharge require a battery); export/import meters are site-level.
+- `meter list [--site SITE] [--kind K] [--status active|retired]`
+- `meter show CODE`
+- `meter retire CODE` — retired meters refuse new readings.
+- `reading add METER --at TIMESTAMP --cumulative-kwh KWH [--quality actual|estimated] [--reset --note TEXT]`
+  — cumulative counters must not go backwards; a reset (replacement or
+  rollover) requires a note and its delta is reported partial.
+- `reading list METER [--since TIMESTAMP] [--until TIMESTAMP]` — readings
+  with per-interval deltas (multiplier applied).
+- `energy --site SITE --kind KIND --from TIMESTAMP --to TIMESTAMP` —
+  energy over the half-open window, intervals attributed to their end
+  reading; exits `1` when the answer is partial (estimated, reset, or
+  an interval starting before the window).

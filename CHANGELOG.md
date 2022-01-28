@@ -5,6 +5,15 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.2.0] - 2023-12-23
+
+### Added
+
+- Meters (generation, export, import, charge, discharge) with asset
+  attachment rules and multipliers; cumulative readings with
+  monotonicity enforcement, explicit resets, and estimated-quality
+  flags; energy windows per site/kind with partial-answer reporting.
+
 ## [0.1.1] - 2023-12-23
 
 ### Fixed
