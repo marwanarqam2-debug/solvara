@@ -15,7 +15,7 @@ from tests.conftest import Runner
 def test_init_and_asset_show_list(seeded: Runner) -> None:
     status, payload, _ = seeded("init")
     assert status == 0
-    assert payload["schema_version"] == 1  # type: ignore[index]
+    assert payload["schema_version"] >= 1  # type: ignore[index]
     status, payload, _ = seeded("asset", "show", "PV-01")
     assert payload["asset"]["rated_kw"] == "500.000"  # type: ignore[index]
     status, payload, _ = seeded("asset", "list", "--kind", "battery")
