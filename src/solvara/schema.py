@@ -94,6 +94,72 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "CREATE INDEX readings_meter_at_idx ON readings(meter_id, at)",
         ),
     ),
+    (
+        3,
+        (
+            """
+            CREATE TABLE tariffs (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                kind TEXT NOT NULL CHECK (kind IN ('export','import')),
+                price_micro_cents_per_kwh INTEGER NOT NULL
+                    CHECK (price_micro_cents_per_kwh >= 0),
+                valid_from TEXT NOT NULL,
+                valid_to TEXT,
+                created_at TEXT NOT NULL,
+                CHECK (valid_to IS NULL OR valid_to > valid_from)
+            )
+            """,
+            "CREATE INDEX tariffs_site_idx ON tariffs(site_id, kind, valid_from)",
+            """
+            CREATE TABLE curtailments (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                starts_at TEXT NOT NULL,
+                ends_at TEXT NOT NULL,
+                limit_w INTEGER NOT NULL CHECK (limit_w >= 0),
+                reason TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL CHECK (status IN ('active','cancelled')),
+                created_at TEXT NOT NULL,
+                CHECK (ends_at > starts_at)
+            )
+            """,
+            """
+            CREATE TABLE settlements (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                period_start TEXT NOT NULL,
+                period_end TEXT NOT NULL,
+                export_wh INTEGER NOT NULL,
+                import_wh INTEGER NOT NULL,
+                export_cents INTEGER NOT NULL,
+                import_cents INTEGER NOT NULL,
+                net_cents INTEGER NOT NULL,
+                partial INTEGER NOT NULL CHECK (partial IN (0, 1)),
+                status TEXT NOT NULL CHECK (status IN ('draft','finalized','void')),
+                created_by TEXT NOT NULL,
+                finalized_by TEXT,
+                void_reason TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                CHECK (period_end > period_start)
+            )
+            """,
+            """
+            CREATE TABLE settlement_lines (
+                id INTEGER PRIMARY KEY,
+                settlement_id INTEGER NOT NULL REFERENCES settlements(id),
+                tariff_code TEXT NOT NULL,
+                kind TEXT NOT NULL CHECK (kind IN ('export','import')),
+                energy_wh INTEGER NOT NULL,
+                price_micro_cents_per_kwh INTEGER NOT NULL,
+                amount_cents INTEGER NOT NULL
+            )
+            """,
+        ),
+    ),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
