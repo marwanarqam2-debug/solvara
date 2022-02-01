@@ -191,7 +191,9 @@ def cancel_curtailment(store: Store, actor: str, code: str) -> Payload:
     with store.transaction():
         row = _curtailment_row(store, code)
         if row["status"] == "cancelled":
-            raise ConflictError(f"curtailment {code} is already cancelled", code="already_in_status")
+            raise ConflictError(
+                f"curtailment {code} is already cancelled", code="already_in_status"
+            )
         store.execute("UPDATE curtailments SET status = 'cancelled' WHERE id = ?", (row["id"],))
         store.audit(actor, "curtailment.cancel", "curtailment", str(row["code"]))
         return _present_curtailment(_curtailment_row(store, code))
