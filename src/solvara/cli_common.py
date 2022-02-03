@@ -25,3 +25,36 @@ def status_change(
 ) -> tuple[Payload, list[str], int]:
     row = change(require_actor(actor))
     return {key: row}, [f"{row['code']} is now {row['status']}"], 0
+
+
+# Declarative command registration: each cli_* module declares its surface
+# as data (name, help, handler, argument specs) instead of repeating
+# argparse boilerplate. Argument spec: (flags, kwargs) passed to
+# add_argument; a bare string is a positional with no options.
+ArgSpec = tuple[tuple[str, ...], dict[str, object]]
+CommandSpec = tuple[str, str, object, tuple[ArgSpec, ...]]
+
+
+def arg(*flags: str, **kwargs: object) -> ArgSpec:
+    return (flags, kwargs)
+
+
+def command_group(
+    sub: object, name: str, help_text: str, commands: tuple[CommandSpec, ...]
+) -> None:
+    group = sub.add_parser(name, help=help_text)  # type: ignore[attr-defined]
+    actions = group.add_subparsers(dest=f"{name}_action", required=True)
+    for command_name, command_help, handler, specs in commands:
+        parser = actions.add_parser(command_name, help=command_help)
+        for flags, kwargs in specs:
+            parser.add_argument(*flags, **kwargs)  # type: ignore[arg-type]
+        parser.set_defaults(handler=handler)
+
+
+def single_command(
+    sub: object, name: str, help_text: str, handler: object, specs: tuple[ArgSpec, ...]
+) -> None:
+    parser = sub.add_parser(name, help=help_text)  # type: ignore[attr-defined]
+    for flags, kwargs in specs:
+        parser.add_argument(*flags, **kwargs)  # type: ignore[arg-type]
+    parser.set_defaults(handler=handler)

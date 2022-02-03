@@ -6,10 +6,10 @@ import argparse
 from typing import Any
 
 from solvara import settlements
-from solvara.cli_common import listing, showing
+from solvara.cli_common import arg, command_group, listing, showing, single_command
 from solvara.render import Payload, kv, table
 from solvara.store import Store
-from solvara.units import parse_money_cents, parse_power_w, parse_price_cents_per_kwh
+from solvara.units import parse_power_w, parse_price_cents_per_kwh
 from solvara.validate import require_actor
 
 _SETTLEMENT_KEYS = [
@@ -160,69 +160,92 @@ def _settlement_void(args: argparse.Namespace, store: Store) -> tuple[Payload, l
 
 
 def register(sub: Any) -> None:
-    tariff = sub.add_parser("tariff", help="energy tariffs")
-    actions = tariff.add_subparsers(dest="tariff_action", required=True)
-    add = actions.add_parser("add", help="add a tariff")
-    add.add_argument("code")
-    add.add_argument("--site", required=True)
-    add.add_argument("--kind", required=True, choices=settlements.TARIFF_KINDS)
-    add.add_argument("--price-usd-per-kwh", required=True)
-    add.add_argument("--valid-from", required=True)
-    add.add_argument("--valid-to")
-    add.set_defaults(handler=_tariff_add)
-    listing_parser = actions.add_parser("list", help="list tariffs")
-    listing_parser.add_argument("--site")
-    listing_parser.set_defaults(handler=_tariff_list)
-
-    curtailment = sub.add_parser("curtailment", help="grid curtailment windows")
-    cactions = curtailment.add_subparsers(dest="curtailment_action", required=True)
-    cadd = cactions.add_parser("add", help="add a curtailment window")
-    cadd.add_argument("code")
-    cadd.add_argument("--site", required=True)
-    cadd.add_argument("--starts-at", required=True)
-    cadd.add_argument("--ends-at", required=True)
-    cadd.add_argument("--limit-kw", required=True)
-    cadd.add_argument("--reason")
-    cadd.set_defaults(handler=_curtailment_add)
-    clist = cactions.add_parser("list", help="list curtailments")
-    clist.add_argument("--site")
-    clist.set_defaults(handler=_curtailment_list)
-    ccancel = cactions.add_parser("cancel", help="cancel a curtailment")
-    ccancel.add_argument("code")
-    ccancel.set_defaults(handler=_curtailment_cancel)
-    cestimate = cactions.add_parser("estimate", help="upper-bound curtailed energy")
-    cestimate.add_argument("code")
-    cestimate.set_defaults(handler=_curtailment_estimate)
-
-    limit = sub.add_parser("limit", help="effective grid limit at an instant")
-    limit.add_argument("--site", required=True)
-    limit.add_argument("--at", required=True)
-    limit.set_defaults(handler=_limit)
-
-    settlement = sub.add_parser("settlement", help="energy settlements")
-    sactions = settlement.add_subparsers(dest="settlement_action", required=True)
-    screate = sactions.add_parser("create", help="create a draft settlement")
-    screate.add_argument("code")
-    screate.add_argument("--site", required=True)
-    screate.add_argument("--from", dest="from_at", required=True)
-    screate.add_argument("--to", dest="to_at", required=True)
-    screate.set_defaults(handler=_settlement_create)
-    slist = sactions.add_parser("list", help="list settlements")
-    slist.add_argument("--site")
-    slist.set_defaults(handler=_settlement_list)
-    sshow = sactions.add_parser("show", help="show one settlement")
-    sshow.add_argument("code")
-    sshow.set_defaults(handler=_settlement_show)
-    sfinal = sactions.add_parser("finalize", help="finalize a draft settlement")
-    sfinal.add_argument("code")
-    sfinal.add_argument("--accept-partial", action="store_true")
-    sfinal.set_defaults(handler=_settlement_finalize)
-    svoid = sactions.add_parser("void", help="void a settlement")
-    svoid.add_argument("code")
-    svoid.add_argument("--reason", required=True)
-    svoid.set_defaults(handler=_settlement_void)
-
-
-# Referenced so the money parser stays part of the settlement surface for
-# future fixed-charge lines; validated in units tests.
-_ = parse_money_cents
+    command_group(
+        sub,
+        "tariff",
+        "energy tariffs",
+        (
+            (
+                "add",
+                "add a tariff",
+                _tariff_add,
+                (
+                    arg("code"),
+                    arg("--site", required=True),
+                    arg("--kind", required=True, choices=settlements.TARIFF_KINDS),
+                    arg("--price-usd-per-kwh", required=True),
+                    arg("--valid-from", required=True),
+                    arg("--valid-to"),
+                ),
+            ),
+            ("list", "list tariffs", _tariff_list, (arg("--site"),)),
+        ),
+    )
+    command_group(
+        sub,
+        "curtailment",
+        "grid curtailment windows",
+        (
+            (
+                "add",
+                "add a curtailment window",
+                _curtailment_add,
+                (
+                    arg("code"),
+                    arg("--site", required=True),
+                    arg("--starts-at", required=True),
+                    arg("--ends-at", required=True),
+                    arg("--limit-kw", required=True),
+                    arg("--reason"),
+                ),
+            ),
+            ("list", "list curtailments", _curtailment_list, (arg("--site"),)),
+            ("cancel", "cancel a curtailment", _curtailment_cancel, (arg("code"),)),
+            ("estimate", "upper-bound curtailed energy", _curtailment_estimate, (arg("code"),)),
+        ),
+    )
+    single_command(
+        sub,
+        "limit",
+        "effective grid limit at an instant",
+        _limit,
+        (arg("--site", required=True), arg("--at", required=True)),
+    )
+    command_group(
+        sub,
+        "settlement",
+        "energy settlements",
+        (
+            (
+                "create",
+                "create a draft settlement",
+                _settlement_create,
+                (
+                    arg("code"),
+                    arg("--site", required=True),
+                    arg("--from", dest="from_at", required=True),
+                    arg("--to", dest="to_at", required=True),
+                ),
+            ),
+            ("list", "list settlements", _settlement_list, (arg("--site"),)),
+            ("show", "show one settlement", _settlement_show, (arg("code"),)),
+            (
+                "finalize",
+                "finalize a draft settlement",
+                _settlement_finalize,
+                (
+                    arg("code"),
+                    arg("--accept-partial", action="store_true"),
+                ),
+            ),
+            (
+                "void",
+                "void a settlement",
+                _settlement_void,
+                (
+                    arg("code"),
+                    arg("--reason", required=True),
+                ),
+            ),
+        ),
+    )

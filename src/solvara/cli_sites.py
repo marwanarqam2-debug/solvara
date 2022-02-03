@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from solvara import sites
-from solvara.cli_common import listing, showing, status_change
+from solvara.cli_common import arg, command_group, listing, showing, status_change
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 from solvara.units import parse_power_w
@@ -84,28 +84,44 @@ def _capacity(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str
 
 
 def register(sub: Any) -> None:
-    site = sub.add_parser("site", help="generation sites")
-    actions = site.add_subparsers(dest="site_action", required=True)
-    add = actions.add_parser("add", help="add a site")
-    add.add_argument("code")
-    add.add_argument("--name", required=True)
-    add.add_argument("--kind", required=True, choices=sites.SITE_KINDS)
-    add.add_argument("--grid-limit-kw", required=True)
-    add.add_argument("--timezone", default="UTC")
-    add.add_argument("--commissioned-on")
-    add.set_defaults(handler=_add)
-    listing = actions.add_parser("list", help="list sites")
-    listing.add_argument("--status", choices=sites.SITE_STATUSES)
-    listing.add_argument("--kind", choices=sites.SITE_KINDS)
-    listing.add_argument("--search")
-    listing.set_defaults(handler=_list)
-    show = actions.add_parser("show", help="show one site")
-    show.add_argument("code")
-    show.set_defaults(handler=_show)
-    status = actions.add_parser("status", help="move a site through its lifecycle")
-    status.add_argument("code")
-    status.add_argument("status", choices=sites.SITE_STATUSES)
-    status.set_defaults(handler=_status)
-    capacity = actions.add_parser("capacity", help="rated capacity vs grid limit")
-    capacity.add_argument("code")
-    capacity.set_defaults(handler=_capacity)
+    command_group(
+        sub,
+        "site",
+        "generation sites",
+        (
+            (
+                "add",
+                "add a site",
+                _add,
+                (
+                    arg("code"),
+                    arg("--name", required=True),
+                    arg("--kind", required=True, choices=sites.SITE_KINDS),
+                    arg("--grid-limit-kw", required=True),
+                    arg("--timezone", default="UTC"),
+                    arg("--commissioned-on"),
+                ),
+            ),
+            (
+                "list",
+                "list sites",
+                _list,
+                (
+                    arg("--status", choices=sites.SITE_STATUSES),
+                    arg("--kind", choices=sites.SITE_KINDS),
+                    arg("--search"),
+                ),
+            ),
+            ("show", "show one site", _show, (arg("code"),)),
+            (
+                "status",
+                "move a site through its lifecycle",
+                _status,
+                (
+                    arg("code"),
+                    arg("status", choices=sites.SITE_STATUSES),
+                ),
+            ),
+            ("capacity", "rated capacity vs grid limit", _capacity, (arg("code"),)),
+        ),
+    )

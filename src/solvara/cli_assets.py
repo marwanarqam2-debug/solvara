@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from solvara import assets
-from solvara.cli_common import listing, showing, status_change
+from solvara.cli_common import arg, command_group, listing, showing, status_change
 from solvara.render import Payload, kv
 from solvara.store import Store
 from solvara.units import parse_energy_wh, parse_power_w
@@ -65,26 +65,44 @@ def _status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str],
 
 
 def register(sub: Any) -> None:
-    asset = sub.add_parser("asset", help="generation and storage assets")
-    actions = asset.add_subparsers(dest="asset_action", required=True)
-    add = actions.add_parser("add", help="add an asset")
-    add.add_argument("code")
-    add.add_argument("--site", required=True)
-    add.add_argument("--kind", required=True, choices=assets.ASSET_KINDS)
-    add.add_argument("--name", required=True)
-    add.add_argument("--rated-kw", required=True)
-    add.add_argument("--capacity-kwh")
-    add.add_argument("--installed-on")
-    add.set_defaults(handler=_add)
-    listing = actions.add_parser("list", help="list assets")
-    listing.add_argument("--site")
-    listing.add_argument("--kind", choices=assets.ASSET_KINDS)
-    listing.add_argument("--status", choices=assets.ASSET_STATUSES)
-    listing.set_defaults(handler=_list)
-    show = actions.add_parser("show", help="show one asset")
-    show.add_argument("code")
-    show.set_defaults(handler=_show)
-    status = actions.add_parser("status", help="move an asset through its lifecycle")
-    status.add_argument("code")
-    status.add_argument("status", choices=assets.ASSET_STATUSES)
-    status.set_defaults(handler=_status)
+    command_group(
+        sub,
+        "asset",
+        "generation and storage assets",
+        (
+            (
+                "add",
+                "add an asset",
+                _add,
+                (
+                    arg("code"),
+                    arg("--site", required=True),
+                    arg("--kind", required=True, choices=assets.ASSET_KINDS),
+                    arg("--name", required=True),
+                    arg("--rated-kw", required=True),
+                    arg("--capacity-kwh"),
+                    arg("--installed-on"),
+                ),
+            ),
+            (
+                "list",
+                "list assets",
+                _list,
+                (
+                    arg("--site"),
+                    arg("--kind", choices=assets.ASSET_KINDS),
+                    arg("--status", choices=assets.ASSET_STATUSES),
+                ),
+            ),
+            ("show", "show one asset", _show, (arg("code"),)),
+            (
+                "status",
+                "move an asset through its lifecycle",
+                _status,
+                (
+                    arg("code"),
+                    arg("status", choices=assets.ASSET_STATUSES),
+                ),
+            ),
+        ),
+    )
