@@ -50,3 +50,25 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   energy over the half-open window, intervals attributed to their end
   reading; exits `1` when the answer is partial (estimated, reset, or
   an interval starting before the window).
+
+## Tariffs, curtailment, settlements
+
+- `tariff add CODE --site SITE --kind export|import --price-usd-per-kwh PRICE --valid-from TIMESTAMP [--valid-to TIMESTAMP]`
+  — validity windows for one site/kind must not overlap.
+- `tariff list [--site SITE]`
+- `curtailment add CODE --site SITE --starts-at TIMESTAMP --ends-at TIMESTAMP --limit-kw KW [--reason TEXT]`
+- `curtailment list [--site SITE]`, `curtailment cancel CODE`
+- `curtailment estimate CODE` — upper-bound curtailed energy
+  (operating rated power above the limit, times duration), labelled
+  as an estimate.
+- `limit --site SITE --at TIMESTAMP` — effective grid limit: the
+  minimum of the site grid limit and active curtailments.
+- `settlement create CODE --site SITE --from TIMESTAMP --to TIMESTAMP`
+  — interval-level pricing at the tariff valid at each interval end,
+  lines per tariff, half-up cents per line; overlapping non-void
+  periods are refused; exits `1` when based on partial metering.
+- `settlement list [--site SITE]`, `settlement show CODE`
+- `settlement finalize CODE [--accept-partial]` — the creator cannot
+  finalize (segregation of duties); partial settlements require
+  explicit acceptance.
+- `settlement void CODE --reason TEXT`

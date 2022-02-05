@@ -5,6 +5,21 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.3.0] - 2023-12-23
+
+### Added
+
+- Tariffs with non-overlapping validity, grid curtailment windows with
+  effective-limit lookup and upper-bound curtailed-energy estimates,
+  and interval-priced settlements in USD cents with per-tariff lines,
+  partial-data flagging, segregation-of-duties finalization, and voiding.
+
+### Changed
+
+- CLI command registration is declarative data per module, replacing
+  repeated argparse boilerplate; energy windows are built on a shared
+  interval listing.
+
 ## [0.2.1] - 2023-12-23
 
 ### Fixed
