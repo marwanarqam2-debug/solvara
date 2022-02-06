@@ -264,6 +264,43 @@ def list_readings(
     return presented
 
 
+def intervals_between(
+    store: Store, *, site_code: str, kind: str, start: datetime, end: datetime
+) -> list[Payload]:
+    """Meter intervals ending in [start, end), one entry per interval.
+
+    ``partial`` marks estimated/reset intervals and intervals that start
+    before the window, whose energy is not purely inside it.
+    """
+    require_period(start, end)
+    kind = require_choice(kind, METER_KINDS, "kind")
+    site = get_site_row(store, site_code)
+    meters = store.fetch_all(
+        "SELECT * FROM meters WHERE site_id = ? AND kind = ? ORDER BY code",
+        (site["id"], kind),
+    )
+    start_stamp, end_stamp = format_instant(start), format_instant(end)
+    intervals: list[Payload] = []
+    for meter in meters:
+        presented = _with_deltas(_reading_rows(store, int(meter["id"])), int(meter["multiplier"]))
+        previous_at: str | None = None
+        for item in presented:
+            at = str(item["at"])
+            if start_stamp <= at < end_stamp and item["delta_wh"] is not None:
+                intervals.append(
+                    {
+                        "meter": meter["code"],
+                        "starts_at": previous_at,
+                        "ends_at": at,
+                        "energy_wh": int(item["delta_wh"]),
+                        "partial": bool(item["partial"])
+                        or (previous_at is not None and previous_at < start_stamp),
+                    }
+                )
+            previous_at = at
+    return intervals
+
+
 def energy_between(
     store: Store,
     *,
@@ -276,46 +313,28 @@ def energy_between(
 
     Intervals are attributed to the period containing their end reading.
     ``partial`` is true when any contributing interval is estimated, spans
-    a reset, or starts before the period (so its energy is not purely
-    inside the window) — partial answers are reported as partial.
+    a reset, or starts before the period — partial answers are reported
+    as partial, never as success.
     """
-    require_period(start, end)
-    kind = require_choice(kind, METER_KINDS, "kind")
     site = get_site_row(store, site_code)
-    meters = store.fetch_all(
-        "SELECT * FROM meters WHERE site_id = ? AND kind = ? ORDER BY code",
-        (site["id"], kind),
-    )
-    start_stamp, end_stamp = format_instant(start), format_instant(end)
-    total_wh = 0
-    partial = False
-    intervals = 0
-    per_meter: list[Payload] = []
-    for meter in meters:
-        rows = _reading_rows(store, int(meter["id"]))
-        presented = _with_deltas(rows, int(meter["multiplier"]))
-        meter_wh = 0
-        meter_partial = False
-        previous_at: str | None = None
-        for item in presented:
-            at = str(item["at"])
-            if start_stamp <= at < end_stamp and item["delta_wh"] is not None:
-                meter_wh += int(item["delta_wh"])
-                intervals += 1
-                if item["partial"] or (previous_at is not None and previous_at < start_stamp):
-                    meter_partial = True
-            previous_at = at
-        total_wh += meter_wh
-        partial = partial or meter_partial
-        per_meter.append({"meter": meter["code"], "energy_wh": meter_wh, "partial": meter_partial})
+    intervals = intervals_between(store, site_code=site_code, kind=kind, start=start, end=end)
+    per_meter: dict[str, Payload] = {}
+    for interval in intervals:
+        entry = per_meter.setdefault(
+            str(interval["meter"]),
+            {"meter": interval["meter"], "energy_wh": 0, "partial": False},
+        )
+        entry["energy_wh"] = int(entry["energy_wh"]) + int(interval["energy_wh"])
+        entry["partial"] = bool(entry["partial"]) or bool(interval["partial"])
+    total_wh = sum(int(entry["energy_wh"]) for entry in per_meter.values())
     return {
         "site": site["code"],
         "kind": kind,
-        "from": start_stamp,
-        "to": end_stamp,
+        "from": format_instant(start),
+        "to": format_instant(end),
         "energy_wh": total_wh,
         "energy_kwh": format_kwh(total_wh),
-        "intervals": intervals,
-        "partial": partial,
-        "meters": per_meter,
+        "intervals": len(intervals),
+        "partial": any(bool(entry["partial"]) for entry in per_meter.values()),
+        "meters": [per_meter[code] for code in sorted(per_meter)],
     }
