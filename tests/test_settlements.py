@@ -140,6 +140,7 @@ def test_tariff_overlap_and_missing(seeded: Runner) -> None:
         "2025-02-01T00:00:00Z",
     )
     assert status == 0  # no intervals, nothing to price
+    seeded("reading", "add", "M-EXP-01", "--at", "2025-11-01T00:00:00Z", "--cumulative-kwh", "800")
     seeded("reading", "add", "M-EXP-01", "--at", "2025-12-01T00:00:00Z", "--cumulative-kwh", "900")
     status, payload, _ = seeded(
         "settlement",
