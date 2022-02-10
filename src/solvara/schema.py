@@ -160,6 +160,94 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             """,
         ),
     ),
+    (
+        4,
+        (
+            """
+            CREATE TABLE work_orders (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                asset_id INTEGER NOT NULL REFERENCES assets(id),
+                title TEXT NOT NULL,
+                kind TEXT NOT NULL CHECK (kind IN ('preventive','corrective','upgrade')),
+                priority TEXT NOT NULL CHECK (priority IN ('low','normal','high','critical')),
+                status TEXT NOT NULL CHECK (status IN
+                    ('open','in_progress','on_hold','completed','cancelled')),
+                requires_permit INTEGER NOT NULL DEFAULT 0 CHECK (requires_permit IN (0, 1)),
+                scheduled_start TEXT,
+                scheduled_end TEXT,
+                assigned_to TEXT NOT NULL DEFAULT '',
+                completed_at TEXT,
+                completion_note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX work_orders_asset_idx ON work_orders(asset_id, status)",
+            """
+            CREATE TABLE permits (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                work_order_id INTEGER NOT NULL REFERENCES work_orders(id),
+                asset_id INTEGER NOT NULL REFERENCES assets(id),
+                status TEXT NOT NULL CHECK (status IN
+                    ('requested','issued','active','released','cancelled')),
+                requested_by TEXT NOT NULL,
+                issued_by TEXT,
+                lock_holder TEXT NOT NULL DEFAULT '',
+                issued_at TEXT,
+                expires_at TEXT,
+                released_at TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE inspections (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                asset_id INTEGER NOT NULL REFERENCES assets(id),
+                at TEXT NOT NULL,
+                inspector TEXT NOT NULL,
+                result TEXT NOT NULL CHECK (result IN ('pass','conditional','fail')),
+                score_bp INTEGER CHECK (score_bp IS NULL OR (score_bp >= 0 AND score_bp <= 10000)),
+                findings TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE faults (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                asset_id INTEGER NOT NULL REFERENCES assets(id),
+                detected_at TEXT NOT NULL,
+                severity TEXT NOT NULL CHECK (severity IN ('minor','major','critical')),
+                status TEXT NOT NULL CHECK (status IN ('open','acknowledged','resolved')),
+                description TEXT NOT NULL,
+                resolved_at TEXT,
+                resolution TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE outages (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                asset_id INTEGER NOT NULL REFERENCES assets(id),
+                starts_at TEXT NOT NULL,
+                ends_at TEXT,
+                cause TEXT NOT NULL CHECK (cause IN
+                    ('fault','maintenance','grid','weather','curtailment','other')),
+                planned INTEGER NOT NULL DEFAULT 0 CHECK (planned IN (0, 1)),
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                CHECK (ends_at IS NULL OR ends_at > starts_at)
+            )
+            """,
+            "CREATE INDEX outages_asset_idx ON outages(asset_id, starts_at)",
+        ),
+    ),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
