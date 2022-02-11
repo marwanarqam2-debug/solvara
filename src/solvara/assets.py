@@ -129,9 +129,7 @@ def set_asset_status(store: Store, actor: str, code: str, status: str) -> Payloa
             )
         if status == "operating":
             permit = store.fetch_one(
-                "SELECT code FROM permits WHERE asset_id = ? AND status = 'active'"
-                if "permits" in store.table_names()
-                else "SELECT NULL AS code WHERE 0",
+                "SELECT code FROM permits WHERE asset_id = ? AND status = 'active'",
                 (row["id"],),
             )
             if permit is not None:
