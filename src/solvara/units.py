@@ -121,3 +121,8 @@ def energy_value_cents(wh: int, micro_cents_per_kwh: int) -> int:
     if remainder * 2 >= denominator:
         quotient += 1
     return quotient
+
+
+def parse_percent_bp(text: str, field: str = "percent") -> int:
+    """Parse a percentage such as ``87.5`` into basis points, exactly."""
+    return _scaled_int(text, field, 100, "basis points")

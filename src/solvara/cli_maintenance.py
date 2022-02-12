@@ -9,6 +9,7 @@ from solvara import maintenance as m
 from solvara.cli_common import arg, command_group, listing, showing, status_change
 from solvara.render import Payload, kv
 from solvara.store import Store
+from solvara.units import parse_percent_bp
 from solvara.validate import require_actor
 
 _WORK_KEYS = [
@@ -128,7 +129,9 @@ def _inspection_add(args: argparse.Namespace, store: Store) -> tuple[Payload, li
         at=args.at,
         inspector=args.inspector,
         result=args.result,
-        score_bp=int(round(float(args.score_percent) * 100)) if args.score_percent else None,
+        score_bp=parse_percent_bp(args.score_percent, "score_percent")
+        if args.score_percent
+        else None,
         findings=args.findings or "",
     )
     return {"inspection": item}, kv(item, [(k, k) for k in item]), 0
