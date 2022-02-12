@@ -54,6 +54,7 @@ def _duplicate(store: Store, table: str, code: str, label: str) -> None:
 
 # --- work orders -------------------------------------------------------
 
+
 def _present_work(row: Row) -> Payload:
     return {
         "code": row["code"],
@@ -106,19 +107,24 @@ def add_work_order(
             " requires_permit, scheduled_start, scheduled_end, assigned_to,"
             " created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?)",
             (
-                code, asset["id"], title, kind, priority, 1 if requires_permit else 0,
+                code,
+                asset["id"],
+                title,
+                kind,
+                priority,
+                1 if requires_permit else 0,
                 format_instant(start) if start else None,
                 format_instant(end) if end else None,
-                optional_text(assigned_to, "assigned_to", max_len=80), now, now,
+                optional_text(assigned_to, "assigned_to", max_len=80),
+                now,
+                now,
             ),
         )
         store.audit(actor, "work.add", "work_order", code, f"on {asset_code}")
         return _present_work(_row(store, "work_orders", code, "work_order"))
 
 
-def set_work_status(
-    store: Store, actor: str, code: str, status: str, *, note: str = ""
-) -> Payload:
+def set_work_status(store: Store, actor: str, code: str, status: str, *, note: str = "") -> Payload:
     status = require_choice(status, WORK_STATUSES, "status")
     note = optional_text(note, "note")
     with store.transaction():
@@ -143,7 +149,9 @@ def set_work_status(
                 )
         if status == "completed":
             if not note:
-                raise ValidationError("completing a work order requires a note", code="note_required")
+                raise ValidationError(
+                    "completing a work order requires a note", code="note_required"
+                )
             unreleased = store.fetch_one(
                 "SELECT code FROM permits WHERE work_order_id = ?"
                 " AND status IN ('issued', 'active')",
@@ -159,8 +167,15 @@ def set_work_status(
             " completed_at = CASE WHEN ? = 'completed' THEN ? ELSE completed_at END,"
             " completion_note = CASE WHEN ? = 'completed' THEN ? ELSE completion_note END"
             " WHERE id = ?",
-            (status, format_instant(now_utc()), status, format_instant(now_utc()),
-             status, note, row["id"]),
+            (
+                status,
+                format_instant(now_utc()),
+                status,
+                format_instant(now_utc()),
+                status,
+                note,
+                row["id"],
+            ),
         )
         store.audit(actor, "work.status", "work_order", str(row["code"]), f"{current}->{status}")
         return _present_work(_row(store, "work_orders", code, "work_order"))
@@ -186,6 +201,7 @@ def get_work_order(store: Store, code: str) -> Payload:
 
 
 # --- permits -----------------------------------------------------------
+
 
 def _present_permit(row: Row) -> Payload:
     return {
@@ -244,7 +260,9 @@ def issue_permit(
     with store.transaction():
         row = _permit_row(store, code)
         if row["status"] != "requested":
-            raise ConflictError(f"permit {code} is {row['status']}, not requested", code="bad_transition")
+            raise ConflictError(
+                f"permit {code} is {row['status']}, not requested", code="bad_transition"
+            )
         if row["requested_by"] == actor:
             raise ConflictError(
                 "the requester cannot issue their own permit", code="segregation_of_duties"
@@ -252,8 +270,14 @@ def issue_permit(
         store.execute(
             "UPDATE permits SET status = 'issued', issued_by = ?, lock_holder = ?,"
             " issued_at = ?, expires_at = ?, updated_at = ? WHERE id = ?",
-            (actor, lock_holder, format_instant(now_utc()), format_instant(expires),
-             format_instant(now_utc()), row["id"]),
+            (
+                actor,
+                lock_holder,
+                format_instant(now_utc()),
+                format_instant(expires),
+                format_instant(now_utc()),
+                row["id"],
+            ),
         )
         store.audit(actor, "permit.issue", "permit", str(row["code"]), f"holder {lock_holder}")
         return _present_permit(_permit_row(store, code))
@@ -337,6 +361,7 @@ def active_permit_for_asset(store: Store, asset_id: int) -> Row | None:
 
 # --- inspections, faults, outages --------------------------------------
 
+
 def add_inspection(
     store: Store,
     actor: str,
@@ -363,13 +388,23 @@ def add_inspection(
         store.execute(
             "INSERT INTO inspections(code, asset_id, at, inspector, result, score_bp,"
             " findings, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (code, asset["id"], format_instant(moment), inspector, result, score_bp,
-             optional_text(findings, "findings"), format_instant(now_utc())),
+            (
+                code,
+                asset["id"],
+                format_instant(moment),
+                inspector,
+                result,
+                score_bp,
+                optional_text(findings, "findings"),
+                format_instant(now_utc()),
+            ),
         )
         store.audit(actor, "inspection.add", "inspection", code, f"{result} on {asset_code}")
         row = _row(store, "inspections", code, "inspection")
-        return {key: row[key] for key in
-                ("code", "asset_code", "at", "inspector", "result", "score_bp", "findings")}
+        return {
+            key: row[key]
+            for key in ("code", "asset_code", "at", "inspector", "result", "score_bp", "findings")
+        }
 
 
 def list_inspections(store: Store, *, asset_code: str | None = None) -> list[Payload]:
@@ -381,24 +416,36 @@ def list_inspections(store: Store, *, asset_code: str | None = None) -> list[Pay
         (asset_code, asset_code),
     )
     return [
-        {key: row[key] for key in
-         ("code", "asset_code", "at", "inspector", "result", "score_bp", "findings")}
+        {
+            key: row[key]
+            for key in ("code", "asset_code", "at", "inspector", "result", "score_bp", "findings")
+        }
         for row in rows
     ]
 
 
 def _present_fault(row: Row) -> Payload:
     return {
-        "code": row["code"], "asset": row["asset_code"], "detected_at": row["detected_at"],
-        "severity": row["severity"], "status": row["status"],
-        "description": row["description"], "resolved_at": row["resolved_at"],
+        "code": row["code"],
+        "asset": row["asset_code"],
+        "detected_at": row["detected_at"],
+        "severity": row["severity"],
+        "status": row["status"],
+        "description": row["description"],
+        "resolved_at": row["resolved_at"],
         "resolution": row["resolution"],
     }
 
 
 def add_fault(
-    store: Store, actor: str, *, code: str, asset_code: str, detected_at: str,
-    severity: str, description: str,
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    asset_code: str,
+    detected_at: str,
+    severity: str,
+    description: str,
 ) -> Payload:
     code = require_code(code)
     moment = parse_instant(detected_at, "detected_at")
@@ -427,8 +474,11 @@ def set_fault_status(
     store: Store, actor: str, code: str, status: str, *, resolution: str = ""
 ) -> Payload:
     status = require_choice(status, FAULT_STATUSES, "status")
-    transitions = {"open": ("acknowledged", "resolved"), "acknowledged": ("resolved",),
-                   "resolved": ()}
+    transitions = {
+        "open": ("acknowledged", "resolved"),
+        "acknowledged": ("resolved",),
+        "resolved": (),
+    }
     with store.transaction():
         row = _row(store, "faults", code, "fault")
         current = str(row["status"])
@@ -442,15 +492,23 @@ def set_fault_status(
             "UPDATE faults SET status = ?, updated_at = ?,"
             " resolved_at = CASE WHEN ? = 'resolved' THEN ? ELSE resolved_at END,"
             " resolution = CASE WHEN ? = 'resolved' THEN ? ELSE resolution END WHERE id = ?",
-            (status, format_instant(now_utc()), status, format_instant(now_utc()),
-             status, optional_text(resolution, "resolution"), row["id"]),
+            (
+                status,
+                format_instant(now_utc()),
+                status,
+                format_instant(now_utc()),
+                status,
+                optional_text(resolution, "resolution"),
+                row["id"],
+            ),
         )
         store.audit(actor, "fault.status", "fault", str(row["code"]), f"{current}->{status}")
         return _present_fault(_row(store, "faults", code, "fault"))
 
 
-def list_faults(store: Store, *, asset_code: str | None = None,
-                status: str | None = None) -> list[Payload]:
+def list_faults(
+    store: Store, *, asset_code: str | None = None, status: str | None = None
+) -> list[Payload]:
     asset_code = require_code(asset_code) if asset_code is not None else None
     status = require_choice(status, FAULT_STATUSES, "status") if status is not None else None
     rows = store.fetch_all(
@@ -465,15 +523,27 @@ def list_faults(store: Store, *, asset_code: str | None = None,
 
 def _present_outage(row: Row) -> Payload:
     return {
-        "code": row["code"], "asset": row["asset_code"], "starts_at": row["starts_at"],
-        "ends_at": row["ends_at"], "cause": row["cause"], "planned": bool(row["planned"]),
+        "code": row["code"],
+        "asset": row["asset_code"],
+        "starts_at": row["starts_at"],
+        "ends_at": row["ends_at"],
+        "cause": row["cause"],
+        "planned": bool(row["planned"]),
         "note": row["note"],
     }
 
 
 def add_outage(
-    store: Store, actor: str, *, code: str, asset_code: str, starts_at: str,
-    ends_at: str | None = None, cause: str = "fault", planned: bool = False, note: str = "",
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    asset_code: str,
+    starts_at: str,
+    ends_at: str | None = None,
+    cause: str = "fault",
+    planned: bool = False,
+    note: str = "",
 ) -> Payload:
     code = require_code(code)
     start = parse_instant(starts_at, "starts_at")
@@ -495,9 +565,16 @@ def add_outage(
         store.execute(
             "INSERT INTO outages(code, asset_id, starts_at, ends_at, cause, planned, note,"
             " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (code, asset["id"], format_instant(start),
-             format_instant(end) if end else None, cause, 1 if planned else 0,
-             optional_text(note, "note"), format_instant(now_utc())),
+            (
+                code,
+                asset["id"],
+                format_instant(start),
+                format_instant(end) if end else None,
+                cause,
+                1 if planned else 0,
+                optional_text(note, "note"),
+                format_instant(now_utc()),
+            ),
         )
         store.audit(actor, "outage.add", "outage", code, f"{cause} on {asset_code}")
         return _present_outage(_row(store, "outages", code, "outage"))
