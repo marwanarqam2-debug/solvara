@@ -221,3 +221,47 @@ def test_curtailment_limit_and_estimate(seeded: Runner) -> None:
     assert payload["limit"]["effective_limit_w"] == 1_000_000  # type: ignore[index]
     status, payload, _ = seeded("curtailment", "list", "--site", "SITE-01")
     assert payload["count"] == 1  # type: ignore[index]
+
+
+def test_tariff_list_show_and_error_paths(seeded: Runner) -> None:
+    _setup(seeded)
+    status, payload, _ = seeded("tariff", "list", "--site", "SITE-01")
+    assert payload["count"] == 2  # type: ignore[index]
+    seeded(
+        "settlement",
+        "create",
+        "SET-01",
+        "--site",
+        "SITE-01",
+        "--from",
+        "2026-01-01T00:00:00Z",
+        "--to",
+        "2026-02-01T00:00:00Z",
+    )
+    status, payload, _ = seeded("settlement", "show", "SET-01")
+    assert payload["settlement"]["net_usd"] == "200.00"  # type: ignore[index]
+    status, payload, _ = seeded("settlement", "show", "NOPE-01")
+    assert payload["error"] == "settlement_not_found"  # type: ignore[index]
+    seeded("settlement", "void", "SET-01", "--reason", "duplicate")
+    status, payload, _ = seeded("settlement", "void", "SET-01", "--reason", "again")
+    assert payload["error"] == "already_in_status"  # type: ignore[index]
+    status, payload, _ = seeded("settlement", "finalize", "SET-01", actor="finance.lead")
+    assert payload["error"] == "bad_transition"  # type: ignore[index]
+    seeded(
+        "curtailment",
+        "add",
+        "CUR-01",
+        "--site",
+        "SITE-01",
+        "--starts-at",
+        "2026-01-10T10:00:00Z",
+        "--ends-at",
+        "2026-01-10T14:00:00Z",
+        "--limit-kw",
+        "250",
+    )
+    seeded("curtailment", "cancel", "CUR-01")
+    status, payload, _ = seeded("curtailment", "cancel", "CUR-01")
+    assert payload["error"] == "already_in_status"  # type: ignore[index]
+    status, _, text = seeded("settlement", "list", as_json=False)
+    assert status == 0 and "SET-01" in text
