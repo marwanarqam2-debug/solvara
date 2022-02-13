@@ -127,6 +127,17 @@ def set_asset_status(store: Store, actor: str, code: str, status: str) -> Payloa
                 f"asset {code} cannot move from {current} to {status}",
                 code="bad_transition",
             )
+        if status == "operating":
+            permit = store.fetch_one(
+                "SELECT code FROM permits WHERE asset_id = ? AND status = 'active'",
+                (row["id"],),
+            )
+            if permit is not None:
+                raise ConflictError(
+                    f"asset {code} has active safety permit {permit['code']}"
+                    " and cannot return to operating",
+                    code="permit_active",
+                )
         store.execute(
             "UPDATE assets SET status = ?, updated_at = ? WHERE id = ?",
             (status, format_instant(now_utc()), row["id"]),

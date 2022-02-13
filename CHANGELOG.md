@@ -5,6 +5,16 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.4.0] - 2023-12-23
+
+### Added
+
+- Maintenance work orders with lifecycle and permit gating, safety
+  permits (lockout/tagout) with segregation of duties and one active
+  permit per asset, inspections with exact percent scores, faults that
+  move operating assets to faulted, and outages with one open outage
+  per asset. An active permit blocks return to operating status.
+
 ## [0.3.1] - 2023-12-23
 
 ### Fixed

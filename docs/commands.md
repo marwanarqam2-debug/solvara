@@ -72,3 +72,27 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   finalize (segregation of duties); partial settlements require
   explicit acceptance.
 - `settlement void CODE --reason TEXT`
+
+## Maintenance and safety
+
+- `work add CODE --asset ASSET --title TITLE [--kind preventive|corrective|upgrade] [--priority low|normal|high|critical] [--requires-permit] [--scheduled-start TIMESTAMP] [--scheduled-end TIMESTAMP] [--assigned-to NAME]`
+- `work list [--asset ASSET] [--status S]`, `work show CODE`
+- `work status CODE open|in_progress|on_hold|completed|cancelled [--note TEXT]`
+  — permit-gated work cannot start without an active permit and cannot
+  complete until its permits are released; completion requires a note.
+- `permit request CODE --work-order WO`
+- `permit issue CODE --lock-holder NAME --expires-at TIMESTAMP` — the
+  requester cannot issue their own permit.
+- `permit activate CODE` — apply the lock; one active permit per asset.
+  An asset with an active permit cannot return to `operating`.
+- `permit release CODE`, `permit cancel CODE`, `permit list [--asset ASSET]`
+- `inspection add CODE --asset ASSET --at TIMESTAMP --inspector NAME --result pass|conditional|fail [--score-percent PCT] [--findings TEXT]`
+  — a failed inspection requires findings.
+- `inspection list [--asset ASSET]`
+- `fault add CODE --asset ASSET --detected-at TIMESTAMP --severity minor|major|critical --description TEXT`
+  — an operating asset moves to `faulted`.
+- `fault list [--asset ASSET] [--status S]`
+- `fault status CODE acknowledged|resolved [--resolution TEXT]`
+- `outage add CODE --asset ASSET --starts-at TIMESTAMP [--ends-at TIMESTAMP] [--cause fault|maintenance|grid|weather|curtailment|other] [--planned] [--note TEXT]`
+  — one open outage per asset.
+- `outage close CODE --ends-at TIMESTAMP`, `outage list [--asset ASSET]`
