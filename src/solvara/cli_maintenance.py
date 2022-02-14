@@ -6,7 +6,16 @@ import argparse
 from typing import Any
 
 from solvara import maintenance as m
-from solvara.cli_common import arg, command_group, listing, showing, status_change
+from solvara.cli_common import (
+    all_keys,
+    arg,
+    command_group,
+    entity_handler,
+    list_handler,
+    message_handler,
+    showing,
+    status_change,
+)
 from solvara.render import Payload, kv
 from solvara.store import Store
 from solvara.units import parse_percent_bp
@@ -34,33 +43,34 @@ _PERMIT_KEYS = [
 ]
 
 
-def _work_add(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    item = m.add_work_order(
-        store,
-        require_actor(args.actor),
-        code=args.code,
-        asset_code=args.asset,
-        title=args.title,
-        kind=args.kind,
-        priority=args.priority,
-        requires_permit=args.requires_permit,
-        scheduled_start=args.scheduled_start,
-        scheduled_end=args.scheduled_end,
-        assigned_to=args.assigned_to or "",
-    )
-    return {"work_order": item}, kv(item, _WORK_KEYS), 0
-
-
-def _work_list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    rows = m.list_work_orders(store, asset_code=args.asset, status=args.status)
-    columns = [
+_work_add = entity_handler(
+    "work_order",
+    _WORK_KEYS,
+    lambda a, s, actor: m.add_work_order(
+        s,
+        actor,
+        code=a.code,
+        asset_code=a.asset,
+        title=a.title,
+        kind=a.kind,
+        priority=a.priority,
+        requires_permit=a.requires_permit,
+        scheduled_start=a.scheduled_start,
+        scheduled_end=a.scheduled_end,
+        assigned_to=a.assigned_to or "",
+    ),
+)
+_work_list = list_handler(
+    "work_orders",
+    [
         ("code", "code"),
         ("asset", "asset"),
         ("title", "title"),
         ("priority", "priority"),
         ("status", "status"),
-    ]
-    return listing("work_orders", rows, columns)
+    ],
+    lambda a, s: m.list_work_orders(s, asset_code=a.asset, status=a.status),
+)
 
 
 def _work_show(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
@@ -75,49 +85,44 @@ def _work_status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[
     )
 
 
-def _permit_request(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    item = m.request_permit(
-        store, require_actor(args.actor), code=args.code, work_order_code=args.work_order
-    )
-    return {"permit": item}, kv(item, _PERMIT_KEYS), 0
-
-
-def _permit_issue(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    item = m.issue_permit(
-        store,
-        require_actor(args.actor),
-        args.code,
-        lock_holder=args.lock_holder,
-        expires_at=args.expires_at,
-    )
-    return {"permit": item}, kv(item, _PERMIT_KEYS), 0
-
-
-def _permit_activate(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    item = m.activate_permit(store, require_actor(args.actor), args.code)
-    return {"permit": item}, [f"{item['code']} active (lock applied)"], 0
-
-
-def _permit_release(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    item = m.release_permit(store, require_actor(args.actor), args.code)
-    return {"permit": item}, [f"{item['code']} released"], 0
-
-
-def _permit_cancel(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    item = m.cancel_permit(store, require_actor(args.actor), args.code)
-    return {"permit": item}, [f"{item['code']} cancelled"], 0
-
-
-def _permit_list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    rows = m.list_permits(store, asset_code=args.asset)
-    columns = [
+_permit_request = entity_handler(
+    "permit",
+    _PERMIT_KEYS,
+    lambda a, s, actor: m.request_permit(s, actor, code=a.code, work_order_code=a.work_order),
+)
+_permit_issue = entity_handler(
+    "permit",
+    _PERMIT_KEYS,
+    lambda a, s, actor: m.issue_permit(
+        s, actor, a.code, lock_holder=a.lock_holder, expires_at=a.expires_at
+    ),
+)
+_permit_activate = message_handler(
+    "permit",
+    lambda a, s, actor: m.activate_permit(s, actor, a.code),
+    lambda item: f"{item['code']} active (lock applied)",
+)
+_permit_release = message_handler(
+    "permit",
+    lambda a, s, actor: m.release_permit(s, actor, a.code),
+    lambda item: f"{item['code']} released",
+)
+_permit_cancel = message_handler(
+    "permit",
+    lambda a, s, actor: m.cancel_permit(s, actor, a.code),
+    lambda item: f"{item['code']} cancelled",
+)
+_permit_list = list_handler(
+    "permits",
+    [
         ("code", "code"),
         ("work_order", "work order"),
         ("asset", "asset"),
         ("status", "status"),
         ("lock_holder", "holder"),
-    ]
-    return listing("permits", rows, columns)
+    ],
+    lambda a, s: m.list_permits(s, asset_code=a.asset),
+)
 
 
 def _inspection_add(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
@@ -134,44 +139,44 @@ def _inspection_add(args: argparse.Namespace, store: Store) -> tuple[Payload, li
         else None,
         findings=args.findings or "",
     )
-    return {"inspection": item}, kv(item, [(k, k) for k in item]), 0
+    return {"inspection": item}, kv(item, all_keys(item)), 0
 
 
-def _inspection_list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    rows = m.list_inspections(store, asset_code=args.asset)
-    columns = [
+_inspection_list = list_handler(
+    "inspections",
+    [
         ("code", "code"),
         ("asset_code", "asset"),
         ("at", "at"),
         ("result", "result"),
         ("score_bp", "score bp"),
-    ]
-    return listing("inspections", rows, columns)
-
-
-def _fault_add(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    item = m.add_fault(
-        store,
-        require_actor(args.actor),
-        code=args.code,
-        asset_code=args.asset,
-        detected_at=args.detected_at,
-        severity=args.severity,
-        description=args.description,
-    )
-    return {"fault": item}, kv(item, [(k, k) for k in item]), 0
-
-
-def _fault_list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    rows = m.list_faults(store, asset_code=args.asset, status=args.status)
-    columns = [
+    ],
+    lambda a, s: m.list_inspections(s, asset_code=a.asset),
+)
+_fault_add = entity_handler(
+    "fault",
+    [],
+    lambda a, s, actor: m.add_fault(
+        s,
+        actor,
+        code=a.code,
+        asset_code=a.asset,
+        detected_at=a.detected_at,
+        severity=a.severity,
+        description=a.description,
+    ),
+)
+_fault_list = list_handler(
+    "faults",
+    [
         ("code", "code"),
         ("asset", "asset"),
         ("severity", "severity"),
         ("status", "status"),
         ("detected_at", "detected"),
-    ]
-    return listing("faults", rows, columns)
+    ],
+    lambda a, s: m.list_faults(s, asset_code=a.asset, status=a.status),
+)
 
 
 def _fault_status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
@@ -184,37 +189,38 @@ def _fault_status(args: argparse.Namespace, store: Store) -> tuple[Payload, list
     )
 
 
-def _outage_add(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    item = m.add_outage(
-        store,
-        require_actor(args.actor),
-        code=args.code,
-        asset_code=args.asset,
-        starts_at=args.starts_at,
-        ends_at=args.ends_at,
-        cause=args.cause,
-        planned=args.planned,
-        note=args.note or "",
-    )
-    return {"outage": item}, kv(item, [(k, k) for k in item]), 0
-
-
-def _outage_close(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    item = m.close_outage(store, require_actor(args.actor), args.code, ends_at=args.ends_at)
-    return {"outage": item}, [f"{item['code']} closed at {item['ends_at']}"], 0
-
-
-def _outage_list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    rows = m.list_outages(store, asset_code=args.asset)
-    columns = [
+_outage_add = entity_handler(
+    "outage",
+    [],
+    lambda a, s, actor: m.add_outage(
+        s,
+        actor,
+        code=a.code,
+        asset_code=a.asset,
+        starts_at=a.starts_at,
+        ends_at=a.ends_at,
+        cause=a.cause,
+        planned=a.planned,
+        note=a.note or "",
+    ),
+)
+_outage_close = message_handler(
+    "outage",
+    lambda a, s, actor: m.close_outage(s, actor, a.code, ends_at=a.ends_at),
+    lambda item: f"{item['code']} closed at {item['ends_at']}",
+)
+_outage_list = list_handler(
+    "outages",
+    [
         ("code", "code"),
         ("asset", "asset"),
         ("starts_at", "starts"),
         ("ends_at", "ends"),
         ("cause", "cause"),
         ("planned", "planned"),
-    ]
-    return listing("outages", rows, columns)
+    ],
+    lambda a, s: m.list_outages(s, asset_code=a.asset),
+)
 
 
 def register(sub: Any) -> None:
