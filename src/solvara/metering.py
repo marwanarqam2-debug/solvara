@@ -14,6 +14,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from solvara.assets import get_asset_row
+from solvara.entity import Spec, present
 from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
@@ -33,16 +34,19 @@ _SELECT = (
 )
 
 
+_METER_SPEC: Spec = (
+    ("code", "code"),
+    ("site", "site_code"),
+    ("asset", "asset_code"),
+    ("kind", "kind"),
+    ("status", "status"),
+    ("multiplier", "multiplier"),
+    ("installed_on", "installed_on"),
+)
+
+
 def _present_meter(row: Row) -> Payload:
-    return {
-        "code": row["code"],
-        "site": row["site_code"],
-        "asset": row["asset_code"],
-        "kind": row["kind"],
-        "status": row["status"],
-        "multiplier": row["multiplier"],
-        "installed_on": row["installed_on"],
-    }
+    return present(row, _METER_SPEC)
 
 
 def get_meter_row(store: Store, code: str) -> Row:

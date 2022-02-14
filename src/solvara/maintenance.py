@@ -12,6 +12,7 @@ operating status through the asset lifecycle (checked here via
 from __future__ import annotations
 
 from solvara.assets import get_asset_row
+from solvara.entity import Spec, present
 from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -55,21 +56,24 @@ def _duplicate(store: Store, table: str, code: str, label: str) -> None:
 # --- work orders -------------------------------------------------------
 
 
+_WORK_SPEC: Spec = (
+    ("code", "code"),
+    ("asset", "asset_code"),
+    ("title", "title"),
+    ("kind", "kind"),
+    ("priority", "priority"),
+    ("status", "status"),
+    ("requires_permit", lambda r: bool(r["requires_permit"])),
+    ("scheduled_start", "scheduled_start"),
+    ("scheduled_end", "scheduled_end"),
+    ("assigned_to", "assigned_to"),
+    ("completed_at", "completed_at"),
+    ("completion_note", "completion_note"),
+)
+
+
 def _present_work(row: Row) -> Payload:
-    return {
-        "code": row["code"],
-        "asset": row["asset_code"],
-        "title": row["title"],
-        "kind": row["kind"],
-        "priority": row["priority"],
-        "status": row["status"],
-        "requires_permit": bool(row["requires_permit"]),
-        "scheduled_start": row["scheduled_start"],
-        "scheduled_end": row["scheduled_end"],
-        "assigned_to": row["assigned_to"],
-        "completed_at": row["completed_at"],
-        "completion_note": row["completion_note"],
-    }
+    return present(row, _WORK_SPEC)
 
 
 def add_work_order(
@@ -203,19 +207,22 @@ def get_work_order(store: Store, code: str) -> Payload:
 # --- permits -----------------------------------------------------------
 
 
+_PERMIT_SPEC: Spec = (
+    ("code", "code"),
+    ("work_order", "work_order_code"),
+    ("asset", "asset_code"),
+    ("status", "status"),
+    ("requested_by", "requested_by"),
+    ("issued_by", "issued_by"),
+    ("lock_holder", "lock_holder"),
+    ("issued_at", "issued_at"),
+    ("expires_at", "expires_at"),
+    ("released_at", "released_at"),
+)
+
+
 def _present_permit(row: Row) -> Payload:
-    return {
-        "code": row["code"],
-        "work_order": row["work_order_code"],
-        "asset": row["asset_code"],
-        "status": row["status"],
-        "requested_by": row["requested_by"],
-        "issued_by": row["issued_by"],
-        "lock_holder": row["lock_holder"],
-        "issued_at": row["issued_at"],
-        "expires_at": row["expires_at"],
-        "released_at": row["released_at"],
-    }
+    return present(row, _PERMIT_SPEC)
 
 
 def _permit_row(store: Store, code: str) -> Row:
@@ -424,17 +431,20 @@ def list_inspections(store: Store, *, asset_code: str | None = None) -> list[Pay
     ]
 
 
+_FAULT_SPEC: Spec = (
+    ("code", "code"),
+    ("asset", "asset_code"),
+    ("detected_at", "detected_at"),
+    ("severity", "severity"),
+    ("status", "status"),
+    ("description", "description"),
+    ("resolved_at", "resolved_at"),
+    ("resolution", "resolution"),
+)
+
+
 def _present_fault(row: Row) -> Payload:
-    return {
-        "code": row["code"],
-        "asset": row["asset_code"],
-        "detected_at": row["detected_at"],
-        "severity": row["severity"],
-        "status": row["status"],
-        "description": row["description"],
-        "resolved_at": row["resolved_at"],
-        "resolution": row["resolution"],
-    }
+    return present(row, _FAULT_SPEC)
 
 
 def add_fault(
@@ -521,16 +531,19 @@ def list_faults(
     return [_present_fault(row) for row in rows]
 
 
+_OUTAGE_SPEC: Spec = (
+    ("code", "code"),
+    ("asset", "asset_code"),
+    ("starts_at", "starts_at"),
+    ("ends_at", "ends_at"),
+    ("cause", "cause"),
+    ("planned", lambda r: bool(r["planned"])),
+    ("note", "note"),
+)
+
+
 def _present_outage(row: Row) -> Payload:
-    return {
-        "code": row["code"],
-        "asset": row["asset_code"],
-        "starts_at": row["starts_at"],
-        "ends_at": row["ends_at"],
-        "cause": row["cause"],
-        "planned": bool(row["planned"]),
-        "note": row["note"],
-    }
+    return present(row, _OUTAGE_SPEC)
 
 
 def add_outage(

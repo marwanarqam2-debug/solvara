@@ -14,6 +14,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from solvara import metering
+from solvara.entity import Spec, present
 from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
@@ -26,15 +27,18 @@ TARIFF_KINDS = ("export", "import")
 SETTLEMENT_STATUSES = ("draft", "finalized", "void")
 
 
+_TARIFF_SPEC: Spec = (
+    ("code", "code"),
+    ("site", "site_code"),
+    ("kind", "kind"),
+    ("price_micro_cents_per_kwh", "price_micro_cents_per_kwh"),
+    ("valid_from", "valid_from"),
+    ("valid_to", "valid_to"),
+)
+
+
 def _present_tariff(row: Row) -> Payload:
-    return {
-        "code": row["code"],
-        "site": row["site_code"],
-        "kind": row["kind"],
-        "price_micro_cents_per_kwh": row["price_micro_cents_per_kwh"],
-        "valid_from": row["valid_from"],
-        "valid_to": row["valid_to"],
-    }
+    return present(row, _TARIFF_SPEC)
 
 
 def add_tariff(
@@ -175,16 +179,19 @@ def _curtailment_row(store: Store, code: str) -> Row:
     return row
 
 
+_CURTAILMENT_SPEC: Spec = (
+    ("code", "code"),
+    ("site", "site_code"),
+    ("starts_at", "starts_at"),
+    ("ends_at", "ends_at"),
+    ("limit_w", "limit_w"),
+    ("reason", "reason"),
+    ("status", "status"),
+)
+
+
 def _present_curtailment(row: Row) -> Payload:
-    return {
-        "code": row["code"],
-        "site": row["site_code"],
-        "starts_at": row["starts_at"],
-        "ends_at": row["ends_at"],
-        "limit_w": row["limit_w"],
-        "reason": row["reason"],
-        "status": row["status"],
-    }
+    return present(row, _CURTAILMENT_SPEC)
 
 
 def cancel_curtailment(store: Store, actor: str, code: str) -> Payload:
