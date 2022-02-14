@@ -58,3 +58,36 @@ def single_command(
     for flags, kwargs in specs:
         parser.add_argument(*flags, **kwargs)  # type: ignore[arg-type]
     parser.set_defaults(handler=handler)
+
+
+# Handler factories: the recurring add/list/message handler shapes are
+# declared once here; cli_* modules supply only the domain call.
+Build = Callable[..., Payload]
+HandlerFn = Callable[..., tuple[Payload, list[str], int]]
+
+
+def entity_handler(key: str, keys: Columns, build: Build) -> HandlerFn:
+    def handler(args: object, store: object) -> tuple[Payload, list[str], int]:
+        item = build(args, store, require_actor(args.actor))  # type: ignore[attr-defined]
+        return {key: item}, kv(item, keys), 0
+
+    return handler
+
+
+def list_handler(key: str, columns: Columns, build: Build) -> HandlerFn:
+    def handler(args: object, store: object) -> tuple[Payload, list[str], int]:
+        return listing(key, build(args, store), columns)  # type: ignore[arg-type]
+
+    return handler
+
+
+def message_handler(key: str, build: Build, message: Callable[[Payload], str]) -> HandlerFn:
+    def handler(args: object, store: object) -> tuple[Payload, list[str], int]:
+        item = build(args, store, require_actor(args.actor))  # type: ignore[attr-defined]
+        return {key: item}, [message(item)], 0
+
+    return handler
+
+
+def all_keys(item: Payload) -> Columns:
+    return [(key, key) for key in item]
