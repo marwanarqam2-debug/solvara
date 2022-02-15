@@ -69,7 +69,7 @@ HandlerFn = Callable[..., tuple[Payload, list[str], int]]
 def entity_handler(key: str, keys: Columns, build: Build) -> HandlerFn:
     def handler(args: object, store: object) -> tuple[Payload, list[str], int]:
         item = build(args, store, require_actor(args.actor))  # type: ignore[attr-defined]
-        return {key: item}, kv(item, keys), 0
+        return {key: item}, kv(item, keys or all_keys(item)), 0
 
     return handler
 
