@@ -96,3 +96,21 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `outage add CODE --asset ASSET --starts-at TIMESTAMP [--ends-at TIMESTAMP] [--cause fault|maintenance|grid|weather|curtailment|other] [--planned] [--note TEXT]`
   — one open outage per asset.
 - `outage close CODE --ends-at TIMESTAMP`, `outage list [--asset ASSET]`
+
+## Crew, certifications, shifts, spare parts
+
+- `crew add CODE --name NAME --role operator|electrician|technician|supervisor [--home-site SITE]`
+- `crew list [--status active|inactive]`, `crew status CODE active|inactive`
+- `cert add CODE --crew CREW --kind electrical|working_at_height|lockout_tagout|battery|wind_turbine|solar_array --issued-on DATE --expires-on DATE`
+- `cert list [--crew CREW]`
+- `cert expiring --within-days N --as-of DATE`
+- `shift add CODE --crew CREW --site SITE --duty operations|electrical|height_work|battery_work --starts-at TIMESTAMP --ends-at TIMESTAMP`
+  — no overlaps, at least 11 hours rest between shifts, at most 12
+  hours per shift, and electrical/height/battery duties require a
+  certification valid on the shift start date.
+- `shift cancel CODE`, `shift list [--crew CREW] [--site SITE]`
+- `part add CODE --name NAME [--unit UNIT]`, `part list`
+- `part consume --work-order WO --part PART --quantity N [--note TEXT]`
+  — consumption is recorded against the work order's asset; Solvara
+  deliberately does not track stock levels.
+- `part report [--work-order WO]`

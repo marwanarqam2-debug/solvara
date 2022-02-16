@@ -5,6 +5,19 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.5.0] - 2023-12-23
+
+### Added
+
+- Crew members, certifications with expiry reporting, shift scheduling
+  with overlap, 11-hour rest, 12-hour maximum and duty-certification
+  rules, and spare-part consumption recorded against work orders.
+
+### Changed
+
+- Entity presentation specs and CLI handler factories replace
+  hand-written presenters and repetitive handler bodies across modules.
+
 ## [0.4.0] - 2023-12-23
 
 ### Added
