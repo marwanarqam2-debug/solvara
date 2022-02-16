@@ -14,6 +14,7 @@ from solvara import (
     __version__,
     cli_assets,
     cli_core,
+    cli_crew,
     cli_maintenance,
     cli_metering,
     cli_settlements,

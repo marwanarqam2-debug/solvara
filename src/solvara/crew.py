@@ -39,6 +39,13 @@ DUTY_CERT: dict[str, str | None] = {
 MIN_REST = timedelta(hours=11)
 MAX_SHIFT = timedelta(hours=12)
 
+
+def _must(row: Row | None) -> Row:
+    if row is None:  # pragma: no cover - row was just written in this transaction
+        raise NotFoundError("record vanished after write", code="not_found")
+    return row
+
+
 _CREW_SPEC: Spec = (
     ("code", "code"),
     ("name", "name"),
@@ -160,8 +167,7 @@ def add_certification(
             " WHERE certifications.code = ?",
             (code,),
         )
-        assert row is not None
-        return present(row, _CERT_SPEC)
+        return present(_must(row), _CERT_SPEC)
 
 
 def list_certifications(store: Store, *, crew_code: str | None = None) -> list[Payload]:
@@ -274,8 +280,7 @@ def add_shift(
         )
         store.audit(actor, "shift.add", "shift", code, f"{crew_code} {duty}")
         row = store.fetch_one(f"{_SHIFT_SELECT} WHERE shifts.code = ?", (code,))
-        assert row is not None
-        return present(row, _SHIFT_SPEC)
+        return present(_must(row), _SHIFT_SPEC)
 
 
 def cancel_shift(store: Store, actor: str, code: str) -> Payload:
@@ -288,8 +293,7 @@ def cancel_shift(store: Store, actor: str, code: str) -> Payload:
         store.execute("UPDATE shifts SET status = 'cancelled' WHERE id = ?", (row["id"],))
         store.audit(actor, "shift.cancel", "shift", str(row["code"]))
         updated = store.fetch_one(f"{_SHIFT_SELECT} WHERE shifts.code = ?", (code,))
-        assert updated is not None
-        return present(updated, _SHIFT_SPEC)
+        return present(_must(updated), _SHIFT_SPEC)
 
 
 def list_shifts(
@@ -323,8 +327,7 @@ def add_part(store: Store, actor: str, *, code: str, name: str, unit: str = "eac
         )
         store.audit(actor, "part.add", "part", code, name)
         row = store.fetch_one("SELECT * FROM spare_parts WHERE code = ?", (code,))
-        assert row is not None
-        return present(row, _PART_SPEC)
+        return present(_must(row), _PART_SPEC)
 
 
 def list_parts(store: Store) -> list[Payload]:
