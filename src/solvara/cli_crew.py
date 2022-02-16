@@ -1,0 +1,251 @@
+"""Crew, certification, shift and spare-part commands."""
+
+from __future__ import annotations
+
+import argparse
+from typing import Any
+
+from solvara import crew as c
+from solvara.cli_common import (
+    arg,
+    command_group,
+    entity_handler,
+    list_handler,
+    message_handler,
+    status_change,
+)
+from solvara.render import Payload
+from solvara.store import Store
+
+_crew_add = entity_handler(
+    "crew",
+    [],
+    lambda a, s, actor: c.add_crew(
+        s, actor, code=a.code, name=a.name, role=a.role, home_site_code=a.home_site
+    ),
+)
+_crew_list = list_handler(
+    "crew",
+    [
+        ("code", "code"),
+        ("name", "name"),
+        ("role", "role"),
+        ("status", "status"),
+        ("home_site", "home site"),
+    ],
+    lambda a, s: c.list_crew(s, status=a.status),
+)
+
+
+def _crew_status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    return status_change(
+        "crew", args.actor, lambda actor: c.set_crew_status(store, actor, args.code, args.status)
+    )
+
+
+_cert_add = entity_handler(
+    "certification",
+    [],
+    lambda a, s, actor: c.add_certification(
+        s,
+        actor,
+        code=a.code,
+        crew_code=a.crew,
+        kind=a.kind,
+        issued_on=a.issued_on,
+        expires_on=a.expires_on,
+    ),
+)
+_cert_list = list_handler(
+    "certifications",
+    [
+        ("code", "code"),
+        ("crew", "crew"),
+        ("kind", "kind"),
+        ("issued_on", "issued"),
+        ("expires_on", "expires"),
+    ],
+    lambda a, s: c.list_certifications(s, crew_code=a.crew),
+)
+_cert_expiring = list_handler(
+    "certifications",
+    [("code", "code"), ("crew", "crew"), ("kind", "kind"), ("expires_on", "expires")],
+    lambda a, s: c.expiring_certifications(s, within_days=a.within_days, as_of=a.as_of),
+)
+_shift_add = entity_handler(
+    "shift",
+    [],
+    lambda a, s, actor: c.add_shift(
+        s,
+        actor,
+        code=a.code,
+        crew_code=a.crew,
+        site_code=a.site,
+        duty=a.duty,
+        starts_at=a.starts_at,
+        ends_at=a.ends_at,
+    ),
+)
+_shift_cancel = message_handler(
+    "shift",
+    lambda a, s, actor: c.cancel_shift(s, actor, a.code),
+    lambda item: f"{item['code']} cancelled",
+)
+_shift_list = list_handler(
+    "shifts",
+    [
+        ("code", "code"),
+        ("crew", "crew"),
+        ("site", "site"),
+        ("duty", "duty"),
+        ("starts_at", "starts"),
+        ("ends_at", "ends"),
+        ("status", "status"),
+    ],
+    lambda a, s: c.list_shifts(s, crew_code=a.crew, site_code=a.site),
+)
+_part_add = entity_handler(
+    "part",
+    [],
+    lambda a, s, actor: c.add_part(s, actor, code=a.code, name=a.name, unit=a.unit),
+)
+_part_list = list_handler(
+    "parts",
+    [("code", "code"), ("name", "name"), ("unit", "unit")],
+    lambda a, s: c.list_parts(s),
+)
+_part_consume = entity_handler(
+    "consumption",
+    [],
+    lambda a, s, actor: c.consume_part(
+        s,
+        actor,
+        work_order_code=a.work_order,
+        part_code=a.part,
+        quantity=a.quantity,
+        note=a.note or "",
+    ),
+)
+_part_report = list_handler(
+    "consumption",
+    [
+        ("work_order", "work order"),
+        ("asset", "asset"),
+        ("part", "part"),
+        ("quantity", "qty"),
+        ("unit", "unit"),
+    ],
+    lambda a, s: c.consumption_report(s, work_order_code=a.work_order),
+)
+
+
+def register(sub: Any) -> None:
+    command_group(
+        sub,
+        "crew",
+        "crew members",
+        (
+            (
+                "add",
+                "add a crew member",
+                _crew_add,
+                (
+                    arg("code"),
+                    arg("--name", required=True),
+                    arg("--role", required=True, choices=c.CREW_ROLES),
+                    arg("--home-site"),
+                ),
+            ),
+            ("list", "list crew", _crew_list, (arg("--status", choices=("active", "inactive")),)),
+            (
+                "status",
+                "activate or deactivate",
+                _crew_status,
+                (
+                    arg("code"),
+                    arg("status", choices=("active", "inactive")),
+                ),
+            ),
+        ),
+    )
+    command_group(
+        sub,
+        "cert",
+        "crew certifications",
+        (
+            (
+                "add",
+                "add a certification",
+                _cert_add,
+                (
+                    arg("code"),
+                    arg("--crew", required=True),
+                    arg("--kind", required=True, choices=c.CERT_KINDS),
+                    arg("--issued-on", required=True),
+                    arg("--expires-on", required=True),
+                ),
+            ),
+            ("list", "list certifications", _cert_list, (arg("--crew"),)),
+            (
+                "expiring",
+                "certifications expiring soon",
+                _cert_expiring,
+                (
+                    arg("--within-days", type=int, required=True),
+                    arg("--as-of", required=True),
+                ),
+            ),
+        ),
+    )
+    command_group(
+        sub,
+        "shift",
+        "crew shifts",
+        (
+            (
+                "add",
+                "schedule a shift",
+                _shift_add,
+                (
+                    arg("code"),
+                    arg("--crew", required=True),
+                    arg("--site", required=True),
+                    arg("--duty", required=True, choices=c.DUTIES),
+                    arg("--starts-at", required=True),
+                    arg("--ends-at", required=True),
+                ),
+            ),
+            ("cancel", "cancel a shift", _shift_cancel, (arg("code"),)),
+            ("list", "list shifts", _shift_list, (arg("--crew"), arg("--site"))),
+        ),
+    )
+    command_group(
+        sub,
+        "part",
+        "spare parts (consumption only)",
+        (
+            (
+                "add",
+                "add a spare part",
+                _part_add,
+                (
+                    arg("code"),
+                    arg("--name", required=True),
+                    arg("--unit", default="each"),
+                ),
+            ),
+            ("list", "list spare parts", _part_list, ()),
+            (
+                "consume",
+                "record consumption on a work order",
+                _part_consume,
+                (
+                    arg("--work-order", required=True),
+                    arg("--part", required=True),
+                    arg("--quantity", type=int, required=True),
+                    arg("--note"),
+                ),
+            ),
+            ("report", "consumption by work order", _part_report, (arg("--work-order"),)),
+        ),
+    )

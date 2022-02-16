@@ -33,6 +33,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_metering.register,
     cli_settlements.register,
     cli_maintenance.register,
+    cli_crew.register,
 )
 
 

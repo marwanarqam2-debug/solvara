@@ -22,8 +22,12 @@ from solvara.validate import optional_text, require_choice, require_code, requir
 
 CREW_ROLES = ("operator", "electrician", "technician", "supervisor")
 CERT_KINDS = (
-    "electrical", "working_at_height", "lockout_tagout", "battery",
-    "wind_turbine", "solar_array",
+    "electrical",
+    "working_at_height",
+    "lockout_tagout",
+    "battery",
+    "wind_turbine",
+    "solar_array",
 )
 DUTIES = ("operations", "electrical", "height_work", "battery_work")
 DUTY_CERT: dict[str, str | None] = {
@@ -36,7 +40,10 @@ MIN_REST = timedelta(hours=11)
 MAX_SHIFT = timedelta(hours=12)
 
 _CREW_SPEC: Spec = (
-    ("code", "code"), ("name", "name"), ("role", "role"), ("status", "status"),
+    ("code", "code"),
+    ("name", "name"),
+    ("role", "role"),
+    ("status", "status"),
     ("home_site", "home_site_code"),
 )
 _CREW_SELECT = (
@@ -53,7 +60,12 @@ def _crew_row(store: Store, code: str) -> Row:
 
 
 def add_crew(
-    store: Store, actor: str, *, code: str, name: str, role: str,
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    name: str,
+    role: str,
     home_site_code: str | None = None,
 ) -> Payload:
     code = require_code(code)
@@ -102,14 +114,23 @@ def list_crew(store: Store, *, status: str | None = None) -> list[Payload]:
 
 
 _CERT_SPEC: Spec = (
-    ("code", "code"), ("crew", "crew_code"), ("kind", "kind"),
-    ("issued_on", "issued_on"), ("expires_on", "expires_on"),
+    ("code", "code"),
+    ("crew", "crew_code"),
+    ("kind", "kind"),
+    ("issued_on", "issued_on"),
+    ("expires_on", "expires_on"),
 )
 
 
 def add_certification(
-    store: Store, actor: str, *, code: str, crew_code: str, kind: str,
-    issued_on: str, expires_on: str,
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    crew_code: str,
+    kind: str,
+    issued_on: str,
+    expires_on: str,
 ) -> Payload:
     code = require_code(code)
     kind = require_choice(kind, CERT_KINDS, "kind")
@@ -123,8 +144,14 @@ def add_certification(
         store.execute(
             "INSERT INTO certifications(code, crew_id, kind, issued_on, expires_on, created_at)"
             " VALUES (?, ?, ?, ?, ?, ?)",
-            (code, crew["id"], kind, issued.isoformat(), expires.isoformat(),
-             format_instant(now_utc())),
+            (
+                code,
+                crew["id"],
+                kind,
+                issued.isoformat(),
+                expires.isoformat(),
+                format_instant(now_utc()),
+            ),
         )
         store.audit(actor, "cert.add", "certification", code, f"{kind} for {crew_code}")
         row = store.fetch_one(
@@ -163,8 +190,12 @@ def expiring_certifications(store: Store, *, within_days: int, as_of: str) -> li
 
 
 _SHIFT_SPEC: Spec = (
-    ("code", "code"), ("crew", "crew_code"), ("site", "site_code"),
-    ("duty", "duty"), ("starts_at", "starts_at"), ("ends_at", "ends_at"),
+    ("code", "code"),
+    ("crew", "crew_code"),
+    ("site", "site_code"),
+    ("duty", "duty"),
+    ("starts_at", "starts_at"),
+    ("ends_at", "ends_at"),
     ("status", "status"),
 )
 _SHIFT_SELECT = (
@@ -175,8 +206,15 @@ _SHIFT_SELECT = (
 
 
 def add_shift(
-    store: Store, actor: str, *, code: str, crew_code: str, site_code: str,
-    duty: str, starts_at: str, ends_at: str,
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    crew_code: str,
+    site_code: str,
+    duty: str,
+    starts_at: str,
+    ends_at: str,
 ) -> Payload:
     code = require_code(code)
     duty = require_choice(duty, DUTIES, "duty")
@@ -197,8 +235,7 @@ def add_shift(
             valid = store.fetch_one(
                 "SELECT code FROM certifications WHERE crew_id = ? AND kind = ?"
                 " AND issued_on <= ? AND expires_on >= ?",
-                (crew["id"], required_cert, start.date().isoformat(),
-                 start.date().isoformat()),
+                (crew["id"], required_cert, start.date().isoformat(), start.date().isoformat()),
             )
             if valid is None:
                 raise ConflictError(
@@ -225,8 +262,15 @@ def add_shift(
         store.execute(
             "INSERT INTO shifts(code, crew_id, site_id, duty, starts_at, ends_at, status,"
             " created_at) VALUES (?, ?, ?, ?, ?, ?, 'scheduled', ?)",
-            (code, crew["id"], site["id"], duty, format_instant(start),
-             format_instant(end), format_instant(now_utc())),
+            (
+                code,
+                crew["id"],
+                site["id"],
+                duty,
+                format_instant(start),
+                format_instant(end),
+                format_instant(now_utc()),
+            ),
         )
         store.audit(actor, "shift.add", "shift", code, f"{crew_code} {duty}")
         row = store.fetch_one(f"{_SHIFT_SELECT} WHERE shifts.code = ?", (code,))
@@ -254,8 +298,7 @@ def list_shifts(
     crew_code = require_code(crew_code) if crew_code is not None else None
     site_code = require_code(site_code) if site_code is not None else None
     rows = store.fetch_all(
-        _SHIFT_SELECT
-        + " WHERE (? IS NULL OR crew_members.code = ?)"
+        _SHIFT_SELECT + " WHERE (? IS NULL OR crew_members.code = ?)"
         " AND (? IS NULL OR sites.code = ?) ORDER BY shifts.starts_at",
         (crew_code, crew_code, site_code, site_code),
     )
@@ -289,8 +332,13 @@ def list_parts(store: Store) -> list[Payload]:
 
 
 def consume_part(
-    store: Store, actor: str, *, work_order_code: str, part_code: str,
-    quantity: int, note: str = "",
+    store: Store,
+    actor: str,
+    *,
+    work_order_code: str,
+    part_code: str,
+    quantity: int,
+    note: str = "",
 ) -> Payload:
     require_positive(quantity, "quantity")
     with store.transaction():
@@ -315,23 +363,33 @@ def consume_part(
         store.execute(
             "INSERT INTO part_consumption(work_order_id, part_id, quantity, note, actor,"
             " created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (work["id"], part["id"], quantity, optional_text(note, "note"), actor,
-             format_instant(now_utc())),
+            (
+                work["id"],
+                part["id"],
+                quantity,
+                optional_text(note, "note"),
+                actor,
+                format_instant(now_utc()),
+            ),
         )
         store.audit(
-            actor, "part.consume", "work_order", work_order_code,
+            actor,
+            "part.consume",
+            "work_order",
+            work_order_code,
             f"{quantity} x {part_code}",
         )
         return {
-            "work_order": work_order_code, "asset": work["asset_code"],
-            "part": part_code, "quantity": quantity, "unit": part["unit"],
+            "work_order": work_order_code,
+            "asset": work["asset_code"],
+            "part": part_code,
+            "quantity": quantity,
+            "unit": part["unit"],
         }
 
 
 def consumption_report(store: Store, *, work_order_code: str | None = None) -> list[Payload]:
-    work_order_code = (
-        require_code(work_order_code) if work_order_code is not None else None
-    )
+    work_order_code = require_code(work_order_code) if work_order_code is not None else None
     rows = store.fetch_all(
         "SELECT work_orders.code AS work_order, assets.code AS asset,"
         " spare_parts.code AS part, spare_parts.unit AS unit,"
