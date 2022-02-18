@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from solvara.entity import Spec, present
 from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -22,19 +23,22 @@ TRANSITIONS: dict[str, tuple[str, ...]] = {
 }
 
 
+_SPEC: Spec = (
+    ("code", "code"),
+    ("name", "name"),
+    ("kind", "kind"),
+    ("status", "status"),
+    ("grid_limit_w", "grid_limit_w"),
+    ("grid_limit_kw", lambda r: format_kw(int(r["grid_limit_w"]))),
+    ("timezone", "timezone"),
+    ("commissioned_on", "commissioned_on"),
+    ("created_at", "created_at"),
+    ("updated_at", "updated_at"),
+)
+
+
 def _present(row: Row) -> Payload:
-    return {
-        "code": row["code"],
-        "name": row["name"],
-        "kind": row["kind"],
-        "status": row["status"],
-        "grid_limit_w": row["grid_limit_w"],
-        "grid_limit_kw": format_kw(int(row["grid_limit_w"])),
-        "timezone": row["timezone"],
-        "commissioned_on": row["commissioned_on"],
-        "created_at": row["created_at"],
-        "updated_at": row["updated_at"],
-    }
+    return present(row, _SPEC)
 
 
 def get_site_row(store: Store, code: str) -> Row:

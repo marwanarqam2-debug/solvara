@@ -14,6 +14,7 @@ from solvara import (
     __version__,
     cli_assets,
     cli_core,
+    cli_crew,
     cli_maintenance,
     cli_metering,
     cli_settlements,
@@ -33,6 +34,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_metering.register,
     cli_settlements.register,
     cli_maintenance.register,
+    cli_crew.register,
 )
 
 

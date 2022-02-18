@@ -248,6 +248,75 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "CREATE INDEX outages_asset_idx ON outages(asset_id, starts_at)",
         ),
     ),
+    (
+        5,
+        (
+            """
+            CREATE TABLE crew_members (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                name TEXT NOT NULL,
+                role TEXT NOT NULL CHECK (role IN
+                    ('operator','electrician','technician','supervisor')),
+                status TEXT NOT NULL CHECK (status IN ('active','inactive')),
+                home_site_id INTEGER REFERENCES sites(id),
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE certifications (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                crew_id INTEGER NOT NULL REFERENCES crew_members(id),
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('electrical','working_at_height','lockout_tagout','battery',
+                     'wind_turbine','solar_array')),
+                issued_on TEXT NOT NULL,
+                expires_on TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                CHECK (expires_on > issued_on),
+                UNIQUE (crew_id, kind, issued_on)
+            )
+            """,
+            """
+            CREATE TABLE shifts (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                crew_id INTEGER NOT NULL REFERENCES crew_members(id),
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                duty TEXT NOT NULL CHECK (duty IN
+                    ('operations','electrical','height_work','battery_work')),
+                starts_at TEXT NOT NULL,
+                ends_at TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('scheduled','completed','cancelled')),
+                created_at TEXT NOT NULL,
+                CHECK (ends_at > starts_at)
+            )
+            """,
+            "CREATE INDEX shifts_crew_idx ON shifts(crew_id, starts_at)",
+            """
+            CREATE TABLE spare_parts (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                name TEXT NOT NULL,
+                unit TEXT NOT NULL DEFAULT 'each',
+                created_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE part_consumption (
+                id INTEGER PRIMARY KEY,
+                work_order_id INTEGER NOT NULL REFERENCES work_orders(id),
+                part_id INTEGER NOT NULL REFERENCES spare_parts(id),
+                quantity INTEGER NOT NULL CHECK (quantity > 0),
+                note TEXT NOT NULL DEFAULT '',
+                actor TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+            """,
+        ),
+    ),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
