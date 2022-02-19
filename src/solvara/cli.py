@@ -20,6 +20,7 @@ from solvara import (
     cli_settlements,
     cli_sites,
 )
+from solvara.access import authorize
 from solvara.errors import SolvaraError
 from solvara.render import Payload, emit, emit_error
 from solvara.store import Store
@@ -69,6 +70,56 @@ def leaf_commands(parser: argparse.ArgumentParser) -> list[str]:
     return sorted(found)
 
 
+# Leaf commands that mutate state; everything else is a read. User
+# management additionally requires an admin once users exist.
+MUTATING = frozenset(
+    {
+        "site add",
+        "site status",
+        "asset add",
+        "asset status",
+        "meter add",
+        "meter retire",
+        "reading add",
+        "tariff add",
+        "curtailment add",
+        "curtailment cancel",
+        "settlement create",
+        "settlement finalize",
+        "settlement void",
+        "work add",
+        "work status",
+        "permit request",
+        "permit issue",
+        "permit activate",
+        "permit release",
+        "permit cancel",
+        "inspection add",
+        "fault add",
+        "fault status",
+        "outage add",
+        "outage close",
+        "crew add",
+        "crew status",
+        "cert add",
+        "shift add",
+        "shift cancel",
+        "part add",
+        "part consume",
+        "user add",
+        "user status",
+        "import",
+        "restore",
+    }
+)
+ADMIN_ONLY = frozenset({"user add", "user status", "import", "restore"})
+
+
+def command_path(args: argparse.Namespace) -> str:
+    action = getattr(args, f"{args.command}_action", None)
+    return f"{args.command} {action}" if action else str(args.command)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -76,6 +127,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         with Store(Path(args.db)) as store:
             store.migrate()
+            path = command_path(args)
+            authorize(
+                store,
+                str(args.actor or ""),
+                mutating=path in MUTATING,
+                admin_only=path in ADMIN_ONLY,
+            )
             payload, lines, status = handler(args, store)
     except SolvaraError as exc:
         emit_error(exc.payload(), as_json=bool(args.json))

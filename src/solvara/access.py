@@ -19,7 +19,10 @@ from solvara.validate import require_choice, require_code, require_name
 
 ROLES = ("admin", "operator", "viewer")
 _SPEC: Spec = (
-    ("code", "code"), ("name", "name"), ("role", "role"), ("status", "status"),
+    ("code", "code"),
+    ("name", "name"),
+    ("role", "role"),
+    ("status", "status"),
 )
 
 
@@ -31,9 +34,7 @@ def user_count(store: Store) -> int:
     return store.count_rows("users")
 
 
-def add_user(
-    store: Store, actor: str, *, code: str, name: str, role: str
-) -> Payload:
+def add_user(store: Store, actor: str, *, code: str, name: str, role: str) -> Payload:
     code = require_code(code)
     name = require_name(name)
     role = require_choice(role, ROLES, "role")
@@ -52,8 +53,7 @@ def add_user(
         )
         store.audit(actor, "user.add", "user", code, role)
         row = _user_row(store, code)
-        assert row is not None
-        return present(row, _SPEC)  # type: ignore[arg-type]
+        return present(row or {}, _SPEC)  # type: ignore[arg-type]
 
 
 def set_user_status(store: Store, actor: str, code: str, status: str) -> Payload:
@@ -69,17 +69,14 @@ def set_user_status(store: Store, actor: str, code: str, status: str) -> Payload
                 "SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND status = 'active'"
             )
             if admins is not None and int(admins["n"]) <= 1:
-                raise ConflictError(
-                    "cannot disable the last active admin", code="last_admin"
-                )
+                raise ConflictError("cannot disable the last active admin", code="last_admin")
         store.execute(
             "UPDATE users SET status = ?, updated_at = ? WHERE id = ?",
             (status, format_instant(now_utc()), row["id"]),
         )
         store.audit(actor, "user.status", "user", code, status)
         updated = _user_row(store, code)
-        assert updated is not None
-        return present(updated, _SPEC)  # type: ignore[arg-type]
+        return present(updated or {}, _SPEC)  # type: ignore[arg-type]
 
 
 def list_users(store: Store) -> list[Payload]:
