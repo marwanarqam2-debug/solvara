@@ -25,10 +25,26 @@ from solvara.timeutil import format_instant, now_utc
 
 # Foreign-key-safe insertion order for the tables this version knows.
 TABLE_ORDER = (
-    "sites", "assets", "meters", "readings", "tariffs", "curtailments",
-    "settlements", "settlement_lines", "work_orders", "permits",
-    "inspections", "faults", "outages", "crew_members", "certifications",
-    "shifts", "spare_parts", "part_consumption", "users", "audit_log",
+    "sites",
+    "assets",
+    "meters",
+    "readings",
+    "tariffs",
+    "curtailments",
+    "settlements",
+    "settlement_lines",
+    "work_orders",
+    "permits",
+    "inspections",
+    "faults",
+    "outages",
+    "crew_members",
+    "certifications",
+    "shifts",
+    "spare_parts",
+    "part_consumption",
+    "users",
+    "audit_log",
 )
 
 
@@ -90,15 +106,16 @@ def import_document(store: Store, actor: str, document: dict[str, Any]) -> Paylo
                 extra = sorted(set(row) - set(columns))
                 if extra:
                     failures.append(
-                        {"table": table, "row": index,
-                         "error": f"unknown fields: {', '.join(extra)}"}
+                        {
+                            "table": table,
+                            "row": index,
+                            "error": f"unknown fields: {', '.join(extra)}",
+                        }
                     )
                     continue
                 present = [column for column in columns if column in row]
                 placeholders = ", ".join("?" for _ in present)
-                sql = (
-                    f"INSERT INTO {table}({', '.join(present)}) VALUES ({placeholders})"  # noqa: S608
-                )
+                sql = f"INSERT INTO {table}({', '.join(present)}) VALUES ({placeholders})"  # noqa: S608
                 store.conn.execute("SAVEPOINT import_row")
                 try:
                     store.execute(sql, [row[column] for column in present])
@@ -109,8 +126,13 @@ def import_document(store: Store, actor: str, document: dict[str, Any]) -> Paylo
                     imported[table] += 1
                 finally:
                     store.conn.execute("RELEASE import_row")
-        store.audit(actor, "import", "database", str(store.path),
-                    f"{sum(imported.values())} rows, {len(failures)} failures")
+        store.audit(
+            actor,
+            "import",
+            "database",
+            str(store.path),
+            f"{sum(imported.values())} rows, {len(failures)} failures",
+        )
     return {"imported": imported, "failures": failures, "partial": bool(failures)}
 
 
@@ -135,8 +157,11 @@ def backup(store: Store, path: Path) -> Payload:
         os.chmod(path, 0o600)
     except (OSError, sqlite3.Error) as exc:
         raise EnvironmentError_(f"cannot write backup {path}: {exc}") from exc
-    return {"path": str(path), "schema_version": store.schema_version(),
-            "bytes": path.stat().st_size}
+    return {
+        "path": str(path),
+        "schema_version": store.schema_version(),
+        "bytes": path.stat().st_size,
+    }
 
 
 def restore(source: Path, target: Path, *, force: bool = False) -> Payload:
@@ -191,21 +216,16 @@ def metrics(store: Store) -> Payload:
 
     return {
         "sites_operating": count("SELECT COUNT(*) AS n FROM sites WHERE status = 'operating'"),
-        "assets_operating": count(
-            "SELECT COUNT(*) AS n FROM assets WHERE status = 'operating'"
-        ),
+        "assets_operating": count("SELECT COUNT(*) AS n FROM assets WHERE status = 'operating'"),
         "operating_rated_w": count(
-            "SELECT COALESCE(SUM(rated_power_w), 0) AS n FROM assets"
-            " WHERE status = 'operating'"
+            "SELECT COALESCE(SUM(rated_power_w), 0) AS n FROM assets" " WHERE status = 'operating'"
         ),
         "open_faults": count("SELECT COUNT(*) AS n FROM faults WHERE status != 'resolved'"),
         "open_work_orders": count(
             "SELECT COUNT(*) AS n FROM work_orders"
             " WHERE status IN ('open','in_progress','on_hold')"
         ),
-        "active_permits": count(
-            "SELECT COUNT(*) AS n FROM permits WHERE status = 'active'"
-        ),
+        "active_permits": count("SELECT COUNT(*) AS n FROM permits WHERE status = 'active'"),
         "readings": count("SELECT COUNT(*) AS n FROM readings"),
         "settlements_finalized": count(
             "SELECT COUNT(*) AS n FROM settlements WHERE status = 'finalized'"

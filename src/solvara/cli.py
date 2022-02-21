@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import json
+import logging
+import time
 import os
 import sqlite3
 import sys
@@ -36,6 +39,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_settlements.register,
     cli_maintenance.register,
     cli_crew.register,
+    cli_reporting.register,
 )
 
 
@@ -124,6 +128,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     handler: Handler = args.handler
+    started = time.monotonic()
+    if os.environ.get("SOLVARA_LOG") == "json":
+        logging.basicConfig(level=logging.INFO, format="%(message)s")
     try:
         with Store(Path(args.db)) as store:
             store.migrate()
@@ -141,6 +148,18 @@ def main(argv: list[str] | None = None) -> int:
     except sqlite3.Error as exc:
         emit_error({"error": "database_error", "message": str(exc)}, as_json=bool(args.json))
         return 2
+    if os.environ.get("SOLVARA_LOG") == "json":
+        logging.getLogger("solvara").info(
+            json.dumps(
+                {
+                    "command": command_path(args),
+                    "actor": str(args.actor or ""),
+                    "status": status,
+                    "duration_ms": round((time.monotonic() - started) * 1000, 3),
+                },
+                sort_keys=True,
+            )
+        )
     emit(payload, lines, as_json=bool(args.json))
     return status
 

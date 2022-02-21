@@ -19,9 +19,7 @@ from solvara.timeutil import format_instant, overlap_seconds, parse_instant, req
 from solvara.units import format_bp, format_kwh, ratio_bp
 
 
-def site_performance(
-    store: Store, *, site_code: str, start: datetime, end: datetime
-) -> Payload:
+def site_performance(store: Store, *, site_code: str, start: datetime, end: datetime) -> Payload:
     require_period(start, end, "report window")
     site = get_site_row(store, site_code)
     capacity = site_capacity(store, site_code)
