@@ -5,10 +5,10 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import time
 import os
 import sqlite3
 import sys
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -20,6 +20,7 @@ from solvara import (
     cli_crew,
     cli_maintenance,
     cli_metering,
+    cli_reporting,
     cli_settlements,
     cli_sites,
 )

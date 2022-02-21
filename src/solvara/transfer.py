@@ -74,7 +74,7 @@ def write_export(store: Store, path: Path) -> Payload:
 
 
 def _columns(store: Store, table: str) -> list[str]:
-    return [str(row["name"]) for row in store.fetch_all(f"PRAGMA table_info({table})")]  # noqa: S608
+    return [str(row["name"]) for row in store.fetch_all(f"PRAGMA table_info({table})")]
 
 
 def import_document(store: Store, actor: str, document: dict[str, Any]) -> Payload:
