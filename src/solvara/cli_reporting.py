@@ -95,8 +95,6 @@ _user_list = list_handler(
 
 
 def _user_status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    from solvara.cli_common import status_change
-
     return status_change(
         "user",
         args.actor,
