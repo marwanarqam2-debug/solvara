@@ -7,7 +7,14 @@ from pathlib import Path
 from typing import Any
 
 from solvara import access, reporting, transfer
-from solvara.cli_common import arg, command_group, entity_handler, list_handler, single_command
+from solvara.cli_common import (
+    arg,
+    command_group,
+    entity_handler,
+    list_handler,
+    single_command,
+    status_change,
+)
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 from solvara.timeutil import parse_instant

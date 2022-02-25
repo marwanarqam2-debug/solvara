@@ -9,7 +9,7 @@ def _generation(run: Runner) -> None:
     run("meter", "add", "M-EXP-01", "--site", "SITE-01", "--kind", "export")
     for meter, start, end in (("M-GEN-01", "0", "2400"), ("M-EXP-01", "0", "2000")):
         run("reading", "add", meter, "--at", "2026-01-01T00:00:00Z", "--cumulative-kwh", start)
-        run("reading", "add", meter, "--at", "2026-01-02T00:00:00Z", "--cumulative-kwh", end)
+        run("reading", "add", meter, "--at", "2026-01-01T12:00:00Z", "--cumulative-kwh", end)
 
 
 def test_site_performance_math(seeded: Runner) -> None:
