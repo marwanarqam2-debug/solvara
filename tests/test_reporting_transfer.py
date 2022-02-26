@@ -98,10 +98,10 @@ def test_backup_and_restore(seeded: Runner, tmp_path: Path) -> None:
 
 def test_user_roles_enforced(seeded: Runner) -> None:
     # First user must be admin.
-    status, payload, _ = seeded("user", "add", "viewer1", "--name", "Vic", "--role", "viewer")
+    status, payload, _ = seeded("user", "add", "VIEWER1", "--name", "Vic", "--role", "viewer")
     assert payload["error"] == "bootstrap_admin"  # type: ignore[index]
     assert (
-        seeded("user", "add", "admin1", "--name", "Ada", "--role", "admin", actor="admin1")[0] == 0
+        seeded("user", "add", "ADMIN1", "--name", "Ada", "--role", "admin", actor="ADMIN1")[0] == 0
     )
     # Unknown actor can no longer mutate.
     status, payload, _ = seeded(
@@ -110,7 +110,7 @@ def test_user_roles_enforced(seeded: Runner) -> None:
     assert status == 1
     assert payload["error"] == "unknown_actor"  # type: ignore[index]
     assert (
-        seeded("user", "add", "viewer1", "--name", "Vic", "--role", "viewer", actor="admin1")[0]
+        seeded("user", "add", "VIEWER1", "--name", "Vic", "--role", "viewer", actor="ADMIN1")[0]
         == 0
     )
     # Viewer is read-only but can read.
@@ -124,17 +124,17 @@ def test_user_roles_enforced(seeded: Runner) -> None:
         "solar",
         "--grid-limit-kw",
         "10",
-        actor="viewer1",
+        actor="VIEWER1",
     )
     assert payload["error"] == "viewer_read_only"  # type: ignore[index]
-    assert seeded("site", "list", actor="viewer1")[0] == 0
+    assert seeded("site", "list", actor="VIEWER1")[0] == 0
     # Viewer cannot manage users.
     status, payload, _ = seeded(
-        "user", "add", "op1", "--name", "Op", "--role", "operator", actor="viewer1"
+        "user", "add", "OP1", "--name", "Op", "--role", "operator", actor="VIEWER1"
     )
     assert payload["error"] == "admin_required"  # type: ignore[index]
     # Last admin cannot be disabled.
-    status, payload, _ = seeded("user", "status", "admin1", "disabled", actor="admin1")
+    status, payload, _ = seeded("user", "status", "ADMIN1", "disabled", actor="ADMIN1")
     assert payload["error"] == "last_admin"  # type: ignore[index]
-    status, payload, _ = seeded("user", "list", actor="admin1")
+    status, payload, _ = seeded("user", "list", actor="ADMIN1")
     assert payload["count"] == 2  # type: ignore[index]
