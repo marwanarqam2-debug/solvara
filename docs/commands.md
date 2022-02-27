@@ -114,3 +114,28 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   — consumption is recorded against the work order's asset; Solvara
   deliberately does not track stock levels.
 - `part report [--work-order WO]`
+
+## Reports, transfer, health, users
+
+- `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,
+  export, import, capacity factor, rated-weighted availability
+  (unplanned outages), specific yield, open faults/work; exits `1`
+  when metering is partial.
+- `report fleet --from TIMESTAMP --to TIMESTAMP`
+- `export PATH` — JSON export of every table (0600).
+- `import PATH` — one transaction, savepoint per row; row failures are
+  reported by table/row and the answer is partial (exit `1`); unknown
+  tables/fields and schema mismatches are refused (exit `2`).
+- `backup PATH` — SQLite backup file (0600).
+- `restore PATH --to TARGET [--force]` — integrity- and schema-checked.
+- `health` — integrity, schema, row counts; exit `1` when degraded.
+- `metrics` — operating sites/assets, rated watts, open faults/work,
+  active permits, readings, finalized settlements, audit entries.
+- `user add CODE --name NAME --role admin|operator|viewer` — the first
+  user must be an admin; afterwards only admins manage users, viewers
+  are read-only, and mutation actors must be active users.
+- `user list`, `user status CODE active|disabled` — the last active
+  admin cannot be disabled.
+
+Set `SOLVARA_LOG=json` for one structured JSON log line per command on
+stderr (command, actor, status, duration).
