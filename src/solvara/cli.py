@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import json
+import logging
 import os
 import sqlite3
 import sys
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -17,9 +20,11 @@ from solvara import (
     cli_crew,
     cli_maintenance,
     cli_metering,
+    cli_reporting,
     cli_settlements,
     cli_sites,
 )
+from solvara.access import authorize
 from solvara.errors import SolvaraError
 from solvara.render import Payload, emit, emit_error
 from solvara.store import Store
@@ -35,6 +40,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_settlements.register,
     cli_maintenance.register,
     cli_crew.register,
+    cli_reporting.register,
 )
 
 
@@ -69,13 +75,73 @@ def leaf_commands(parser: argparse.ArgumentParser) -> list[str]:
     return sorted(found)
 
 
+# Leaf commands that mutate state; everything else is a read. User
+# management additionally requires an admin once users exist.
+MUTATING = frozenset(
+    {
+        "site add",
+        "site status",
+        "asset add",
+        "asset status",
+        "meter add",
+        "meter retire",
+        "reading add",
+        "tariff add",
+        "curtailment add",
+        "curtailment cancel",
+        "settlement create",
+        "settlement finalize",
+        "settlement void",
+        "work add",
+        "work status",
+        "permit request",
+        "permit issue",
+        "permit activate",
+        "permit release",
+        "permit cancel",
+        "inspection add",
+        "fault add",
+        "fault status",
+        "outage add",
+        "outage close",
+        "crew add",
+        "crew status",
+        "cert add",
+        "shift add",
+        "shift cancel",
+        "part add",
+        "part consume",
+        "user add",
+        "user status",
+        "import",
+        "restore",
+    }
+)
+ADMIN_ONLY = frozenset({"user add", "user status", "import", "restore"})
+
+
+def command_path(args: argparse.Namespace) -> str:
+    action = getattr(args, f"{args.command}_action", None)
+    return f"{args.command} {action}" if action else str(args.command)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     handler: Handler = args.handler
+    started = time.monotonic()
+    if os.environ.get("SOLVARA_LOG") == "json":
+        logging.basicConfig(level=logging.INFO, format="%(message)s")
     try:
         with Store(Path(args.db)) as store:
             store.migrate()
+            path = command_path(args)
+            authorize(
+                store,
+                str(args.actor or ""),
+                mutating=path in MUTATING,
+                admin_only=path in ADMIN_ONLY,
+            )
             payload, lines, status = handler(args, store)
     except SolvaraError as exc:
         emit_error(exc.payload(), as_json=bool(args.json))
@@ -83,6 +149,18 @@ def main(argv: list[str] | None = None) -> int:
     except sqlite3.Error as exc:
         emit_error({"error": "database_error", "message": str(exc)}, as_json=bool(args.json))
         return 2
+    if os.environ.get("SOLVARA_LOG") == "json":
+        logging.getLogger("solvara").info(
+            json.dumps(
+                {
+                    "command": command_path(args),
+                    "actor": str(args.actor or ""),
+                    "status": status,
+                    "duration_ms": round((time.monotonic() - started) * 1000, 3),
+                },
+                sort_keys=True,
+            )
+        )
     emit(payload, lines, as_json=bool(args.json))
     return status
 

@@ -36,6 +36,23 @@ trail in the same transaction as the change.
   conflict, over a limit), `2` unusable input or environment.
 - Entity codes are uppercase (`SITE-01`, `PV-01`) and stable in exports.
 
+## What it covers
+
+- Sites and assets (solar arrays, wind turbines, batteries, inverters)
+  with lifecycle state machines and grid-limit capacity checks.
+- Meters and cumulative readings with monotonicity, resets, estimated
+  quality, multipliers, and partial-answer energy windows.
+- Tariffs, curtailment windows with effective-limit lookup, and
+  interval-priced settlements in USD cents with segregation-of-duties
+  finalization.
+- Work orders gated by lockout/tagout safety permits, inspections,
+  faults, and outages.
+- Crew certifications and shift scheduling with overlap, rest, length,
+  and duty-certification rules; spare-part consumption per work order.
+- Performance reporting (capacity factor, availability, specific
+  yield), JSON export/import, backup/restore, health, metrics, user
+  roles, and a full audit trail.
+
 ## Documentation
 
 - [Command reference](docs/commands.md)

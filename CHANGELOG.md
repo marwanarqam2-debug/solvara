@@ -5,6 +5,17 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.6.0] - 2023-12-23
+
+### Added
+
+- Site/fleet performance reporting (capacity factor, rated-weighted
+  availability, specific yield), JSON export/import with per-row
+  savepoints and partial reporting, backup/restore with integrity
+  checks, health and metrics commands, user accounts with role
+  enforcement (bootstrap admin, viewer read-only, admin-only user
+  management), structured JSON command logging, and `.env.example`.
+
 ## [0.5.0] - 2023-12-23
 
 ### Added
