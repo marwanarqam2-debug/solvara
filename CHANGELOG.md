@@ -5,6 +5,13 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.6.1] - 2023-12-23
+
+### Fixed
+
+- Error-path tests across maintenance, crew, transfer and access
+  restore coverage above the 95% floor.
+
 ## [0.6.0] - 2023-12-23
 
 ### Added
