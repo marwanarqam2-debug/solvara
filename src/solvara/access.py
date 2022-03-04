@@ -10,8 +10,15 @@ honestly in SECURITY.md — not authentication.
 
 from __future__ import annotations
 
-from solvara.entity import Spec, present, present_all
-from solvara.errors import ConflictError, NotFoundError, PermissionDeniedError
+from solvara.entity import (
+    Spec,
+    present,
+    present_all,
+    require_row,
+    require_status_change,
+    require_unique_code,
+)
+from solvara.errors import ConflictError, PermissionDeniedError
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import format_instant, now_utc
@@ -44,8 +51,7 @@ def add_user(store: Store, actor: str, *, code: str, name: str, role: str) -> Pa
             raise ConflictError(
                 "the first registered user must be an admin", code="bootstrap_admin"
             )
-        if _user_row(store, code) is not None:
-            raise ConflictError(f"user code already exists: {code}", code="duplicate_code")
+        require_unique_code(store, "users", code, "user")
         store.execute(
             "INSERT INTO users(code, name, role, status, created_at, updated_at)"
             " VALUES (?, ?, ?, 'active', ?, ?)",
@@ -59,11 +65,8 @@ def add_user(store: Store, actor: str, *, code: str, name: str, role: str) -> Pa
 def set_user_status(store: Store, actor: str, code: str, status: str) -> Payload:
     status = require_choice(status, ("active", "disabled"), "status")
     with store.transaction():
-        row = _user_row(store, require_code(code))
-        if row is None:
-            raise NotFoundError(f"user not found: {code}", code="user_not_found")
-        if row["status"] == status:
-            raise ConflictError(f"user {code} is already {status}", code="already_in_status")
+        row = require_row(_user_row(store, require_code(code)), "user", code)
+        require_status_change("user", code, str(row["status"]), status)
         if status == "disabled" and row["role"] == "admin":
             admins = store.fetch_one(
                 "SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND status = 'active'"

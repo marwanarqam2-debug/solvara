@@ -14,8 +14,8 @@ from __future__ import annotations
 from datetime import datetime
 
 from solvara.assets import get_asset_row
-from solvara.entity import Spec, present
-from solvara.errors import ConflictError, NotFoundError, ValidationError
+from solvara.entity import Spec, present, require_row, require_unique_code
+from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
@@ -51,9 +51,7 @@ def _present_meter(row: Row) -> Payload:
 
 def get_meter_row(store: Store, code: str) -> Row:
     row = store.fetch_one(f"{_SELECT} WHERE meters.code = ?", (require_code(code),))
-    if row is None:
-        raise NotFoundError(f"meter not found: {code}", code="meter_not_found")
-    return row
+    return require_row(row, "meter", code)
 
 
 def get_meter(store: Store, code: str) -> Payload:
@@ -100,8 +98,7 @@ def add_meter(
                     f"a {kind} meter requires a battery asset", code="asset_kind_mismatch"
                 )
             asset_id = int(asset["id"])
-        if store.fetch_one("SELECT id FROM meters WHERE code = ?", (code,)) is not None:
-            raise ConflictError(f"meter code already exists: {code}", code="duplicate_code")
+        require_unique_code(store, "meters", code, "meter")
         store.execute(
             "INSERT INTO meters(code, site_id, asset_id, kind, status, multiplier,"
             " installed_on, created_at, updated_at)"
