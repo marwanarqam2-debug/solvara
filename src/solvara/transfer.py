@@ -69,7 +69,7 @@ def write_export(store: Store, path: Path) -> Payload:
         os.chmod(path, 0o600)
     except OSError as exc:
         raise EnvironmentError_(f"cannot write export {path}: {exc}") from exc
-    counts = {name: len(rows) for name, rows in document["tables"].items()}  # type: ignore[attr-defined]
+    counts = {name: len(rows) for name, rows in document["tables"].items()}
     return {"path": str(path), "schema_version": document["schema_version"], "counts": counts}
 
 

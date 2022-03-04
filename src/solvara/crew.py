@@ -282,17 +282,15 @@ def add_shift(
             ),
         )
         store.audit(actor, "shift.add", "shift", code, f"{crew_code} {duty}")
-        row = store.fetch_one(f"{_SHIFT_SELECT} WHERE shifts.code = ?", (code,))
-        return present(_must(row), _SHIFT_SPEC)
+        created = store.fetch_one(f"{_SHIFT_SELECT} WHERE shifts.code = ?", (code,))
+        return present(_must(created), _SHIFT_SPEC)
 
 
 def cancel_shift(store: Store, actor: str, code: str) -> Payload:
     with store.transaction():
-        row = store.fetch_one(f"{_SHIFT_SELECT} WHERE shifts.code = ?", (require_code(code),))
-        if row is None:
-            raise NotFoundError(f"shift not found: {code}", code="shift_not_found")
-        if row["status"] == "cancelled":
-            raise ConflictError(f"shift {code} is already cancelled", code="already_in_status")
+        found = store.fetch_one(f"{_SHIFT_SELECT} WHERE shifts.code = ?", (require_code(code),))
+        row = require_row(found, "shift", code)
+        require_status_change("shift", code, str(row["status"]), "cancelled")
         store.execute("UPDATE shifts SET status = 'cancelled' WHERE id = ?", (row["id"],))
         store.audit(actor, "shift.cancel", "shift", str(row["code"]))
         updated = store.fetch_one(f"{_SHIFT_SELECT} WHERE shifts.code = ?", (code,))

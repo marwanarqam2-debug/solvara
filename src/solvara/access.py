@@ -58,8 +58,7 @@ def add_user(store: Store, actor: str, *, code: str, name: str, role: str) -> Pa
             (code, name, role, now, now),
         )
         store.audit(actor, "user.add", "user", code, role)
-        row = _user_row(store, code)
-        return present(row or {}, _SPEC)  # type: ignore[arg-type]
+        return present(require_row(_user_row(store, code), "user", code), _SPEC)
 
 
 def set_user_status(store: Store, actor: str, code: str, status: str) -> Payload:
@@ -78,8 +77,7 @@ def set_user_status(store: Store, actor: str, code: str, status: str) -> Payload
             (status, format_instant(now_utc()), row["id"]),
         )
         store.audit(actor, "user.status", "user", code, status)
-        updated = _user_row(store, code)
-        return present(updated or {}, _SPEC)  # type: ignore[arg-type]
+        return present(require_row(_user_row(store, code), "user", code), _SPEC)
 
 
 def list_users(store: Store) -> list[Payload]:
