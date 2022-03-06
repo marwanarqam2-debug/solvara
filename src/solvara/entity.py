@@ -50,6 +50,7 @@ CODED_TABLES = frozenset(
         "certifications",
         "shifts",
         "spare_parts",
+        "dispatch_plans",
         "users",
     }
 )

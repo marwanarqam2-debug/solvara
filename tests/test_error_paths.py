@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 
 from solvara.cli import main
+from solvara.schema import SCHEMA_VERSION
 from tests.conftest import Runner
 
 
@@ -197,7 +198,9 @@ def test_transfer_error_paths(seeded: Runner, tmp_path: Path) -> None:
     assert payload["error"] == "schema_mismatch"  # type: ignore[index]
     bad_fields = tmp_path / "fields.json"
     bad_fields.write_text(
-        json.dumps({"schema_version": 6, "tables": {"sites": [{"code": "X-01", "bogus": 1}]}})
+        json.dumps(
+            {"schema_version": SCHEMA_VERSION, "tables": {"sites": [{"code": "X-01", "bogus": 1}]}}
+        )
     )
     status, payload, _ = seeded("import", str(bad_fields))
     assert status == 1
