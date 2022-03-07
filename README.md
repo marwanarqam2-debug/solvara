@@ -5,8 +5,9 @@ renewable-energy generation fleet: generation sites, solar arrays, wind
 turbines, battery storage and inverters, metering and generation
 readings, grid export and curtailment, energy settlements in USD cents,
 maintenance work orders with safety permits, inspections, faults and
-outages, crew certification and scheduling, performance reporting,
-import/export, backup/restore, and a full audit trail.
+outages, crew certification and scheduling, battery dispatch with
+state-of-charge tracking, performance reporting, import/export,
+backup/restore, and a full audit trail.
 
 It is a single-file-database tool (SQLite) with no runtime dependencies,
 built for a small operations team that needs exact arithmetic and honest
@@ -49,9 +50,57 @@ trail in the same transaction as the change.
   faults, and outages.
 - Crew certifications and shift scheduling with overlap, rest, length,
   and duty-certification rules; spare-part consumption per work order.
+- Battery dispatch plans: fixed-power charge/discharge windows with
+  efficiency-aware state-of-charge projection, continuity checks
+  between plans, measured completion variance, and throughput /
+  equivalent-cycle reporting.
 - Performance reporting (capacity factor, availability, specific
   yield), JSON export/import, backup/restore, health, metrics, user
   roles, and a full audit trail.
+
+## Battery dispatch example
+
+```console
+$ solvara --db fleet.db --actor ops.lead asset add BAT-01 --site SITE-01 --kind battery --name "Battery 1" --rated-kw 250 --capacity-kwh 1000
+$ solvara --db fleet.db --actor ops.lead asset status BAT-01 installed
+$ solvara --db fleet.db --actor ops.lead asset status BAT-01 operating
+$ solvara --db fleet.db --actor ops.lead battery plan DP-01 --asset BAT-01 --direction charge --starts-at 2026-01-01T00:00:00Z --ends-at 2026-01-01T02:00:00Z --power-kw 100 --initial-soc-percent 40 --efficiency-percent 92.5
+$ solvara --db fleet.db --actor ops.lead battery complete DP-01 --final-soc-percent 57
+$ solvara --db fleet.db battery soc BAT-01
+```
+
+The plan projects 58.50% state of charge (200 kWh in, 185 kWh stored
+after efficiency); completion records the measured 57% and reports the
+-150 bp variance instead of hiding it. A following plan must start from
+57% unless a state-of-charge reset is recorded with a note.
+
+## Data and safety
+
+- One SQLite file; created `0600`, as are exports and backups.
+- Every mutation requires a named actor and writes an audit entry in
+  the same transaction as the change. Once users are registered,
+  viewers are read-only and only admins manage users, import, or
+  restore. This is attribution-grade control over a local file, not
+  authentication; see [SECURITY.md](SECURITY.md).
+- Partial answers (estimated readings, unknown battery state of
+  charge, partial settlements) exit `1` and say so in JSON; they are
+  never reported as clean success.
+- Nothing is pushed or published by the tool; export, backup, and
+  restore are explicit local file operations.
+
+## Development
+
+```console
+$ pip install -e ".[dev]"
+$ pytest
+$ ruff check src tests tools
+$ ruff format --check src tests tools
+$ mypy src
+$ python3 tools/duplication.py src tests
+```
+
+Coverage is gated at the measured level in `pyproject.toml`, and the
+duplication ceilings in `tools/duplication.py` only ratchet down.
 
 ## Documentation
 

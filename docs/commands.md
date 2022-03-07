@@ -33,6 +33,27 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `asset show CODE`
 - `asset status CODE planned|installed|operating|maintenance|faulted|curtailed|decommissioned`
 
+## Battery dispatch
+
+- `battery plan CODE --asset BATTERY --direction charge|discharge --starts-at TIMESTAMP --ends-at TIMESTAMP --power-kw KW --initial-soc-percent PCT [--efficiency-percent PCT] [--min-soc-percent PCT] [--max-soc-percent PCT] [--soc-reset --note TEXT]`
+  — schedules a fixed-power window on an operating battery. Power must
+  not exceed the battery rating, windows for one battery must not
+  overlap, and the projected state of charge (after efficiency) must
+  stay inside the allowed band. The initial state of charge must match
+  what the previous plan left behind, unless `--soc-reset` with a note
+  records a recalibration. A window whose energy is not a whole number
+  of watt-hours is refused rather than rounded.
+- `battery list [--asset BATTERY] [--status scheduled|completed|cancelled] [--direction charge|discharge]`
+- `battery show CODE`
+- `battery complete CODE --final-soc-percent PCT` — records the measured
+  final state of charge; the variance against projection is reported.
+- `battery cancel CODE` — only scheduled plans can be cancelled; a
+  cancelled plan frees its window.
+- `battery soc BATTERY` — last measured state of charge, scheduled
+  stored-energy movement, lifetime charged/discharged watt-hours and
+  equivalent full cycles. Exits `1` while no plan has completed yet,
+  because the state of charge is then unknown rather than zero.
+
 ## Meters and readings
 
 - `meter add CODE --site SITE --kind generation|export|import|charge|discharge [--asset ASSET] [--multiplier N] [--installed-on DATE]`

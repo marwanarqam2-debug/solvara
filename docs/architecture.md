@@ -8,9 +8,12 @@ Solvara is layered so derivations live in one place:
   boundary (nested blocks join the outer transaction), bound-parameter
   queries, and the audit write that must happen inside the same
   transaction as the mutation it records.
-- **Domain** (`sites.py`, `assets.py`, …): validation, state machines,
-  cross-entity rules, and aggregation. Domain functions return
-  JSON-ready payloads and raise typed errors with stable codes.
+- **Domain** (`sites.py`, `assets.py`, `battery.py`, …): validation,
+  state machines, cross-entity rules, and aggregation. Domain
+  functions return JSON-ready payloads and raise typed errors with
+  stable codes. Shared entity presentation, lookup, duplicate-code
+  and lifecycle-transition checks live in `entity.py` so every entity
+  reports those failures identically.
 - **CLI** (`cli.py`, `cli_*.py`): parse, call one domain function,
   format. Handlers return `(payload, text lines, exit status)`; the
   0/1/2 exit-code contract is applied centrally.
@@ -25,3 +28,11 @@ SQL discipline: values are always bound parameters, optional filters are
 nullable bound parameters or fixed clause fragments chosen by validated
 input, and identifiers come only from closed allowlists (the table-name
 list in `status` comes from `sqlite_master`, never from user input).
+
+Battery dispatch (`battery.py`) keeps state of charge continuous across
+plans for one battery: a plan's initial charge must equal the previous
+plan's projected or measured final charge unless an explicit reset with
+a note is recorded. Grid-side window energy must be a whole number of
+watt-hours; efficiency and state-of-charge projections round half-up
+through the single `half_up_div` helper in `units.py`, and completion
+variance against projection is stored and reported.
