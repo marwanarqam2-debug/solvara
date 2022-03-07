@@ -188,6 +188,14 @@ def add_plan(
                 code="power_above_rated",
             )
         require_unique_code(store, "dispatch_plans", code, "dispatch plan")
+        energy_wh, stored_wh, projected = projection(
+            direction=direction,
+            power_w=power_w,
+            seconds=period_seconds(start, end),
+            efficiency_bp=efficiency_bp,
+            capacity_wh=int(asset["capacity_wh"]),
+            initial_soc_bp=initial_soc_bp,
+        )
         overlap = store.fetch_one(
             "SELECT code FROM dispatch_plans WHERE asset_id = ?"
             " AND status != 'cancelled' AND starts_at < ? AND ? < ends_at LIMIT 1",
@@ -206,14 +214,6 @@ def add_plan(
                 " state-of-charge reset with a note if the battery was recalibrated",
                 code="soc_discontinuity",
             )
-        energy_wh, stored_wh, projected = projection(
-            direction=direction,
-            power_w=power_w,
-            seconds=period_seconds(start, end),
-            efficiency_bp=efficiency_bp,
-            capacity_wh=int(asset["capacity_wh"]),
-            initial_soc_bp=initial_soc_bp,
-        )
         if not min_soc_bp <= projected <= max_soc_bp:
             raise ConflictError(
                 f"projected state of charge {format_bp(projected)} leaves the allowed"
