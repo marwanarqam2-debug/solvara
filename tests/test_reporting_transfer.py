@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+from solvara.schema import SCHEMA_VERSION
 from tests.conftest import Runner
 
 
@@ -78,7 +79,7 @@ def test_export_import_round_trip(seeded: Runner, tmp_path: Path) -> None:
 
 def test_import_rejects_unknown_table(seeded: Runner, tmp_path: Path) -> None:
     bad = tmp_path / "bad.json"
-    bad.write_text(json.dumps({"schema_version": 6, "tables": {"secrets": []}}))
+    bad.write_text(json.dumps({"schema_version": SCHEMA_VERSION, "tables": {"secrets": []}}))
     status, payload, _ = seeded("import", str(bad))
     assert status == 2
     assert payload["error"] == "bad_export"  # type: ignore[index]

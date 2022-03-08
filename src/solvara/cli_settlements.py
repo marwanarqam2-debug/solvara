@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from solvara import settlements
-from solvara.cli_common import arg, command_group, listing, showing, single_command
+from solvara.cli_common import all_keys, arg, command_group, listing, showing, single_command
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 from solvara.units import parse_power_w, parse_price_cents_per_kwh
@@ -38,7 +38,7 @@ def _tariff_add(args: argparse.Namespace, store: Store) -> tuple[Payload, list[s
         valid_from=args.valid_from,
         valid_to=args.valid_to,
     )
-    return {"tariff": tariff}, kv(tariff, list(tariff.keys()) and [(k, k) for k in tariff]), 0
+    return {"tariff": tariff}, kv(tariff, all_keys(tariff)), 0
 
 
 def _tariff_list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:

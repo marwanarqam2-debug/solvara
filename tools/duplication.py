@@ -18,7 +18,7 @@ from difflib import SequenceMatcher
 from pathlib import Path
 
 # Ceilings start at the first measured level and only ratchet down.
-CEILINGS = {"filtered_dup_pct": 28.5, "repeated_blocks": 90, "near_dup_pairs": 60}
+CEILINGS = {"filtered_dup_pct": 27.5, "repeated_blocks": 80, "near_dup_pairs": 55}
 TRIVIAL = re.compile(r"^[\s()\[\]{},.:;]+$|^(return|pass|else:|try:|except.*:)$")
 
 
@@ -72,7 +72,11 @@ def main(argv: list[str]) -> int:
     near_pairs = 0
     for i in range(len(bodies)):
         for j in range(i + 1, len(bodies)):
-            if SequenceMatcher(None, bodies[i][1], bodies[j][1]).ratio() >= 0.80:
+            matcher = SequenceMatcher(None, bodies[i][1], bodies[j][1])
+            # quick_ratio() is an upper bound on ratio(), so skipping
+            # pairs below the threshold cannot change the count; it
+            # only avoids the quadratic exact match on unlike bodies.
+            if matcher.quick_ratio() >= 0.80 and matcher.ratio() >= 0.80:
                 near_pairs += 1
     total = len(lines)
     raw_pct = 100.0 * duplicate_lines / total if total else 0.0

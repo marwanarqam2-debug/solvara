@@ -11,7 +11,14 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from solvara.entity import Spec, present, present_all
+from solvara.entity import (
+    Spec,
+    present,
+    present_all,
+    require_row,
+    require_status_change,
+    require_unique_code,
+)
 from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
@@ -61,9 +68,7 @@ _CREW_SELECT = (
 
 def _crew_row(store: Store, code: str) -> Row:
     row = store.fetch_one(f"{_CREW_SELECT} WHERE crew_members.code = ?", (require_code(code),))
-    if row is None:
-        raise NotFoundError(f"crew member not found: {code}", code="crew_not_found")
-    return row
+    return require_row(row, "crew member", code, "crew_not_found")
 
 
 def add_crew(
@@ -83,8 +88,7 @@ def add_crew(
         home_site_id = None
         if home_site_code is not None:
             home_site_id = int(get_site_row(store, home_site_code)["id"])
-        if store.fetch_one("SELECT id FROM crew_members WHERE code = ?", (code,)):
-            raise ConflictError(f"crew code already exists: {code}", code="duplicate_code")
+        require_unique_code(store, "crew_members", code, "crew")
         store.execute(
             "INSERT INTO crew_members(code, name, role, status, home_site_id,"
             " created_at, updated_at) VALUES (?, ?, ?, 'active', ?, ?, ?)",
@@ -98,8 +102,7 @@ def set_crew_status(store: Store, actor: str, code: str, status: str) -> Payload
     status = require_choice(status, ("active", "inactive"), "status")
     with store.transaction():
         row = _crew_row(store, code)
-        if row["status"] == status:
-            raise ConflictError(f"crew {code} is already {status}", code="already_in_status")
+        require_status_change("crew", code, str(row["status"]), status)
         store.execute(
             "UPDATE crew_members SET status = ?, updated_at = ? WHERE id = ?",
             (status, format_instant(now_utc()), row["id"]),
@@ -279,17 +282,15 @@ def add_shift(
             ),
         )
         store.audit(actor, "shift.add", "shift", code, f"{crew_code} {duty}")
-        row = store.fetch_one(f"{_SHIFT_SELECT} WHERE shifts.code = ?", (code,))
-        return present(_must(row), _SHIFT_SPEC)
+        created = store.fetch_one(f"{_SHIFT_SELECT} WHERE shifts.code = ?", (code,))
+        return present(_must(created), _SHIFT_SPEC)
 
 
 def cancel_shift(store: Store, actor: str, code: str) -> Payload:
     with store.transaction():
-        row = store.fetch_one(f"{_SHIFT_SELECT} WHERE shifts.code = ?", (require_code(code),))
-        if row is None:
-            raise NotFoundError(f"shift not found: {code}", code="shift_not_found")
-        if row["status"] == "cancelled":
-            raise ConflictError(f"shift {code} is already cancelled", code="already_in_status")
+        found = store.fetch_one(f"{_SHIFT_SELECT} WHERE shifts.code = ?", (require_code(code),))
+        row = require_row(found, "shift", code)
+        require_status_change("shift", code, str(row["status"]), "cancelled")
         store.execute("UPDATE shifts SET status = 'cancelled' WHERE id = ?", (row["id"],))
         store.audit(actor, "shift.cancel", "shift", str(row["code"]))
         updated = store.fetch_one(f"{_SHIFT_SELECT} WHERE shifts.code = ?", (code,))

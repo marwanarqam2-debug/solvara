@@ -5,6 +5,31 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.7.0] - 2023-12-23
+
+### Added
+
+- Battery dispatch plans (schema v7): fixed-power charge/discharge
+  windows on operating batteries with rating, overlap and
+  state-of-charge band checks, efficiency-aware projection, SoC
+  continuity between plans (explicit reset with note), measured
+  completion variance, and a state-of-charge / throughput /
+  equivalent-cycles report that exits 1 while SoC is unknown.
+
+### Changed
+
+- Shared entity lookup, duplicate-code and lifecycle-transition
+  helpers replace hand-written copies across sites, assets, metering,
+  access and crew; one half-up division and scaled-format helper in
+  `units.py` replaces duplicated rounding/formatting.
+- Mypy strict restored with real CLI handler types instead of
+  `object` parameters and stale ignores.
+
+### Fixed
+
+- Dispatch arithmetic is validated before state conflicts, so a
+  fractional watt-hour window reports as unusable input (exit 2).
+
 ## [0.6.2] - 2023-12-23
 
 ### Fixed

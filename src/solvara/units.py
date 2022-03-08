@@ -61,22 +61,34 @@ def parse_price_cents_per_kwh(text: str, field: str = "price") -> int:
     return _scaled_int(text, field, 100_000_000, "micro-cents per kWh")
 
 
+def _format_scaled(value: int, scale: int, digits: int) -> str:
+    sign = "-" if value < 0 else ""
+    whole, frac = divmod(abs(value), scale)
+    return f"{sign}{whole}.{frac:0{digits}d}"
+
+
 def format_cents(cents: int) -> str:
-    sign = "-" if cents < 0 else ""
-    whole, frac = divmod(abs(cents), 100)
-    return f"{sign}{whole}.{frac:02d}"
+    return _format_scaled(cents, 100, 2)
 
 
 def format_kwh(wh: int) -> str:
-    sign = "-" if wh < 0 else ""
-    whole, frac = divmod(abs(wh), 1000)
-    return f"{sign}{whole}.{frac:03d}"
+    return _format_scaled(wh, 1000, 3)
 
 
 def format_kw(watts: int) -> str:
-    sign = "-" if watts < 0 else ""
-    whole, frac = divmod(abs(watts), 1000)
-    return f"{sign}{whole}.{frac:03d}"
+    return _format_scaled(watts, 1000, 3)
+
+
+def half_up_div(numerator: int, denominator: int) -> int:
+    """Integer division rounding half away from zero; denominator > 0.
+
+    The one rounding rule for reported ratios and projections, so no
+    module invents its own variant.
+    """
+    quotient, remainder = divmod(abs(numerator), denominator)
+    if remainder * 2 >= denominator:
+        quotient += 1
+    return quotient if numerator >= 0 else -quotient
 
 
 def ratio_bp(numerator: int, denominator: int) -> int | None:
@@ -85,11 +97,7 @@ def ratio_bp(numerator: int, denominator: int) -> int | None:
         return None
     if denominator < 0:
         raise ValidationError("ratio denominator must not be negative", code="negative_ratio")
-    scaled = numerator * 10_000
-    quotient, remainder = divmod(scaled, denominator)
-    if remainder * 2 >= denominator:
-        quotient += 1
-    return quotient
+    return half_up_div(numerator * 10_000, denominator)
 
 
 def format_bp(bp: int | None) -> str:
@@ -115,12 +123,7 @@ def require_positive(value: int, field: str) -> int:
 def energy_value_cents(wh: int, micro_cents_per_kwh: int) -> int:
     """Value of ``wh`` watt-hours at a price, half-up to whole cents."""
     # wh/1000 kWh * micro_cents/1e6 cents = wh*micro / 1e9 cents.
-    numerator = wh * micro_cents_per_kwh
-    denominator = 1_000_000_000
-    quotient, remainder = divmod(numerator, denominator)
-    if remainder * 2 >= denominator:
-        quotient += 1
-    return quotient
+    return half_up_div(wh * micro_cents_per_kwh, 1_000_000_000)
 
 
 def parse_percent_bp(text: str, field: str = "percent") -> int:

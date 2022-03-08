@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from solvara.entity import Spec, present
-from solvara.errors import ConflictError, NotFoundError, ValidationError
+from solvara.entity import Spec, check_transition, present, require_row, require_unique_code
+from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, parse_day
@@ -43,9 +43,7 @@ def _present(row: Row) -> Payload:
 
 def get_site_row(store: Store, code: str) -> Row:
     row = store.fetch_one("SELECT * FROM sites WHERE code = ?", (require_code(code),))
-    if row is None:
-        raise NotFoundError(f"site not found: {code}", code="site_not_found")
-    return row
+    return require_row(row, "site", code)
 
 
 def add_site(
@@ -69,8 +67,7 @@ def add_site(
     )
     now = format_instant(now_utc())
     with store.transaction():
-        if store.fetch_one("SELECT id FROM sites WHERE code = ?", (code,)) is not None:
-            raise ConflictError(f"site code already exists: {code}", code="duplicate_code")
+        require_unique_code(store, "sites", code, "site")
         store.execute(
             "INSERT INTO sites(code, name, kind, status, grid_limit_w, timezone,"
             " commissioned_on, created_at, updated_at) VALUES (?, ?, ?, 'planned', ?, ?, ?, ?, ?)",
@@ -85,13 +82,7 @@ def set_site_status(store: Store, actor: str, code: str, status: str) -> Payload
     with store.transaction():
         row = get_site_row(store, code)
         current = str(row["status"])
-        if status == current:
-            raise ConflictError(f"site {code} is already {status}", code="already_in_status")
-        if status not in TRANSITIONS[current]:
-            raise ConflictError(
-                f"site {code} cannot move from {current} to {status}",
-                code="bad_transition",
-            )
+        check_transition("site", code, current, status, TRANSITIONS)
         if status == "operating":
             _require_operating_assets(store, int(row["id"]), code)
         store.execute(

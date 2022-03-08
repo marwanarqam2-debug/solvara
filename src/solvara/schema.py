@@ -333,6 +333,41 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             """,
         ),
     ),
+    (
+        7,
+        (
+            """
+            CREATE TABLE dispatch_plans (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                asset_id INTEGER NOT NULL REFERENCES assets(id),
+                direction TEXT NOT NULL CHECK (direction IN ('charge','discharge')),
+                status TEXT NOT NULL CHECK (status IN ('scheduled','completed','cancelled')),
+                starts_at TEXT NOT NULL,
+                ends_at TEXT NOT NULL,
+                power_w INTEGER NOT NULL CHECK (power_w > 0),
+                efficiency_bp INTEGER NOT NULL
+                    CHECK (efficiency_bp > 0 AND efficiency_bp <= 10000),
+                initial_soc_bp INTEGER NOT NULL
+                    CHECK (initial_soc_bp >= 0 AND initial_soc_bp <= 10000),
+                projected_soc_bp INTEGER NOT NULL
+                    CHECK (projected_soc_bp >= 0 AND projected_soc_bp <= 10000),
+                energy_wh INTEGER NOT NULL CHECK (energy_wh >= 0),
+                stored_wh INTEGER NOT NULL,
+                final_soc_bp INTEGER
+                    CHECK (final_soc_bp IS NULL
+                           OR (final_soc_bp >= 0 AND final_soc_bp <= 10000)),
+                completed_at TEXT,
+                completed_by TEXT,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (ends_at > starts_at)
+            )
+            """,
+            "CREATE INDEX dispatch_plans_asset_idx ON dispatch_plans(asset_id, starts_at)",
+        ),
+    ),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]

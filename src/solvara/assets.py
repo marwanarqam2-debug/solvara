@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from solvara.entity import Spec, present
-from solvara.errors import ConflictError, NotFoundError, ValidationError
+from solvara.entity import Spec, check_transition, present, require_row, require_unique_code
+from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
@@ -68,9 +68,7 @@ _SELECT = (
 
 def get_asset_row(store: Store, code: str) -> Row:
     row = store.fetch_one(f"{_SELECT} WHERE assets.code = ?", (require_code(code),))
-    if row is None:
-        raise NotFoundError(f"asset not found: {code}", code="asset_not_found")
-    return row
+    return require_row(row, "asset", code)
 
 
 def add_asset(
@@ -107,8 +105,7 @@ def add_asset(
             )
         if site["status"] == "decommissioned":
             raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
-        if store.fetch_one("SELECT id FROM assets WHERE code = ?", (code,)) is not None:
-            raise ConflictError(f"asset code already exists: {code}", code="duplicate_code")
+        require_unique_code(store, "assets", code, "asset")
         store.execute(
             "INSERT INTO assets(code, site_id, kind, name, status, rated_power_w,"
             " capacity_wh, installed_on, created_at, updated_at)"
@@ -124,13 +121,7 @@ def set_asset_status(store: Store, actor: str, code: str, status: str) -> Payloa
     with store.transaction():
         row = get_asset_row(store, code)
         current = str(row["status"])
-        if status == current:
-            raise ConflictError(f"asset {code} is already {status}", code="already_in_status")
-        if status not in TRANSITIONS[current]:
-            raise ConflictError(
-                f"asset {code} cannot move from {current} to {status}",
-                code="bad_transition",
-            )
+        check_transition("asset", code, current, status, TRANSITIONS)
         if status == "operating":
             permit = store.fetch_one(
                 "SELECT code FROM permits WHERE asset_id = ? AND status = 'active'",
