@@ -19,6 +19,7 @@ from solvara import (
     cli_battery,
     cli_core,
     cli_crew,
+    cli_forecasting,
     cli_maintenance,
     cli_metering,
     cli_reporting,
@@ -42,6 +43,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_settlements.register,
     cli_maintenance.register,
     cli_crew.register,
+    cli_forecasting.register,
     cli_reporting.register,
 )
 
@@ -88,6 +90,7 @@ MUTATING = frozenset(
         "battery plan",
         "battery complete",
         "battery cancel",
+        "forecast add",
         "meter add",
         "meter retire",
         "reading add",
