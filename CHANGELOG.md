@@ -5,6 +5,26 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.8.0] - 2023-12-23
+
+### Added
+
+- Generation forecasts (schema v8) with recorded inputs, issued-before-
+  window and installed-capacity ceiling validation, revision
+  supersession for identical site/source/windows, overlap refusal for
+  ambiguous partial overlaps, and accuracy scoring (MAE, bias, MAPE in
+  basis points) against metered generation with partial reporting.
+
+### Changed
+
+- Entity helpers adopted across settlements and crew; metering tests
+  consolidated through shared CLI builders.
+
+### Fixed
+
+- Forecast scoring includes the meter interval ending exactly at
+  `valid_to`, matching forecast-window energy semantics.
+
 ## [0.7.0] - 2023-12-23
 
 ### Added

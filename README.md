@@ -50,6 +50,9 @@ trail in the same transaction as the change.
   faults, and outages.
 - Crew certifications and shift scheduling with overlap, rest, length,
   and duty-certification rules; spare-part consumption per work order.
+- Generation forecasts with recorded inputs (source, confidence,
+  availability assumption), capacity-ceiling validation, revision
+  supersession, and accuracy scoring against metered generation.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /
