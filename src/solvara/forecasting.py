@@ -13,7 +13,7 @@ reported as partial.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from solvara import metering
 from solvara.entity import Spec, present, present_all, require_row, require_unique_code
@@ -216,11 +216,24 @@ def list_forecasts(
 def _score(store: Store, row: Row) -> Payload:
     start = parse_instant(str(row["valid_from"]))
     end = parse_instant(str(row["valid_to"]))
-    actual = metering.energy_between(
-        store, site_code=str(row["site_code"]), kind="generation", start=start, end=end
-    )
+    # A forecast window's energy includes the interval ending exactly at
+    # valid_to, while metering windows attribute intervals to the
+    # half-open period containing their end reading. Widen by a second
+    # and drop any interval ending at valid_from, which belongs to the
+    # previous window.
+    intervals = [
+        interval
+        for interval in metering.intervals_between(
+            store,
+            site_code=str(row["site_code"]),
+            kind="generation",
+            start=start,
+            end=end + timedelta(seconds=1),
+        )
+        if str(interval["ends_at"]) != str(row["valid_from"])
+    ]
     expected_wh = int(row["expected_wh"])
-    actual_wh = int(actual["energy_wh"])
+    actual_wh = sum(int(interval["energy_wh"]) for interval in intervals)
     error_wh = actual_wh - expected_wh
     return {
         "code": row["code"],
@@ -234,8 +247,8 @@ def _score(store: Store, row: Row) -> Payload:
         "error_wh": error_wh,
         "abs_error_wh": abs(error_wh),
         "error_bp": ratio_bp(error_wh, expected_wh) if expected_wh else None,
-        "partial": bool(actual["partial"]),
-        "intervals": int(actual["intervals"]),
+        "partial": not intervals or any(bool(i["partial"]) for i in intervals),
+        "intervals": len(intervals),
     }
 
 
