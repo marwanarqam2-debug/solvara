@@ -149,8 +149,7 @@ def add_certification(
         raise ValidationError("certification expiry must be after issue", code="bad_period")
     with store.transaction():
         crew = _crew_row(store, crew_code)
-        if store.fetch_one("SELECT id FROM certifications WHERE code = ?", (code,)):
-            raise ConflictError(f"certification code already exists: {code}", code="duplicate_code")
+        require_unique_code(store, "certifications", code, "certification")
         store.execute(
             "INSERT INTO certifications(code, crew_id, kind, issued_on, expires_on, created_at)"
             " VALUES (?, ?, ?, ?, ?, ?)",
@@ -237,8 +236,7 @@ def add_shift(
         if crew["status"] != "active":
             raise ConflictError(f"crew {crew_code} is inactive", code="crew_inactive")
         site = get_site_row(store, site_code)
-        if store.fetch_one("SELECT id FROM shifts WHERE code = ?", (code,)):
-            raise ConflictError(f"shift code already exists: {code}", code="duplicate_code")
+        require_unique_code(store, "shifts", code, "shift")
         required_cert = DUTY_CERT[duty]
         if required_cert is not None:
             valid = store.fetch_one(
@@ -320,8 +318,7 @@ def add_part(store: Store, actor: str, *, code: str, name: str, unit: str = "eac
     name = require_name(name)
     unit = require_name(unit, "unit", max_len=32)
     with store.transaction():
-        if store.fetch_one("SELECT id FROM spare_parts WHERE code = ?", (code,)):
-            raise ConflictError(f"part code already exists: {code}", code="duplicate_code")
+        require_unique_code(store, "spare_parts", code, "part")
         store.execute(
             "INSERT INTO spare_parts(code, name, unit, created_at) VALUES (?, ?, ?, ?)",
             (code, name, unit, format_instant(now_utc())),
@@ -351,10 +348,7 @@ def consume_part(
             " JOIN assets ON assets.id = work_orders.asset_id WHERE work_orders.code = ?",
             (require_code(work_order_code),),
         )
-        if work is None:
-            raise NotFoundError(
-                f"work order not found: {work_order_code}", code="work_order_not_found"
-            )
+        work = require_row(work, "work order", work_order_code, "work_order_not_found")
         if work["status"] in ("completed", "cancelled"):
             raise ConflictError(
                 f"work order {work_order_code} is {work['status']}", code="work_closed"
@@ -362,8 +356,7 @@ def consume_part(
         part = store.fetch_one(
             "SELECT * FROM spare_parts WHERE code = ?", (require_code(part_code),)
         )
-        if part is None:
-            raise NotFoundError(f"part not found: {part_code}", code="part_not_found")
+        part = require_row(part, "part", part_code)
         store.execute(
             "INSERT INTO part_consumption(work_order_id, part_id, quantity, note, actor,"
             " created_at) VALUES (?, ?, ?, ?, ?, ?)",
