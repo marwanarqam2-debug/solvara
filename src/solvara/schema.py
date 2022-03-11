@@ -368,6 +368,36 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "CREATE INDEX dispatch_plans_asset_idx ON dispatch_plans(asset_id, starts_at)",
         ),
     ),
+    (
+        8,
+        (
+            """
+            CREATE TABLE forecasts (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                source TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('active','superseded')),
+                revision INTEGER NOT NULL CHECK (revision > 0),
+                issued_at TEXT NOT NULL,
+                valid_from TEXT NOT NULL,
+                valid_to TEXT NOT NULL,
+                expected_wh INTEGER NOT NULL CHECK (expected_wh >= 0),
+                expected_peak_w INTEGER NOT NULL DEFAULT 0
+                    CHECK (expected_peak_w >= 0),
+                confidence_bp INTEGER NOT NULL
+                    CHECK (confidence_bp >= 0 AND confidence_bp <= 10000),
+                availability_bp INTEGER NOT NULL DEFAULT 10000
+                    CHECK (availability_bp >= 0 AND availability_bp <= 10000),
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                CHECK (valid_to > valid_from),
+                CHECK (issued_at <= valid_from)
+            )
+            """,
+            "CREATE INDEX forecasts_site_idx ON forecasts(site_id, source, valid_from)",
+        ),
+    ),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]

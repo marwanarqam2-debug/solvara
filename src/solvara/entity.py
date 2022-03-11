@@ -51,6 +51,7 @@ CODED_TABLES = frozenset(
         "shifts",
         "spare_parts",
         "dispatch_plans",
+        "forecasts",
         "users",
     }
 )

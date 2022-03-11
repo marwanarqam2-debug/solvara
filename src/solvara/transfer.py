@@ -44,6 +44,7 @@ TABLE_ORDER = (
     "spare_parts",
     "part_consumption",
     "dispatch_plans",
+    "forecasts",
     "users",
     "audit_log",
 )
