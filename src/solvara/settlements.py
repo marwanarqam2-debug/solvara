@@ -14,8 +14,14 @@ from __future__ import annotations
 from datetime import datetime
 
 from solvara import metering
-from solvara.entity import Spec, present
-from solvara.errors import ConflictError, NotFoundError, ValidationError
+from solvara.entity import (
+    Spec,
+    present,
+    require_row,
+    require_status_change,
+    require_unique_code,
+)
+from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
 from solvara.store import Row, Store
@@ -61,8 +67,7 @@ def add_tariff(
         require_period(start, end, "tariff validity")
     with store.transaction():
         site = get_site_row(store, site_code)
-        if store.fetch_one("SELECT id FROM tariffs WHERE code = ?", (code,)) is not None:
-            raise ConflictError(f"tariff code already exists: {code}", code="duplicate_code")
+        require_unique_code(store, "tariffs", code, "tariff")
         existing = store.fetch_all(
             "SELECT * FROM tariffs WHERE site_id = ? AND kind = ?", (site["id"], kind)
         )
@@ -107,9 +112,7 @@ def _tariff_row(store: Store, code: str) -> Row:
         " JOIN sites ON sites.id = tariffs.site_id WHERE tariffs.code = ?",
         (require_code(code),),
     )
-    if row is None:
-        raise NotFoundError(f"tariff not found: {code}", code="tariff_not_found")
-    return row
+    return require_row(row, "tariff", code)
 
 
 def list_tariffs(store: Store, *, site_code: str | None = None) -> list[Payload]:
@@ -149,8 +152,7 @@ def add_curtailment(
     reason = optional_text(reason, "reason")
     with store.transaction():
         site = get_site_row(store, site_code)
-        if store.fetch_one("SELECT id FROM curtailments WHERE code = ?", (code,)) is not None:
-            raise ConflictError(f"curtailment code already exists: {code}", code="duplicate_code")
+        require_unique_code(store, "curtailments", code, "curtailment")
         store.execute(
             "INSERT INTO curtailments(code, site_id, starts_at, ends_at, limit_w, reason,"
             " status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'active', ?)",
@@ -174,9 +176,7 @@ def _curtailment_row(store: Store, code: str) -> Row:
         " JOIN sites ON sites.id = curtailments.site_id WHERE curtailments.code = ?",
         (require_code(code),),
     )
-    if row is None:
-        raise NotFoundError(f"curtailment not found: {code}", code="curtailment_not_found")
-    return row
+    return require_row(row, "curtailment", code)
 
 
 _CURTAILMENT_SPEC: Spec = (
@@ -197,10 +197,7 @@ def _present_curtailment(row: Row) -> Payload:
 def cancel_curtailment(store: Store, actor: str, code: str) -> Payload:
     with store.transaction():
         row = _curtailment_row(store, code)
-        if row["status"] == "cancelled":
-            raise ConflictError(
-                f"curtailment {code} is already cancelled", code="already_in_status"
-            )
+        require_status_change("curtailment", code, str(row["status"]), "cancelled")
         store.execute("UPDATE curtailments SET status = 'cancelled' WHERE id = ?", (row["id"],))
         store.audit(actor, "curtailment.cancel", "curtailment", str(row["code"]))
         return _present_curtailment(_curtailment_row(store, code))
@@ -295,9 +292,7 @@ def _settlement_row(store: Store, code: str) -> Row:
         " JOIN sites ON sites.id = settlements.site_id WHERE settlements.code = ?",
         (require_code(code),),
     )
-    if row is None:
-        raise NotFoundError(f"settlement not found: {code}", code="settlement_not_found")
-    return row
+    return require_row(row, "settlement", code)
 
 
 def get_settlement(store: Store, code: str) -> Payload:
@@ -318,8 +313,7 @@ def create_settlement(
     require_period(start, end, "settlement period")
     with store.transaction():
         site = get_site_row(store, site_code)
-        if store.fetch_one("SELECT id FROM settlements WHERE code = ?", (code,)) is not None:
-            raise ConflictError(f"settlement code already exists: {code}", code="duplicate_code")
+        require_unique_code(store, "settlements", code, "settlement")
         overlap = store.fetch_one(
             "SELECT code FROM settlements WHERE site_id = ? AND status != 'void'"
             " AND period_start < ? AND period_end > ?",
@@ -421,8 +415,7 @@ def void_settlement(store: Store, actor: str, code: str, *, reason: str) -> Payl
         raise ValidationError("voiding a settlement requires a reason", code="note_required")
     with store.transaction():
         row = _settlement_row(store, code)
-        if row["status"] == "void":
-            raise ConflictError(f"settlement {code} is already void", code="already_in_status")
+        require_status_change("settlement", code, str(row["status"]), "void")
         store.execute(
             "UPDATE settlements SET status = 'void', void_reason = ? WHERE id = ?",
             (reason, row["id"]),

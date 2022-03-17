@@ -72,6 +72,24 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   reading; exits `1` when the answer is partial (estimated, reset, or
   an interval starting before the window).
 
+## Forecasts
+
+- `forecast add CODE --site SITE --source NAME --issued-at TIMESTAMP --valid-from TIMESTAMP --valid-to TIMESTAMP --expected-kwh KWH [--expected-peak-kw KW] [--confidence-percent PCT] [--availability-percent PCT] [--note TEXT]`
+  — records a generation expectation with its inputs. A forecast must
+  be issued no later than its window starts, expected energy must fit
+  under the installed-capacity ceiling at the assumed availability,
+  and expected peak must not exceed installed power. Re-issuing the
+  same site/source/window supersedes the previous revision; partially
+  overlapping windows from one source are refused as ambiguous, while
+  different sources may forecast the same window.
+- `forecast list [--site SITE] [--source NAME] [--status active|superseded]`
+- `forecast show CODE`
+- `forecast accuracy --site SITE --from TIMESTAMP --to TIMESTAMP [--source NAME] [--include-superseded]`
+  — scores forecasts whose windows fall in the period against metered
+  generation (the interval ending at `valid_to` counts): mean absolute
+  error and bias in Wh, mean absolute percentage error in basis
+  points. Exits `1` when metering is partial or no forecast matched.
+
 ## Tariffs, curtailment, settlements
 
 - `tariff add CODE --site SITE --kind export|import --price-usd-per-kwh PRICE --valid-from TIMESTAMP [--valid-to TIMESTAMP]`
