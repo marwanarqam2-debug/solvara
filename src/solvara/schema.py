@@ -398,6 +398,61 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "CREATE INDEX forecasts_site_idx ON forecasts(site_id, source, valid_from)",
         ),
     ),
+    (
+        9,
+        (
+            """
+            CREATE TABLE contracts (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                counterparty TEXT NOT NULL,
+                kind TEXT NOT NULL CHECK (kind IN ('ppa','offtake','lease','service')),
+                status TEXT NOT NULL CHECK (status IN
+                    ('draft','active','suspended','expired','terminated')),
+                starts_on TEXT NOT NULL,
+                ends_on TEXT NOT NULL,
+                billing_cycle TEXT NOT NULL
+                    CHECK (billing_cycle IN ('monthly','quarterly','annual')),
+                payment_terms_days INTEGER NOT NULL DEFAULT 30
+                    CHECK (payment_terms_days >= 0 AND payment_terms_days <= 365),
+                fixed_fee_cents INTEGER NOT NULL DEFAULT 0
+                    CHECK (fixed_fee_cents >= 0),
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (ends_on > starts_on)
+            )
+            """,
+            "CREATE INDEX contracts_site_idx ON contracts(site_id, kind, status)",
+            """
+            CREATE TABLE billing_periods (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                contract_id INTEGER NOT NULL REFERENCES contracts(id),
+                period_start TEXT NOT NULL,
+                period_end TEXT NOT NULL,
+                due_on TEXT NOT NULL,
+                status TEXT NOT NULL
+                    CHECK (status IN ('open','invoiced','paid','void')),
+                fixed_fee_cents INTEGER NOT NULL CHECK (fixed_fee_cents >= 0),
+                settlement_cents INTEGER,
+                amount_cents INTEGER,
+                paid_cents INTEGER NOT NULL DEFAULT 0 CHECK (paid_cents >= 0),
+                partial INTEGER NOT NULL DEFAULT 0 CHECK (partial IN (0, 1)),
+                invoiced_at TEXT,
+                invoiced_by TEXT,
+                paid_at TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (period_end > period_start),
+                UNIQUE (contract_id, period_start)
+            )
+            """,
+            "CREATE INDEX billing_periods_contract_idx"
+            " ON billing_periods(contract_id, period_start)",
+        ),
+    ),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
