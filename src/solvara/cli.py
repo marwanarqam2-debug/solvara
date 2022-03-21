@@ -17,6 +17,7 @@ from solvara import (
     __version__,
     cli_assets,
     cli_battery,
+    cli_contracts,
     cli_core,
     cli_crew,
     cli_forecasting,
@@ -36,6 +37,7 @@ Registrar = Callable[[Any], None]
 
 REGISTRARS: tuple[Registrar, ...] = (
     cli_core.register,
+    cli_contracts.register,
     cli_sites.register,
     cli_assets.register,
     cli_battery.register,
@@ -91,6 +93,12 @@ MUTATING = frozenset(
         "battery complete",
         "battery cancel",
         "forecast add",
+        "contract add",
+        "contract status",
+        "billing generate",
+        "billing invoice",
+        "billing pay",
+        "billing void",
         "meter add",
         "meter retire",
         "reading add",
