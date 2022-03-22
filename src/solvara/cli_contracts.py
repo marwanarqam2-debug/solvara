@@ -114,7 +114,7 @@ def _overdue(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str]
     ]
     lines += table(
         list(report["periods"]),
-        _PERIOD_COLUMNS + [("days_overdue", "days overdue"), ("outstanding_cents", "outstanding")],
+        [*_PERIOD_COLUMNS, ("days_overdue", "days overdue"), ("outstanding_cents", "outstanding")],
     )
     return {"overdue": report}, lines, 1 if report["count"] else 0
 
