@@ -13,9 +13,8 @@ from solvara.cli_common import (
     list_handler,
     showing,
     status_change,
-    table,
 )
-from solvara.render import Payload
+from solvara.render import Payload, table
 from solvara.store import Store
 from solvara.timeutil import parse_day
 from solvara.units import parse_money_cents
