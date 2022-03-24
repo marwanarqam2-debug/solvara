@@ -24,13 +24,25 @@ battery-management-system recalibration).
 from __future__ import annotations
 
 from solvara.assets import get_asset_row
-from solvara.entity import Spec, present, present_all, require_row, require_unique_code
+from solvara.entity import (
+    Spec,
+    list_filtered,
+    present,
+    require_row,
+    require_unique_code,
+)
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, parse_instant, period_seconds, require_period
 from solvara.units import format_bp, format_kw, format_kwh, half_up_div, require_positive
-from solvara.validate import optional_text, require_choice, require_code
+from solvara.validate import (
+    optional_choice,
+    optional_code,
+    optional_text,
+    require_choice,
+    require_code,
+)
 
 DIRECTIONS = ("charge", "discharge")
 PLAN_STATUSES = ("scheduled", "completed", "cancelled")
@@ -305,19 +317,13 @@ def list_plans(
     status: str | None = None,
     direction: str | None = None,
 ) -> list[Payload]:
-    asset_code = require_code(asset_code) if asset_code is not None else None
-    status = require_choice(status, PLAN_STATUSES, "status") if status is not None else None
-    direction = (
-        require_choice(direction, DIRECTIONS, "direction") if direction is not None else None
+    filters = (
+        ("assets.code", optional_code(asset_code)),
+        ("dispatch_plans.status", optional_choice(status, PLAN_STATUSES, "status")),
+        ("dispatch_plans.direction", optional_choice(direction, DIRECTIONS, "direction")),
     )
-    rows = store.fetch_all(
-        _SELECT + " WHERE (? IS NULL OR assets.code = ?)"
-        " AND (? IS NULL OR dispatch_plans.status = ?)"
-        " AND (? IS NULL OR dispatch_plans.direction = ?)"
-        " ORDER BY dispatch_plans.starts_at, dispatch_plans.code",
-        (asset_code, asset_code, status, status, direction, direction),
-    )
-    return present_all(rows, _SPEC)
+    order = "dispatch_plans.starts_at, dispatch_plans.code"
+    return list_filtered(store, _SELECT, _SPEC, order, filters)
 
 
 def soc_report(store: Store, asset_code: str) -> Payload:

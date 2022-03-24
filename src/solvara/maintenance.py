@@ -12,12 +12,19 @@ operating status through the asset lifecycle (checked here via
 from __future__ import annotations
 
 from solvara.assets import get_asset_row
-from solvara.entity import Spec, present
+from solvara.entity import Spec, list_filtered, present
 from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, parse_instant, require_period
-from solvara.validate import optional_text, require_choice, require_code, require_name
+from solvara.validate import (
+    optional_choice,
+    optional_code,
+    optional_text,
+    require_choice,
+    require_code,
+    require_name,
+)
 
 WORK_KINDS = ("preventive", "corrective", "upgrade")
 PRIORITIES = ("low", "normal", "high", "critical")
@@ -188,16 +195,15 @@ def set_work_status(store: Store, actor: str, code: str, status: str, *, note: s
 def list_work_orders(
     store: Store, *, asset_code: str | None = None, status: str | None = None
 ) -> list[Payload]:
-    asset_code = require_code(asset_code) if asset_code is not None else None
-    status = require_choice(status, WORK_STATUSES, "status") if status is not None else None
-    rows = store.fetch_all(
+    select = (
         "SELECT work_orders.*, assets.code AS asset_code FROM work_orders"
         " JOIN assets ON assets.id = work_orders.asset_id"
-        " WHERE (? IS NULL OR assets.code = ?) AND (? IS NULL OR work_orders.status = ?)"
-        " ORDER BY work_orders.code",
-        (asset_code, asset_code, status, status),
     )
-    return [_present_work(row) for row in rows]
+    filters = (
+        ("assets.code", optional_code(asset_code)),
+        ("work_orders.status", optional_choice(status, WORK_STATUSES, "status")),
+    )
+    return list_filtered(store, select, _WORK_SPEC, "work_orders.code", filters)
 
 
 def get_work_order(store: Store, code: str) -> Payload:
@@ -349,15 +355,13 @@ def cancel_permit(store: Store, actor: str, code: str) -> Payload:
 
 
 def list_permits(store: Store, *, asset_code: str | None = None) -> list[Payload]:
-    asset_code = require_code(asset_code) if asset_code is not None else None
-    rows = store.fetch_all(
+    select = (
         "SELECT permits.*, assets.code AS asset_code, work_orders.code AS work_order_code"
         " FROM permits JOIN assets ON assets.id = permits.asset_id"
         " JOIN work_orders ON work_orders.id = permits.work_order_id"
-        " WHERE (? IS NULL OR assets.code = ?) ORDER BY permits.code",
-        (asset_code, asset_code),
     )
-    return [_present_permit(row) for row in rows]
+    filters = (("assets.code", optional_code(asset_code)),)
+    return list_filtered(store, select, _PERMIT_SPEC, "permits.code", filters)
 
 
 def active_permit_for_asset(store: Store, asset_id: int) -> Row | None:
@@ -407,28 +411,27 @@ def add_inspection(
             ),
         )
         store.audit(actor, "inspection.add", "inspection", code, f"{result} on {asset_code}")
-        row = _row(store, "inspections", code, "inspection")
-        return {
-            key: row[key]
-            for key in ("code", "asset_code", "at", "inspector", "result", "score_bp", "findings")
-        }
+        return present(_row(store, "inspections", code, "inspection"), _INSPECTION_SPEC)
+
+
+_INSPECTION_SPEC: Spec = (
+    ("code", "code"),
+    ("asset_code", "asset_code"),
+    ("at", "at"),
+    ("inspector", "inspector"),
+    ("result", "result"),
+    ("score_bp", "score_bp"),
+    ("findings", "findings"),
+)
 
 
 def list_inspections(store: Store, *, asset_code: str | None = None) -> list[Payload]:
-    asset_code = require_code(asset_code) if asset_code is not None else None
-    rows = store.fetch_all(
+    select = (
         "SELECT inspections.*, assets.code AS asset_code FROM inspections"
         " JOIN assets ON assets.id = inspections.asset_id"
-        " WHERE (? IS NULL OR assets.code = ?) ORDER BY inspections.at",
-        (asset_code, asset_code),
     )
-    return [
-        {
-            key: row[key]
-            for key in ("code", "asset_code", "at", "inspector", "result", "score_bp", "findings")
-        }
-        for row in rows
-    ]
+    filters = (("assets.code", optional_code(asset_code)),)
+    return list_filtered(store, select, _INSPECTION_SPEC, "inspections.at", filters)
 
 
 _FAULT_SPEC: Spec = (
@@ -519,16 +522,15 @@ def set_fault_status(
 def list_faults(
     store: Store, *, asset_code: str | None = None, status: str | None = None
 ) -> list[Payload]:
-    asset_code = require_code(asset_code) if asset_code is not None else None
-    status = require_choice(status, FAULT_STATUSES, "status") if status is not None else None
-    rows = store.fetch_all(
+    select = (
         "SELECT faults.*, assets.code AS asset_code FROM faults"
         " JOIN assets ON assets.id = faults.asset_id"
-        " WHERE (? IS NULL OR assets.code = ?) AND (? IS NULL OR faults.status = ?)"
-        " ORDER BY faults.detected_at",
-        (asset_code, asset_code, status, status),
     )
-    return [_present_fault(row) for row in rows]
+    filters = (
+        ("assets.code", optional_code(asset_code)),
+        ("faults.status", optional_choice(status, FAULT_STATUSES, "status")),
+    )
+    return list_filtered(store, select, _FAULT_SPEC, "faults.detected_at", filters)
 
 
 _OUTAGE_SPEC: Spec = (
@@ -608,11 +610,9 @@ def close_outage(store: Store, actor: str, code: str, *, ends_at: str) -> Payloa
 
 
 def list_outages(store: Store, *, asset_code: str | None = None) -> list[Payload]:
-    asset_code = require_code(asset_code) if asset_code is not None else None
-    rows = store.fetch_all(
+    select = (
         "SELECT outages.*, assets.code AS asset_code FROM outages"
         " JOIN assets ON assets.id = outages.asset_id"
-        " WHERE (? IS NULL OR assets.code = ?) ORDER BY outages.starts_at",
-        (asset_code, asset_code),
     )
-    return [_present_outage(row) for row in rows]
+    filters = (("assets.code", optional_code(asset_code)),)
+    return list_filtered(store, select, _OUTAGE_SPEC, "outages.starts_at", filters)

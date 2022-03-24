@@ -62,3 +62,13 @@ def require_actor(text: str | None) -> str:
 def escape_like(text: str) -> str:
     """Escape LIKE wildcards so search text is matched literally."""
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def optional_code(text: str | None, field: str = "code") -> str | None:
+    """Validate an optional entity-code filter; None passes through."""
+    return require_code(text, field) if text is not None else None
+
+
+def optional_choice(text: str | None, choices: tuple[str, ...], field: str) -> str | None:
+    """Validate an optional choice filter; None passes through."""
+    return require_choice(text, choices, field) if text is not None else None

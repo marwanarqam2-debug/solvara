@@ -9,7 +9,8 @@ transitions with the same message shape and stable error codes.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Sequence
 
 from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
@@ -97,3 +98,33 @@ def check_transition(
             f"{label} {code} cannot move from {current} to {target}",
             code="bad_transition",
         )
+
+
+_COLUMN_RE = re.compile(r"^[a-z_]+(\.[a-z_]+)?$")
+
+
+def list_filtered(
+    store: Store,
+    select: str,
+    spec: Spec,
+    order_by: str,
+    filters: Sequence[tuple[str, object]],
+) -> list[Payload]:
+    """List rows with optional equality filters, presented via ``spec``.
+
+    Filter columns are literal ``table.column`` names from call sites,
+    checked against a closed identifier pattern; values are always
+    bound parameters, with None meaning "no filter" via the nullable
+    parameter idiom. ``select`` and ``order_by`` are fixed literals in
+    the calling module, never user input.
+    """
+    clauses: list[str] = []
+    params: list[object] = []
+    for column, value in filters:
+        if not _COLUMN_RE.match(column):
+            raise ValidationError(f"unknown filter column: {column}", code="unknown_column")
+        clauses.append(f"(? IS NULL OR {column} = ?)")
+        params.extend((value, value))
+    where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+    rows = store.fetch_all(f"{select}{where} ORDER BY {order_by}", params)
+    return present_all(rows, spec)

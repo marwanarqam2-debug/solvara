@@ -16,7 +16,13 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from solvara import metering
-from solvara.entity import Spec, present, present_all, require_row, require_unique_code
+from solvara.entity import (
+    Spec,
+    list_filtered,
+    present,
+    require_row,
+    require_unique_code,
+)
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
@@ -30,7 +36,13 @@ from solvara.units import (
     ratio_bp,
     require_non_negative,
 )
-from solvara.validate import optional_text, require_choice, require_code, require_name
+from solvara.validate import (
+    optional_choice,
+    optional_code,
+    optional_text,
+    require_code,
+    require_name,
+)
 
 FORECAST_STATUSES = ("active", "superseded")
 
@@ -200,17 +212,14 @@ def list_forecasts(
     source: str | None = None,
     status: str | None = None,
 ) -> list[Payload]:
-    site_code = require_code(site_code) if site_code is not None else None
     source = require_name(source, "source", max_len=80) if source is not None else None
-    status = require_choice(status, FORECAST_STATUSES, "status") if status is not None else None
-    rows = store.fetch_all(
-        _SELECT + " WHERE (? IS NULL OR sites.code = ?)"
-        " AND (? IS NULL OR forecasts.source = ?)"
-        " AND (? IS NULL OR forecasts.status = ?)"
-        " ORDER BY forecasts.valid_from, forecasts.source, forecasts.revision",
-        (site_code, site_code, source, source, status, status),
+    filters = (
+        ("sites.code", optional_code(site_code)),
+        ("forecasts.source", source),
+        ("forecasts.status", optional_choice(status, FORECAST_STATUSES, "status")),
     )
-    return present_all(rows, _SPEC)
+    order = "forecasts.valid_from, forecasts.source, forecasts.revision"
+    return list_filtered(store, _SELECT, _SPEC, order, filters)
 
 
 def _score(store: Store, row: Row) -> Payload:

@@ -15,8 +15,8 @@ from datetime import date, timedelta
 from solvara.entity import (
     Spec,
     check_transition,
+    list_filtered,
     present,
-    present_all,
     require_row,
     require_unique_code,
 )
@@ -26,7 +26,14 @@ from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import add_months, format_instant, now_utc, parse_day
 from solvara.units import format_cents, require_non_negative
-from solvara.validate import optional_text, require_choice, require_code, require_name
+from solvara.validate import (
+    optional_choice,
+    optional_code,
+    optional_text,
+    require_choice,
+    require_code,
+    require_name,
+)
 
 CONTRACT_KINDS = ("ppa", "offtake", "lease", "service")
 CONTRACT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
@@ -183,17 +190,12 @@ def list_contracts(
     status: str | None = None,
     kind: str | None = None,
 ) -> list[Payload]:
-    site_code = require_code(site_code) if site_code is not None else None
-    status = require_choice(status, CONTRACT_STATUSES, "status") if status is not None else None
-    kind = require_choice(kind, CONTRACT_KINDS, "kind") if kind is not None else None
-    rows = store.fetch_all(
-        _SELECT + " WHERE (? IS NULL OR sites.code = ?)"
-        " AND (? IS NULL OR contracts.status = ?)"
-        " AND (? IS NULL OR contracts.kind = ?)"
-        " ORDER BY contracts.code",
-        (site_code, site_code, status, status, kind, kind),
+    filters = (
+        ("sites.code", optional_code(site_code)),
+        ("contracts.status", optional_choice(status, CONTRACT_STATUSES, "status")),
+        ("contracts.kind", optional_choice(kind, CONTRACT_KINDS, "kind")),
     )
-    return present_all(rows, _SPEC)
+    return list_filtered(store, _SELECT, _SPEC, "contracts.code", filters)
 
 
 def period_windows(start: date, end: date, cycle: str) -> list[tuple[date, date]]:
@@ -322,19 +324,13 @@ def generate_periods(
 def list_periods(
     store: Store, *, contract_code: str | None = None, status: str | None = None
 ) -> list[Payload]:
-    contract_code = require_code(contract_code) if contract_code is not None else None
-    status = (
-        require_choice(status, ("open", "invoiced", "paid", "void"), "status")
-        if status is not None
-        else None
+    statuses = ("open", "invoiced", "paid", "void")
+    filters = (
+        ("contracts.code", optional_code(contract_code)),
+        ("billing_periods.status", optional_choice(status, statuses, "status")),
     )
-    rows = store.fetch_all(
-        _PERIOD_SELECT + " WHERE (? IS NULL OR contracts.code = ?)"
-        " AND (? IS NULL OR billing_periods.status = ?)"
-        " ORDER BY billing_periods.period_start, billing_periods.code",
-        (contract_code, contract_code, status, status),
-    )
-    return present_all(rows, _PERIOD_SPEC)
+    order = "billing_periods.period_start, billing_periods.code"
+    return list_filtered(store, _PERIOD_SELECT, _PERIOD_SPEC, order, filters)
 
 
 def get_period(store: Store, code: str) -> Payload:

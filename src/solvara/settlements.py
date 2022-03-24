@@ -16,6 +16,7 @@ from datetime import datetime
 from solvara import metering
 from solvara.entity import (
     Spec,
+    list_filtered,
     present,
     require_row,
     require_status_change,
@@ -27,7 +28,12 @@ from solvara.sites import get_site_row, site_capacity
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, overlaps, parse_instant, require_period
 from solvara.units import energy_value_cents, format_cents, format_kwh, require_non_negative
-from solvara.validate import optional_text, require_choice, require_code
+from solvara.validate import (
+    optional_code,
+    optional_text,
+    require_choice,
+    require_code,
+)
 
 TARIFF_KINDS = ("export", "import")
 SETTLEMENT_STATUSES = ("draft", "finalized", "void")
@@ -116,14 +122,12 @@ def _tariff_row(store: Store, code: str) -> Row:
 
 
 def list_tariffs(store: Store, *, site_code: str | None = None) -> list[Payload]:
-    site_code = require_code(site_code) if site_code is not None else None
-    rows = store.fetch_all(
+    select = (
         "SELECT tariffs.*, sites.code AS site_code FROM tariffs"
         " JOIN sites ON sites.id = tariffs.site_id"
-        " WHERE (? IS NULL OR sites.code = ?) ORDER BY tariffs.code",
-        (site_code, site_code),
     )
-    return [_present_tariff(row) for row in rows]
+    filters = (("sites.code", optional_code(site_code)),)
+    return list_filtered(store, select, _TARIFF_SPEC, "tariffs.code", filters)
 
 
 def _tariff_at(store: Store, site_id: int, kind: str, at: str) -> Row | None:
@@ -204,14 +208,12 @@ def cancel_curtailment(store: Store, actor: str, code: str) -> Payload:
 
 
 def list_curtailments(store: Store, *, site_code: str | None = None) -> list[Payload]:
-    site_code = require_code(site_code) if site_code is not None else None
-    rows = store.fetch_all(
+    select = (
         "SELECT curtailments.*, sites.code AS site_code FROM curtailments"
         " JOIN sites ON sites.id = curtailments.site_id"
-        " WHERE (? IS NULL OR sites.code = ?) ORDER BY curtailments.starts_at",
-        (site_code, site_code),
     )
-    return [_present_curtailment(row) for row in rows]
+    filters = (("sites.code", optional_code(site_code)),)
+    return list_filtered(store, select, _CURTAILMENT_SPEC, "curtailments.starts_at", filters)
 
 
 def effective_limit_w(store: Store, site_code: str, at: str) -> Payload:
