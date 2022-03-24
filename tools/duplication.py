@@ -69,14 +69,22 @@ def main(argv: list[str]) -> int:
             blocks[digest].append(f"{path}:{index + 1}")
     repeated = {digest: places for digest, places in blocks.items() if len(places) > 1}
     bodies = function_bodies(roots)
+    # Character multisets give SequenceMatcher's quick_ratio bound
+    # without constructing a matcher per pair: quick_ratio is
+    # 2 * |multiset intersection| / (len(a) + len(b)), and it bounds
+    # ratio() from above, so pairs below the threshold cannot count.
+    multisets = [Counter(body) for _, body in bodies]
     near_pairs = 0
     for i in range(len(bodies)):
         for j in range(i + 1, len(bodies)):
-            matcher = SequenceMatcher(None, bodies[i][1], bodies[j][1])
-            # quick_ratio() is an upper bound on ratio(), so skipping
-            # pairs below the threshold cannot change the count; it
-            # only avoids the quadratic exact match on unlike bodies.
-            if matcher.quick_ratio() >= 0.80 and matcher.ratio() >= 0.80:
+            total = len(bodies[i][1]) + len(bodies[j][1])
+            if 2 * min(len(bodies[i][1]), len(bodies[j][1])) < 0.80 * total:
+                continue
+            smaller, larger = sorted((multisets[i], multisets[j]), key=len)
+            common = sum(min(count, larger[char]) for char, count in smaller.items())
+            if 2 * common < 0.80 * total:
+                continue
+            if SequenceMatcher(None, bodies[i][1], bodies[j][1]).ratio() >= 0.80:
                 near_pairs += 1
     total = len(lines)
     raw_pct = 100.0 * duplicate_lines / total if total else 0.0
