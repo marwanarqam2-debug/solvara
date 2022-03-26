@@ -16,7 +16,7 @@ from datetime import datetime
 from solvara import metering
 from solvara.entity import (
     Spec,
-    list_filtered,
+    lister,
     present,
     require_row,
     require_status_change,
@@ -121,13 +121,14 @@ def _tariff_row(store: Store, code: str) -> Row:
     return require_row(row, "tariff", code)
 
 
-def list_tariffs(store: Store, *, site_code: str | None = None) -> list[Payload]:
-    select = (
-        "SELECT tariffs.*, sites.code AS site_code FROM tariffs"
-        " JOIN sites ON sites.id = tariffs.site_id"
-    )
-    filters = (("sites.code", optional_code(site_code)),)
-    return list_filtered(store, select, _TARIFF_SPEC, "tariffs.code", filters)
+list_tariffs = lister(
+    "list_tariffs",
+    "SELECT tariffs.*, sites.code AS site_code FROM tariffs"
+    " JOIN sites ON sites.id = tariffs.site_id",
+    _TARIFF_SPEC,
+    "tariffs.code",
+    (("site_code", "sites.code", optional_code),),
+)
 
 
 def _tariff_at(store: Store, site_id: int, kind: str, at: str) -> Row | None:
@@ -207,13 +208,14 @@ def cancel_curtailment(store: Store, actor: str, code: str) -> Payload:
         return _present_curtailment(_curtailment_row(store, code))
 
 
-def list_curtailments(store: Store, *, site_code: str | None = None) -> list[Payload]:
-    select = (
-        "SELECT curtailments.*, sites.code AS site_code FROM curtailments"
-        " JOIN sites ON sites.id = curtailments.site_id"
-    )
-    filters = (("sites.code", optional_code(site_code)),)
-    return list_filtered(store, select, _CURTAILMENT_SPEC, "curtailments.starts_at", filters)
+list_curtailments = lister(
+    "list_curtailments",
+    "SELECT curtailments.*, sites.code AS site_code FROM curtailments"
+    " JOIN sites ON sites.id = curtailments.site_id",
+    _CURTAILMENT_SPEC,
+    "curtailments.starts_at",
+    (("site_code", "sites.code", optional_code),),
+)
 
 
 def effective_limit_w(store: Store, site_code: str, at: str) -> Payload:

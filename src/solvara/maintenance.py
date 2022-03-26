@@ -12,13 +12,13 @@ operating status through the asset lifecycle (checked here via
 from __future__ import annotations
 
 from solvara.assets import get_asset_row
-from solvara.entity import Spec, list_filtered, present
+from solvara.entity import Spec, lister, present
 from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, parse_instant, require_period
 from solvara.validate import (
-    optional_choice,
+    choice_filter,
     optional_code,
     optional_text,
     require_choice,
@@ -192,18 +192,17 @@ def set_work_status(store: Store, actor: str, code: str, status: str, *, note: s
         return _present_work(_row(store, "work_orders", code, "work_order"))
 
 
-def list_work_orders(
-    store: Store, *, asset_code: str | None = None, status: str | None = None
-) -> list[Payload]:
-    select = (
-        "SELECT work_orders.*, assets.code AS asset_code FROM work_orders"
-        " JOIN assets ON assets.id = work_orders.asset_id"
-    )
-    filters = (
-        ("assets.code", optional_code(asset_code)),
-        ("work_orders.status", optional_choice(status, WORK_STATUSES, "status")),
-    )
-    return list_filtered(store, select, _WORK_SPEC, "work_orders.code", filters)
+list_work_orders = lister(
+    "list_work_orders",
+    "SELECT work_orders.*, assets.code AS asset_code FROM work_orders"
+    " JOIN assets ON assets.id = work_orders.asset_id",
+    _WORK_SPEC,
+    "work_orders.code",
+    (
+        ("asset_code", "assets.code", optional_code),
+        ("status", "work_orders.status", choice_filter(WORK_STATUSES, "status")),
+    ),
+)
 
 
 def get_work_order(store: Store, code: str) -> Payload:
@@ -354,14 +353,15 @@ def cancel_permit(store: Store, actor: str, code: str) -> Payload:
         return _present_permit(_permit_row(store, code))
 
 
-def list_permits(store: Store, *, asset_code: str | None = None) -> list[Payload]:
-    select = (
-        "SELECT permits.*, assets.code AS asset_code, work_orders.code AS work_order_code"
-        " FROM permits JOIN assets ON assets.id = permits.asset_id"
-        " JOIN work_orders ON work_orders.id = permits.work_order_id"
-    )
-    filters = (("assets.code", optional_code(asset_code)),)
-    return list_filtered(store, select, _PERMIT_SPEC, "permits.code", filters)
+list_permits = lister(
+    "list_permits",
+    "SELECT permits.*, assets.code AS asset_code, work_orders.code AS work_order_code"
+    " FROM permits JOIN assets ON assets.id = permits.asset_id"
+    " JOIN work_orders ON work_orders.id = permits.work_order_id",
+    _PERMIT_SPEC,
+    "permits.code",
+    (("asset_code", "assets.code", optional_code),),
+)
 
 
 def active_permit_for_asset(store: Store, asset_id: int) -> Row | None:
@@ -425,13 +425,14 @@ _INSPECTION_SPEC: Spec = (
 )
 
 
-def list_inspections(store: Store, *, asset_code: str | None = None) -> list[Payload]:
-    select = (
-        "SELECT inspections.*, assets.code AS asset_code FROM inspections"
-        " JOIN assets ON assets.id = inspections.asset_id"
-    )
-    filters = (("assets.code", optional_code(asset_code)),)
-    return list_filtered(store, select, _INSPECTION_SPEC, "inspections.at", filters)
+list_inspections = lister(
+    "list_inspections",
+    "SELECT inspections.*, assets.code AS asset_code FROM inspections"
+    " JOIN assets ON assets.id = inspections.asset_id",
+    _INSPECTION_SPEC,
+    "inspections.at",
+    (("asset_code", "assets.code", optional_code),),
+)
 
 
 _FAULT_SPEC: Spec = (
@@ -519,18 +520,17 @@ def set_fault_status(
         return _present_fault(_row(store, "faults", code, "fault"))
 
 
-def list_faults(
-    store: Store, *, asset_code: str | None = None, status: str | None = None
-) -> list[Payload]:
-    select = (
-        "SELECT faults.*, assets.code AS asset_code FROM faults"
-        " JOIN assets ON assets.id = faults.asset_id"
-    )
-    filters = (
-        ("assets.code", optional_code(asset_code)),
-        ("faults.status", optional_choice(status, FAULT_STATUSES, "status")),
-    )
-    return list_filtered(store, select, _FAULT_SPEC, "faults.detected_at", filters)
+list_faults = lister(
+    "list_faults",
+    "SELECT faults.*, assets.code AS asset_code FROM faults"
+    " JOIN assets ON assets.id = faults.asset_id",
+    _FAULT_SPEC,
+    "faults.detected_at",
+    (
+        ("asset_code", "assets.code", optional_code),
+        ("status", "faults.status", choice_filter(FAULT_STATUSES, "status")),
+    ),
+)
 
 
 _OUTAGE_SPEC: Spec = (
@@ -609,10 +609,11 @@ def close_outage(store: Store, actor: str, code: str, *, ends_at: str) -> Payloa
         return _present_outage(_row(store, "outages", code, "outage"))
 
 
-def list_outages(store: Store, *, asset_code: str | None = None) -> list[Payload]:
-    select = (
-        "SELECT outages.*, assets.code AS asset_code FROM outages"
-        " JOIN assets ON assets.id = outages.asset_id"
-    )
-    filters = (("assets.code", optional_code(asset_code)),)
-    return list_filtered(store, select, _OUTAGE_SPEC, "outages.starts_at", filters)
+list_outages = lister(
+    "list_outages",
+    "SELECT outages.*, assets.code AS asset_code FROM outages"
+    " JOIN assets ON assets.id = outages.asset_id",
+    _OUTAGE_SPEC,
+    "outages.starts_at",
+    (("asset_code", "assets.code", optional_code),),
+)

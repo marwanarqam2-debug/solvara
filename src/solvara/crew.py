@@ -13,7 +13,7 @@ from datetime import timedelta
 
 from solvara.entity import (
     Spec,
-    list_filtered,
+    lister,
     present,
     present_all,
     require_row,
@@ -27,7 +27,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, overlaps, parse_day, parse_instant
 from solvara.units import require_positive
 from solvara.validate import (
-    optional_choice,
+    choice_filter,
     optional_code,
     optional_text,
     require_choice,
@@ -119,15 +119,13 @@ def set_crew_status(store: Store, actor: str, code: str, status: str) -> Payload
         return present(_crew_row(store, code), _CREW_SPEC)
 
 
-def list_crew(store: Store, *, status: str | None = None) -> list[Payload]:
-    status = optional_choice(status, ("active", "inactive"), "status")
-    return list_filtered(
-        store,
-        _CREW_SELECT,
-        _CREW_SPEC,
-        "crew_members.code",
-        (("crew_members.status", status),),
-    )
+list_crew = lister(
+    "list_crew",
+    _CREW_SELECT,
+    _CREW_SPEC,
+    "crew_members.code",
+    (("status", "crew_members.status", choice_filter(("active", "inactive"), "status")),),
+)
 
 
 _CERT_SPEC: Spec = (
@@ -179,13 +177,14 @@ def add_certification(
         return present(_must(row), _CERT_SPEC)
 
 
-def list_certifications(store: Store, *, crew_code: str | None = None) -> list[Payload]:
-    select = (
-        "SELECT certifications.*, crew_members.code AS crew_code FROM certifications"
-        " JOIN crew_members ON crew_members.id = certifications.crew_id"
-    )
-    filters = (("crew_members.code", optional_code(crew_code)),)
-    return list_filtered(store, select, _CERT_SPEC, "certifications.expires_on", filters)
+list_certifications = lister(
+    "list_certifications",
+    "SELECT certifications.*, crew_members.code AS crew_code FROM certifications"
+    " JOIN crew_members ON crew_members.id = certifications.crew_id",
+    _CERT_SPEC,
+    "certifications.expires_on",
+    (("crew_code", "crew_members.code", optional_code),),
+)
 
 
 def expiring_certifications(store: Store, *, within_days: int, as_of: str) -> list[Payload]:
@@ -300,14 +299,16 @@ def cancel_shift(store: Store, actor: str, code: str) -> Payload:
         return present(_must(updated), _SHIFT_SPEC)
 
 
-def list_shifts(
-    store: Store, *, crew_code: str | None = None, site_code: str | None = None
-) -> list[Payload]:
-    filters = (
-        ("crew_members.code", optional_code(crew_code)),
-        ("sites.code", optional_code(site_code)),
-    )
-    return list_filtered(store, _SHIFT_SELECT, _SHIFT_SPEC, "shifts.starts_at", filters)
+list_shifts = lister(
+    "list_shifts",
+    _SHIFT_SELECT,
+    _SHIFT_SPEC,
+    "shifts.starts_at",
+    (
+        ("crew_code", "crew_members.code", optional_code),
+        ("site_code", "sites.code", optional_code),
+    ),
+)
 
 
 # --- spare parts (consumption only) ------------------------------------

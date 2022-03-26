@@ -26,7 +26,7 @@ from __future__ import annotations
 from solvara.assets import get_asset_row
 from solvara.entity import (
     Spec,
-    list_filtered,
+    lister,
     present,
     require_row,
     require_unique_code,
@@ -37,7 +37,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, parse_instant, period_seconds, require_period
 from solvara.units import format_bp, format_kw, format_kwh, half_up_div, require_positive
 from solvara.validate import (
-    optional_choice,
+    choice_filter,
     optional_code,
     optional_text,
     require_choice,
@@ -310,20 +310,17 @@ def get_plan(store: Store, code: str) -> Payload:
     return present(_plan_row(store, code), _SPEC)
 
 
-def list_plans(
-    store: Store,
-    *,
-    asset_code: str | None = None,
-    status: str | None = None,
-    direction: str | None = None,
-) -> list[Payload]:
-    filters = (
-        ("assets.code", optional_code(asset_code)),
-        ("dispatch_plans.status", optional_choice(status, PLAN_STATUSES, "status")),
-        ("dispatch_plans.direction", optional_choice(direction, DIRECTIONS, "direction")),
-    )
-    order = "dispatch_plans.starts_at, dispatch_plans.code"
-    return list_filtered(store, _SELECT, _SPEC, order, filters)
+list_plans = lister(
+    "list_plans",
+    _SELECT,
+    _SPEC,
+    "dispatch_plans.starts_at, dispatch_plans.code",
+    (
+        ("asset_code", "assets.code", optional_code),
+        ("status", "dispatch_plans.status", choice_filter(PLAN_STATUSES, "status")),
+        ("direction", "dispatch_plans.direction", choice_filter(DIRECTIONS, "direction")),
+    ),
+)
 
 
 def soc_report(store: Store, asset_code: str) -> Payload:

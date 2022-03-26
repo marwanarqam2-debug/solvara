@@ -18,7 +18,7 @@ from datetime import datetime, timedelta
 from solvara import metering
 from solvara.entity import (
     Spec,
-    list_filtered,
+    lister,
     present,
     require_row,
     require_unique_code,
@@ -37,7 +37,8 @@ from solvara.units import (
     require_non_negative,
 )
 from solvara.validate import (
-    optional_choice,
+    choice_filter,
+    name_filter,
     optional_code,
     optional_text,
     require_code,
@@ -205,21 +206,17 @@ def get_forecast(store: Store, code: str) -> Payload:
     return present(_forecast_row(store, code), _SPEC)
 
 
-def list_forecasts(
-    store: Store,
-    *,
-    site_code: str | None = None,
-    source: str | None = None,
-    status: str | None = None,
-) -> list[Payload]:
-    source = require_name(source, "source", max_len=80) if source is not None else None
-    filters = (
-        ("sites.code", optional_code(site_code)),
-        ("forecasts.source", source),
-        ("forecasts.status", optional_choice(status, FORECAST_STATUSES, "status")),
-    )
-    order = "forecasts.valid_from, forecasts.source, forecasts.revision"
-    return list_filtered(store, _SELECT, _SPEC, order, filters)
+list_forecasts = lister(
+    "list_forecasts",
+    _SELECT,
+    _SPEC,
+    "forecasts.valid_from, forecasts.source, forecasts.revision",
+    (
+        ("site_code", "sites.code", optional_code),
+        ("source", "forecasts.source", name_filter("source", max_len=80)),
+        ("status", "forecasts.status", choice_filter(FORECAST_STATUSES, "status")),
+    ),
+)
 
 
 def _score(store: Store, row: Row) -> Payload:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 
 from solvara.errors import ValidationError
 
@@ -72,3 +73,16 @@ def optional_code(text: str | None, field: str = "code") -> str | None:
 def optional_choice(text: str | None, choices: tuple[str, ...], field: str) -> str | None:
     """Validate an optional choice filter; None passes through."""
     return require_choice(text, choices, field) if text is not None else None
+
+
+FilterValidator = Callable[[str | None], str | None]
+
+
+def choice_filter(choices: tuple[str, ...], field: str) -> FilterValidator:
+    """Validator for an optional choice filter in a declarative listing."""
+    return lambda text: optional_choice(text, choices, field)
+
+
+def name_filter(field: str, *, max_len: int = 160) -> FilterValidator:
+    """Validator for an optional name filter in a declarative listing."""
+    return lambda text: require_name(text, field, max_len=max_len) if text is not None else None

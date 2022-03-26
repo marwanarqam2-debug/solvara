@@ -5,7 +5,7 @@ from __future__ import annotations
 from solvara.entity import (
     Spec,
     check_transition,
-    list_filtered,
+    lister,
     present,
     require_row,
     require_unique_code,
@@ -17,7 +17,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, parse_day
 from solvara.units import format_kw, format_kwh, require_non_negative, require_positive
 from solvara.validate import (
-    optional_choice,
+    choice_filter,
     optional_code,
     require_choice,
     require_code,
@@ -158,16 +158,14 @@ def get_asset(store: Store, code: str) -> Payload:
     return _present(get_asset_row(store, code))
 
 
-def list_assets(
-    store: Store,
-    *,
-    site_code: str | None = None,
-    kind: str | None = None,
-    status: str | None = None,
-) -> list[Payload]:
-    filters = (
-        ("sites.code", optional_code(site_code)),
-        ("assets.kind", optional_choice(kind, ASSET_KINDS, "kind")),
-        ("assets.status", optional_choice(status, ASSET_STATUSES, "status")),
-    )
-    return list_filtered(store, _SELECT, _SPEC, "assets.code", filters)
+list_assets = lister(
+    "list_assets",
+    _SELECT,
+    _SPEC,
+    "assets.code",
+    (
+        ("site_code", "sites.code", optional_code),
+        ("kind", "assets.kind", choice_filter(ASSET_KINDS, "kind")),
+        ("status", "assets.status", choice_filter(ASSET_STATUSES, "status")),
+    ),
+)

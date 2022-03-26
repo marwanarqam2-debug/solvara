@@ -128,3 +128,37 @@ def list_filtered(
     where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
     rows = store.fetch_all(f"{select}{where} ORDER BY {order_by}", params)
     return present_all(rows, spec)
+
+
+FilterDef = tuple[str, str, Callable[[str | None], str | None]]
+
+
+def lister(
+    name: str,
+    select: str,
+    spec: Spec,
+    order_by: str,
+    filter_defs: Sequence[FilterDef],
+) -> Callable[..., list[Payload]]:
+    """Build a listing function from a declaration.
+
+    Each filter definition is (parameter name, literal column,
+    validator). The generated function takes the store plus those
+    parameters as optional keyword arguments, validates each value,
+    and refuses unknown parameters instead of ignoring them. Domain
+    modules declare their listings as data, like CLI registration.
+    """
+    known = {param for param, _, _ in filter_defs}
+
+    def listing(store: Store, **kwargs: str | None) -> list[Payload]:
+        unknown = sorted(set(kwargs) - known)
+        if unknown:
+            raise ValidationError(
+                f"unknown listing filter: {', '.join(unknown)}", code="unknown_filter"
+            )
+        filters = [(column, validate(kwargs.get(param))) for param, column, validate in filter_defs]
+        return list_filtered(store, select, spec, order_by, filters)
+
+    listing.__name__ = name
+    listing.__qualname__ = name
+    return listing

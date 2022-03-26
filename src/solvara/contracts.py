@@ -15,7 +15,7 @@ from datetime import date, timedelta
 from solvara.entity import (
     Spec,
     check_transition,
-    list_filtered,
+    lister,
     present,
     require_row,
     require_unique_code,
@@ -27,7 +27,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import add_months, format_instant, now_utc, parse_day
 from solvara.units import format_cents, require_non_negative
 from solvara.validate import (
-    optional_choice,
+    choice_filter,
     optional_code,
     optional_text,
     require_choice,
@@ -183,19 +183,17 @@ def get_contract(store: Store, code: str) -> Payload:
     return present(contract_row(store, code), _SPEC)
 
 
-def list_contracts(
-    store: Store,
-    *,
-    site_code: str | None = None,
-    status: str | None = None,
-    kind: str | None = None,
-) -> list[Payload]:
-    filters = (
-        ("sites.code", optional_code(site_code)),
-        ("contracts.status", optional_choice(status, CONTRACT_STATUSES, "status")),
-        ("contracts.kind", optional_choice(kind, CONTRACT_KINDS, "kind")),
-    )
-    return list_filtered(store, _SELECT, _SPEC, "contracts.code", filters)
+list_contracts = lister(
+    "list_contracts",
+    _SELECT,
+    _SPEC,
+    "contracts.code",
+    (
+        ("site_code", "sites.code", optional_code),
+        ("status", "contracts.status", choice_filter(CONTRACT_STATUSES, "status")),
+        ("kind", "contracts.kind", choice_filter(CONTRACT_KINDS, "kind")),
+    ),
+)
 
 
 def period_windows(start: date, end: date, cycle: str) -> list[tuple[date, date]]:
@@ -321,16 +319,20 @@ def generate_periods(
         }
 
 
-def list_periods(
-    store: Store, *, contract_code: str | None = None, status: str | None = None
-) -> list[Payload]:
-    statuses = ("open", "invoiced", "paid", "void")
-    filters = (
-        ("contracts.code", optional_code(contract_code)),
-        ("billing_periods.status", optional_choice(status, statuses, "status")),
-    )
-    order = "billing_periods.period_start, billing_periods.code"
-    return list_filtered(store, _PERIOD_SELECT, _PERIOD_SPEC, order, filters)
+list_periods = lister(
+    "list_periods",
+    _PERIOD_SELECT,
+    _PERIOD_SPEC,
+    "billing_periods.period_start, billing_periods.code",
+    (
+        ("contract_code", "contracts.code", optional_code),
+        (
+            "status",
+            "billing_periods.status",
+            choice_filter(("open", "invoiced", "paid", "void"), "status"),
+        ),
+    ),
+)
 
 
 def get_period(store: Store, code: str) -> Payload:
