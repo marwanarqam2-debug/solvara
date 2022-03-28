@@ -16,7 +16,13 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from solvara import metering
-from solvara.entity import Spec, present, present_all, require_row, require_unique_code
+from solvara.entity import (
+    Spec,
+    lister,
+    present,
+    require_row,
+    require_unique_code,
+)
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
@@ -30,7 +36,14 @@ from solvara.units import (
     ratio_bp,
     require_non_negative,
 )
-from solvara.validate import optional_text, require_choice, require_code, require_name
+from solvara.validate import (
+    choice_filter,
+    name_filter,
+    optional_code,
+    optional_text,
+    require_code,
+    require_name,
+)
 
 FORECAST_STATUSES = ("active", "superseded")
 
@@ -193,24 +206,17 @@ def get_forecast(store: Store, code: str) -> Payload:
     return present(_forecast_row(store, code), _SPEC)
 
 
-def list_forecasts(
-    store: Store,
-    *,
-    site_code: str | None = None,
-    source: str | None = None,
-    status: str | None = None,
-) -> list[Payload]:
-    site_code = require_code(site_code) if site_code is not None else None
-    source = require_name(source, "source", max_len=80) if source is not None else None
-    status = require_choice(status, FORECAST_STATUSES, "status") if status is not None else None
-    rows = store.fetch_all(
-        _SELECT + " WHERE (? IS NULL OR sites.code = ?)"
-        " AND (? IS NULL OR forecasts.source = ?)"
-        " AND (? IS NULL OR forecasts.status = ?)"
-        " ORDER BY forecasts.valid_from, forecasts.source, forecasts.revision",
-        (site_code, site_code, source, source, status, status),
-    )
-    return present_all(rows, _SPEC)
+list_forecasts = lister(
+    "list_forecasts",
+    _SELECT,
+    _SPEC,
+    "forecasts.valid_from, forecasts.source, forecasts.revision",
+    (
+        ("site_code", "sites.code", optional_code),
+        ("source", "forecasts.source", name_filter("source", max_len=80)),
+        ("status", "forecasts.status", choice_filter(FORECAST_STATUSES, "status")),
+    ),
+)
 
 
 def _score(store: Store, row: Row) -> Payload:

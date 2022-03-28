@@ -14,14 +14,20 @@ from __future__ import annotations
 from datetime import datetime
 
 from solvara.assets import get_asset_row
-from solvara.entity import Spec, present, require_row, require_unique_code
+from solvara.entity import Spec, lister, present, require_row, require_unique_code
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, parse_day, parse_instant, require_period
 from solvara.units import format_kwh, require_non_negative, require_positive
-from solvara.validate import optional_text, require_choice, require_code
+from solvara.validate import (
+    choice_filter,
+    optional_code,
+    optional_text,
+    require_choice,
+    require_code,
+)
 
 METER_KINDS = ("generation", "export", "import", "charge", "discharge")
 METER_STATUSES = ("active", "retired")
@@ -122,24 +128,17 @@ def retire_meter(store: Store, actor: str, code: str) -> Payload:
         return _present_meter(get_meter_row(store, code))
 
 
-def list_meters(
-    store: Store,
-    *,
-    site_code: str | None = None,
-    kind: str | None = None,
-    status: str | None = None,
-) -> list[Payload]:
-    site_code = require_code(site_code) if site_code is not None else None
-    kind = require_choice(kind, METER_KINDS, "kind") if kind is not None else None
-    status = require_choice(status, METER_STATUSES, "status") if status is not None else None
-    rows = store.fetch_all(
-        _SELECT + " WHERE (? IS NULL OR sites.code = ?)"
-        " AND (? IS NULL OR meters.kind = ?)"
-        " AND (? IS NULL OR meters.status = ?)"
-        " ORDER BY meters.code",
-        (site_code, site_code, kind, kind, status, status),
-    )
-    return [_present_meter(row) for row in rows]
+list_meters = lister(
+    "list_meters",
+    _SELECT,
+    _METER_SPEC,
+    "meters.code",
+    (
+        ("site_code", "sites.code", optional_code),
+        ("kind", "meters.kind", choice_filter(METER_KINDS, "kind")),
+        ("status", "meters.status", choice_filter(METER_STATUSES, "status")),
+    ),
+)
 
 
 def _present_reading(row: Row, delta_wh: int | None, partial: bool) -> Payload:

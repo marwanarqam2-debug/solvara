@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import calendar
 from datetime import date, datetime, timedelta, timezone
 
 from solvara.errors import ValidationError
@@ -66,3 +67,15 @@ def overlap_seconds(a_start: datetime, a_end: datetime, b_start: datetime, b_end
 
 def now_utc() -> datetime:
     return datetime.now(UTC).replace(microsecond=0)
+
+
+def add_months(day: date, months: int) -> date:
+    """Add calendar months, clamping the day to the target month's end.
+
+    Anchored on the original day each call, so Jan 31 + 1 month is
+    Feb 28 while Jan 31 + 2 months is Mar 31, not Mar 28.
+    """
+    total = day.year * 12 + (day.month - 1) + months
+    year, month = divmod(total, 12)
+    month += 1
+    return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))

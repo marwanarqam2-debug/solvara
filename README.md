@@ -53,6 +53,9 @@ trail in the same transaction as the change.
 - Generation forecasts with recorded inputs (source, confidence,
   availability assumption), capacity-ceiling validation, revision
   supersession, and accuracy scoring against metered generation.
+- Contracts (PPA/offtake/lease/service) with billing cycles anchored
+  on the contract start day, invoicing from fixed fees plus finalized
+  settlements, exact payment accumulation, and overdue reporting.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

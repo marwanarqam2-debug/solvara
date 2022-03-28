@@ -112,6 +112,31 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   explicit acceptance.
 - `settlement void CODE --reason TEXT`
 
+## Contracts and billing
+
+- `contract add CODE --site SITE --counterparty NAME --kind ppa|offtake|lease|service --starts-on DATE --ends-on DATE [--billing-cycle monthly|quarterly|annual] [--payment-terms-days N] [--fixed-fee-usd USD] [--note TEXT]`
+  — creates a draft contract. Activating refuses overlap with another
+  active contract of the same kind at the site.
+- `contract list [--site SITE] [--status S] [--kind K]`, `contract show CODE`
+- `contract status CODE draft|active|suspended|expired|terminated`
+  — expiry requires the end date to have passed; termination is
+  refused while an invoiced period is unpaid.
+- `billing generate CONTRACT [--prefix PREFIX]` — creates missing
+  billing periods anchored on the contract start day (Jan 31 monthly
+  gives Feb 28, then Mar 31); idempotent, existing periods are kept.
+- `billing list [--contract CONTRACT] [--status open|invoiced|paid|void]`
+- `billing show CODE`
+- `billing invoice CODE [--accept-partial]` — amount is the fixed fee
+  plus net cents of finalized settlements fully inside the period.
+  Partial settlement coverage (draft or partially overlapping
+  settlements, or no settlement and no fixed fee) is refused unless
+  `--accept-partial` is given; a zero/credit amount closes as paid.
+- `billing pay CODE --amount-usd USD` — payments accumulate exactly;
+  overpayment is refused.
+- `billing void CODE` — only open periods can be voided.
+- `billing overdue --as-of DATE` — invoiced periods past due with
+  outstanding cents and days overdue; exits `1` when any exist.
+
 ## Maintenance and safety
 
 - `work add CODE --asset ASSET --title TITLE [--kind preventive|corrective|upgrade] [--priority low|normal|high|critical] [--requires-permit] [--scheduled-start TIMESTAMP] [--scheduled-end TIMESTAMP] [--assigned-to NAME]`

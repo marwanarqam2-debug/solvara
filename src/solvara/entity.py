@@ -9,7 +9,8 @@ transitions with the same message shape and stable error codes.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Sequence
 
 from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
@@ -52,6 +53,8 @@ CODED_TABLES = frozenset(
         "spare_parts",
         "dispatch_plans",
         "forecasts",
+        "contracts",
+        "billing_periods",
         "users",
     }
 )
@@ -95,3 +98,67 @@ def check_transition(
             f"{label} {code} cannot move from {current} to {target}",
             code="bad_transition",
         )
+
+
+_COLUMN_RE = re.compile(r"^[a-z_]+(\.[a-z_]+)?$")
+
+
+def list_filtered(
+    store: Store,
+    select: str,
+    spec: Spec,
+    order_by: str,
+    filters: Sequence[tuple[str, object]],
+) -> list[Payload]:
+    """List rows with optional equality filters, presented via ``spec``.
+
+    Filter columns are literal ``table.column`` names from call sites,
+    checked against a closed identifier pattern; values are always
+    bound parameters, with None meaning "no filter" via the nullable
+    parameter idiom. ``select`` and ``order_by`` are fixed literals in
+    the calling module, never user input.
+    """
+    clauses: list[str] = []
+    params: list[object] = []
+    for column, value in filters:
+        if not _COLUMN_RE.match(column):
+            raise ValidationError(f"unknown filter column: {column}", code="unknown_column")
+        clauses.append(f"(? IS NULL OR {column} = ?)")
+        params.extend((value, value))
+    where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+    rows = store.fetch_all(f"{select}{where} ORDER BY {order_by}", params)
+    return present_all(rows, spec)
+
+
+FilterDef = tuple[str, str, Callable[[str | None], str | None]]
+
+
+def lister(
+    name: str,
+    select: str,
+    spec: Spec,
+    order_by: str,
+    filter_defs: Sequence[FilterDef],
+) -> Callable[..., list[Payload]]:
+    """Build a listing function from a declaration.
+
+    Each filter definition is (parameter name, literal column,
+    validator). The generated function takes the store plus those
+    parameters as optional keyword arguments, validates each value,
+    and refuses unknown parameters instead of ignoring them. Domain
+    modules declare their listings as data, like CLI registration.
+    """
+    known = {param for param, _, _ in filter_defs}
+
+    def listing(store: Store, **kwargs: str | None) -> list[Payload]:
+        unknown = sorted(set(kwargs) - known)
+        if unknown:
+            raise ValidationError(
+                f"unknown listing filter: {', '.join(unknown)}", code="unknown_filter"
+            )
+        filters = [(column, validate(kwargs.get(param))) for param, column, validate in filter_defs]
+        return list_filtered(store, select, spec, order_by, filters)
+
+    listing.__name__ = name
+    listing.__qualname__ = name
+    return listing

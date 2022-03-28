@@ -2,14 +2,27 @@
 
 from __future__ import annotations
 
-from solvara.entity import Spec, check_transition, present, require_row, require_unique_code
+from solvara.entity import (
+    Spec,
+    check_transition,
+    lister,
+    present,
+    require_row,
+    require_unique_code,
+)
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, parse_day
 from solvara.units import format_kw, format_kwh, require_non_negative, require_positive
-from solvara.validate import require_choice, require_code, require_name
+from solvara.validate import (
+    choice_filter,
+    optional_code,
+    require_choice,
+    require_code,
+    require_name,
+)
 
 ASSET_KINDS = ("solar_array", "wind_turbine", "battery", "inverter")
 ASSET_STATUSES = (
@@ -145,21 +158,14 @@ def get_asset(store: Store, code: str) -> Payload:
     return _present(get_asset_row(store, code))
 
 
-def list_assets(
-    store: Store,
-    *,
-    site_code: str | None = None,
-    kind: str | None = None,
-    status: str | None = None,
-) -> list[Payload]:
-    site_code = require_code(site_code) if site_code is not None else None
-    kind = require_choice(kind, ASSET_KINDS, "kind") if kind is not None else None
-    status = require_choice(status, ASSET_STATUSES, "status") if status is not None else None
-    rows = store.fetch_all(
-        _SELECT + " WHERE (? IS NULL OR sites.code = ?)"
-        " AND (? IS NULL OR assets.kind = ?)"
-        " AND (? IS NULL OR assets.status = ?)"
-        " ORDER BY assets.code",
-        (site_code, site_code, kind, kind, status, status),
-    )
-    return [_present(row) for row in rows]
+list_assets = lister(
+    "list_assets",
+    _SELECT,
+    _SPEC,
+    "assets.code",
+    (
+        ("site_code", "sites.code", optional_code),
+        ("kind", "assets.kind", choice_filter(ASSET_KINDS, "kind")),
+        ("status", "assets.status", choice_filter(ASSET_STATUSES, "status")),
+    ),
+)

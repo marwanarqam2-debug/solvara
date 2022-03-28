@@ -5,6 +5,23 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.9.0] - 2023-12-23
+
+### Added
+
+- Contracts and billing (schema v9): PPA/offtake/lease/service
+  contracts with lifecycle and active-overlap rules, anchored
+  monthly/quarterly/annual billing-period generation (idempotent),
+  invoicing from fixed fee plus contained finalized settlements with
+  partial-coverage refusal, exact payment accumulation with
+  overpayment refusal, voiding, and overdue reporting.
+
+### Changed
+
+- Settlement tests consolidated through shared CLI builders;
+  duplication block ceiling and coverage floor ratcheted down/up to
+  measured levels.
+
 ## [0.8.0] - 2023-12-23
 
 ### Added
