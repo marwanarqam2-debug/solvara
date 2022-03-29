@@ -15,6 +15,7 @@ from collections.abc import Callable, Sequence
 from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
+from solvara.validate import require_code
 
 Field = tuple[str, str | Callable[[Row], object]]
 Spec = tuple[Field, ...]
@@ -162,3 +163,20 @@ def lister(
     listing.__name__ = name
     listing.__qualname__ = name
     return listing
+
+
+# Tables whose rows belong to one asset and are looked up by code with
+# the asset code joined in for presentation.
+ASSET_TABLES = frozenset({"work_orders", "permits", "inspections", "faults", "outages"})
+
+
+def asset_entity_row(store: Store, table: str, code: str, label: str) -> Row:
+    """Fetch an asset-owned row by code, or raise its not-found error."""
+    if table not in ASSET_TABLES:
+        raise ValidationError(f"unknown asset table: {table}", code="unknown_table")
+    row = store.fetch_one(
+        f"SELECT {table}.*, assets.code AS asset_code FROM {table}"  # noqa: S608
+        f" JOIN assets ON assets.id = {table}.asset_id WHERE {table}.code = ?",
+        (require_code(code),),
+    )
+    return require_row(row, label, code, f"{label}_not_found")

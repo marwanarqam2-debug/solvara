@@ -1,19 +1,22 @@
-"""Maintenance: work orders, safety permits (lockout/tagout), inspections,
-faults and outages.
+"""Maintenance work orders.
 
-Safety rules are enforced, not advisory: a work order that requires a
-permit cannot start without an active permit on the same asset, a permit
-cannot be issued by its requester, completing a work order requires its
-permits released, and an asset with an active permit cannot return to
-operating status through the asset lifecycle (checked here via
-``active_permit_for_asset`` used by the CLI status path in later rounds).
+A work order that requires a permit cannot start without an active
+permit on the same asset, and cannot complete until its permits are
+released (see ``safety.py`` for the permit lifecycle).
 """
 
 from __future__ import annotations
 
 from solvara.assets import get_asset_row
-from solvara.entity import Spec, lister, present
-from solvara.errors import ConflictError, NotFoundError, ValidationError
+from solvara.entity import (
+    Spec,
+    asset_entity_row,
+    check_transition,
+    lister,
+    present,
+    require_unique_code,
+)
+from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, parse_instant, require_period
@@ -36,32 +39,6 @@ WORK_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "completed": (),
     "cancelled": (),
 }
-PERMIT_STATUSES = ("requested", "issued", "active", "released", "cancelled")
-INSPECTION_RESULTS = ("pass", "conditional", "fail")
-SEVERITIES = ("minor", "major", "critical")
-FAULT_STATUSES = ("open", "acknowledged", "resolved")
-OUTAGE_CAUSES = ("fault", "maintenance", "grid", "weather", "curtailment", "other")
-
-
-def _row(store: Store, table: str, code: str, label: str) -> Row:
-    # Table names come only from the literals at call sites below.
-    row = store.fetch_one(
-        f"SELECT {table}.*, assets.code AS asset_code FROM {table}"  # noqa: S608
-        f" JOIN assets ON assets.id = {table}.asset_id WHERE {table}.code = ?",
-        (require_code(code),),
-    )
-    if row is None:
-        raise NotFoundError(f"{label} not found: {code}", code=f"{label}_not_found")
-    return row
-
-
-def _duplicate(store: Store, table: str, code: str, label: str) -> None:
-    if store.fetch_one(f"SELECT id FROM {table} WHERE code = ?", (code,)):  # noqa: S608
-        raise ConflictError(f"{label} code already exists: {code}", code="duplicate_code")
-
-
-# --- work orders -------------------------------------------------------
-
 
 _WORK_SPEC: Spec = (
     ("code", "code"),
@@ -112,7 +89,7 @@ def add_work_order(
         asset = get_asset_row(store, asset_code)
         if asset["status"] == "decommissioned":
             raise ConflictError(f"asset {asset_code} is decommissioned", code="asset_closed")
-        _duplicate(store, "work_orders", code, "work order")
+        require_unique_code(store, "work_orders", code, "work order")
         store.execute(
             "INSERT INTO work_orders(code, asset_id, title, kind, priority, status,"
             " requires_permit, scheduled_start, scheduled_end, assigned_to,"
@@ -132,22 +109,16 @@ def add_work_order(
             ),
         )
         store.audit(actor, "work.add", "work_order", code, f"on {asset_code}")
-        return _present_work(_row(store, "work_orders", code, "work_order"))
+        return _present_work(asset_entity_row(store, "work_orders", code, "work_order"))
 
 
 def set_work_status(store: Store, actor: str, code: str, status: str, *, note: str = "") -> Payload:
     status = require_choice(status, WORK_STATUSES, "status")
     note = optional_text(note, "note")
     with store.transaction():
-        row = _row(store, "work_orders", code, "work_order")
+        row = asset_entity_row(store, "work_orders", code, "work_order")
         current = str(row["status"])
-        if status == current:
-            raise ConflictError(f"work order {code} is already {status}", code="already_in_status")
-        if status not in WORK_TRANSITIONS[current]:
-            raise ConflictError(
-                f"work order {code} cannot move from {current} to {status}",
-                code="bad_transition",
-            )
+        check_transition("work order", code, current, status, WORK_TRANSITIONS)
         if status == "in_progress" and row["requires_permit"]:
             active = store.fetch_one(
                 "SELECT code FROM permits WHERE work_order_id = ? AND status = 'active'",
@@ -189,7 +160,7 @@ def set_work_status(store: Store, actor: str, code: str, status: str, *, note: s
             ),
         )
         store.audit(actor, "work.status", "work_order", str(row["code"]), f"{current}->{status}")
-        return _present_work(_row(store, "work_orders", code, "work_order"))
+        return _present_work(asset_entity_row(store, "work_orders", code, "work_order"))
 
 
 list_work_orders = lister(
@@ -206,414 +177,4 @@ list_work_orders = lister(
 
 
 def get_work_order(store: Store, code: str) -> Payload:
-    return _present_work(_row(store, "work_orders", code, "work_order"))
-
-
-# --- permits -----------------------------------------------------------
-
-
-_PERMIT_SPEC: Spec = (
-    ("code", "code"),
-    ("work_order", "work_order_code"),
-    ("asset", "asset_code"),
-    ("status", "status"),
-    ("requested_by", "requested_by"),
-    ("issued_by", "issued_by"),
-    ("lock_holder", "lock_holder"),
-    ("issued_at", "issued_at"),
-    ("expires_at", "expires_at"),
-    ("released_at", "released_at"),
-)
-
-
-def _present_permit(row: Row) -> Payload:
-    return present(row, _PERMIT_SPEC)
-
-
-def _permit_row(store: Store, code: str) -> Row:
-    row = store.fetch_one(
-        "SELECT permits.*, assets.code AS asset_code, work_orders.code AS work_order_code"
-        " FROM permits JOIN assets ON assets.id = permits.asset_id"
-        " JOIN work_orders ON work_orders.id = permits.work_order_id"
-        " WHERE permits.code = ?",
-        (require_code(code),),
-    )
-    if row is None:
-        raise NotFoundError(f"permit not found: {code}", code="permit_not_found")
-    return row
-
-
-def request_permit(store: Store, actor: str, *, code: str, work_order_code: str) -> Payload:
-    code = require_code(code)
-    now = format_instant(now_utc())
-    with store.transaction():
-        work = _row(store, "work_orders", work_order_code, "work_order")
-        if work["status"] in ("completed", "cancelled"):
-            raise ConflictError(
-                f"work order {work_order_code} is {work['status']}", code="work_closed"
-            )
-        _duplicate(store, "permits", code, "permit")
-        store.execute(
-            "INSERT INTO permits(code, work_order_id, asset_id, status, requested_by,"
-            " created_at, updated_at) VALUES (?, ?, ?, 'requested', ?, ?, ?)",
-            (code, work["id"], work["asset_id"], actor, now, now),
-        )
-        store.audit(actor, "permit.request", "permit", code, f"for {work_order_code}")
-        return _present_permit(_permit_row(store, code))
-
-
-def issue_permit(
-    store: Store, actor: str, code: str, *, lock_holder: str, expires_at: str
-) -> Payload:
-    lock_holder = require_name(lock_holder, "lock_holder", max_len=80)
-    expires = parse_instant(expires_at, "expires_at")
-    if expires <= now_utc():
-        raise ValidationError("permit expiry must be in the future", code="bad_period")
-    with store.transaction():
-        row = _permit_row(store, code)
-        if row["status"] != "requested":
-            raise ConflictError(
-                f"permit {code} is {row['status']}, not requested", code="bad_transition"
-            )
-        if row["requested_by"] == actor:
-            raise ConflictError(
-                "the requester cannot issue their own permit", code="segregation_of_duties"
-            )
-        store.execute(
-            "UPDATE permits SET status = 'issued', issued_by = ?, lock_holder = ?,"
-            " issued_at = ?, expires_at = ?, updated_at = ? WHERE id = ?",
-            (
-                actor,
-                lock_holder,
-                format_instant(now_utc()),
-                format_instant(expires),
-                format_instant(now_utc()),
-                row["id"],
-            ),
-        )
-        store.audit(actor, "permit.issue", "permit", str(row["code"]), f"holder {lock_holder}")
-        return _present_permit(_permit_row(store, code))
-
-
-def _permit_transition(
-    store: Store, actor: str, code: str, *, from_status: str, to_status: str, action: str
-) -> Payload:
-    with store.transaction():
-        row = _permit_row(store, code)
-        if row["status"] != from_status:
-            raise ConflictError(
-                f"permit {code} is {row['status']}, not {from_status}", code="bad_transition"
-            )
-        if to_status == "active":
-            clash = store.fetch_one(
-                "SELECT code FROM permits WHERE asset_id = ? AND status = 'active' AND id != ?",
-                (row["asset_id"], row["id"]),
-            )
-            if clash is not None:
-                raise ConflictError(
-                    f"asset already has active permit {clash['code']}", code="permit_clash"
-                )
-            if row["expires_at"] and parse_instant(str(row["expires_at"])) <= now_utc():
-                raise ConflictError(f"permit {code} has expired", code="permit_expired")
-        store.execute(
-            "UPDATE permits SET status = ?, updated_at = ?,"
-            " released_at = CASE WHEN ? = 'released' THEN ? ELSE released_at END WHERE id = ?",
-            (to_status, format_instant(now_utc()), to_status, format_instant(now_utc()), row["id"]),
-        )
-        store.audit(actor, action, "permit", str(row["code"]))
-        return _present_permit(_permit_row(store, code))
-
-
-def activate_permit(store: Store, actor: str, code: str) -> Payload:
-    """Apply the lock: issued -> active."""
-    return _permit_transition(
-        store, actor, code, from_status="issued", to_status="active", action="permit.activate"
-    )
-
-
-def release_permit(store: Store, actor: str, code: str) -> Payload:
-    return _permit_transition(
-        store, actor, code, from_status="active", to_status="released", action="permit.release"
-    )
-
-
-def cancel_permit(store: Store, actor: str, code: str) -> Payload:
-    with store.transaction():
-        row = _permit_row(store, code)
-        if row["status"] not in ("requested", "issued"):
-            raise ConflictError(
-                f"permit {code} is {row['status']} and cannot be cancelled",
-                code="bad_transition",
-            )
-        store.execute(
-            "UPDATE permits SET status = 'cancelled', updated_at = ? WHERE id = ?",
-            (format_instant(now_utc()), row["id"]),
-        )
-        store.audit(actor, "permit.cancel", "permit", str(row["code"]))
-        return _present_permit(_permit_row(store, code))
-
-
-list_permits = lister(
-    "list_permits",
-    "SELECT permits.*, assets.code AS asset_code, work_orders.code AS work_order_code"
-    " FROM permits JOIN assets ON assets.id = permits.asset_id"
-    " JOIN work_orders ON work_orders.id = permits.work_order_id",
-    _PERMIT_SPEC,
-    "permits.code",
-    (("asset_code", "assets.code", optional_code),),
-)
-
-
-def active_permit_for_asset(store: Store, asset_id: int) -> Row | None:
-    return store.fetch_one(
-        "SELECT code FROM permits WHERE asset_id = ? AND status = 'active'", (asset_id,)
-    )
-
-
-# --- inspections, faults, outages --------------------------------------
-
-
-def add_inspection(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    asset_code: str,
-    at: str,
-    inspector: str,
-    result: str,
-    score_bp: int | None = None,
-    findings: str = "",
-) -> Payload:
-    code = require_code(code)
-    moment = parse_instant(at, "at")
-    inspector = require_name(inspector, "inspector", max_len=80)
-    result = require_choice(result, INSPECTION_RESULTS, "result")
-    if score_bp is not None and not 0 <= score_bp <= 10_000:
-        raise ValidationError("score must be 0-10000 basis points", code="bad_score")
-    if result == "fail" and not findings.strip():
-        raise ValidationError("a failed inspection requires findings", code="note_required")
-    with store.transaction():
-        asset = get_asset_row(store, asset_code)
-        _duplicate(store, "inspections", code, "inspection")
-        store.execute(
-            "INSERT INTO inspections(code, asset_id, at, inspector, result, score_bp,"
-            " findings, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                asset["id"],
-                format_instant(moment),
-                inspector,
-                result,
-                score_bp,
-                optional_text(findings, "findings"),
-                format_instant(now_utc()),
-            ),
-        )
-        store.audit(actor, "inspection.add", "inspection", code, f"{result} on {asset_code}")
-        return present(_row(store, "inspections", code, "inspection"), _INSPECTION_SPEC)
-
-
-_INSPECTION_SPEC: Spec = (
-    ("code", "code"),
-    ("asset_code", "asset_code"),
-    ("at", "at"),
-    ("inspector", "inspector"),
-    ("result", "result"),
-    ("score_bp", "score_bp"),
-    ("findings", "findings"),
-)
-
-
-list_inspections = lister(
-    "list_inspections",
-    "SELECT inspections.*, assets.code AS asset_code FROM inspections"
-    " JOIN assets ON assets.id = inspections.asset_id",
-    _INSPECTION_SPEC,
-    "inspections.at",
-    (("asset_code", "assets.code", optional_code),),
-)
-
-
-_FAULT_SPEC: Spec = (
-    ("code", "code"),
-    ("asset", "asset_code"),
-    ("detected_at", "detected_at"),
-    ("severity", "severity"),
-    ("status", "status"),
-    ("description", "description"),
-    ("resolved_at", "resolved_at"),
-    ("resolution", "resolution"),
-)
-
-
-def _present_fault(row: Row) -> Payload:
-    return present(row, _FAULT_SPEC)
-
-
-def add_fault(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    asset_code: str,
-    detected_at: str,
-    severity: str,
-    description: str,
-) -> Payload:
-    code = require_code(code)
-    moment = parse_instant(detected_at, "detected_at")
-    severity = require_choice(severity, SEVERITIES, "severity")
-    description = require_name(description, "description", max_len=500)
-    now = format_instant(now_utc())
-    with store.transaction():
-        asset = get_asset_row(store, asset_code)
-        _duplicate(store, "faults", code, "fault")
-        store.execute(
-            "INSERT INTO faults(code, asset_id, detected_at, severity, status, description,"
-            " created_at, updated_at) VALUES (?, ?, ?, ?, 'open', ?, ?, ?)",
-            (code, asset["id"], format_instant(moment), severity, description, now, now),
-        )
-        if asset["status"] == "operating":
-            store.execute(
-                "UPDATE assets SET status = 'faulted', updated_at = ? WHERE id = ?",
-                (now, asset["id"]),
-            )
-            store.audit(actor, "asset.status", "asset", asset_code, "operating->faulted (fault)")
-        store.audit(actor, "fault.add", "fault", code, f"{severity} on {asset_code}")
-        return _present_fault(_row(store, "faults", code, "fault"))
-
-
-def set_fault_status(
-    store: Store, actor: str, code: str, status: str, *, resolution: str = ""
-) -> Payload:
-    status = require_choice(status, FAULT_STATUSES, "status")
-    transitions = {
-        "open": ("acknowledged", "resolved"),
-        "acknowledged": ("resolved",),
-        "resolved": (),
-    }
-    with store.transaction():
-        row = _row(store, "faults", code, "fault")
-        current = str(row["status"])
-        if status not in transitions[current]:
-            raise ConflictError(
-                f"fault {code} cannot move from {current} to {status}", code="bad_transition"
-            )
-        if status == "resolved" and not resolution.strip():
-            raise ValidationError("resolving a fault requires a resolution", code="note_required")
-        store.execute(
-            "UPDATE faults SET status = ?, updated_at = ?,"
-            " resolved_at = CASE WHEN ? = 'resolved' THEN ? ELSE resolved_at END,"
-            " resolution = CASE WHEN ? = 'resolved' THEN ? ELSE resolution END WHERE id = ?",
-            (
-                status,
-                format_instant(now_utc()),
-                status,
-                format_instant(now_utc()),
-                status,
-                optional_text(resolution, "resolution"),
-                row["id"],
-            ),
-        )
-        store.audit(actor, "fault.status", "fault", str(row["code"]), f"{current}->{status}")
-        return _present_fault(_row(store, "faults", code, "fault"))
-
-
-list_faults = lister(
-    "list_faults",
-    "SELECT faults.*, assets.code AS asset_code FROM faults"
-    " JOIN assets ON assets.id = faults.asset_id",
-    _FAULT_SPEC,
-    "faults.detected_at",
-    (
-        ("asset_code", "assets.code", optional_code),
-        ("status", "faults.status", choice_filter(FAULT_STATUSES, "status")),
-    ),
-)
-
-
-_OUTAGE_SPEC: Spec = (
-    ("code", "code"),
-    ("asset", "asset_code"),
-    ("starts_at", "starts_at"),
-    ("ends_at", "ends_at"),
-    ("cause", "cause"),
-    ("planned", lambda r: bool(r["planned"])),
-    ("note", "note"),
-)
-
-
-def _present_outage(row: Row) -> Payload:
-    return present(row, _OUTAGE_SPEC)
-
-
-def add_outage(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    asset_code: str,
-    starts_at: str,
-    ends_at: str | None = None,
-    cause: str = "fault",
-    planned: bool = False,
-    note: str = "",
-) -> Payload:
-    code = require_code(code)
-    start = parse_instant(starts_at, "starts_at")
-    end = parse_instant(ends_at, "ends_at") if ends_at else None
-    if end:
-        require_period(start, end, "outage")
-    cause = require_choice(cause, OUTAGE_CAUSES, "cause")
-    with store.transaction():
-        asset = get_asset_row(store, asset_code)
-        _duplicate(store, "outages", code, "outage")
-        open_outage = store.fetch_one(
-            "SELECT code FROM outages WHERE asset_id = ? AND ends_at IS NULL", (asset["id"],)
-        )
-        if open_outage is not None and end is None:
-            raise ConflictError(
-                f"asset {asset_code} already has open outage {open_outage['code']}",
-                code="outage_overlap",
-            )
-        store.execute(
-            "INSERT INTO outages(code, asset_id, starts_at, ends_at, cause, planned, note,"
-            " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                asset["id"],
-                format_instant(start),
-                format_instant(end) if end else None,
-                cause,
-                1 if planned else 0,
-                optional_text(note, "note"),
-                format_instant(now_utc()),
-            ),
-        )
-        store.audit(actor, "outage.add", "outage", code, f"{cause} on {asset_code}")
-        return _present_outage(_row(store, "outages", code, "outage"))
-
-
-def close_outage(store: Store, actor: str, code: str, *, ends_at: str) -> Payload:
-    end = parse_instant(ends_at, "ends_at")
-    with store.transaction():
-        row = _row(store, "outages", code, "outage")
-        if row["ends_at"] is not None:
-            raise ConflictError(f"outage {code} is already closed", code="already_in_status")
-        require_period(parse_instant(str(row["starts_at"])), end, "outage")
-        store.execute(
-            "UPDATE outages SET ends_at = ? WHERE id = ?", (format_instant(end), row["id"])
-        )
-        store.audit(actor, "outage.close", "outage", str(row["code"]))
-        return _present_outage(_row(store, "outages", code, "outage"))
-
-
-list_outages = lister(
-    "list_outages",
-    "SELECT outages.*, assets.code AS asset_code FROM outages"
-    " JOIN assets ON assets.id = outages.asset_id",
-    _OUTAGE_SPEC,
-    "outages.starts_at",
-    (("asset_code", "assets.code", optional_code),),
-)
+    return _present_work(asset_entity_row(store, "work_orders", code, "work_order"))
