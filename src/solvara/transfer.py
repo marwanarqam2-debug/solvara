@@ -47,6 +47,8 @@ TABLE_ORDER = (
     "forecasts",
     "contracts",
     "billing_periods",
+    "decommission_plans",
+    "decommission_steps",
     "users",
     "audit_log",
 )
