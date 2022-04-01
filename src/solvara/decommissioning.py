@@ -16,7 +16,6 @@ from __future__ import annotations
 from solvara.assets import get_asset_row
 from solvara.entity import (
     Spec,
-    choice_filter,
     lister,
     present,
     require_row,
@@ -26,7 +25,13 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc
-from solvara.validate import optional_code, optional_text, require_choice, require_code
+from solvara.validate import (
+    choice_filter,
+    optional_code,
+    optional_text,
+    require_choice,
+    require_code,
+)
 
 STEPS = ("isolate", "make_safe", "remove", "dispose_or_recycle", "restore_site")
 PLAN_STATUSES = ("in_progress", "completed", "cancelled")
