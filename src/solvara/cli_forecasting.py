@@ -6,7 +6,13 @@ import argparse
 from typing import Any
 
 from solvara import forecasting
-from solvara.cli_common import arg, command_group, entity_handler, list_handler, showing
+from solvara.cli_common import (
+    arg,
+    command_group,
+    entity_handler,
+    list_handler,
+    show_handler,
+)
 from solvara.render import Payload, table
 from solvara.store import Store
 from solvara.timeutil import parse_instant
@@ -58,8 +64,7 @@ def _add(args: argparse.Namespace, store: Store, actor: str) -> Payload:
     )
 
 
-def _show(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    return showing("forecast", forecasting.get_forecast(store, args.code), _KEYS)
+_show = show_handler("forecast", _KEYS, forecasting.get_forecast)
 
 
 def _accuracy(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:

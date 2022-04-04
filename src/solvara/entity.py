@@ -62,6 +62,25 @@ CODED_TABLES = frozenset(
 )
 
 
+def row_lookup(
+    select: str, table: str, label: str, error_code: str | None = None
+) -> Callable[[Store, str], Row]:
+    """Build the coded-row lookup for one entity from its SELECT.
+
+    The table name is interpolated into SQL, so it must be on the
+    coded-table allowlist; the code itself is always a bound parameter
+    validated by ``require_code``.
+    """
+    if table not in CODED_TABLES:
+        raise ValueError(f"table {table} is not a coded table")
+
+    def lookup(store: Store, code: str) -> Row:
+        row = store.fetch_one(f"{select} WHERE {table}.code = ?", (require_code(code),))
+        return require_row(row, label, code, error_code)
+
+    return lookup
+
+
 def require_row(row: Row | None, label: str, code: str, error_code: str | None = None) -> Row:
     """Return ``row`` or raise the entity's typed not-found error."""
     if row is None:

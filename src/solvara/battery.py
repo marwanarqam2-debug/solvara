@@ -24,16 +24,10 @@ battery-management-system recalibration).
 from __future__ import annotations
 
 from solvara.assets import get_asset_row
-from solvara.entity import (
-    Spec,
-    lister,
-    present,
-    require_row,
-    require_unique_code,
-)
+from solvara.entity import Spec, lister, present, require_unique_code, row_lookup
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.store import Row, Store
+from solvara.store import Store
 from solvara.timeutil import format_instant, now_utc, parse_instant, period_seconds, require_period
 from solvara.units import format_bp, format_kw, format_kwh, half_up_div, require_positive
 from solvara.validate import (
@@ -123,9 +117,7 @@ _SELECT = (
 )
 
 
-def _plan_row(store: Store, code: str) -> Row:
-    row = store.fetch_one(f"{_SELECT} WHERE dispatch_plans.code = ?", (require_code(code),))
-    return require_row(row, "dispatch plan", code, "dispatch_plan_not_found")
+_plan_row = row_lookup(_SELECT, "dispatch_plans", "dispatch plan")
 
 
 def _expected_soc_before(store: Store, asset_id: int, starts_at: str) -> int | None:

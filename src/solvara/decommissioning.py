@@ -14,13 +14,7 @@ open, rather than swept away by the plan.
 from __future__ import annotations
 
 from solvara.assets import get_asset_row
-from solvara.entity import (
-    Spec,
-    lister,
-    present,
-    require_row,
-    require_unique_code,
-)
+from solvara.entity import Spec, lister, present, require_unique_code, row_lookup
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -62,9 +56,7 @@ _SELECT = (
 )
 
 
-def _plan_row(store: Store, code: str) -> Row:
-    row = store.fetch_one(f"{_SELECT} WHERE decommission_plans.code = ?", (require_code(code),))
-    return require_row(row, "decommission plan", code, "decommission_plan_not_found")
+_plan_row = row_lookup(_SELECT, "decommission_plans", "decommission plan")
 
 
 def _present_plan(store: Store, row: Row) -> Payload:

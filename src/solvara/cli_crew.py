@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
 from typing import Any
 
 from solvara import crew as c
@@ -12,10 +11,8 @@ from solvara.cli_common import (
     entity_handler,
     list_handler,
     message_handler,
-    status_change,
+    status_handler,
 )
-from solvara.render import Payload
-from solvara.store import Store
 
 _crew_add = entity_handler(
     "crew",
@@ -37,10 +34,7 @@ _crew_list = list_handler(
 )
 
 
-def _crew_status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    return status_change(
-        "crew", args.actor, lambda actor: c.set_crew_status(store, actor, args.code, args.status)
-    )
+_crew_status = status_handler("crew", c.set_crew_status)
 
 
 _cert_add = entity_handler(

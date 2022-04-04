@@ -1,17 +1,12 @@
 """Decommissioning: blockers, ordered steps, approval, site guard."""
 
 from solvara.decommissioning import STEPS
-from tests.conftest import Runner
+from tests.conftest import Runner, command
 
 
 def _start(run: Runner, code: str = "DEC-01", asset: str = "PV-01", **over: str):
-    fields = {"--asset": asset, "--reason": "end of life"}
-    fields.update(over)
-    argv = ["decommission", "start", code]
-    for flag, value in fields.items():
-        if value:
-            argv += [flag, value]
-    return run(*argv)
+    defaults = {"--asset": asset, "--reason": "end of life"}
+    return command(run, ("decommission", "start"), defaults, code, **over)
 
 
 def _complete_all(run: Runner, code: str = "DEC-01") -> None:
@@ -107,24 +102,15 @@ def test_start_blockers(seeded: Runner) -> None:
     assert (status, payload["error"]) == (1, "decommission_blocked")  # type: ignore[index]
     assert seeded("fault", "status", "FLT-01", "resolved", "--resolution", "replaced")[0] == 0
     # Scheduled battery dispatch blocks the battery.
-    argv = (
-        "battery",
-        "plan",
-        "DP-01",
-        "--asset",
-        "BAT-01",
-        "--direction",
-        "charge",
-        "--starts-at",
-        "2026-01-01T00:00:00Z",
-        "--ends-at",
-        "2026-01-01T02:00:00Z",
-        "--power-kw",
-        "100",
-        "--initial-soc-percent",
-        "40",
-    )
-    assert seeded(*argv)[0] == 0
+    plan = {
+        "--asset": "BAT-01",
+        "--direction": "charge",
+        "--starts-at": "2026-01-01T00:00:00Z",
+        "--ends-at": "2026-01-01T02:00:00Z",
+        "--power-kw": "100",
+        "--initial-soc-percent": "40",
+    }
+    assert command(seeded, ("battery", "plan"), plan, "DP-01")[0] == 0
     status, payload, _ = _start(seeded, asset="BAT-01")
     assert (status, payload["error"]) == (1, "decommission_blocked")  # type: ignore[index]
     assert seeded("battery", "cancel", "DP-01")[0] == 0

@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from solvara import assets
-from solvara.cli_common import arg, command_group, listing, showing, status_change
+from solvara.cli_common import arg, command_group, listing, show_handler, status_handler
 from solvara.render import Payload, kv
 from solvara.store import Store
 from solvara.units import parse_energy_wh, parse_power_w
@@ -52,16 +52,10 @@ def _list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], i
     return listing("assets", rows, columns)
 
 
-def _show(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    return showing("asset", assets.get_asset(store, args.code), _ASSET_KEYS)
+_show = show_handler("asset", _ASSET_KEYS, assets.get_asset)
 
 
-def _status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    return status_change(
-        "asset",
-        args.actor,
-        lambda actor: assets.set_asset_status(store, actor, args.code, args.status),
-    )
+_status = status_handler("asset", assets.set_asset_status)
 
 
 def register(sub: Any) -> None:

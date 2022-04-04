@@ -1,4 +1,4 @@
-from tests.conftest import Runner
+from tests.conftest import Runner, add_inspection, issue_permit
 
 FUTURE = "2027-01-01T00:00:00Z"
 
@@ -35,19 +35,7 @@ def test_permit_gated_work_order_flow(seeded: Runner) -> None:
         "permit", "issue", "PER-01", "--lock-holder", "tech.a", "--expires-at", FUTURE
     )
     assert payload["error"] == "segregation_of_duties"  # type: ignore[index]
-    assert (
-        seeded(
-            "permit",
-            "issue",
-            "PER-01",
-            "--lock-holder",
-            "tech.a",
-            "--expires-at",
-            FUTURE,
-            actor="safety.lead",
-        )[0]
-        == 0
-    )
+    assert issue_permit(seeded)[0] == 0
     assert seeded("permit", "activate", "PER-01", actor="tech.a")[0] == 0
     assert seeded("work", "status", "WO-01", "in_progress")[0] == 0
     # Cannot complete while the permit is active.
@@ -62,16 +50,7 @@ def test_permit_gated_work_order_flow(seeded: Runner) -> None:
 def test_active_permit_blocks_operating(seeded: Runner) -> None:
     _work(seeded)
     seeded("permit", "request", "PER-01", "--work-order", "WO-01")
-    seeded(
-        "permit",
-        "issue",
-        "PER-01",
-        "--lock-holder",
-        "tech.a",
-        "--expires-at",
-        FUTURE,
-        actor="safety.lead",
-    )
+    issue_permit(seeded)
     seeded("permit", "activate", "PER-01", actor="tech.a")
     seeded("asset", "status", "PV-01", "maintenance")
     status, payload, _ = seeded("asset", "status", "PV-01", "operating")
@@ -86,16 +65,7 @@ def test_permit_clash_and_cancel(seeded: Runner) -> None:
     seeded("work", "add", "WO-02", "--asset", "PV-01", "--title", "Inspect cabling")
     for code, work in (("PER-01", "WO-01"), ("PER-02", "WO-02")):
         seeded("permit", "request", code, "--work-order", work)
-        seeded(
-            "permit",
-            "issue",
-            code,
-            "--lock-holder",
-            "tech.a",
-            "--expires-at",
-            FUTURE,
-            actor="safety.lead",
-        )
+        issue_permit(seeded, code)
     assert seeded("permit", "activate", "PER-01")[0] == 0
     status, payload, _ = seeded("permit", "activate", "PER-02")
     assert payload["error"] == "permit_clash"  # type: ignore[index]
@@ -132,37 +102,22 @@ def test_fault_moves_asset_and_resolves(seeded: Runner) -> None:
 
 
 def test_inspection_and_outage(seeded: Runner) -> None:
-    status, payload, _ = seeded(
-        "inspection",
-        "add",
-        "INS-01",
-        "--asset",
-        "PV-01",
-        "--at",
-        "2026-01-06T09:00:00Z",
-        "--inspector",
-        "tech.b",
-        "--result",
-        "conditional",
-        "--score-percent",
-        "87.5",
-        "--findings",
-        "soiling on row 3",
+    status, payload, _ = add_inspection(
+        seeded,
+        **{
+            "--at": "2026-01-06T09:00:00Z",
+            "--inspector": "tech.b",
+            "--result": "conditional",
+            "--score-percent": "87.5",
+            "--findings": "soiling on row 3",
+        },
     )
     assert status == 0
     assert payload["inspection"]["score_bp"] == 8750  # type: ignore[index]
-    status, payload, _ = seeded(
-        "inspection",
-        "add",
+    status, payload, _ = add_inspection(
+        seeded,
         "INS-02",
-        "--asset",
-        "PV-01",
-        "--at",
-        "2026-01-07T09:00:00Z",
-        "--inspector",
-        "tech.b",
-        "--result",
-        "fail",
+        **{"--at": "2026-01-07T09:00:00Z", "--inspector": "tech.b", "--result": "fail"},
     )
     assert payload["error"] == "note_required"  # type: ignore[index]
     assert (

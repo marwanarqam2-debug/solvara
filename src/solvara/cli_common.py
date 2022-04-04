@@ -101,3 +101,25 @@ def message_handler(key: str, build: Build, message: Callable[[Payload], str]) -
 
 def all_keys(item: Payload) -> Columns:
     return [(key, key) for key in item]
+
+
+Getter = Callable[[Store, str], Payload]
+Setter = Callable[[Store, str, str, str], Payload]
+
+
+def show_handler(key: str, keys: Columns, get: Getter) -> HandlerFn:
+    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+        return showing(key, get(store, str(args.code)), keys)
+
+    return handler
+
+
+def status_handler(key: str, set_status: Setter) -> HandlerFn:
+    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+        return status_change(
+            key,
+            str(args.actor),
+            lambda actor: set_status(store, actor, str(args.code), str(args.status)),
+        )
+
+    return handler

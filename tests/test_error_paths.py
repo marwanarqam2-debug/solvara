@@ -4,7 +4,7 @@ from pathlib import Path
 
 from solvara.cli import main
 from solvara.schema import SCHEMA_VERSION
-from tests.conftest import Runner
+from tests.conftest import Runner, add_cert, add_inspection, issue_permit
 
 
 def test_maintenance_error_paths(seeded: Runner) -> None:
@@ -26,47 +26,11 @@ def test_maintenance_error_paths(seeded: Runner) -> None:
     seeded("work", "status", "WO-01", "cancelled")
     status, payload, _ = seeded("permit", "request", "PER-01", "--work-order", "WO-01")
     assert payload["error"] == "work_closed"  # type: ignore[index]
-    seeded(
-        "inspection",
-        "add",
-        "INS-01",
-        "--asset",
-        "PV-01",
-        "--at",
-        "2026-01-01T00:00:00Z",
-        "--inspector",
-        "tech",
-        "--result",
-        "pass",
-    )
-    status, payload, _ = seeded(
-        "inspection",
-        "add",
-        "INS-01",
-        "--asset",
-        "PV-01",
-        "--at",
-        "2026-01-02T00:00:00Z",
-        "--inspector",
-        "tech",
-        "--result",
-        "pass",
-    )
+    add_inspection(seeded)
+    status, payload, _ = add_inspection(seeded, **{"--at": "2026-01-02T00:00:00Z"})
     assert payload["error"] == "duplicate_code"  # type: ignore[index]
-    status, payload, _ = seeded(
-        "inspection",
-        "add",
-        "INS-02",
-        "--asset",
-        "PV-01",
-        "--at",
-        "2026-01-02T00:00:00Z",
-        "--inspector",
-        "tech",
-        "--result",
-        "pass",
-        "--score-percent",
-        "150",
+    status, payload, _ = add_inspection(
+        seeded, "INS-02", **{"--at": "2026-01-02T00:00:00Z", "--score-percent": "150"}
     )
     assert payload["error"] == "bad_score"  # type: ignore[index]
 
@@ -76,27 +40,13 @@ def test_permit_error_paths(seeded: Runner) -> None:
     seeded("permit", "request", "PER-01", "--work-order", "WO-01")
     status, payload, _ = seeded("permit", "activate", "PER-01")
     assert payload["error"] == "bad_transition"  # type: ignore[index]
-    status, payload, _ = seeded(
-        "permit",
-        "issue",
-        "PER-01",
-        "--lock-holder",
-        "tech",
-        "--expires-at",
-        "2020-01-01T00:00:00Z",
+    status, payload, _ = issue_permit(
+        seeded,
         actor="safety",
+        **{"--lock-holder": "tech", "--expires-at": "2020-01-01T00:00:00Z"},
     )
     assert payload["error"] == "bad_period"  # type: ignore[index]
-    seeded(
-        "permit",
-        "issue",
-        "PER-01",
-        "--lock-holder",
-        "tech",
-        "--expires-at",
-        "2027-01-01T00:00:00Z",
-        actor="safety",
-    )
+    issue_permit(seeded, actor="safety", **{"--lock-holder": "tech"})
     status, payload, _ = seeded("permit", "release", "PER-01")
     assert payload["error"] == "bad_transition"  # type: ignore[index]
     seeded("permit", "activate", "PER-01")
@@ -112,46 +62,12 @@ def test_crew_error_paths(seeded: Runner) -> None:
     assert payload["error"] == "already_in_status"  # type: ignore[index]
     status, payload, _ = seeded("crew", "status", "NOPE-01", "inactive")
     assert payload["error"] == "crew_not_found"  # type: ignore[index]
-    status, payload, _ = seeded(
-        "cert",
-        "add",
-        "CERT-01",
-        "--crew",
-        "CR-01",
-        "--kind",
-        "electrical",
-        "--issued-on",
-        "2026-01-01",
-        "--expires-on",
-        "2025-01-01",
+    status, payload, _ = add_cert(
+        seeded, **{"--issued-on": "2026-01-01", "--expires-on": "2025-01-01"}
     )
     assert payload["error"] == "bad_period"  # type: ignore[index]
-    seeded(
-        "cert",
-        "add",
-        "CERT-01",
-        "--crew",
-        "CR-01",
-        "--kind",
-        "electrical",
-        "--issued-on",
-        "2025-01-01",
-        "--expires-on",
-        "2027-01-01",
-    )
-    status, payload, _ = seeded(
-        "cert",
-        "add",
-        "CERT-01",
-        "--crew",
-        "CR-01",
-        "--kind",
-        "battery",
-        "--issued-on",
-        "2025-01-01",
-        "--expires-on",
-        "2027-01-01",
-    )
+    add_cert(seeded)
+    status, payload, _ = add_cert(seeded, **{"--kind": "battery"})
     assert payload["error"] == "duplicate_code"  # type: ignore[index]
     status, payload, _ = seeded("shift", "cancel", "NOPE-01")
     assert payload["error"] == "shift_not_found"  # type: ignore[index]

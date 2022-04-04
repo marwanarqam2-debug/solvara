@@ -6,7 +6,14 @@ import argparse
 from typing import Any
 
 from solvara import settlements
-from solvara.cli_common import all_keys, arg, command_group, listing, showing, single_command
+from solvara.cli_common import (
+    all_keys,
+    arg,
+    command_group,
+    listing,
+    show_handler,
+    single_command,
+)
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 from solvara.units import parse_power_w, parse_price_cents_per_kwh
@@ -141,8 +148,7 @@ def _settlement_list(args: argparse.Namespace, store: Store) -> tuple[Payload, l
     return listing("settlements", rows, columns)
 
 
-def _settlement_show(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    return showing("settlement", settlements.get_settlement(store, args.code), _SETTLEMENT_KEYS)
+_settlement_show = show_handler("settlement", _SETTLEMENT_KEYS, settlements.get_settlement)
 
 
 def _settlement_finalize(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:

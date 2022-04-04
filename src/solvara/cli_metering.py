@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from solvara import metering
-from solvara.cli_common import arg, command_group, listing, showing, single_command
+from solvara.cli_common import arg, command_group, listing, show_handler, single_command
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 from solvara.timeutil import parse_instant
@@ -51,8 +51,7 @@ def _meter_list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[s
     return listing("meters", rows, columns)
 
 
-def _meter_show(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    return showing("meter", metering.get_meter(store, args.code), _METER_KEYS)
+_meter_show = show_handler("meter", _METER_KEYS, metering.get_meter)
 
 
 def _meter_retire(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:

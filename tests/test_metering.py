@@ -61,13 +61,7 @@ def test_counter_backwards_and_reset(seeded: Runner) -> None:
     assert status == 2
     assert payload["error"] == "note_required"  # type: ignore[index]
     status, payload, _ = _reading(
-        seeded,
-        "M-GEN-01",
-        "2026-01-02T00:00:00Z",
-        "10",
-        "--reset",
-        "--note",
-        "meter replaced",
+        seeded, "M-GEN-01", "2026-01-02T00:00:00Z", "10", "--reset", "--note", "meter replaced"
     )
     assert status == 0
     assert payload["reading"]["delta_wh"] == 10_000  # type: ignore[index]

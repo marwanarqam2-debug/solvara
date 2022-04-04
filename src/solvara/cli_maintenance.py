@@ -13,7 +13,7 @@ from solvara.cli_common import (
     entity_handler,
     list_handler,
     message_handler,
-    showing,
+    show_handler,
     status_change,
 )
 from solvara.render import Payload, kv
@@ -73,8 +73,7 @@ _work_list = list_handler(
 )
 
 
-def _work_show(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    return showing("work_order", maintenance.get_work_order(store, args.code), _WORK_KEYS)
+_work_show = show_handler("work_order", _WORK_KEYS, maintenance.get_work_order)
 
 
 def _work_status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:

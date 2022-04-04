@@ -19,6 +19,7 @@ from solvara.entity import (
     present,
     require_row,
     require_unique_code,
+    row_lookup,
 )
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -239,9 +240,7 @@ _PERIOD_SELECT = (
 )
 
 
-def period_row(store: Store, code: str) -> Row:
-    row = store.fetch_one(f"{_PERIOD_SELECT} WHERE billing_periods.code = ?", (require_code(code),))
-    return require_row(row, "billing period", code, "billing_period_not_found")
+period_row = row_lookup(_PERIOD_SELECT, "billing_periods", "billing period")
 
 
 def present_period(row: Row) -> Payload:

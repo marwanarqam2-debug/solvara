@@ -28,12 +28,7 @@ from solvara.sites import get_site_row, site_capacity
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, overlaps, parse_instant, require_period
 from solvara.units import energy_value_cents, format_cents, format_kwh, require_non_negative
-from solvara.validate import (
-    optional_code,
-    optional_text,
-    require_choice,
-    require_code,
-)
+from solvara.validate import optional_code, optional_text, require_choice, require_code
 
 TARIFF_KINDS = ("export", "import")
 SETTLEMENT_STATUSES = ("draft", "finalized", "void")
