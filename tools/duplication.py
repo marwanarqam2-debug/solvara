@@ -18,7 +18,7 @@ from difflib import SequenceMatcher
 from pathlib import Path
 
 # Ceilings start at the first measured level and only ratchet down.
-CEILINGS = {"filtered_dup_pct": 26.8, "repeated_blocks": 65, "near_dup_pairs": 52}
+CEILINGS = {"filtered_dup_pct": 26.7, "repeated_blocks": 50, "near_dup_pairs": 20}
 TRIVIAL = re.compile(r"^[\s()\[\]{},.:;]+$|^(return|pass|else:|try:|except.*:)$")
 
 

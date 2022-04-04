@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from solvara import maintenance as m
+from solvara import incidents, maintenance, safety
 from solvara.cli_common import (
     all_keys,
     arg,
@@ -13,7 +13,7 @@ from solvara.cli_common import (
     entity_handler,
     list_handler,
     message_handler,
-    showing,
+    show_handler,
     status_change,
 )
 from solvara.render import Payload, kv
@@ -46,7 +46,7 @@ _PERMIT_KEYS = [
 _work_add = entity_handler(
     "work_order",
     _WORK_KEYS,
-    lambda a, s, actor: m.add_work_order(
+    lambda a, s, actor: maintenance.add_work_order(
         s,
         actor,
         code=a.code,
@@ -69,47 +69,48 @@ _work_list = list_handler(
         ("priority", "priority"),
         ("status", "status"),
     ],
-    lambda a, s: m.list_work_orders(s, asset_code=a.asset, status=a.status),
+    lambda a, s: maintenance.list_work_orders(s, asset_code=a.asset, status=a.status),
 )
 
 
-def _work_show(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    return showing("work_order", m.get_work_order(store, args.code), _WORK_KEYS)
+_work_show = show_handler("work_order", _WORK_KEYS, maintenance.get_work_order)
 
 
 def _work_status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     return status_change(
         "work_order",
         args.actor,
-        lambda actor: m.set_work_status(store, actor, args.code, args.status, note=args.note or ""),
+        lambda actor: maintenance.set_work_status(
+            store, actor, args.code, args.status, note=args.note or ""
+        ),
     )
 
 
 _permit_request = entity_handler(
     "permit",
     _PERMIT_KEYS,
-    lambda a, s, actor: m.request_permit(s, actor, code=a.code, work_order_code=a.work_order),
+    lambda a, s, actor: safety.request_permit(s, actor, code=a.code, work_order_code=a.work_order),
 )
 _permit_issue = entity_handler(
     "permit",
     _PERMIT_KEYS,
-    lambda a, s, actor: m.issue_permit(
+    lambda a, s, actor: safety.issue_permit(
         s, actor, a.code, lock_holder=a.lock_holder, expires_at=a.expires_at
     ),
 )
 _permit_activate = message_handler(
     "permit",
-    lambda a, s, actor: m.activate_permit(s, actor, a.code),
+    lambda a, s, actor: safety.activate_permit(s, actor, a.code),
     lambda item: f"{item['code']} active (lock applied)",
 )
 _permit_release = message_handler(
     "permit",
-    lambda a, s, actor: m.release_permit(s, actor, a.code),
+    lambda a, s, actor: safety.release_permit(s, actor, a.code),
     lambda item: f"{item['code']} released",
 )
 _permit_cancel = message_handler(
     "permit",
-    lambda a, s, actor: m.cancel_permit(s, actor, a.code),
+    lambda a, s, actor: safety.cancel_permit(s, actor, a.code),
     lambda item: f"{item['code']} cancelled",
 )
 _permit_list = list_handler(
@@ -121,12 +122,12 @@ _permit_list = list_handler(
         ("status", "status"),
         ("lock_holder", "holder"),
     ],
-    lambda a, s: m.list_permits(s, asset_code=a.asset),
+    lambda a, s: safety.list_permits(s, asset_code=a.asset),
 )
 
 
 def _inspection_add(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    item = m.add_inspection(
+    item = safety.add_inspection(
         store,
         require_actor(args.actor),
         code=args.code,
@@ -151,12 +152,12 @@ _inspection_list = list_handler(
         ("result", "result"),
         ("score_bp", "score bp"),
     ],
-    lambda a, s: m.list_inspections(s, asset_code=a.asset),
+    lambda a, s: safety.list_inspections(s, asset_code=a.asset),
 )
 _fault_add = entity_handler(
     "fault",
     [],
-    lambda a, s, actor: m.add_fault(
+    lambda a, s, actor: incidents.add_fault(
         s,
         actor,
         code=a.code,
@@ -175,7 +176,7 @@ _fault_list = list_handler(
         ("status", "status"),
         ("detected_at", "detected"),
     ],
-    lambda a, s: m.list_faults(s, asset_code=a.asset, status=a.status),
+    lambda a, s: incidents.list_faults(s, asset_code=a.asset, status=a.status),
 )
 
 
@@ -183,7 +184,7 @@ def _fault_status(args: argparse.Namespace, store: Store) -> tuple[Payload, list
     return status_change(
         "fault",
         args.actor,
-        lambda actor: m.set_fault_status(
+        lambda actor: incidents.set_fault_status(
             store, actor, args.code, args.status, resolution=args.resolution or ""
         ),
     )
@@ -192,7 +193,7 @@ def _fault_status(args: argparse.Namespace, store: Store) -> tuple[Payload, list
 _outage_add = entity_handler(
     "outage",
     [],
-    lambda a, s, actor: m.add_outage(
+    lambda a, s, actor: incidents.add_outage(
         s,
         actor,
         code=a.code,
@@ -206,7 +207,7 @@ _outage_add = entity_handler(
 )
 _outage_close = message_handler(
     "outage",
-    lambda a, s, actor: m.close_outage(s, actor, a.code, ends_at=a.ends_at),
+    lambda a, s, actor: incidents.close_outage(s, actor, a.code, ends_at=a.ends_at),
     lambda item: f"{item['code']} closed at {item['ends_at']}",
 )
 _outage_list = list_handler(
@@ -219,7 +220,7 @@ _outage_list = list_handler(
         ("cause", "cause"),
         ("planned", "planned"),
     ],
-    lambda a, s: m.list_outages(s, asset_code=a.asset),
+    lambda a, s: incidents.list_outages(s, asset_code=a.asset),
 )
 
 
@@ -237,8 +238,8 @@ def register(sub: Any) -> None:
                     arg("code"),
                     arg("--asset", required=True),
                     arg("--title", required=True),
-                    arg("--kind", choices=m.WORK_KINDS, default="preventive"),
-                    arg("--priority", choices=m.PRIORITIES, default="normal"),
+                    arg("--kind", choices=maintenance.WORK_KINDS, default="preventive"),
+                    arg("--priority", choices=maintenance.PRIORITIES, default="normal"),
                     arg("--requires-permit", action="store_true"),
                     arg("--scheduled-start"),
                     arg("--scheduled-end"),
@@ -251,7 +252,7 @@ def register(sub: Any) -> None:
                 _work_list,
                 (
                     arg("--asset"),
-                    arg("--status", choices=m.WORK_STATUSES),
+                    arg("--status", choices=maintenance.WORK_STATUSES),
                 ),
             ),
             ("show", "show one work order", _work_show, (arg("code"),)),
@@ -261,7 +262,7 @@ def register(sub: Any) -> None:
                 _work_status,
                 (
                     arg("code"),
-                    arg("status", choices=m.WORK_STATUSES),
+                    arg("status", choices=maintenance.WORK_STATUSES),
                     arg("--note"),
                 ),
             ),
@@ -311,7 +312,7 @@ def register(sub: Any) -> None:
                     arg("--asset", required=True),
                     arg("--at", required=True),
                     arg("--inspector", required=True),
-                    arg("--result", required=True, choices=m.INSPECTION_RESULTS),
+                    arg("--result", required=True, choices=safety.INSPECTION_RESULTS),
                     arg("--score-percent"),
                     arg("--findings"),
                 ),
@@ -332,7 +333,7 @@ def register(sub: Any) -> None:
                     arg("code"),
                     arg("--asset", required=True),
                     arg("--detected-at", required=True),
-                    arg("--severity", required=True, choices=m.SEVERITIES),
+                    arg("--severity", required=True, choices=incidents.SEVERITIES),
                     arg("--description", required=True),
                 ),
             ),
@@ -342,7 +343,7 @@ def register(sub: Any) -> None:
                 _fault_list,
                 (
                     arg("--asset"),
-                    arg("--status", choices=m.FAULT_STATUSES),
+                    arg("--status", choices=incidents.FAULT_STATUSES),
                 ),
             ),
             (
@@ -351,7 +352,7 @@ def register(sub: Any) -> None:
                 _fault_status,
                 (
                     arg("code"),
-                    arg("status", choices=m.FAULT_STATUSES),
+                    arg("status", choices=incidents.FAULT_STATUSES),
                     arg("--resolution"),
                 ),
             ),
@@ -371,7 +372,7 @@ def register(sub: Any) -> None:
                     arg("--asset", required=True),
                     arg("--starts-at", required=True),
                     arg("--ends-at"),
-                    arg("--cause", choices=m.OUTAGE_CAUSES, default="fault"),
+                    arg("--cause", choices=incidents.OUTAGE_CAUSES, default="fault"),
                     arg("--planned", action="store_true"),
                     arg("--note"),
                 ),

@@ -453,6 +453,42 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             " ON billing_periods(contract_id, period_start)",
         ),
     ),
+    (
+        10,
+        (
+            """
+            CREATE TABLE decommission_plans (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                asset_id INTEGER NOT NULL REFERENCES assets(id),
+                status TEXT NOT NULL
+                    CHECK (status IN ('in_progress','completed','cancelled')),
+                reason TEXT NOT NULL,
+                started_by TEXT NOT NULL,
+                approved_by TEXT,
+                completed_at TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX decommission_plans_asset_idx" " ON decommission_plans(asset_id, status)",
+            """
+            CREATE TABLE decommission_steps (
+                id INTEGER PRIMARY KEY,
+                plan_id INTEGER NOT NULL REFERENCES decommission_plans(id),
+                step TEXT NOT NULL CHECK (step IN
+                    ('isolate','make_safe','remove','dispose_or_recycle','restore_site')),
+                position INTEGER NOT NULL CHECK (position > 0),
+                status TEXT NOT NULL CHECK (status IN ('pending','completed')),
+                completed_by TEXT,
+                completed_at TEXT,
+                note TEXT NOT NULL DEFAULT '',
+                UNIQUE (plan_id, step),
+                UNIQUE (plan_id, position)
+            )
+            """,
+        ),
+    ),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]

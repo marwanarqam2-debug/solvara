@@ -6,7 +6,13 @@ import argparse
 from typing import Any
 
 from solvara import battery
-from solvara.cli_common import arg, command_group, entity_handler, list_handler, showing
+from solvara.cli_common import (
+    arg,
+    command_group,
+    entity_handler,
+    list_handler,
+    show_handler,
+)
 from solvara.render import Payload, kv
 from solvara.store import Store
 from solvara.units import parse_percent_bp, parse_power_w
@@ -69,8 +75,7 @@ def _cancel(args: argparse.Namespace, store: Store, actor: str) -> Payload:
     return battery.cancel_plan(store, actor, args.code)
 
 
-def _show(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    return showing("dispatch_plan", battery.get_plan(store, args.code), _PLAN_KEYS)
+_show = show_handler("dispatch_plan", _PLAN_KEYS, battery.get_plan)
 
 
 def _soc(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:

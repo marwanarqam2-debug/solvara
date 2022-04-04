@@ -4,26 +4,22 @@ from datetime import date
 
 from solvara.contracts import period_windows
 from solvara.timeutil import add_months
-from tests.conftest import Runner
+from tests.conftest import Runner, command
+
+_DEFAULTS = {
+    "--site": "SITE-01",
+    "--counterparty": "Grid Buyer Ltd",
+    "--kind": "ppa",
+    "--starts-on": "2026-01-01",
+    "--ends-on": "2026-04-01",
+    "--billing-cycle": "monthly",
+    "--payment-terms-days": "30",
+    "--fixed-fee-usd": "50",
+}
 
 
 def _contract(run: Runner, code: str = "CON-01", **over: str) -> tuple[int, object, str]:
-    fields = {
-        "--site": "SITE-01",
-        "--counterparty": "Grid Buyer Ltd",
-        "--kind": "ppa",
-        "--starts-on": "2026-01-01",
-        "--ends-on": "2026-04-01",
-        "--billing-cycle": "monthly",
-        "--payment-terms-days": "30",
-        "--fixed-fee-usd": "50",
-    }
-    fields.update(over)
-    argv = ["contract", "add", code]
-    for flag, value in fields.items():
-        if value:
-            argv += [flag, value]
-    return run(*argv)
+    return command(run, ("contract", "add"), _DEFAULTS, code, **over)
 
 
 def _january_settlement(run: Runner, finalize: bool = True) -> None:

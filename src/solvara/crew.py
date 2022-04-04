@@ -19,6 +19,7 @@ from solvara.entity import (
     require_row,
     require_status_change,
     require_unique_code,
+    row_lookup,
 )
 from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
@@ -74,9 +75,7 @@ _CREW_SELECT = (
 )
 
 
-def _crew_row(store: Store, code: str) -> Row:
-    row = store.fetch_one(f"{_CREW_SELECT} WHERE crew_members.code = ?", (require_code(code),))
-    return require_row(row, "crew member", code, "crew_not_found")
+_crew_row = row_lookup(_CREW_SELECT, "crew_members", "crew member", "crew_not_found")
 
 
 def add_crew(

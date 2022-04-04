@@ -13,7 +13,7 @@ from solvara.cli_common import (
     entity_handler,
     list_handler,
     single_command,
-    status_change,
+    status_handler,
 )
 from solvara.render import Payload, kv, table
 from solvara.store import Store
@@ -101,12 +101,7 @@ _user_list = list_handler(
 )
 
 
-def _user_status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    return status_change(
-        "user",
-        args.actor,
-        lambda actor: access.set_user_status(store, actor, args.code, args.status),
-    )
+_user_status = status_handler("user", access.set_user_status)
 
 
 def register(sub: Any) -> None:

@@ -56,6 +56,10 @@ trail in the same transaction as the change.
 - Contracts (PPA/offtake/lease/service) with billing cycles anchored
   on the contract start day, invoicing from fixed fees plus finalized
   settlements, exact payment accumulation, and overdue reporting.
+- Asset decommissioning plans with ordered safety steps, blocker
+  checks (permits, work, faults, outages, dispatch), second-person
+  approval, and meter retirement; sites decommission only when every
+  asset is done.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

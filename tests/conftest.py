@@ -11,6 +11,58 @@ from solvara.cli import main
 Runner = Callable[..., tuple[int, object, str]]
 
 
+def command(
+    run: Runner,
+    prefix: tuple[str, ...],
+    defaults: dict[str, str | None],
+    code: str,
+    actor: str = "ops.lead",
+    as_json: bool = True,
+    **over: str | None,
+) -> tuple[int, object, str]:
+    """Run a create command with default flags, overriding or dropping.
+
+    An override value of "" drops the flag entirely, which is how tests
+    exercise missing-optional and blank-required paths; None emits a
+    bare boolean flag.
+    """
+    fields = {**defaults, **over}
+    argv = [*prefix, code]
+    for flag, value in fields.items():
+        if value is None:
+            argv.append(flag)
+        elif value:
+            argv += [flag, value]
+    return run(*argv, actor=actor, as_json=as_json)
+
+
+def add_inspection(run: Runner, code: str = "INS-01", **over: str) -> tuple[int, object, str]:
+    defaults = {
+        "--asset": "PV-01",
+        "--at": "2026-01-01T00:00:00Z",
+        "--inspector": "tech",
+        "--result": "pass",
+    }
+    return command(run, ("inspection", "add"), defaults, code, **over)
+
+
+def add_cert(run: Runner, code: str = "CERT-01", **over: str) -> tuple[int, object, str]:
+    defaults = {
+        "--crew": "CR-01",
+        "--kind": "electrical",
+        "--issued-on": "2025-01-01",
+        "--expires-on": "2027-01-01",
+    }
+    return command(run, ("cert", "add"), defaults, code, **over)
+
+
+def issue_permit(
+    run: Runner, code: str = "PER-01", actor: str = "safety.lead", **over: str
+) -> tuple[int, object, str]:
+    defaults = {"--lock-holder": "tech.a", "--expires-at": "2027-01-01T00:00:00Z"}
+    return command(run, ("permit", "issue"), defaults, code, actor=actor, **over)
+
+
 @pytest.fixture()
 def db_path(tmp_path: Path) -> Path:
     return tmp_path / "solvara.db"
@@ -36,8 +88,8 @@ def run(db_path: Path, capsys: pytest.CaptureFixture[str]) -> Runner:
 @pytest.fixture()
 def seeded(run: Runner) -> Runner:
     """A hybrid site with one operating solar array and one battery."""
-    assert (
-        run(
+    commands = [
+        (
             "site",
             "add",
             "SITE-01",
@@ -47,11 +99,8 @@ def seeded(run: Runner) -> Runner:
             "hybrid",
             "--grid-limit-kw",
             "1000",
-        )[0]
-        == 0
-    )
-    assert (
-        run(
+        ),
+        (
             "asset",
             "add",
             "PV-01",
@@ -63,11 +112,8 @@ def seeded(run: Runner) -> Runner:
             "Array 1",
             "--rated-kw",
             "500",
-        )[0]
-        == 0
-    )
-    assert (
-        run(
+        ),
+        (
             "asset",
             "add",
             "BAT-01",
@@ -81,12 +127,14 @@ def seeded(run: Runner) -> Runner:
             "250",
             "--capacity-kwh",
             "1000",
-        )[0]
-        == 0
-    )
-    for code in ("PV-01", "BAT-01"):
-        assert run("asset", "status", code, "installed")[0] == 0
-        assert run("asset", "status", code, "operating")[0] == 0
-    assert run("site", "status", "SITE-01", "commissioning")[0] == 0
-    assert run("site", "status", "SITE-01", "operating")[0] == 0
+        ),
+        ("asset", "status", "PV-01", "installed"),
+        ("asset", "status", "PV-01", "operating"),
+        ("asset", "status", "BAT-01", "installed"),
+        ("asset", "status", "BAT-01", "operating"),
+        ("site", "status", "SITE-01", "commissioning"),
+        ("site", "status", "SITE-01", "operating"),
+    ]
+    for argv in commands:
+        assert run(*argv)[0] == 0, argv
     return run

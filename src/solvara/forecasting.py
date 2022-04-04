@@ -16,13 +16,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from solvara import metering
-from solvara.entity import (
-    Spec,
-    lister,
-    present,
-    require_row,
-    require_unique_code,
-)
+from solvara.entity import Spec, lister, present, require_row, require_unique_code
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity

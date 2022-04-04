@@ -85,6 +85,8 @@ def set_site_status(store: Store, actor: str, code: str, status: str) -> Payload
         check_transition("site", code, current, status, TRANSITIONS)
         if status == "operating":
             _require_operating_assets(store, int(row["id"]), code)
+        if status == "decommissioned":
+            _require_all_assets_decommissioned(store, int(row["id"]), code)
         store.execute(
             "UPDATE sites SET status = ?, updated_at = ? WHERE id = ?",
             (status, format_instant(now_utc()), row["id"]),
@@ -102,6 +104,19 @@ def _require_operating_assets(store: Store, site_id: int, code: str) -> None:
         raise ConflictError(
             f"site {code} has no operating assets and cannot enter operating status",
             code="no_operating_assets",
+        )
+
+
+def _require_all_assets_decommissioned(store: Store, site_id: int, code: str) -> None:
+    row = store.fetch_one(
+        "SELECT code FROM assets WHERE site_id = ? AND status != 'decommissioned'"
+        " ORDER BY code LIMIT 1",
+        (site_id,),
+    )
+    if row is not None:
+        raise ConflictError(
+            f"site {code} still has asset {row['code']} not decommissioned",
+            code="assets_not_decommissioned",
         )
 
 

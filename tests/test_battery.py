@@ -1,25 +1,21 @@
 """Battery dispatch: projection math, SoC continuity, lifecycle, CLI."""
 
 from solvara.battery import projection
-from tests.conftest import Runner
+from tests.conftest import Runner, command
+
+_DEFAULTS = {
+    "--asset": "BAT-01",
+    "--direction": "charge",
+    "--starts-at": "2026-01-01T00:00:00Z",
+    "--ends-at": "2026-01-01T02:00:00Z",
+    "--power-kw": "100",
+    "--initial-soc-percent": "40",
+    "--efficiency-percent": "92.5",
+}
 
 
 def _plan(run: Runner, code: str = "DP-01", **over: str) -> tuple[int, object, str]:
-    fields = {
-        "--asset": "BAT-01",
-        "--direction": "charge",
-        "--starts-at": "2026-01-01T00:00:00Z",
-        "--ends-at": "2026-01-01T02:00:00Z",
-        "--power-kw": "100",
-        "--initial-soc-percent": "40",
-        "--efficiency-percent": "92.5",
-    }
-    fields.update(over)
-    argv = ["battery", "plan", code]
-    for flag, value in fields.items():
-        if value:
-            argv += [flag, value]
-    return run(*argv)
+    return command(run, ("battery", "plan"), _DEFAULTS, code, **over)
 
 
 def test_projection_math_is_exact() -> None:
@@ -103,45 +99,30 @@ def test_soc_reset_requires_note(seeded: Runner) -> None:
     assert _plan(seeded)[0] == 0
     assert seeded("battery", "complete", "DP-01", "--final-soc-percent", "57")[0] == 0
     later = {"--starts-at": "2026-01-02T00:00:00Z", "--ends-at": "2026-01-02T01:00:00Z"}
-    status, payload, _ = seeded(
-        "battery",
-        "plan",
+    status, payload, _ = _plan(
+        seeded,
         "DP-02",
-        "--asset",
-        "BAT-01",
-        "--direction",
-        "charge",
-        "--power-kw",
-        "50",
-        "--initial-soc-percent",
-        "30",
-        "--soc-reset",
-        "--starts-at",
-        later["--starts-at"],
-        "--ends-at",
-        later["--ends-at"],
+        **{
+            **later,
+            "--power-kw": "50",
+            "--initial-soc-percent": "30",
+            "--soc-reset": None,
+            "--efficiency-percent": "",
+        },
     )
     assert status == 2
     assert payload["error"] == "note_required"  # type: ignore[index]
-    status, payload, _ = seeded(
-        "battery",
-        "plan",
+    status, payload, _ = _plan(
+        seeded,
         "DP-02",
-        "--asset",
-        "BAT-01",
-        "--direction",
-        "charge",
-        "--power-kw",
-        "50",
-        "--initial-soc-percent",
-        "30",
-        "--soc-reset",
-        "--note",
-        "BMS recalibrated",
-        "--starts-at",
-        later["--starts-at"],
-        "--ends-at",
-        later["--ends-at"],
+        **{
+            **later,
+            "--power-kw": "50",
+            "--initial-soc-percent": "30",
+            "--soc-reset": None,
+            "--note": "BMS recalibrated",
+            "--efficiency-percent": "",
+        },
     )
     assert status == 0
 
@@ -218,25 +199,6 @@ def test_cancel_list_show_and_audit(seeded: Runner) -> None:
 
 
 def test_battery_text_output(seeded: Runner) -> None:
-    status, _, text = seeded(
-        "battery",
-        "plan",
-        "DP-01",
-        "--asset",
-        "BAT-01",
-        "--direction",
-        "charge",
-        "--starts-at",
-        "2026-01-01T00:00:00Z",
-        "--ends-at",
-        "2026-01-01T02:00:00Z",
-        "--power-kw",
-        "100",
-        "--initial-soc-percent",
-        "40",
-        "--efficiency-percent",
-        "92.5",
-        as_json=False,
-    )
+    status, _, text = _plan(seeded, as_json=False)
     assert status == 0
     assert "projected SoC  58.50%" in text

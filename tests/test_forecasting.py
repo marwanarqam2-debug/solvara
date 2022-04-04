@@ -1,27 +1,24 @@
 """Forecasts: capacity validation, revisions, accuracy vs metering."""
 
-from tests.conftest import Runner
+from tests.conftest import Runner, command
 
 WINDOW = ("2026-01-01T00:00:00Z", "2026-01-01T12:00:00Z")
 
 
+_DEFAULTS = {
+    "--site": "SITE-01",
+    "--source": "model-a",
+    "--issued-at": "2025-12-31T18:00:00Z",
+    "--valid-from": WINDOW[0],
+    "--valid-to": WINDOW[1],
+    "--expected-kwh": "2400",
+    "--expected-peak-kw": "400",
+    "--confidence-percent": "80",
+}
+
+
 def _forecast(run: Runner, code: str = "FC-01", **over: str) -> tuple[int, object, str]:
-    fields = {
-        "--site": "SITE-01",
-        "--source": "model-a",
-        "--issued-at": "2025-12-31T18:00:00Z",
-        "--valid-from": WINDOW[0],
-        "--valid-to": WINDOW[1],
-        "--expected-kwh": "2400",
-        "--expected-peak-kw": "400",
-        "--confidence-percent": "80",
-    }
-    fields.update(over)
-    argv = ["forecast", "add", code]
-    for flag, value in fields.items():
-        if value:
-            argv += [flag, value]
-    return run(*argv)
+    return command(run, ("forecast", "add"), _DEFAULTS, code, **over)
 
 
 def _generation(run: Runner, end_kwh: str = "2000", quality: str = "actual") -> None:

@@ -12,7 +12,7 @@ from solvara.cli_common import (
     entity_handler,
     list_handler,
     showing,
-    status_change,
+    status_handler,
 )
 from solvara.render import Payload, table
 from solvara.store import Store
@@ -71,12 +71,7 @@ def _add_contract(args: argparse.Namespace, store: Store, actor: str) -> Payload
     )
 
 
-def _contract_status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    return status_change(
-        "contract",
-        args.actor,
-        lambda actor: contracts.set_contract_status(store, actor, args.code, args.status),
-    )
+_contract_status = status_handler("contract", contracts.set_contract_status)
 
 
 def _generate(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:

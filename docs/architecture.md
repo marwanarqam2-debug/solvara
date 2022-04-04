@@ -8,7 +8,7 @@ Solvara is layered so derivations live in one place:
   boundary (nested blocks join the outer transaction), bound-parameter
   queries, and the audit write that must happen inside the same
   transaction as the mutation it records.
-- **Domain** (`sites.py`, `assets.py`, `battery.py`, …): validation,
+- **Domain** (`sites.py`, `assets.py`, `battery.py`, `contracts.py`, `decommissioning.py`, …): validation,
   state machines, cross-entity rules, and aggregation. Domain
   functions return JSON-ready payloads and raise typed errors with
   stable codes. Shared entity presentation, lookup, duplicate-code
@@ -36,3 +36,10 @@ a note is recorded. Grid-side window energy must be a whole number of
 watt-hours; efficiency and state-of-charge projections round half-up
 through the single `half_up_div` helper in `units.py`, and completion
 variance against projection is stored and reported.
+
+Maintenance is split at its real seams: work orders
+(`maintenance.py`), safety permits and inspections (`safety.py`), and
+faults and outages (`incidents.py`), sharing the asset-owned row
+lookup in `entity.py`. Entity listings are declared as data and built
+by the `lister` factory in `entity.py`, so filter validation and the
+nullable-parameter query shape exist exactly once.

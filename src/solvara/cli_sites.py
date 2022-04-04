@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from solvara import sites
-from solvara.cli_common import arg, command_group, listing, showing, status_change
+from solvara.cli_common import arg, command_group, listing, show_handler, status_handler
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 from solvara.units import parse_power_w
@@ -49,16 +49,10 @@ def _list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], i
     return listing("sites", rows, columns)
 
 
-def _show(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    return showing("site", sites.get_site(store, args.code), _SITE_KEYS)
+_show = show_handler("site", _SITE_KEYS, sites.get_site)
 
 
-def _status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    return status_change(
-        "site",
-        args.actor,
-        lambda actor: sites.set_site_status(store, actor, args.code, args.status),
-    )
+_status = status_handler("site", sites.set_site_status)
 
 
 def _capacity(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
