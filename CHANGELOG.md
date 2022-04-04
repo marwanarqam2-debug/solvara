@@ -5,6 +5,22 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.10.0] - 2023-12-23
+
+### Added
+
+- Asset decommissioning plans (schema v10) with ordered steps
+  (isolate, make safe, remove, dispose or recycle, restore site),
+  blocker checks against permits, work, faults, outages and scheduled
+  dispatch, second-person approval, and meter retirement on
+  completion. Sites can decommission only when all assets are done.
+
+### Changed
+
+- Maintenance split into work orders, safety (permits/inspections)
+  and incidents (faults/outages) modules; no source file exceeds
+  500 lines.
+
 ## [0.9.0] - 2023-12-23
 
 ### Added

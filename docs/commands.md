@@ -161,6 +161,22 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   — one open outage per asset.
 - `outage close CODE --ends-at TIMESTAMP`, `outage list [--asset ASSET]`
 
+## Decommissioning
+
+- `decommission start CODE --asset ASSET --reason TEXT` — starts a
+  plan and takes an operating asset out of service. Refused while the
+  asset has an active safety permit, open work, an unresolved fault,
+  an open outage, or a scheduled battery dispatch.
+- `decommission step CODE isolate|make_safe|remove|dispose_or_recycle|restore_site [--note TEXT]`
+  — steps complete strictly in order, once each.
+- `decommission approve CODE` — a second person approves once every
+  step is complete; the asset becomes decommissioned and its active
+  meters are retired in the same transaction.
+- `decommission cancel CODE`, `decommission show CODE`,
+  `decommission list [--asset ASSET] [--status in_progress|completed|cancelled]`
+- A site can enter `decommissioned` only when every asset at the site
+  is decommissioned.
+
 ## Crew, certifications, shifts, spare parts
 
 - `crew add CODE --name NAME --role operator|electrician|technician|supervisor [--home-site SITE]`
