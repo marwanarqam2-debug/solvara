@@ -219,7 +219,7 @@ def health(store: Store) -> Payload:
     schema_version = store.schema_version()
     page_count = int(str(_pragma(store, "page_count")))
     page_size = int(str(_pragma(store, "page_size")))
-    last_audit = store.fetch_one("SELECT MAX(created_at) AS at FROM audit_log")
+    last_audit = store.fetch_one("SELECT MAX(at) AS at FROM audit_log")
     counts = {name: store.count_rows(name) for name in store.table_names()}
     ok = integrity == "ok" and fk_violations == 0 and schema_version == SCHEMA_VERSION
     return {
