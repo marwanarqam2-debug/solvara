@@ -58,10 +58,14 @@ def configure_logging() -> bool:
     ]
     if existing:
         # Rebind to the current stderr: embedders and test capture
-        # replace sys.stderr after the handler was first installed.
+        # replace sys.stderr after the handler was first installed,
+        # and the previous stream may already be closed.
         for handler in existing:
             if isinstance(handler, logging.StreamHandler):
-                handler.setStream(sys.stderr)
+                try:
+                    handler.setStream(sys.stderr)
+                except ValueError:
+                    handler.stream = sys.stderr
     else:
         handler = logging.StreamHandler(sys.stderr)
         handler.setFormatter(JsonFormatter())
