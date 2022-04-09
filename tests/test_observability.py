@@ -12,13 +12,14 @@ from tests.conftest import Runner
 
 
 def test_json_logging_records_success_and_error(
-    seeded: Runner, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    seeded: Runner, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("SOLVARA_LOG", "json")
-    assert seeded("site", "list", as_json=False)[0] == 0
-    status, payload, _ = seeded("site", "show", "NOPE-01", as_json=False)
+    status, _, out = seeded("site", "list", as_json=False)
+    assert status == 0
+    status, payload, err_text = seeded("site", "show", "NOPE-01", as_json=False)
     assert status == 1
-    err = capsys.readouterr().err
+    err = out + err_text
     records = [json.loads(line) for line in err.splitlines() if line.startswith("{")]
     assert records, err
     success = [r for r in records if r["command"] == "site list"]
