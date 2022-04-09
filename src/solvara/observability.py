@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import sys
 import time
 
 LOGGER_NAME = "solvara"
@@ -52,8 +53,17 @@ def configure_logging() -> bool:
     if not logging_enabled():
         return False
     logger = logging.getLogger(LOGGER_NAME)
-    if not any(isinstance(handler.formatter, JsonFormatter) for handler in logger.handlers):
-        handler = logging.StreamHandler()
+    existing = [
+        handler for handler in logger.handlers if isinstance(handler.formatter, JsonFormatter)
+    ]
+    if existing:
+        # Rebind to the current stderr: embedders and test capture
+        # replace sys.stderr after the handler was first installed.
+        for handler in existing:
+            if isinstance(handler, logging.StreamHandler):
+                handler.setStream(sys.stderr)
+    else:
+        handler = logging.StreamHandler(sys.stderr)
         handler.setFormatter(JsonFormatter())
         logger.addHandler(handler)
     logger.setLevel(logging.INFO)
