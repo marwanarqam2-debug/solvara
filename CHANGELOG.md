@@ -5,6 +5,22 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.12.0] - 2023-12-23
+
+### Fixed
+
+- Out-of-range numeric input (for example `1e100000`) and extreme
+  dates now fail as typed validation errors instead of crashing
+  integer conversion, UTC conversion, or month arithmetic.
+
+### Added
+
+- Seeded property and fuzz tests over numeric parsers, rounding,
+  month anchoring, instants, and CLI input; failure-injection tests
+  proving audit failure and mid-import crashes roll back completely;
+  exhaustive listing completeness test.
+
+
 ## [0.11.0] - 2023-12-23
 
 ### Added
