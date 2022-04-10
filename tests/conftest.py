@@ -74,7 +74,11 @@ def run(db_path: Path, capsys: pytest.CaptureFixture[str]) -> Runner:
         args = ["--db", str(db_path), "--actor", actor]
         if as_json:
             args.append("--json")
-        status = main([*args, *argv])
+        try:
+            status = main([*args, *argv])
+        except SystemExit:
+            capsys.readouterr()  # drain argparse usage; do not leak to next run
+            raise
         captured = capsys.readouterr()
         payload: object = None
         text = captured.out if status == 0 or captured.out else captured.err
