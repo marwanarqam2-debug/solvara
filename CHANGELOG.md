@@ -5,6 +5,20 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.11.0] - 2023-12-23
+
+### Added
+
+- Structured JSON command logging (`SOLVARA_LOG=json`) covering
+  success and error paths with stable error codes, in a dedicated
+  observability module; health now checks foreign keys, schema
+  version, journal mode, database size, and last audit time, and
+  metrics cover outages, dispatch, decommissioning, and overdue
+  billing. Observability guide added.
+- Docs-examples guard test executing every `solvara` command in the
+  README against a fresh database.
+
+
 ## [0.10.0] - 2023-12-23
 
 ### Added

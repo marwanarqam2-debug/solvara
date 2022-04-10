@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
-import logging
 import os
 import sqlite3
 import sys
@@ -30,6 +28,7 @@ from solvara import (
 )
 from solvara.access import authorize
 from solvara.errors import SolvaraError
+from solvara.observability import configure_logging, log_command
 from solvara.render import Payload, emit, emit_error
 from solvara.store import Store
 
@@ -152,8 +151,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     handler: Handler = args.handler
     started = time.monotonic()
-    if os.environ.get("SOLVARA_LOG") == "json":
-        logging.basicConfig(level=logging.INFO, format="%(message)s")
+    configure_logging()
     try:
         with Store(Path(args.db)) as store:
             store.migrate()
@@ -166,23 +164,26 @@ def main(argv: list[str] | None = None) -> int:
             )
             payload, lines, status = handler(args, store)
     except SolvaraError as exc:
+        log_command(
+            command_path(args),
+            str(args.actor or ""),
+            exc.exit_status,
+            started,
+            error_code=exc.code,
+        )
         emit_error(exc.payload(), as_json=bool(args.json))
         return exc.exit_status
     except sqlite3.Error as exc:
+        log_command(
+            command_path(args),
+            str(args.actor or ""),
+            2,
+            started,
+            error_code="database_error",
+        )
         emit_error({"error": "database_error", "message": str(exc)}, as_json=bool(args.json))
         return 2
-    if os.environ.get("SOLVARA_LOG") == "json":
-        logging.getLogger("solvara").info(
-            json.dumps(
-                {
-                    "command": command_path(args),
-                    "actor": str(args.actor or ""),
-                    "status": status,
-                    "duration_ms": round((time.monotonic() - started) * 1000, 3),
-                },
-                sort_keys=True,
-            )
-        )
+    log_command(command_path(args), str(args.actor or ""), status, started)
     emit(payload, lines, as_json=bool(args.json))
     return status
 

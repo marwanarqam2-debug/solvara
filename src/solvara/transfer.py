@@ -202,24 +202,53 @@ def restore(source: Path, target: Path, *, force: bool = False) -> Payload:
     return {"path": str(target), "schema_version": version, "bytes": len(data)}
 
 
+def _pragma(store: Store, name: str) -> object:
+    row = store.fetch_one(f"PRAGMA {name}")
+    return next(iter(row.values())) if row else None
+
+
 def health(store: Store) -> Payload:
-    integrity = store.fetch_one("PRAGMA integrity_check")
-    ok = integrity is not None and str(next(iter(integrity.values()))) == "ok"
+    """Database health: integrity, foreign keys, schema, size, audit.
+
+    ``status`` is ok only when integrity passes, no foreign-key
+    violations exist, and the schema is the version this build
+    expects; anything else is degraded and exits 1 at the CLI.
+    """
+    integrity = str(_pragma(store, "integrity_check"))
+    fk_violations = len(store.fetch_all("PRAGMA foreign_key_check"))
+    schema_version = store.schema_version()
+    page_count = int(str(_pragma(store, "page_count")))
+    page_size = int(str(_pragma(store, "page_size")))
+    last_audit = store.fetch_one("SELECT MAX(at) AS at FROM audit_log")
     counts = {name: store.count_rows(name) for name in store.table_names()}
+    ok = integrity == "ok" and fk_violations == 0 and schema_version == SCHEMA_VERSION
     return {
         "status": "ok" if ok else "degraded",
         "version": __version__,
-        "schema_version": store.schema_version(),
-        "integrity": "ok" if ok else "failed",
+        "schema_version": schema_version,
+        "schema_expected": SCHEMA_VERSION,
+        "integrity": integrity,
+        "foreign_key_violations": fk_violations,
+        "journal_mode": str(_pragma(store, "journal_mode")),
+        "database_bytes": page_count * page_size,
+        "last_audit_at": last_audit["at"] if last_audit else None,
         "counts": counts,
     }
 
 
 def metrics(store: Store) -> Payload:
-    def count(sql: str) -> int:
-        row = store.fetch_one(sql)
+    """Operational counters an operator checks daily.
+
+    Every value is a plain count or watt total over current state;
+    money and energy detail live in the settlement and report
+    commands, not here.
+    """
+
+    def count(sql: str, params: tuple[object, ...] = ()) -> int:
+        row = store.fetch_one(sql, params)
         return int(row["n"]) if row else 0
 
+    today = format_instant(now_utc())[:10]
     return {
         "sites_operating": count("SELECT COUNT(*) AS n FROM sites WHERE status = 'operating'"),
         "assets_operating": count("SELECT COUNT(*) AS n FROM assets WHERE status = 'operating'"),
@@ -227,11 +256,22 @@ def metrics(store: Store) -> Payload:
             "SELECT COALESCE(SUM(rated_power_w), 0) AS n FROM assets" " WHERE status = 'operating'"
         ),
         "open_faults": count("SELECT COUNT(*) AS n FROM faults WHERE status != 'resolved'"),
+        "open_outages": count("SELECT COUNT(*) AS n FROM outages WHERE ends_at IS NULL"),
         "open_work_orders": count(
             "SELECT COUNT(*) AS n FROM work_orders"
             " WHERE status IN ('open','in_progress','on_hold')"
         ),
         "active_permits": count("SELECT COUNT(*) AS n FROM permits WHERE status = 'active'"),
+        "scheduled_dispatch_plans": count(
+            "SELECT COUNT(*) AS n FROM dispatch_plans WHERE status = 'scheduled'"
+        ),
+        "decommissioning_in_progress": count(
+            "SELECT COUNT(*) AS n FROM decommission_plans WHERE status = 'in_progress'"
+        ),
+        "overdue_billing_periods": count(
+            "SELECT COUNT(*) AS n FROM billing_periods" " WHERE status = 'invoiced' AND due_on < ?",
+            (today,),
+        ),
         "readings": count("SELECT COUNT(*) AS n FROM readings"),
         "settlements_finalized": count(
             "SELECT COUNT(*) AS n FROM settlements WHERE status = 'finalized'"

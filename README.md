@@ -117,6 +117,7 @@ duplication ceilings in `tools/duplication.py` only ratchet down.
 - [Command reference](docs/commands.md)
 - [Architecture](docs/architecture.md)
 - [Operations runbook](docs/runbook.md)
+- [Observability](docs/observability.md)
 - [Security](SECURITY.md)
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
