@@ -24,7 +24,10 @@ def parse_instant(text: str, field: str = "timestamp") -> datetime:
         raise ValidationError(
             f"{field} must carry a timezone offset: {text!r}", code="naive_timestamp"
         )
-    return parsed.astimezone(UTC)
+    try:
+        return parsed.astimezone(UTC)
+    except OverflowError:
+        raise ValidationError(f"{field} is out of range: {text!r}", code="out_of_range") from None
 
 
 def format_instant(moment: datetime) -> str:
@@ -40,7 +43,10 @@ def parse_day(text: str, field: str = "date") -> date:
 
 def day_bounds(day: date) -> tuple[datetime, datetime]:
     start = datetime(day.year, day.month, day.day, tzinfo=UTC)
-    return start, start + timedelta(days=1)
+    try:
+        return start, start + timedelta(days=1)
+    except OverflowError:
+        raise ValidationError(f"date is out of range: {day}", code="out_of_range") from None
 
 
 def require_period(start: datetime, end: datetime, field: str = "period") -> None:
@@ -78,4 +84,8 @@ def add_months(day: date, months: int) -> date:
     total = day.year * 12 + (day.month - 1) + months
     year, month = divmod(total, 12)
     month += 1
+    if not 1 <= year <= 9999:
+        raise ValidationError(
+            f"adding {months} months to {day} is out of range", code="out_of_range"
+        )
     return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))

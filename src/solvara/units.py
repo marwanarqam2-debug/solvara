@@ -27,8 +27,16 @@ def _parse_decimal(text: str, field: str) -> Decimal:
     return value
 
 
+# Stored integers are SQLite int64; refuse magnitudes beyond that
+# before converting, so inputs like 1e100000 fail as validation
+# errors instead of crashing integer conversion or the database.
+MAX_STORED_INT = 9_223_372_036_854_775_807
+
+
 def _scaled_int(text: str, field: str, scale: int, unit: str) -> int:
     scaled = _parse_decimal(text, field) * scale
+    if scaled.copy_abs() > MAX_STORED_INT:
+        raise ValidationError(f"{field} is out of range: {text!r}", code="out_of_range")
     if scaled != scaled.to_integral_value():
         raise ValidationError(
             f"{field} has fractional {unit} and cannot be stored exactly: {text!r}",
