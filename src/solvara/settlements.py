@@ -11,6 +11,7 @@ actor than the creator (segregation of duties).
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
 
 from solvara import metering
@@ -42,10 +43,6 @@ _TARIFF_SPEC: Spec = (
     ("valid_from", "valid_from"),
     ("valid_to", "valid_to"),
 )
-
-
-def _present_tariff(row: Row) -> Payload:
-    return present(row, _TARIFF_SPEC)
 
 
 def add_tariff(
@@ -94,7 +91,7 @@ def add_tariff(
             ),
         )
         store.audit(actor, "tariff.add", "tariff", code, f"{kind} at {site_code}")
-        return _present_tariff(_tariff_row(store, code))
+        return present(_tariff_row(store, code), _TARIFF_SPEC)
 
 
 def _validity_overlaps(
@@ -167,7 +164,7 @@ def add_curtailment(
             ),
         )
         store.audit(actor, "curtailment.add", "curtailment", code, f"at {site_code}")
-        return _present_curtailment(_curtailment_row(store, code))
+        return present(_curtailment_row(store, code), _CURTAILMENT_SPEC)
 
 
 def _curtailment_row(store: Store, code: str) -> Row:
@@ -190,17 +187,13 @@ _CURTAILMENT_SPEC: Spec = (
 )
 
 
-def _present_curtailment(row: Row) -> Payload:
-    return present(row, _CURTAILMENT_SPEC)
-
-
 def cancel_curtailment(store: Store, actor: str, code: str) -> Payload:
     with store.transaction():
         row = _curtailment_row(store, code)
         require_status_change("curtailment", code, str(row["status"]), "cancelled")
         store.execute("UPDATE curtailments SET status = 'cancelled' WHERE id = ?", (row["id"],))
         store.audit(actor, "curtailment.cancel", "curtailment", str(row["code"]))
-        return _present_curtailment(_curtailment_row(store, code))
+        return present(_curtailment_row(store, code), _CURTAILMENT_SPEC)
 
 
 list_curtailments = lister(
@@ -259,12 +252,28 @@ def curtailment_estimate(store: Store, code: str) -> Payload:
     }
 
 
-def _present_settlement(store: Store, row: Row) -> Payload:
-    lines = store.fetch_all(
-        "SELECT tariff_code, kind, energy_wh, price_micro_cents_per_kwh, amount_cents"
-        " FROM settlement_lines WHERE settlement_id = ? ORDER BY kind, tariff_code",
-        (row["id"],),
+def _settlement_lines(store: Store, settlement_ids: list[int]) -> dict[int, list[Payload]]:
+    """Lines for many settlements in one query, grouped by settlement id."""
+    if not settlement_ids:
+        return {}
+    rows = store.fetch_all(
+        "SELECT settlement_id, tariff_code, kind, energy_wh,"
+        " price_micro_cents_per_kwh, amount_cents FROM settlement_lines"
+        " WHERE settlement_id IN (SELECT value FROM json_each(?))"
+        " ORDER BY kind, tariff_code",
+        (json.dumps(settlement_ids),),
     )
+    grouped: dict[int, list[Payload]] = {sid: [] for sid in settlement_ids}
+    for line in rows:
+        grouped[int(line["settlement_id"])].append(
+            {key: line[key] for key in line if key != "settlement_id"}
+        )
+    return grouped
+
+
+def _present_settlement(store: Store, row: Row, lines: list[Payload] | None = None) -> Payload:
+    if lines is None:
+        lines = _settlement_lines(store, [int(row["id"])])[int(row["id"])]
     return {
         "code": row["code"],
         "site": row["site_code"],
@@ -281,7 +290,7 @@ def _present_settlement(store: Store, row: Row) -> Payload:
         "created_by": row["created_by"],
         "finalized_by": row["finalized_by"],
         "void_reason": row["void_reason"],
-        "lines": [dict(line) for line in lines],
+        "lines": lines,
     }
 
 
@@ -431,4 +440,5 @@ def list_settlements(store: Store, *, site_code: str | None = None) -> list[Payl
         " WHERE (? IS NULL OR sites.code = ?) ORDER BY settlements.period_start",
         (site_code, site_code),
     )
-    return [_present_settlement(store, row) for row in rows]
+    grouped = _settlement_lines(store, [int(row["id"]) for row in rows])
+    return [_present_settlement(store, row, grouped[int(row["id"])]) for row in rows]
