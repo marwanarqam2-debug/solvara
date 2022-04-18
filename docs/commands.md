@@ -111,6 +111,10 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   finalize (segregation of duties); partial settlements require
   explicit acceptance.
 - `settlement void CODE --reason TEXT`
+- `settlement reconcile CODE` — header totals checked against tariff
+  lines (each line recomputed), plus billing periods overlapping the
+  settlement and whether its net cents reached an invoice; exits `1`
+  on any discrepancy or a finalized-but-unbilled settlement.
 
 ## Contracts and billing
 
@@ -202,6 +206,9 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   (unplanned outages), specific yield, open faults/work; exits `1`
   when metering is partial.
 - `report fleet --from TIMESTAMP --to TIMESTAMP`
+- `report reconciliation [--site SITE]` — settlement totals by status
+  and every settlement with line discrepancies or finalized-but-
+  unbilled money; exits `1` when problems exist.
 - `export PATH` — JSON export of every table (0600).
 - `import PATH` — one transaction, savepoint per row; row failures are
   reported by table/row and the answer is partial (exit `1`); unknown

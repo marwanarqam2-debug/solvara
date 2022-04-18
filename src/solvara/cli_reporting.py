@@ -6,7 +6,7 @@ import argparse
 from pathlib import Path
 from typing import Any
 
-from solvara import access, reporting, transfer
+from solvara import access, reconciliation, reporting, transfer
 from solvara.cli_common import (
     arg,
     command_group,
@@ -48,6 +48,24 @@ def _fleet_report(args: argparse.Namespace, store: Store) -> tuple[Payload, list
         ],
     )
     return {"report": report}, lines, 1 if report["partial"] else 0
+
+
+def _reconciliation_report(
+    args: argparse.Namespace, store: Store
+) -> tuple[Payload, list[str], int]:
+    report = reconciliation.reconciliation_report(store, site_code=args.site)
+    lines = [
+        f"{report['settlement_count']} settlements,"
+        f" finalized net {report['finalized_net_usd']} USD,"
+        f" {report['problem_count']} problems"
+    ]
+    lines += [
+        f"{p['settlement']} at {p['site']} ({p['status']}):"
+        f" {len(p['discrepancies'])} discrepancies,"
+        f" unbilled_finalized={p['unbilled_finalized']}"
+        for p in report["problems"]
+    ]
+    return {"reconciliation": report}, lines, 0 if report["reconciled"] else 1
 
 
 def _export(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
@@ -119,6 +137,12 @@ def register(sub: Any) -> None:
                     arg("--from", dest="from_at", required=True),
                     arg("--to", dest="to_at", required=True),
                 ),
+            ),
+            (
+                "reconciliation",
+                "settlement/billing reconciliation",
+                _reconciliation_report,
+                (arg("--site"),),
             ),
             (
                 "fleet",

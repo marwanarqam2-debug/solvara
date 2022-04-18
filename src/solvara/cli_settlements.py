@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from solvara import settlements
+from solvara import reconciliation, settlements
 from solvara.cli_common import (
     all_keys,
     arg,
@@ -151,6 +151,21 @@ def _settlement_list(args: argparse.Namespace, store: Store) -> tuple[Payload, l
 _settlement_show = show_handler("settlement", _SETTLEMENT_KEYS, settlements.get_settlement)
 
 
+def _settlement_reconcile(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    report = reconciliation.reconcile_settlement(store, args.code)
+    lines = kv(report, [(k, k) for k in report if k not in ("discrepancies", "billing_periods")])
+    lines += [
+        f"discrepancy {d['check']}: stored {d['stored']} computed {d['computed']}"
+        for d in report["discrepancies"]
+    ]
+    lines += [
+        f"billing {link['billing_period']} {link['status']}"
+        f" contained={link['contained']} included={link['included']}"
+        for link in report["billing_periods"]
+    ]
+    return {"reconciliation": report}, lines, 0 if report["reconciled"] else 1
+
+
 def _settlement_finalize(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     item = settlements.finalize_settlement(
         store, require_actor(args.actor), args.code, accept_partial=args.accept_partial
@@ -244,6 +259,7 @@ def register(sub: Any) -> None:
                     arg("--accept-partial", action="store_true"),
                 ),
             ),
+            ("reconcile", "reconcile lines and billing", _settlement_reconcile, (arg("code"),)),
             (
                 "void",
                 "void a settlement",
