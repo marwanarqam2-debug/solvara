@@ -1,6 +1,6 @@
 """Tariffs, curtailment and settlements through shared CLI builders."""
 
-from tests.conftest import Runner
+from tests.conftest import Runner, january_metering
 
 JAN = ("2026-01-01T00:00:00Z", "2026-02-01T00:00:00Z")
 
@@ -46,18 +46,8 @@ def _reading(run: Runner, meter: str, at: str, kwh: str, *extra: str):
     return run("reading", "add", meter, "--at", at, "--cumulative-kwh", kwh, *extra)
 
 
-def _setup(run: Runner) -> None:
-    assert run("meter", "add", "M-EXP-01", "--site", "SITE-01", "--kind", "export")[0] == 0
-    assert run("meter", "add", "M-IMP-01", "--site", "SITE-01", "--kind", "import")[0] == 0
-    assert _tariff(run, "T-EXP-01", "export", "0.10")[0] == 0
-    assert _tariff(run, "T-IMP-01", "import", "0.20")[0] == 0
-    for meter, start, end in (("M-EXP-01", "1000", "3400"), ("M-IMP-01", "500", "700")):
-        assert _reading(run, meter, JAN[0], start)[0] == 0
-        assert _reading(run, meter, "2026-01-31T00:00:00Z", end)[0] == 0
-
-
 def test_settlement_math_and_finalize(seeded: Runner) -> None:
-    _setup(seeded)
+    january_metering(seeded)
     status, payload, _ = _settlement(seeded, "SET-2026-01")
     assert status == 0
     item = payload["settlement"]  # type: ignore[index]
@@ -77,7 +67,7 @@ def test_settlement_math_and_finalize(seeded: Runner) -> None:
 
 
 def test_settlement_overlap_and_void(seeded: Runner) -> None:
-    _setup(seeded)
+    january_metering(seeded)
     assert _settlement(seeded, "SET-01")[0] == 0
     status, payload, _ = _settlement(
         seeded, "SET-02", "2026-01-15T00:00:00Z", "2026-02-15T00:00:00Z"
@@ -92,7 +82,7 @@ def test_settlement_overlap_and_void(seeded: Runner) -> None:
 
 
 def test_tariff_overlap_and_missing(seeded: Runner) -> None:
-    _setup(seeded)
+    january_metering(seeded)
     status, payload, _ = _tariff(seeded, "T-EXP-02", "export", "0.11", "2026-06-01T00:00:00Z")
     assert status == 1
     assert payload["error"] == "tariff_overlap"  # type: ignore[index]
@@ -108,7 +98,7 @@ def test_tariff_overlap_and_missing(seeded: Runner) -> None:
 
 
 def test_partial_settlement_needs_acceptance(seeded: Runner) -> None:
-    _setup(seeded)
+    january_metering(seeded)
     estimated = _reading(
         seeded, "M-EXP-01", "2026-02-28T00:00:00Z", "4000", "--quality", "estimated"
     )
@@ -146,7 +136,7 @@ def test_curtailment_limit_and_estimate(seeded: Runner) -> None:
 
 
 def test_tariff_list_show_and_error_paths(seeded: Runner) -> None:
-    _setup(seeded)
+    january_metering(seeded)
     status, payload, _ = seeded("tariff", "list", "--site", "SITE-01")
     assert payload["count"] == 2  # type: ignore[index]
     assert _settlement(seeded, "SET-01")[0] == 0

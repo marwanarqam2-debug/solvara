@@ -4,7 +4,7 @@ from datetime import date
 
 from solvara.contracts import period_windows
 from solvara.timeutil import add_months
-from tests.conftest import Runner, command
+from tests.conftest import Runner, command, january_settlement
 
 _DEFAULTS = {
     "--site": "SITE-01",
@@ -22,45 +22,6 @@ def _contract(run: Runner, code: str = "CON-01", **over: str) -> tuple[int, obje
     return command(run, ("contract", "add"), _DEFAULTS, code, **over)
 
 
-def _january_settlement(run: Runner, finalize: bool = True) -> None:
-    """Finalized January settlement netting 20000 cents, as in settlements tests."""
-    assert run("meter", "add", "M-EXP-01", "--site", "SITE-01", "--kind", "export")[0] == 0
-    assert run("meter", "add", "M-IMP-01", "--site", "SITE-01", "--kind", "import")[0] == 0
-    for code, kind, price in (("T-EXP-01", "export", "0.10"), ("T-IMP-01", "import", "0.20")):
-        argv = (
-            "tariff",
-            "add",
-            code,
-            "--site",
-            "SITE-01",
-            "--kind",
-            kind,
-            "--price-usd-per-kwh",
-            price,
-            "--valid-from",
-            "2026-01-01T00:00:00Z",
-        )
-        assert run(*argv)[0] == 0
-    for meter, start, end in (("M-EXP-01", "1000", "3400"), ("M-IMP-01", "500", "700")):
-        for at, value in (("2026-01-01T00:00:00Z", start), ("2026-01-31T00:00:00Z", end)):
-            argv = ("reading", "add", meter, "--at", at, "--cumulative-kwh", value)
-            assert run(*argv)[0] == 0
-    argv = (
-        "settlement",
-        "create",
-        "SET-01",
-        "--site",
-        "SITE-01",
-        "--from",
-        "2026-01-01T00:00:00Z",
-        "--to",
-        "2026-02-01T00:00:00Z",
-    )
-    assert run(*argv)[0] == 0
-    if finalize:
-        assert run("settlement", "finalize", "SET-01", actor="finance.lead")[0] == 0
-
-
 def test_add_months_anchored_clamp() -> None:
     assert add_months(date(2026, 1, 31), 1) == date(2026, 2, 28)
     assert add_months(date(2026, 1, 31), 2) == date(2026, 3, 31)
@@ -73,7 +34,7 @@ def test_add_months_anchored_clamp() -> None:
 
 
 def test_generate_invoice_and_pay(seeded: Runner) -> None:
-    _january_settlement(seeded)
+    january_settlement(seeded)
     status, payload, _ = _contract(seeded)
     assert status == 0
     assert payload["contract"]["status"] == "draft"  # type: ignore[index]
@@ -139,7 +100,7 @@ def test_overdue_and_termination_guard(seeded: Runner) -> None:
 
 
 def test_partial_billing_requires_acceptance(seeded: Runner) -> None:
-    _january_settlement(seeded, finalize=False)  # draft settlement overlaps January
+    january_settlement(seeded, finalize=False)  # draft settlement overlaps January
     assert _contract(seeded)[0] == 0
     assert seeded("contract", "status", "CON-01", "active")[0] == 0
     assert seeded("billing", "generate", "CON-01")[0] == 0
