@@ -5,6 +5,22 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.13.0] - 2023-12-23
+
+### Added
+
+- Settlement reconciliation: `settlement reconcile` checks header
+  totals against tariff lines (each line recomputed from energy and
+  price) and reports overlapping billing periods and whether the
+  settlement's net cents reached an invoice; `report reconciliation`
+  summarises totals by status and names every problem settlement.
+  Discrepancies and finalized-but-unbilled money exit `1`.
+
+### Changed
+
+- Settlement listing fetches all tariff lines in one batched query
+  instead of one query per settlement.
+
 ## [0.12.0] - 2023-12-23
 
 ### Fixed
