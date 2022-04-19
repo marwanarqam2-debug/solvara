@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import argparse
 from typing import Any
 
 from solvara import crew as c
+from solvara import rostering
 from solvara.cli_common import (
     arg,
     command_group,
@@ -13,6 +15,8 @@ from solvara.cli_common import (
     message_handler,
     status_handler,
 )
+from solvara.render import Payload
+from solvara.store import Store
 
 _crew_add = entity_handler(
     "crew",
@@ -211,6 +215,27 @@ def register(sub: Any) -> None:
             ),
             ("cancel", "cancel a shift", _shift_cancel, (arg("code"),)),
             ("list", "list shifts", _shift_list, (arg("--crew"), arg("--site"))),
+            (
+                "eligible",
+                "crew eligible for a proposed shift",
+                _shift_eligible,
+                (
+                    arg("--site", required=True),
+                    arg("--duty", required=True, choices=c.DUTIES),
+                    arg("--starts-at", required=True),
+                    arg("--ends-at", required=True),
+                ),
+            ),
+            (
+                "roster",
+                "scheduled hours report",
+                _shift_roster,
+                (
+                    arg("--from", dest="from_at", required=True),
+                    arg("--to", dest="to_at", required=True),
+                    arg("--site"),
+                ),
+            ),
         ),
     )
     command_group(
@@ -243,3 +268,39 @@ def register(sub: Any) -> None:
             ("report", "consumption by work order", _part_report, (arg("--work-order"),)),
         ),
     )
+
+
+def _shift_eligible(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    report = rostering.eligible_crew(
+        store,
+        site_code=args.site,
+        duty=args.duty,
+        starts_at=args.starts_at,
+        ends_at=args.ends_at,
+    )
+    lines = [
+        f"{item['crew']} {'eligible' if item['eligible'] else 'not eligible'}"
+        + ("" if item["eligible"] else f" ({', '.join(item['reasons'])})")
+        for item in report["crew"]
+    ]
+    return {"eligibility": report}, lines, 0 if report["eligible_count"] else 1
+
+
+def _shift_roster(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    report = rostering.roster_report(
+        store,
+        start=args.from_at,
+        end=args.to_at,
+        site_code=args.site
+    )
+    lines = [f"{report['shift_count']} shifts, {report['scheduled_hours']} scheduled hours"]
+    lines += [
+        f"{entry['crew']}: {entry['shifts']} shifts, {entry['scheduled_hours']} hours"
+        for entry in report["crew"]
+    ]
+    lines += [
+        f"certification risk: {risk['crew']} {risk['certification']}"
+        f" expires {risk['expires_on']} during {risk['shift']}"
+        for risk in report["certification_risks"]
+    ]
+    return {"roster": report}, lines, 1 if report["certification_risks"] else 0

@@ -142,3 +142,50 @@ def seeded(run: Runner) -> Runner:
     for argv in commands:
         assert run(*argv)[0] == 0, argv
     return run
+
+
+def january_metering(run: Runner) -> None:
+    """Export/import meters, tariffs and January readings at SITE-01.
+
+    Export 2400 kWh at 10c and import 200 kWh at 20c, so a January
+    settlement nets exactly 20000 cents.
+    """
+    assert run("meter", "add", "M-EXP-01", "--site", "SITE-01", "--kind", "export")[0] == 0
+    assert run("meter", "add", "M-IMP-01", "--site", "SITE-01", "--kind", "import")[0] == 0
+    for code, kind, price in (("T-EXP-01", "export", "0.10"), ("T-IMP-01", "import", "0.20")):
+        argv = (
+            "tariff",
+            "add",
+            code,
+            "--site",
+            "SITE-01",
+            "--kind",
+            kind,
+            "--price-usd-per-kwh",
+            price,
+            "--valid-from",
+            "2026-01-01T00:00:00Z",
+        )
+        assert run(*argv)[0] == 0
+    for meter, start, end in (("M-EXP-01", "1000", "3400"), ("M-IMP-01", "500", "700")):
+        for at, value in (("2026-01-01T00:00:00Z", start), ("2026-01-31T00:00:00Z", end)):
+            assert run("reading", "add", meter, "--at", at, "--cumulative-kwh", value)[0] == 0
+
+
+def january_settlement(run: Runner, finalize: bool = True) -> None:
+    """January metering plus SET-01, finalized unless ``finalize`` is false."""
+    january_metering(run)
+    argv = (
+        "settlement",
+        "create",
+        "SET-01",
+        "--site",
+        "SITE-01",
+        "--from",
+        "2026-01-01T00:00:00Z",
+        "--to",
+        "2026-02-01T00:00:00Z",
+    )
+    assert run(*argv)[0] == 0
+    if finalize:
+        assert run("settlement", "finalize", "SET-01", actor="finance.lead")[0] == 0

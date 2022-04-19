@@ -190,9 +190,18 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `cert expiring --within-days N --as-of DATE`
 - `shift add CODE --crew CREW --site SITE --duty operations|electrical|height_work|battery_work --starts-at TIMESTAMP --ends-at TIMESTAMP`
   — no overlaps, at least 11 hours rest between shifts, at most 12
-  hours per shift, and electrical/height/battery duties require a
-  certification valid on the shift start date.
+  hours per shift, at most 60 scheduled hours in any rolling seven
+  days, and electrical/height/battery duties require a certification
+  valid on the shift start date. Certifications of one kind for one
+  person must not overlap in validity.
 - `shift cancel CODE`, `shift list [--crew CREW] [--site SITE]`
+- `shift eligible --site SITE --duty DUTY --starts-at TIMESTAMP --ends-at TIMESTAMP`
+  — every crew member assessed with the same rules `shift add`
+  enforces, eligible first with reasons for the rest; exits `1` when
+  nobody is eligible.
+- `shift roster --from TIMESTAMP --to TIMESTAMP [--site SITE]` —
+  scheduled hours per crew, duty and site, flagging certifications
+  that expire during a shift that needs them (exit `1`).
 - `part add CODE --name NAME [--unit UNIT]`, `part list`
 - `part consume --work-order WO --part PART --quantity N [--note TEXT]`
   — consumption is recorded against the work order's asset; Solvara

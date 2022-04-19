@@ -3,13 +3,14 @@
 Scheduling rules: no overlapping shifts for one person, at least 11
 hours rest between shifts, shifts at most 12 hours, and duties that
 require a certification (electrical, height work, battery work) need a
-certification valid on the shift start date. Spare parts are recorded
+certification valid on the shift start date, and at most 60
+scheduled hours in any rolling seven days. Spare parts are recorded
 only as consumption against a work order — this is not a stock system.
 """
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from solvara.entity import (
     Spec,
@@ -54,6 +55,8 @@ DUTY_CERT: dict[str, str | None] = {
 }
 MIN_REST = timedelta(hours=11)
 MAX_SHIFT = timedelta(hours=12)
+MAX_WEEKLY = timedelta(hours=60)
+WEEK = timedelta(days=7)
 
 
 def _must(row: Row | None) -> Row:
@@ -154,6 +157,16 @@ def add_certification(
     with store.transaction():
         crew = _crew_row(store, crew_code)
         require_unique_code(store, "certifications", code, "certification")
+        clash = store.fetch_one(
+            "SELECT code FROM certifications WHERE crew_id = ? AND kind = ?"
+            " AND issued_on <= ? AND expires_on >= ?",
+            (crew["id"], kind, expires.isoformat(), issued.isoformat()),
+        )
+        if clash is not None:
+            raise ConflictError(
+                f"{kind} certification overlaps {clash['code']} for {crew_code}",
+                code="certification_overlap",
+            )
         store.execute(
             "INSERT INTO certifications(code, crew_id, kind, issued_on, expires_on, created_at)"
             " VALUES (?, ?, ?, ?, ?, ?)",
@@ -216,6 +229,50 @@ _SHIFT_SELECT = (
 )
 
 
+def shift_conflicts(
+    store: Store, crew_id: int, crew_code: str, start: datetime, end: datetime
+) -> list[tuple[str, str]]:
+    """Every scheduling rule a proposed shift would break, in rule order.
+
+    One implementation serves both ``add_shift`` (raise the first) and
+    eligibility reporting (show them all), so the two can never drift.
+    The weekly cap counts scheduled seconds overlapping the rolling
+    seven days before the proposed shift ends.
+    """
+    found: list[tuple[str, str]] = []
+    existing = store.fetch_all(
+        "SELECT * FROM shifts WHERE crew_id = ? AND status = 'scheduled' ORDER BY starts_at",
+        (crew_id,),
+    )
+    weekly = end - start
+    for row in existing:
+        other_start = parse_instant(str(row["starts_at"]))
+        other_end = parse_instant(str(row["ends_at"]))
+        if overlaps(start, end, other_start, other_end):
+            found.append(("shift_overlap", f"shift overlaps {row['code']} for {crew_code}"))
+        elif max(start - other_end, other_start - end) < MIN_REST:
+            found.append(("rest_violation", f"less than 11 hours rest around shift {row['code']}"))
+        window_start = end - WEEK
+        clipped = min(other_end, end) - max(other_start, window_start)
+        if clipped > timedelta(0):
+            weekly += clipped
+    if weekly > MAX_WEEKLY:
+        found.append(
+            ("weekly_hours_exceeded", f"more than 60 scheduled hours in 7 days for {crew_code}")
+        )
+    return found
+
+
+def valid_certification(store: Store, crew_id: int, kind: str, on_day: str) -> str | None:
+    """Code of a certification of ``kind`` valid on ``on_day``, if any."""
+    row = store.fetch_one(
+        "SELECT code FROM certifications WHERE crew_id = ? AND kind = ?"
+        " AND issued_on <= ? AND expires_on >= ? ORDER BY expires_on",
+        (crew_id, kind, on_day, on_day),
+    )
+    return str(row["code"]) if row is not None else None
+
+
 def add_shift(
     store: Store,
     actor: str,
@@ -241,34 +298,17 @@ def add_shift(
         site = get_site_row(store, site_code)
         require_unique_code(store, "shifts", code, "shift")
         required_cert = DUTY_CERT[duty]
-        if required_cert is not None:
-            valid = store.fetch_one(
-                "SELECT code FROM certifications WHERE crew_id = ? AND kind = ?"
-                " AND issued_on <= ? AND expires_on >= ?",
-                (crew["id"], required_cert, start.date().isoformat(), start.date().isoformat()),
+        if required_cert is not None and (
+            valid_certification(store, int(crew["id"]), required_cert, start.date().isoformat())
+            is None
+        ):
+            raise ConflictError(
+                f"duty {duty} requires a valid {required_cert} certification",
+                code="certification_required",
             )
-            if valid is None:
-                raise ConflictError(
-                    f"duty {duty} requires a valid {required_cert} certification",
-                    code="certification_required",
-                )
-        existing = store.fetch_all(
-            "SELECT * FROM shifts WHERE crew_id = ? AND status = 'scheduled'",
-            (crew["id"],),
-        )
-        for row in existing:
-            other_start = parse_instant(str(row["starts_at"]))
-            other_end = parse_instant(str(row["ends_at"]))
-            if overlaps(start, end, other_start, other_end):
-                raise ConflictError(
-                    f"shift overlaps {row['code']} for {crew_code}", code="shift_overlap"
-                )
-            gap = max(start - other_end, other_start - end)
-            if gap < MIN_REST:
-                raise ConflictError(
-                    f"less than 11 hours rest around shift {row['code']}",
-                    code="rest_violation",
-                )
+        conflicts = shift_conflicts(store, int(crew["id"]), crew_code, start, end)
+        if conflicts:
+            raise ConflictError(conflicts[0][1], code=conflicts[0][0])
         store.execute(
             "INSERT INTO shifts(code, crew_id, site_id, duty, starts_at, ends_at, status,"
             " created_at) VALUES (?, ?, ?, ?, ?, ?, 'scheduled', ?)",

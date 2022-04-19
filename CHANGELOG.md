@@ -5,6 +5,25 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.14.0] - 2023-12-23
+
+### Added
+
+- Crew rostering depth: `shift eligible` assesses every crew member
+  for a proposed shift with the same conflict checker `shift add`
+  enforces (eligible first, reasons for the rest), and `shift roster`
+  reports scheduled hours per crew, duty and site, flagging
+  certifications that expire during a shift that needs them.
+- Scheduling rules: at most 60 scheduled hours in any rolling seven
+  days, and certifications of one kind for one person must not
+  overlap in validity.
+
+### Fixed
+
+- January settlement test setup is shared through conftest instead of
+  copied per test module, bringing repeated-block duplication back
+  under its ceiling; duplication ceilings ratcheted down.
+
 ## [0.13.0] - 2023-12-23
 
 ### Added
