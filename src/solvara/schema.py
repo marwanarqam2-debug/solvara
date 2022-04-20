@@ -517,3 +517,34 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
+
+# Foreign-key-safe insertion order for the tables this version knows.
+TABLE_ORDER = (
+    "sites",
+    "assets",
+    "meters",
+    "readings",
+    "tariffs",
+    "curtailments",
+    "settlements",
+    "settlement_lines",
+    "work_orders",
+    "permits",
+    "inspections",
+    "faults",
+    "outages",
+    "crew_members",
+    "certifications",
+    "shifts",
+    "spare_parts",
+    "part_consumption",
+    "stock_movements",
+    "dispatch_plans",
+    "forecasts",
+    "contracts",
+    "billing_periods",
+    "decommission_plans",
+    "decommission_steps",
+    "users",
+    "audit_log",
+)
