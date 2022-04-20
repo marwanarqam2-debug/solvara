@@ -10,7 +10,7 @@ from solvara.assets import get_asset_row
 from solvara.entity import Spec, asset_entity_row, lister, present, require_unique_code
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.store import Row, Store
+from solvara.store import Store
 from solvara.timeutil import format_instant, now_utc, parse_instant, require_period
 from solvara.validate import (
     choice_filter,
@@ -35,10 +35,6 @@ _FAULT_SPEC: Spec = (
     ("resolved_at", "resolved_at"),
     ("resolution", "resolution"),
 )
-
-
-def _present_fault(row: Row) -> Payload:
-    return present(row, _FAULT_SPEC)
 
 
 def add_fault(
@@ -71,7 +67,7 @@ def add_fault(
             )
             store.audit(actor, "asset.status", "asset", asset_code, "operating->faulted (fault)")
         store.audit(actor, "fault.add", "fault", code, f"{severity} on {asset_code}")
-        return _present_fault(asset_entity_row(store, "faults", code, "fault"))
+        return present(asset_entity_row(store, "faults", code, "fault"), _FAULT_SPEC)
 
 
 def set_fault_status(
@@ -107,7 +103,7 @@ def set_fault_status(
             ),
         )
         store.audit(actor, "fault.status", "fault", str(row["code"]), f"{current}->{status}")
-        return _present_fault(asset_entity_row(store, "faults", code, "fault"))
+        return present(asset_entity_row(store, "faults", code, "fault"), _FAULT_SPEC)
 
 
 list_faults = lister(
@@ -132,10 +128,6 @@ _OUTAGE_SPEC: Spec = (
     ("planned", lambda r: bool(r["planned"])),
     ("note", "note"),
 )
-
-
-def _present_outage(row: Row) -> Payload:
-    return present(row, _OUTAGE_SPEC)
 
 
 def add_outage(
@@ -182,7 +174,7 @@ def add_outage(
             ),
         )
         store.audit(actor, "outage.add", "outage", code, f"{cause} on {asset_code}")
-        return _present_outage(asset_entity_row(store, "outages", code, "outage"))
+        return present(asset_entity_row(store, "outages", code, "outage"), _OUTAGE_SPEC)
 
 
 def close_outage(store: Store, actor: str, code: str, *, ends_at: str) -> Payload:
@@ -196,7 +188,7 @@ def close_outage(store: Store, actor: str, code: str, *, ends_at: str) -> Payloa
             "UPDATE outages SET ends_at = ? WHERE id = ?", (format_instant(end), row["id"])
         )
         store.audit(actor, "outage.close", "outage", str(row["code"]))
-        return _present_outage(asset_entity_row(store, "outages", code, "outage"))
+        return present(asset_entity_row(store, "outages", code, "outage"), _OUTAGE_SPEC)
 
 
 list_outages = lister(

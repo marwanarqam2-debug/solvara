@@ -287,12 +287,7 @@ def _shift_eligible(args: argparse.Namespace, store: Store) -> tuple[Payload, li
 
 
 def _shift_roster(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = rostering.roster_report(
-        store,
-        start=args.from_at,
-        end=args.to_at,
-        site_code=args.site
-    )
+    report = rostering.roster_report(store, start=args.from_at, end=args.to_at, site_code=args.site)
     lines = [f"{report['shift_count']} shifts, {report['scheduled_hours']} scheduled hours"]
     lines += [
         f"{entry['crew']}: {entry['shifts']} shifts, {entry['scheduled_hours']} hours"

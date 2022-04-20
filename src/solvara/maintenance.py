@@ -18,7 +18,7 @@ from solvara.entity import (
 )
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.store import Row, Store
+from solvara.store import Store
 from solvara.timeutil import format_instant, now_utc, parse_instant, require_period
 from solvara.validate import (
     choice_filter,
@@ -54,10 +54,6 @@ _WORK_SPEC: Spec = (
     ("completed_at", "completed_at"),
     ("completion_note", "completion_note"),
 )
-
-
-def _present_work(row: Row) -> Payload:
-    return present(row, _WORK_SPEC)
 
 
 def add_work_order(
@@ -109,7 +105,7 @@ def add_work_order(
             ),
         )
         store.audit(actor, "work.add", "work_order", code, f"on {asset_code}")
-        return _present_work(asset_entity_row(store, "work_orders", code, "work_order"))
+        return present(asset_entity_row(store, "work_orders", code, "work_order"), _WORK_SPEC)
 
 
 def set_work_status(store: Store, actor: str, code: str, status: str, *, note: str = "") -> Payload:
@@ -160,7 +156,7 @@ def set_work_status(store: Store, actor: str, code: str, status: str, *, note: s
             ),
         )
         store.audit(actor, "work.status", "work_order", str(row["code"]), f"{current}->{status}")
-        return _present_work(asset_entity_row(store, "work_orders", code, "work_order"))
+        return present(asset_entity_row(store, "work_orders", code, "work_order"), _WORK_SPEC)
 
 
 list_work_orders = lister(
@@ -177,4 +173,4 @@ list_work_orders = lister(
 
 
 def get_work_order(store: Store, code: str) -> Payload:
-    return _present_work(asset_entity_row(store, "work_orders", code, "work_order"))
+    return present(asset_entity_row(store, "work_orders", code, "work_order"), _WORK_SPEC)
