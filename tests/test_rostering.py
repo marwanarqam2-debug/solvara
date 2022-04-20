@@ -1,56 +1,17 @@
 """Roster eligibility, weekly cap, certification overlap and hours."""
 
-from tests.conftest import Runner
-
-
-def _add_crew(run: Runner, code: str, role: str = "electrician") -> None:
-    argv = ("crew", "add", code, "--name", f"Crew {code}", "--role", role)
-    assert run(*argv, "--home-site", "SITE-01")[0] == 0
-
-
-def _cert(run: Runner, code: str, crew: str, expires: str = "2027-01-01"):
-    return run(
-        "cert",
-        "add",
-        code,
-        "--crew",
-        crew,
-        "--kind",
-        "electrical",
-        "--issued-on",
-        "2025-01-01",
-        "--expires-on",
-        expires,
-    )
-
-
-def _shift(run: Runner, code: str, crew: str, starts: str, ends: str, duty: str = "operations"):
-    return run(
-        "shift",
-        "add",
-        code,
-        "--crew",
-        crew,
-        "--site",
-        "SITE-01",
-        "--duty",
-        duty,
-        "--starts-at",
-        starts,
-        "--ends-at",
-        ends,
-    )
+from tests.conftest import Runner, add_certification_cmd, add_crew_member, add_shift_cmd
 
 
 def test_eligibility_ranks_and_explains(seeded: Runner) -> None:
-    _add_crew(seeded, "CR-01")
-    _add_crew(seeded, "CR-02", role="technician")
-    _add_crew(seeded, "CR-03", role="operator")
-    assert _cert(seeded, "CERT-01", "CR-01")[0] == 0
-    assert _cert(seeded, "CERT-02", "CR-02")[0] == 0
+    add_crew_member(seeded, "CR-01")
+    add_crew_member(seeded, "CR-02", role="technician")
+    add_crew_member(seeded, "CR-03", role="operator")
+    assert add_certification_cmd(seeded, "CERT-01", crew="CR-01")[0] == 0
+    assert add_certification_cmd(seeded, "CERT-02", crew="CR-02")[0] == 0
     # CR-02 already works that window; CR-03 has no electrical cert.
     window = ("2026-02-01T08:00:00Z", "2026-02-01T16:00:00Z")
-    assert _shift(seeded, "SH-01", "CR-02", *window, duty="electrical")[0] == 0
+    assert add_shift_cmd(seeded, "SH-01", *window, crew="CR-02", duty="electrical")[0] == 0
     status, payload, _ = seeded(
         "shift",
         "eligible",
@@ -72,7 +33,7 @@ def test_eligibility_ranks_and_explains(seeded: Runner) -> None:
     assert "shift_overlap" in reasons["CR-02"]
     assert reasons["CR-03"] == ["certification_required"]
     # The eligible person really can be scheduled (same checker).
-    assert _shift(seeded, "SH-02", "CR-01", *window, duty="electrical")[0] == 0
+    assert add_shift_cmd(seeded, "SH-02", *window, crew="CR-01", duty="electrical")[0] == 0
     # Nobody eligible for a second electrical shift in the same window
     # once CR-01 is booked too: exit 1, not an error.
     status, payload, _ = seeded(
@@ -92,23 +53,28 @@ def test_eligibility_ranks_and_explains(seeded: Runner) -> None:
 
 
 def test_weekly_hours_cap(seeded: Runner) -> None:
-    _add_crew(seeded, "CR-01")
+    add_crew_member(seeded, "CR-01")
     # Five 12-hour days with 12 hours rest = 60 hours in seven days.
     for day in range(1, 6):
         starts, ends = f"2026-02-0{day}T08:00:00Z", f"2026-02-0{day}T20:00:00Z"
-        assert _shift(seeded, f"SH-0{day}", "CR-01", starts, ends)[0] == 0
-    status, payload, _ = _shift(
-        seeded, "SH-06", "CR-01", "2026-02-06T08:00:00Z", "2026-02-06T16:00:00Z"
+        assert add_shift_cmd(seeded, f"SH-0{day}", starts, ends)[0] == 0
+    status, payload, _ = add_shift_cmd(
+        seeded, "SH-06", "2026-02-06T08:00:00Z", "2026-02-06T16:00:00Z", crew="CR-01"
     )
     assert status == 1
     assert payload["error"] == "weekly_hours_exceeded"  # type: ignore[index]
     # After the window slides past the first day it fits again.
-    assert _shift(seeded, "SH-06", "CR-01", "2026-02-09T08:00:00Z", "2026-02-09T16:00:00Z")[0] == 0
+    assert (
+        add_shift_cmd(
+            seeded, "SH-06", "2026-02-09T08:00:00Z", "2026-02-09T16:00:00Z", crew="CR-01"
+        )[0]
+        == 0
+    )
 
 
 def test_certification_overlap_refused(seeded: Runner) -> None:
-    _add_crew(seeded, "CR-01")
-    assert _cert(seeded, "CERT-01", "CR-01", expires="2026-06-01")[0] == 0
+    add_crew_member(seeded, "CR-01")
+    assert add_certification_cmd(seeded, "CERT-01", crew="CR-01", expires="2026-06-01")[0] == 0
     status, payload, _ = seeded(
         "cert",
         "add",
@@ -142,22 +108,26 @@ def test_certification_overlap_refused(seeded: Runner) -> None:
 
 
 def test_roster_report_hours_and_risks(seeded: Runner) -> None:
-    _add_crew(seeded, "CR-01")
-    _add_crew(seeded, "CR-02", role="technician")
+    add_crew_member(seeded, "CR-01")
+    add_crew_member(seeded, "CR-02", role="technician")
     # Cert valid on the shift start date, expiring before it ends.
-    assert _cert(seeded, "CERT-01", "CR-01", expires="2026-02-01")[0] == 0
+    assert add_certification_cmd(seeded, "CERT-01", crew="CR-01", expires="2026-02-01")[0] == 0
     assert (
-        _shift(
+        add_shift_cmd(
             seeded,
             "SH-01",
-            "CR-01",
             "2026-02-01T20:00:00Z",
             "2026-02-02T04:00:00Z",
             duty="electrical",
         )[0]
         == 0
     )
-    assert _shift(seeded, "SH-02", "CR-02", "2026-02-01T08:00:00Z", "2026-02-01T16:00:00Z")[0] == 0
+    assert (
+        add_shift_cmd(
+            seeded, "SH-02", "2026-02-01T08:00:00Z", "2026-02-01T16:00:00Z", crew="CR-02"
+        )[0]
+        == 0
+    )
     status, payload, text = seeded(
         "shift",
         "roster",
