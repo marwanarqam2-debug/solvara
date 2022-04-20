@@ -43,6 +43,7 @@ TABLE_ORDER = (
     "shifts",
     "spare_parts",
     "part_consumption",
+    "stock_movements",
     "dispatch_plans",
     "forecasts",
     "contracts",
