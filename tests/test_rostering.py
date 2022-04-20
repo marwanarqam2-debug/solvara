@@ -3,16 +3,8 @@
 from tests.conftest import Runner, add_certification_cmd, add_crew_member, add_shift_cmd
 
 
-def test_eligibility_ranks_and_explains(seeded: Runner) -> None:
-    add_crew_member(seeded, "CR-01")
-    add_crew_member(seeded, "CR-02", role="technician")
-    add_crew_member(seeded, "CR-03", role="operator")
-    assert add_certification_cmd(seeded, "CERT-01", crew="CR-01")[0] == 0
-    assert add_certification_cmd(seeded, "CERT-02", crew="CR-02")[0] == 0
-    # CR-02 already works that window; CR-03 has no electrical cert.
-    window = ("2026-02-01T08:00:00Z", "2026-02-01T16:00:00Z")
-    assert add_shift_cmd(seeded, "SH-01", *window, crew="CR-02", duty="electrical")[0] == 0
-    status, payload, _ = seeded(
+def _eligible(run: Runner, window: tuple[str, str]):
+    return run(
         "shift",
         "eligible",
         "--site",
@@ -24,6 +16,18 @@ def test_eligibility_ranks_and_explains(seeded: Runner) -> None:
         "--ends-at",
         window[1],
     )
+
+
+def test_eligibility_ranks_and_explains(seeded: Runner) -> None:
+    add_crew_member(seeded, "CR-01")
+    add_crew_member(seeded, "CR-02", role="technician")
+    add_crew_member(seeded, "CR-03", role="operator")
+    assert add_certification_cmd(seeded, "CERT-01", crew="CR-01")[0] == 0
+    assert add_certification_cmd(seeded, "CERT-02", crew="CR-02")[0] == 0
+    # CR-02 already works that window; CR-03 has no electrical cert.
+    window = ("2026-02-01T08:00:00Z", "2026-02-01T16:00:00Z")
+    assert add_shift_cmd(seeded, "SH-01", *window, crew="CR-02", duty="electrical")[0] == 0
+    status, payload, _ = _eligible(seeded, window)
     report = payload["eligibility"]  # type: ignore[index]
     assert status == 0
     assert report["eligible_count"] == 1
@@ -36,18 +40,7 @@ def test_eligibility_ranks_and_explains(seeded: Runner) -> None:
     assert add_shift_cmd(seeded, "SH-02", *window, crew="CR-01", duty="electrical")[0] == 0
     # Nobody eligible for a second electrical shift in the same window
     # once CR-01 is booked too: exit 1, not an error.
-    status, payload, _ = seeded(
-        "shift",
-        "eligible",
-        "--site",
-        "SITE-01",
-        "--duty",
-        "electrical",
-        "--starts-at",
-        window[0],
-        "--ends-at",
-        window[1],
-    )
+    status, payload, _ = _eligible(seeded, window)
     assert status == 1
     assert payload["eligibility"]["eligible_count"] == 0  # type: ignore[index]
 
@@ -75,34 +68,14 @@ def test_weekly_hours_cap(seeded: Runner) -> None:
 def test_certification_overlap_refused(seeded: Runner) -> None:
     add_crew_member(seeded, "CR-01")
     assert add_certification_cmd(seeded, "CERT-01", crew="CR-01", expires="2026-06-01")[0] == 0
-    status, payload, _ = seeded(
-        "cert",
-        "add",
-        "CERT-02",
-        "--crew",
-        "CR-01",
-        "--kind",
-        "electrical",
-        "--issued-on",
-        "2026-05-01",
-        "--expires-on",
-        "2027-05-01",
+    status, payload, _ = add_certification_cmd(
+        seeded, "CERT-02", issued="2026-05-01", expires="2027-05-01"
     )
     assert status == 1
     assert payload["error"] == "certification_overlap"  # type: ignore[index]
     # A renewal starting after expiry is fine.
-    status, _, _ = seeded(
-        "cert",
-        "add",
-        "CERT-02",
-        "--crew",
-        "CR-01",
-        "--kind",
-        "electrical",
-        "--issued-on",
-        "2026-06-02",
-        "--expires-on",
-        "2027-06-02",
+    status, _, _ = add_certification_cmd(
+        seeded, "CERT-02", issued="2026-06-02", expires="2027-06-02"
     )
     assert status == 0
 

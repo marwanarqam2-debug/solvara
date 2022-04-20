@@ -243,3 +243,8 @@ def add_shift_cmd(
         "--ends-at",
         ends,
     )
+
+
+def add_generation_meter(run: Runner, code: str = "M-GEN-01", asset: str = "PV-01") -> None:
+    argv = ("meter", "add", code, "--site", "SITE-01", "--kind", "generation")
+    assert run(*argv, "--asset", asset)[0] == 0

@@ -21,8 +21,6 @@ from solvara.errors import EnvironmentError_, ValidationError
 from solvara.render import Payload
 from solvara.schema import SCHEMA_VERSION, TABLE_ORDER
 from solvara.store import Store
-
-__all__ = ["TABLE_ORDER"]
 from solvara.timeutil import format_instant, now_utc
 
 

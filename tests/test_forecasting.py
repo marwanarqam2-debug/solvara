@@ -1,6 +1,6 @@
 """Forecasts: capacity validation, revisions, accuracy vs metering."""
 
-from tests.conftest import Runner, command
+from tests.conftest import Runner, add_generation_meter, command
 
 WINDOW = ("2026-01-01T00:00:00Z", "2026-01-01T12:00:00Z")
 
@@ -22,20 +22,7 @@ def _forecast(run: Runner, code: str = "FC-01", **over: str) -> tuple[int, objec
 
 
 def _generation(run: Runner, end_kwh: str = "2000", quality: str = "actual") -> None:
-    assert (
-        run(
-            "meter",
-            "add",
-            "M-GEN-01",
-            "--site",
-            "SITE-01",
-            "--kind",
-            "generation",
-            "--asset",
-            "PV-01",
-        )[0]
-        == 0
-    )
+    add_generation_meter(run)
     for at, value in ((WINDOW[0], "0"), (WINDOW[1], end_kwh)):
         argv = ["reading", "add", "M-GEN-01", "--at", at, "--cumulative-kwh", value]
         if at == WINDOW[1] and quality != "actual":
