@@ -5,6 +5,25 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.15.0] - 2023-12-23
+
+### Added
+
+- Site spare-part stock (schema v11): a coded movement ledger
+  (receipt, issue, return, adjustment) per part per site, with
+  balances derived from the ledger, reorder points and low-stock
+  flagging. Work-order consumption draws down tracked stock and
+  over-issue is refused atomically; returns cannot exceed net
+  consumed; adjustments require a reason and cannot go negative.
+  Consumption reporting is now net of returns.
+
+### Changed
+
+- One table list in the schema module (coded tables derived from
+  it), shared CLI argument specs and handler factories, and shared
+  test command helpers replace repeated declarations; duplication
+  ceilings ratcheted down.
+
 ## [0.14.0] - 2023-12-23
 
 ### Added
