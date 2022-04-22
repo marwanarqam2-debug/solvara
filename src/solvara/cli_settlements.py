@@ -7,10 +7,15 @@ from typing import Any
 
 from solvara import reconciliation, settlements
 from solvara.cli_common import (
+    CODE_ARG,
+    ENDS_ARG,
+    SITE_ARG,
+    STARTS_ARG,
     all_keys,
     arg,
     command_group,
-    listing,
+    list_handler,
+    message_handler,
     show_handler,
     single_command,
 )
@@ -48,19 +53,6 @@ def _tariff_add(args: argparse.Namespace, store: Store) -> tuple[Payload, list[s
     return {"tariff": tariff}, kv(tariff, all_keys(tariff)), 0
 
 
-def _tariff_list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    rows = settlements.list_tariffs(store, site_code=args.site)
-    columns = [
-        ("code", "code"),
-        ("site", "site"),
-        ("kind", "kind"),
-        ("price_micro_cents_per_kwh", "micro-cents/kWh"),
-        ("valid_from", "from"),
-        ("valid_to", "to"),
-    ]
-    return listing("tariffs", rows, columns)
-
-
 def _curtailment_add(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     item = settlements.add_curtailment(
         store,
@@ -73,24 +65,6 @@ def _curtailment_add(args: argparse.Namespace, store: Store) -> tuple[Payload, l
         reason=args.reason or "",
     )
     return {"curtailment": item}, kv(item, [(k, k) for k in item]), 0
-
-
-def _curtailment_list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    rows = settlements.list_curtailments(store, site_code=args.site)
-    columns = [
-        ("code", "code"),
-        ("site", "site"),
-        ("starts_at", "starts"),
-        ("ends_at", "ends"),
-        ("limit_w", "limit W"),
-        ("status", "status"),
-    ]
-    return listing("curtailments", rows, columns)
-
-
-def _curtailment_cancel(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    item = settlements.cancel_curtailment(store, require_actor(args.actor), args.code)
-    return {"curtailment": item}, [f"{item['code']} cancelled"], 0
 
 
 def _curtailment_estimate(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
@@ -134,20 +108,6 @@ def _settlement_create(args: argparse.Namespace, store: Store) -> tuple[Payload,
     return {"settlement": item}, lines, 1 if item["partial"] else 0
 
 
-def _settlement_list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    rows = settlements.list_settlements(store, site_code=args.site)
-    columns = [
-        ("code", "code"),
-        ("site", "site"),
-        ("period_start", "from"),
-        ("period_end", "to"),
-        ("net_usd", "net USD"),
-        ("status", "status"),
-        ("partial", "partial"),
-    ]
-    return listing("settlements", rows, columns)
-
-
 _settlement_show = show_handler("settlement", _SETTLEMENT_KEYS, settlements.get_settlement)
 
 
@@ -166,18 +126,60 @@ def _settlement_reconcile(args: argparse.Namespace, store: Store) -> tuple[Paylo
     return {"reconciliation": report}, lines, 0 if report["reconciled"] else 1
 
 
-def _settlement_finalize(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    item = settlements.finalize_settlement(
-        store, require_actor(args.actor), args.code, accept_partial=args.accept_partial
-    )
-    return {"settlement": item}, [f"{item['code']} finalized net {item['net_usd']} USD"], 0
-
-
-def _settlement_void(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    item = settlements.void_settlement(
-        store, require_actor(args.actor), args.code, reason=args.reason
-    )
-    return {"settlement": item}, [f"{item['code']} voided"], 0
+_tariff_list = list_handler(
+    "tariffs",
+    [
+        ("code", "code"),
+        ("site", "site"),
+        ("kind", "kind"),
+        ("price_micro_cents_per_kwh", "micro-cents/kWh"),
+        ("valid_from", "from"),
+        ("valid_to", "to"),
+    ],
+    lambda a, s: settlements.list_tariffs(s, site_code=a.site),
+)
+_curtailment_list = list_handler(
+    "curtailments",
+    [
+        ("code", "code"),
+        ("site", "site"),
+        ("starts_at", "starts"),
+        ("ends_at", "ends"),
+        ("limit_w", "limit W"),
+        ("status", "status"),
+    ],
+    lambda a, s: settlements.list_curtailments(s, site_code=a.site),
+)
+_curtailment_cancel = message_handler(
+    "curtailment",
+    lambda a, s, actor: settlements.cancel_curtailment(s, actor, a.code),
+    lambda item: f"{item['code']} cancelled",
+)
+_settlement_list = list_handler(
+    "settlements",
+    [
+        ("code", "code"),
+        ("site", "site"),
+        ("period_start", "from"),
+        ("period_end", "to"),
+        ("net_usd", "net USD"),
+        ("status", "status"),
+        ("partial", "partial"),
+    ],
+    lambda a, s: settlements.list_settlements(s, site_code=a.site),
+)
+_settlement_finalize = message_handler(
+    "settlement",
+    lambda a, s, actor: settlements.finalize_settlement(
+        s, actor, a.code, accept_partial=a.accept_partial
+    ),
+    lambda item: f"{item['code']} finalized net {item['net_usd']} USD",
+)
+_settlement_void = message_handler(
+    "settlement",
+    lambda a, s, actor: settlements.void_settlement(s, actor, a.code, reason=a.reason),
+    lambda item: f"{item['code']} voided",
+)
 
 
 def register(sub: Any) -> None:
@@ -191,8 +193,8 @@ def register(sub: Any) -> None:
                 "add a tariff",
                 _tariff_add,
                 (
-                    arg("code"),
-                    arg("--site", required=True),
+                    CODE_ARG,
+                    SITE_ARG,
                     arg("--kind", required=True, choices=settlements.TARIFF_KINDS),
                     arg("--price-usd-per-kwh", required=True),
                     arg("--valid-from", required=True),
@@ -212,17 +214,17 @@ def register(sub: Any) -> None:
                 "add a curtailment window",
                 _curtailment_add,
                 (
-                    arg("code"),
-                    arg("--site", required=True),
-                    arg("--starts-at", required=True),
-                    arg("--ends-at", required=True),
+                    CODE_ARG,
+                    SITE_ARG,
+                    STARTS_ARG,
+                    ENDS_ARG,
                     arg("--limit-kw", required=True),
                     arg("--reason"),
                 ),
             ),
             ("list", "list curtailments", _curtailment_list, (arg("--site"),)),
-            ("cancel", "cancel a curtailment", _curtailment_cancel, (arg("code"),)),
-            ("estimate", "upper-bound curtailed energy", _curtailment_estimate, (arg("code"),)),
+            ("cancel", "cancel a curtailment", _curtailment_cancel, (CODE_ARG,)),
+            ("estimate", "upper-bound curtailed energy", _curtailment_estimate, (CODE_ARG,)),
         ),
     )
     single_command(
@@ -230,7 +232,7 @@ def register(sub: Any) -> None:
         "limit",
         "effective grid limit at an instant",
         _limit,
-        (arg("--site", required=True), arg("--at", required=True)),
+        (SITE_ARG, arg("--at", required=True)),
     )
     command_group(
         sub,
@@ -242,30 +244,30 @@ def register(sub: Any) -> None:
                 "create a draft settlement",
                 _settlement_create,
                 (
-                    arg("code"),
-                    arg("--site", required=True),
+                    CODE_ARG,
+                    SITE_ARG,
                     arg("--from", dest="from_at", required=True),
                     arg("--to", dest="to_at", required=True),
                 ),
             ),
             ("list", "list settlements", _settlement_list, (arg("--site"),)),
-            ("show", "show one settlement", _settlement_show, (arg("code"),)),
+            ("show", "show one settlement", _settlement_show, (CODE_ARG,)),
             (
                 "finalize",
                 "finalize a draft settlement",
                 _settlement_finalize,
                 (
-                    arg("code"),
+                    CODE_ARG,
                     arg("--accept-partial", action="store_true"),
                 ),
             ),
-            ("reconcile", "reconcile lines and billing", _settlement_reconcile, (arg("code"),)),
+            ("reconcile", "reconcile lines and billing", _settlement_reconcile, (CODE_ARG,)),
             (
                 "void",
                 "void a settlement",
                 _settlement_void,
                 (
-                    arg("code"),
+                    CODE_ARG,
                     arg("--reason", required=True),
                 ),
             ),
