@@ -124,6 +124,30 @@ def record_movement(
     return presented
 
 
+def _site_movement(
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    part_code: str,
+    site_code: str,
+    kind: str,
+    quantity_delta: int,
+    note: str,
+) -> Payload:
+    with store.transaction():
+        return record_movement(
+            store,
+            actor,
+            code=require_code(code),
+            part=part_row(store, part_code),
+            site=get_site_row(store, site_code),
+            kind=kind,
+            quantity_delta=quantity_delta,
+            note=note,
+        )
+
+
 def receive_part(
     store: Store,
     actor: str,
@@ -135,17 +159,16 @@ def receive_part(
     note: str = "",
 ) -> Payload:
     require_positive(quantity, "quantity")
-    with store.transaction():
-        return record_movement(
-            store,
-            actor,
-            code=require_code(code),
-            part=part_row(store, part_code),
-            site=get_site_row(store, site_code),
-            kind="receipt",
-            quantity_delta=quantity,
-            note=optional_text(note, "note"),
-        )
+    return _site_movement(
+        store,
+        actor,
+        code=code,
+        part_code=part_code,
+        site_code=site_code,
+        kind="receipt",
+        quantity_delta=quantity,
+        note=optional_text(note, "note"),
+    )
 
 
 def return_part(
@@ -219,17 +242,16 @@ def adjust_stock(
     reason = optional_text(reason, "reason")
     if not reason:
         raise ValidationError("stock adjustment requires a reason", code="note_required")
-    with store.transaction():
-        return record_movement(
-            store,
-            actor,
-            code=require_code(code),
-            part=part_row(store, part_code),
-            site=get_site_row(store, site_code),
-            kind="adjustment",
-            quantity_delta=quantity_delta,
-            note=reason,
-        )
+    return _site_movement(
+        store,
+        actor,
+        code=code,
+        part_code=part_code,
+        site_code=site_code,
+        kind="adjustment",
+        quantity_delta=quantity_delta,
+        note=reason,
+    )
 
 
 def set_reorder_point(store: Store, actor: str, *, part_code: str, reorder_point: int) -> Payload:
