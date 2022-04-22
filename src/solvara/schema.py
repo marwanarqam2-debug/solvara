@@ -489,6 +489,62 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             """,
         ),
     ),
+    (
+        11,
+        (
+            "ALTER TABLE spare_parts ADD COLUMN reorder_point INTEGER NOT NULL DEFAULT 0"
+            " CHECK (reorder_point >= 0)",
+            """
+            CREATE TABLE stock_movements (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                part_id INTEGER NOT NULL REFERENCES spare_parts(id),
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('receipt','issue','return','adjustment')),
+                quantity_delta INTEGER NOT NULL CHECK (quantity_delta != 0),
+                work_order_id INTEGER REFERENCES work_orders(id),
+                asset_id INTEGER REFERENCES assets(id),
+                note TEXT NOT NULL DEFAULT '',
+                actor TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX stock_movements_part_site_idx"
+            " ON stock_movements(part_id, site_id, id)",
+        ),
+    ),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
+
+# Foreign-key-safe insertion order for the tables this version knows.
+TABLE_ORDER = (
+    "sites",
+    "assets",
+    "meters",
+    "readings",
+    "tariffs",
+    "curtailments",
+    "settlements",
+    "settlement_lines",
+    "work_orders",
+    "permits",
+    "inspections",
+    "faults",
+    "outages",
+    "crew_members",
+    "certifications",
+    "shifts",
+    "spare_parts",
+    "part_consumption",
+    "stock_movements",
+    "dispatch_plans",
+    "forecasts",
+    "contracts",
+    "billing_periods",
+    "decommission_plans",
+    "decommission_steps",
+    "users",
+    "audit_log",
+)

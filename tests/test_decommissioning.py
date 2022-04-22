@@ -1,7 +1,7 @@
 """Decommissioning: blockers, ordered steps, approval, site guard."""
 
 from solvara.decommissioning import STEPS
-from tests.conftest import Runner, command
+from tests.conftest import Runner, add_generation_meter, command
 
 
 def _start(run: Runner, code: str = "DEC-01", asset: str = "PV-01", **over: str):
@@ -15,20 +15,7 @@ def _complete_all(run: Runner, code: str = "DEC-01") -> None:
 
 
 def test_full_decommissioning_flow(seeded: Runner) -> None:
-    assert (
-        seeded(
-            "meter",
-            "add",
-            "M-GEN-01",
-            "--site",
-            "SITE-01",
-            "--kind",
-            "generation",
-            "--asset",
-            "PV-01",
-        )[0]
-        == 0
-    )
+    add_generation_meter(seeded)
     status, payload, _ = _start(seeded)
     assert status == 0
     plan = payload["decommission_plan"]  # type: ignore[index]

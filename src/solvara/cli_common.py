@@ -49,6 +49,17 @@ def arg(*flags: str, **kwargs: Any) -> ArgSpec:
     return (flags, kwargs)
 
 
+# Argument specs shared by several command groups, declared once.
+CODE_ARG = arg("code")
+SITE_ARG = arg("--site", required=True)
+PART_ARG = arg("--part", required=True)
+WORK_ORDER_ARG = arg("--work-order", required=True)
+QUANTITY_ARG = arg("--quantity", type=int, required=True)
+NOTE_ARG = arg("--note")
+STARTS_ARG = arg("--starts-at", required=True)
+ENDS_ARG = arg("--ends-at", required=True)
+
+
 def command_group(
     sub: SubParsers, name: str, help_text: str, commands: tuple[CommandSpec, ...]
 ) -> None:

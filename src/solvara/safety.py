@@ -38,10 +38,6 @@ _PERMIT_SPEC: Spec = (
 )
 
 
-def _present_permit(row: Row) -> Payload:
-    return present(row, _PERMIT_SPEC)
-
-
 def _permitasset_entity_row(store: Store, code: str) -> Row:
     row = store.fetch_one(
         "SELECT permits.*, assets.code AS asset_code, work_orders.code AS work_order_code"
@@ -71,7 +67,7 @@ def request_permit(store: Store, actor: str, *, code: str, work_order_code: str)
             (code, work["id"], work["asset_id"], actor, now, now),
         )
         store.audit(actor, "permit.request", "permit", code, f"for {work_order_code}")
-        return _present_permit(_permitasset_entity_row(store, code))
+        return present(_permitasset_entity_row(store, code), _PERMIT_SPEC)
 
 
 def issue_permit(
@@ -104,7 +100,7 @@ def issue_permit(
             ),
         )
         store.audit(actor, "permit.issue", "permit", str(row["code"]), f"holder {lock_holder}")
-        return _present_permit(_permitasset_entity_row(store, code))
+        return present(_permitasset_entity_row(store, code), _PERMIT_SPEC)
 
 
 def _permit_transition(
@@ -133,7 +129,7 @@ def _permit_transition(
             (to_status, format_instant(now_utc()), to_status, format_instant(now_utc()), row["id"]),
         )
         store.audit(actor, action, "permit", str(row["code"]))
-        return _present_permit(_permitasset_entity_row(store, code))
+        return present(_permitasset_entity_row(store, code), _PERMIT_SPEC)
 
 
 def activate_permit(store: Store, actor: str, code: str) -> Payload:
@@ -162,7 +158,7 @@ def cancel_permit(store: Store, actor: str, code: str) -> Payload:
             (format_instant(now_utc()), row["id"]),
         )
         store.audit(actor, "permit.cancel", "permit", str(row["code"]))
-        return _present_permit(_permitasset_entity_row(store, code))
+        return present(_permitasset_entity_row(store, code), _PERMIT_SPEC)
 
 
 list_permits = lister(

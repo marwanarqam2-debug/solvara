@@ -202,11 +202,23 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `shift roster --from TIMESTAMP --to TIMESTAMP [--site SITE]` —
   scheduled hours per crew, duty and site, flagging certifications
   that expire during a shift that needs them (exit `1`).
-- `part add CODE --name NAME [--unit UNIT]`, `part list`
+- `part add CODE --name NAME [--unit UNIT] [--reorder-point N]`, `part list`
 - `part consume --work-order WO --part PART --quantity N [--note TEXT]`
-  — consumption is recorded against the work order's asset; Solvara
-  deliberately does not track stock levels.
-- `part report [--work-order WO]`
+  — consumption is recorded against the work order's asset and draws
+  down site stock when the part is tracked there; over-issue is
+  refused and rolls the consumption back.
+- `part receive CODE --part PART --site SITE --quantity N [--note TEXT]`
+- `part return CODE --work-order WO --part PART --quantity N [--note TEXT]`
+  — returns unused parts to the asset's site; more than net consumed
+  is refused.
+- `part adjust CODE --part PART --site SITE --quantity-delta N --reason TEXT`
+  — signed correction; the balance may not go negative.
+- `part reorder --part PART --reorder-point N`
+- `part stock [--site SITE] [--part PART] [--low]` — balances derived
+  from the movement ledger, flagged at or below the reorder point.
+- `part movements [--site SITE] [--part PART] [--kind K]` — the ledger.
+- `part report [--work-order WO]` — net consumption (consumed minus
+  returned) per work order and part.
 
 ## Reports, transfer, health, users
 

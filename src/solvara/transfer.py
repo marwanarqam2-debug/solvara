@@ -19,39 +19,9 @@ from typing import Any
 from solvara import __version__
 from solvara.errors import EnvironmentError_, ValidationError
 from solvara.render import Payload
-from solvara.schema import SCHEMA_VERSION
+from solvara.schema import SCHEMA_VERSION, TABLE_ORDER
 from solvara.store import Store
 from solvara.timeutil import format_instant, now_utc
-
-# Foreign-key-safe insertion order for the tables this version knows.
-TABLE_ORDER = (
-    "sites",
-    "assets",
-    "meters",
-    "readings",
-    "tariffs",
-    "curtailments",
-    "settlements",
-    "settlement_lines",
-    "work_orders",
-    "permits",
-    "inspections",
-    "faults",
-    "outages",
-    "crew_members",
-    "certifications",
-    "shifts",
-    "spare_parts",
-    "part_consumption",
-    "dispatch_plans",
-    "forecasts",
-    "contracts",
-    "billing_periods",
-    "decommission_plans",
-    "decommission_steps",
-    "users",
-    "audit_log",
-)
 
 
 def export_document(store: Store) -> Payload:

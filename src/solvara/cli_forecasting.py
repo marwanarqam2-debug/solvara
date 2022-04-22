@@ -7,6 +7,9 @@ from typing import Any
 
 from solvara import forecasting
 from solvara.cli_common import (
+    CODE_ARG,
+    NOTE_ARG,
+    SITE_ARG,
     arg,
     command_group,
     entity_handler,
@@ -108,8 +111,8 @@ def register(sub: Any) -> None:
                 "record a generation forecast",
                 entity_handler("forecast", _KEYS, _add),
                 (
-                    arg("code"),
-                    arg("--site", required=True),
+                    CODE_ARG,
+                    SITE_ARG,
                     arg("--source", required=True),
                     arg("--issued-at", required=True),
                     arg("--valid-from", required=True),
@@ -118,7 +121,7 @@ def register(sub: Any) -> None:
                     arg("--expected-peak-kw"),
                     arg("--confidence-percent", default="50"),
                     arg("--availability-percent", default="100"),
-                    arg("--note"),
+                    NOTE_ARG,
                 ),
             ),
             (
@@ -137,13 +140,13 @@ def register(sub: Any) -> None:
                     arg("--status", choices=forecasting.FORECAST_STATUSES),
                 ),
             ),
-            ("show", "show one forecast", _show, (arg("code"),)),
+            ("show", "show one forecast", _show, (CODE_ARG,)),
             (
                 "accuracy",
                 "score forecasts against metered generation",
                 _accuracy,
                 (
-                    arg("--site", required=True),
+                    SITE_ARG,
                     arg("--from", dest="from_at", required=True),
                     arg("--to", dest="to_at", required=True),
                     arg("--source"),

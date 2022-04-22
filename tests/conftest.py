@@ -189,3 +189,62 @@ def january_settlement(run: Runner, finalize: bool = True) -> None:
     assert run(*argv)[0] == 0
     if finalize:
         assert run("settlement", "finalize", "SET-01", actor="finance.lead")[0] == 0
+
+
+def add_crew_member(run: Runner, code: str = "CR-01", role: str = "electrician") -> None:
+    """One active crew member based at SITE-01."""
+    argv = ("crew", "add", code, "--name", f"Crew {code}", "--role", role)
+    assert run(*argv, "--home-site", "SITE-01")[0] == 0
+
+
+def add_certification_cmd(
+    run: Runner,
+    code: str,
+    crew: str = "CR-01",
+    kind: str = "electrical",
+    issued: str = "2025-01-01",
+    expires: str = "2027-01-01",
+) -> tuple[int, object, str]:
+    return run(
+        "cert",
+        "add",
+        code,
+        "--crew",
+        crew,
+        "--kind",
+        kind,
+        "--issued-on",
+        issued,
+        "--expires-on",
+        expires,
+    )
+
+
+def add_shift_cmd(
+    run: Runner,
+    code: str,
+    starts: str,
+    ends: str,
+    crew: str = "CR-01",
+    duty: str = "operations",
+) -> tuple[int, object, str]:
+    return run(
+        "shift",
+        "add",
+        code,
+        "--crew",
+        crew,
+        "--site",
+        "SITE-01",
+        "--duty",
+        duty,
+        "--starts-at",
+        starts,
+        "--ends-at",
+        ends,
+    )
+
+
+def add_generation_meter(run: Runner, code: str = "M-GEN-01", asset: str = "PV-01") -> None:
+    argv = ("meter", "add", code, "--site", "SITE-01", "--kind", "generation")
+    assert run(*argv, "--asset", asset)[0] == 0

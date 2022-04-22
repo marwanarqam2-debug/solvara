@@ -4,14 +4,16 @@ Scheduling rules: no overlapping shifts for one person, at least 11
 hours rest between shifts, shifts at most 12 hours, and duties that
 require a certification (electrical, height work, battery work) need a
 certification valid on the shift start date, and at most 60
-scheduled hours in any rolling seven days. Spare parts are recorded
-only as consumption against a work order — this is not a stock system.
+scheduled hours in any rolling seven days. Spare-part consumption
+is recorded against a work order and draws down tracked site stock
+when the part is stocked there (see stock.py).
 """
 
 from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+from solvara import stock
 from solvara.entity import (
     Spec,
     lister,
@@ -350,20 +352,36 @@ list_shifts = lister(
 )
 
 
-# --- spare parts (consumption only) ------------------------------------
+# --- spare parts (consumption, drawing tracked site stock) -------------
 
-_PART_SPEC: Spec = (("code", "code"), ("name", "name"), ("unit", "unit"))
+_PART_SPEC: Spec = (
+    ("code", "code"),
+    ("name", "name"),
+    ("unit", "unit"),
+    ("reorder_point", "reorder_point"),
+)
 
 
-def add_part(store: Store, actor: str, *, code: str, name: str, unit: str = "each") -> Payload:
+def add_part(
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    name: str,
+    unit: str = "each",
+    reorder_point: int = 0,
+) -> Payload:
     code = require_code(code)
     name = require_name(name)
     unit = require_name(unit, "unit", max_len=32)
+    if reorder_point < 0:
+        raise ValidationError("reorder_point must not be negative", code="bad_quantity")
     with store.transaction():
         require_unique_code(store, "spare_parts", code, "part")
         store.execute(
-            "INSERT INTO spare_parts(code, name, unit, created_at) VALUES (?, ?, ?, ?)",
-            (code, name, unit, format_instant(now_utc())),
+            "INSERT INTO spare_parts(code, name, unit, reorder_point, created_at)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (code, name, unit, reorder_point, format_instant(now_utc())),
         )
         store.audit(actor, "part.add", "part", code, name)
         row = store.fetch_one("SELECT * FROM spare_parts WHERE code = ?", (code,))
@@ -386,7 +404,8 @@ def consume_part(
     require_positive(quantity, "quantity")
     with store.transaction():
         work = store.fetch_one(
-            "SELECT work_orders.*, assets.code AS asset_code FROM work_orders"
+            "SELECT work_orders.*, assets.code AS asset_code,"
+            " assets.id AS asset_id, assets.site_id AS site_id FROM work_orders"
             " JOIN assets ON assets.id = work_orders.asset_id WHERE work_orders.code = ?",
             (require_code(work_order_code),),
         )
@@ -395,11 +414,8 @@ def consume_part(
             raise ConflictError(
                 f"work order {work_order_code} is {work['status']}", code="work_closed"
             )
-        part = store.fetch_one(
-            "SELECT * FROM spare_parts WHERE code = ?", (require_code(part_code),)
-        )
-        part = require_row(part, "part", part_code)
-        store.execute(
+        part = stock.part_row(store, part_code)
+        consumption_id = store.execute(
             "INSERT INTO part_consumption(work_order_id, part_id, quantity, note, actor,"
             " created_at) VALUES (?, ?, ?, ?, ?, ?)",
             (
@@ -418,27 +434,59 @@ def consume_part(
             work_order_code,
             f"{quantity} x {part_code}",
         )
+        balance_after: int | None = None
+        if stock.is_tracked(store, int(part["id"]), int(work["site_id"])):
+            site = require_row(
+                store.fetch_one("SELECT * FROM sites WHERE id = ?", (work["site_id"],)),
+                "site",
+                str(work["site_id"]),
+            )
+            movement = stock.record_movement(
+                store,
+                actor,
+                code=f"ISSUE-{consumption_id}",
+                part=part,
+                site=site,
+                kind="issue",
+                quantity_delta=-quantity,
+                work_order_id=int(work["id"]),
+                asset_id=int(work["asset_id"]),
+                note=optional_text(note, "note"),
+            )
+            balance_after = int(movement["balance_after"])
         return {
             "work_order": work_order_code,
             "asset": work["asset_code"],
             "part": part_code,
             "quantity": quantity,
             "unit": part["unit"],
+            "stock_balance_after": balance_after,
         }
 
 
 def consumption_report(store: Store, *, work_order_code: str | None = None) -> list[Payload]:
+    """Net consumption per work order/part: consumed minus returned."""
     work_order_code = require_code(work_order_code) if work_order_code is not None else None
     rows = store.fetch_all(
-        "SELECT work_orders.code AS work_order, assets.code AS asset,"
+        "WITH consumed AS ("
+        " SELECT work_order_id, part_id, SUM(quantity) AS qty FROM part_consumption"
+        " GROUP BY work_order_id, part_id),"
+        " returned AS ("
+        " SELECT work_order_id, part_id, SUM(quantity_delta) AS qty FROM stock_movements"
+        " WHERE kind = 'return' AND work_order_id IS NOT NULL"
+        " GROUP BY work_order_id, part_id)"
+        " SELECT work_orders.code AS work_order, assets.code AS asset,"
         " spare_parts.code AS part, spare_parts.unit AS unit,"
-        " SUM(part_consumption.quantity) AS quantity"
-        " FROM part_consumption"
-        " JOIN work_orders ON work_orders.id = part_consumption.work_order_id"
+        " consumed.qty AS consumed,"
+        " COALESCE(returned.qty, 0) AS returned,"
+        " consumed.qty - COALESCE(returned.qty, 0) AS quantity"
+        " FROM consumed"
+        " JOIN work_orders ON work_orders.id = consumed.work_order_id"
         " JOIN assets ON assets.id = work_orders.asset_id"
-        " JOIN spare_parts ON spare_parts.id = part_consumption.part_id"
+        " JOIN spare_parts ON spare_parts.id = consumed.part_id"
+        " LEFT JOIN returned ON returned.work_order_id = consumed.work_order_id"
+        " AND returned.part_id = consumed.part_id"
         " WHERE (? IS NULL OR work_orders.code = ?)"
-        " GROUP BY work_orders.code, assets.code, spare_parts.code, spare_parts.unit"
         " ORDER BY work_orders.code, spare_parts.code",
         (work_order_code, work_order_code),
     )

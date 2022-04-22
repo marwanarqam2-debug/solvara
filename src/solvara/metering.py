@@ -51,17 +51,13 @@ _METER_SPEC: Spec = (
 )
 
 
-def _present_meter(row: Row) -> Payload:
-    return present(row, _METER_SPEC)
-
-
 def get_meter_row(store: Store, code: str) -> Row:
     row = store.fetch_one(f"{_SELECT} WHERE meters.code = ?", (require_code(code),))
     return require_row(row, "meter", code)
 
 
 def get_meter(store: Store, code: str) -> Payload:
-    return _present_meter(get_meter_row(store, code))
+    return present(get_meter_row(store, code), _METER_SPEC)
 
 
 def add_meter(
@@ -112,7 +108,7 @@ def add_meter(
             (code, site["id"], asset_id, kind, multiplier, installed, now, now),
         )
         store.audit(actor, "meter.add", "meter", code, f"{kind} at {site_code}")
-        return _present_meter(get_meter_row(store, code))
+        return present(get_meter_row(store, code), _METER_SPEC)
 
 
 def retire_meter(store: Store, actor: str, code: str) -> Payload:
@@ -125,7 +121,7 @@ def retire_meter(store: Store, actor: str, code: str) -> Payload:
             (format_instant(now_utc()), row["id"]),
         )
         store.audit(actor, "meter.retire", "meter", str(row["code"]))
-        return _present_meter(get_meter_row(store, code))
+        return present(get_meter_row(store, code), _METER_SPEC)
 
 
 list_meters = lister(
