@@ -6,7 +6,15 @@ import argparse
 from typing import Any
 
 from solvara import assets
-from solvara.cli_common import arg, command_group, listing, show_handler, status_handler
+from solvara.cli_common import (
+    CODE_ARG,
+    SITE_ARG,
+    arg,
+    command_group,
+    listing,
+    show_handler,
+    status_handler,
+)
 from solvara.render import Payload, kv
 from solvara.store import Store
 from solvara.units import parse_energy_wh, parse_power_w
@@ -69,8 +77,8 @@ def register(sub: Any) -> None:
                 "add an asset",
                 _add,
                 (
-                    arg("code"),
-                    arg("--site", required=True),
+                    CODE_ARG,
+                    SITE_ARG,
                     arg("--kind", required=True, choices=assets.ASSET_KINDS),
                     arg("--name", required=True),
                     arg("--rated-kw", required=True),
@@ -88,13 +96,13 @@ def register(sub: Any) -> None:
                     arg("--status", choices=assets.ASSET_STATUSES),
                 ),
             ),
-            ("show", "show one asset", _show, (arg("code"),)),
+            ("show", "show one asset", _show, (CODE_ARG,)),
             (
                 "status",
                 "move an asset through its lifecycle",
                 _status,
                 (
-                    arg("code"),
+                    CODE_ARG,
                     arg("status", choices=assets.ASSET_STATUSES),
                 ),
             ),

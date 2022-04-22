@@ -7,6 +7,11 @@ from typing import Any
 
 from solvara import incidents, maintenance, safety
 from solvara.cli_common import (
+    CODE_ARG,
+    ENDS_ARG,
+    NOTE_ARG,
+    STARTS_ARG,
+    WORK_ORDER_ARG,
     all_keys,
     arg,
     command_group,
@@ -235,7 +240,7 @@ def register(sub: Any) -> None:
                 "add a work order",
                 _work_add,
                 (
-                    arg("code"),
+                    CODE_ARG,
                     arg("--asset", required=True),
                     arg("--title", required=True),
                     arg("--kind", choices=maintenance.WORK_KINDS, default="preventive"),
@@ -255,15 +260,15 @@ def register(sub: Any) -> None:
                     arg("--status", choices=maintenance.WORK_STATUSES),
                 ),
             ),
-            ("show", "show one work order", _work_show, (arg("code"),)),
+            ("show", "show one work order", _work_show, (CODE_ARG,)),
             (
                 "status",
                 "move a work order through its lifecycle",
                 _work_status,
                 (
-                    arg("code"),
+                    CODE_ARG,
                     arg("status", choices=maintenance.WORK_STATUSES),
-                    arg("--note"),
+                    NOTE_ARG,
                 ),
             ),
         ),
@@ -278,8 +283,8 @@ def register(sub: Any) -> None:
                 "request a permit",
                 _permit_request,
                 (
-                    arg("code"),
-                    arg("--work-order", required=True),
+                    CODE_ARG,
+                    WORK_ORDER_ARG,
                 ),
             ),
             (
@@ -287,14 +292,14 @@ def register(sub: Any) -> None:
                 "issue a requested permit",
                 _permit_issue,
                 (
-                    arg("code"),
+                    CODE_ARG,
                     arg("--lock-holder", required=True),
                     arg("--expires-at", required=True),
                 ),
             ),
-            ("activate", "apply the lock", _permit_activate, (arg("code"),)),
-            ("release", "release the lock", _permit_release, (arg("code"),)),
-            ("cancel", "cancel a permit", _permit_cancel, (arg("code"),)),
+            ("activate", "apply the lock", _permit_activate, (CODE_ARG,)),
+            ("release", "release the lock", _permit_release, (CODE_ARG,)),
+            ("cancel", "cancel a permit", _permit_cancel, (CODE_ARG,)),
             ("list", "list permits", _permit_list, (arg("--asset"),)),
         ),
     )
@@ -308,7 +313,7 @@ def register(sub: Any) -> None:
                 "record an inspection",
                 _inspection_add,
                 (
-                    arg("code"),
+                    CODE_ARG,
                     arg("--asset", required=True),
                     arg("--at", required=True),
                     arg("--inspector", required=True),
@@ -330,7 +335,7 @@ def register(sub: Any) -> None:
                 "record a fault",
                 _fault_add,
                 (
-                    arg("code"),
+                    CODE_ARG,
                     arg("--asset", required=True),
                     arg("--detected-at", required=True),
                     arg("--severity", required=True, choices=incidents.SEVERITIES),
@@ -351,7 +356,7 @@ def register(sub: Any) -> None:
                 "acknowledge or resolve a fault",
                 _fault_status,
                 (
-                    arg("code"),
+                    CODE_ARG,
                     arg("status", choices=incidents.FAULT_STATUSES),
                     arg("--resolution"),
                 ),
@@ -368,13 +373,13 @@ def register(sub: Any) -> None:
                 "record an outage",
                 _outage_add,
                 (
-                    arg("code"),
+                    CODE_ARG,
                     arg("--asset", required=True),
-                    arg("--starts-at", required=True),
+                    STARTS_ARG,
                     arg("--ends-at"),
                     arg("--cause", choices=incidents.OUTAGE_CAUSES, default="fault"),
                     arg("--planned", action="store_true"),
-                    arg("--note"),
+                    NOTE_ARG,
                 ),
             ),
             (
@@ -382,8 +387,8 @@ def register(sub: Any) -> None:
                 "close an open outage",
                 _outage_close,
                 (
-                    arg("code"),
-                    arg("--ends-at", required=True),
+                    CODE_ARG,
+                    ENDS_ARG,
                 ),
             ),
             ("list", "list outages", _outage_list, (arg("--asset"),)),

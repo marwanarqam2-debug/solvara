@@ -6,7 +6,16 @@ import argparse
 from typing import Any
 
 from solvara import metering
-from solvara.cli_common import arg, command_group, listing, show_handler, single_command
+from solvara.cli_common import (
+    CODE_ARG,
+    NOTE_ARG,
+    SITE_ARG,
+    arg,
+    command_group,
+    listing,
+    show_handler,
+    single_command,
+)
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 from solvara.timeutil import parse_instant
@@ -120,8 +129,8 @@ def register(sub: Any) -> None:
                 "add a meter",
                 _meter_add,
                 (
-                    arg("code"),
-                    arg("--site", required=True),
+                    CODE_ARG,
+                    SITE_ARG,
                     arg("--kind", required=True, choices=metering.METER_KINDS),
                     arg("--asset"),
                     arg("--multiplier", type=int, default=1),
@@ -138,8 +147,8 @@ def register(sub: Any) -> None:
                     arg("--status", choices=metering.METER_STATUSES),
                 ),
             ),
-            ("show", "show one meter", _meter_show, (arg("code"),)),
-            ("retire", "retire a meter", _meter_retire, (arg("code"),)),
+            ("show", "show one meter", _meter_show, (CODE_ARG,)),
+            ("retire", "retire a meter", _meter_retire, (CODE_ARG,)),
         ),
     )
     command_group(
@@ -157,7 +166,7 @@ def register(sub: Any) -> None:
                     arg("--cumulative-kwh", required=True),
                     arg("--quality", choices=metering.READING_QUALITIES, default="actual"),
                     arg("--reset", action="store_true"),
-                    arg("--note"),
+                    NOTE_ARG,
                 ),
             ),
             (
@@ -178,7 +187,7 @@ def register(sub: Any) -> None:
         "energy by meter kind over a window",
         _energy,
         (
-            arg("--site", required=True),
+            SITE_ARG,
             arg("--kind", required=True, choices=metering.METER_KINDS),
             arg("--from", dest="from_at", required=True),
             arg("--to", dest="to_at", required=True),

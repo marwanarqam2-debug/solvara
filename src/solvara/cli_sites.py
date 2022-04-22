@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from solvara import sites
-from solvara.cli_common import arg, command_group, listing, show_handler, status_handler
+from solvara.cli_common import CODE_ARG, arg, command_group, listing, show_handler, status_handler
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 from solvara.units import parse_power_w
@@ -88,7 +88,7 @@ def register(sub: Any) -> None:
                 "add a site",
                 _add,
                 (
-                    arg("code"),
+                    CODE_ARG,
                     arg("--name", required=True),
                     arg("--kind", required=True, choices=sites.SITE_KINDS),
                     arg("--grid-limit-kw", required=True),
@@ -106,16 +106,16 @@ def register(sub: Any) -> None:
                     arg("--search"),
                 ),
             ),
-            ("show", "show one site", _show, (arg("code"),)),
+            ("show", "show one site", _show, (CODE_ARG,)),
             (
                 "status",
                 "move a site through its lifecycle",
                 _status,
                 (
-                    arg("code"),
+                    CODE_ARG,
                     arg("status", choices=sites.SITE_STATUSES),
                 ),
             ),
-            ("capacity", "rated capacity vs grid limit", _capacity, (arg("code"),)),
+            ("capacity", "rated capacity vs grid limit", _capacity, (CODE_ARG,)),
         ),
     )

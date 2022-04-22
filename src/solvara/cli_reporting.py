@@ -8,6 +8,8 @@ from typing import Any
 
 from solvara import access, reconciliation, reporting, transfer
 from solvara.cli_common import (
+    CODE_ARG,
+    SITE_ARG,
     arg,
     command_group,
     entity_handler,
@@ -133,7 +135,7 @@ def register(sub: Any) -> None:
                 "one site performance",
                 _site_report,
                 (
-                    arg("--site", required=True),
+                    SITE_ARG,
                     arg("--from", dest="from_at", required=True),
                     arg("--to", dest="to_at", required=True),
                 ),
@@ -181,7 +183,7 @@ def register(sub: Any) -> None:
                 "add a user (first must be admin)",
                 _user_add,
                 (
-                    arg("code"),
+                    CODE_ARG,
                     arg("--name", required=True),
                     arg("--role", required=True, choices=access.ROLES),
                 ),
@@ -192,7 +194,7 @@ def register(sub: Any) -> None:
                 "activate or disable a user",
                 _user_status,
                 (
-                    arg("code"),
+                    CODE_ARG,
                     arg("status", choices=("active", "disabled")),
                 ),
             ),

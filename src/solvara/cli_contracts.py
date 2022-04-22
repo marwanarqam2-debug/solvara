@@ -7,6 +7,9 @@ from typing import Any
 
 from solvara import billing, contracts
 from solvara.cli_common import (
+    CODE_ARG,
+    NOTE_ARG,
+    SITE_ARG,
     arg,
     command_group,
     entity_handler,
@@ -124,8 +127,8 @@ def register(sub: Any) -> None:
                 "add a draft contract",
                 entity_handler("contract", _CONTRACT_KEYS, _add_contract),
                 (
-                    arg("code"),
-                    arg("--site", required=True),
+                    CODE_ARG,
+                    SITE_ARG,
                     arg("--counterparty", required=True),
                     arg("--kind", required=True, choices=contracts.CONTRACT_KINDS),
                     arg("--starts-on", required=True),
@@ -133,7 +136,7 @@ def register(sub: Any) -> None:
                     arg("--billing-cycle", default="monthly", choices=contracts.BILLING_CYCLES),
                     arg("--payment-terms-days", type=int, default=30),
                     arg("--fixed-fee-usd", default="0"),
-                    arg("--note"),
+                    NOTE_ARG,
                 ),
             ),
             (
@@ -158,13 +161,13 @@ def register(sub: Any) -> None:
                 lambda args, store: showing(
                     "contract", contracts.get_contract(store, args.code), _CONTRACT_KEYS
                 ),
-                (arg("code"),),
+                (CODE_ARG,),
             ),
             (
                 "status",
                 "move a contract through its lifecycle",
                 _contract_status,
-                (arg("code"), arg("status", choices=contracts.CONTRACT_STATUSES)),
+                (CODE_ARG, arg("status", choices=contracts.CONTRACT_STATUSES)),
             ),
         ),
     )
@@ -200,25 +203,25 @@ def register(sub: Any) -> None:
                 lambda args, store: showing(
                     "billing_period", contracts.get_period(store, args.code), _PERIOD_KEYS
                 ),
-                (arg("code"),),
+                (CODE_ARG,),
             ),
             (
                 "invoice",
                 "invoice a period from fixed fee plus finalized settlements",
                 entity_handler("billing_period", _PERIOD_KEYS, _invoice),
-                (arg("code"), arg("--accept-partial", action="store_true")),
+                (CODE_ARG, arg("--accept-partial", action="store_true")),
             ),
             (
                 "pay",
                 "record a payment against an invoiced period",
                 entity_handler("billing_period", _PERIOD_KEYS, _pay),
-                (arg("code"), arg("--amount-usd", required=True)),
+                (CODE_ARG, arg("--amount-usd", required=True)),
             ),
             (
                 "void",
                 "void an open billing period",
                 entity_handler("billing_period", _PERIOD_KEYS, _void),
-                (arg("code"),),
+                (CODE_ARG,),
             ),
             (
                 "overdue",

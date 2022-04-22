@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from solvara import decommissioning
-from solvara.cli_common import arg, command_group, entity_handler, list_handler
+from solvara.cli_common import CODE_ARG, NOTE_ARG, arg, command_group, entity_handler, list_handler
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 
@@ -75,31 +75,31 @@ def register(sub: Any) -> None:
                 "start",
                 "start decommissioning an asset",
                 entity_handler("decommission_plan", _KEYS, _start),
-                (arg("code"), arg("--asset", required=True), arg("--reason", required=True)),
+                (CODE_ARG, arg("--asset", required=True), arg("--reason", required=True)),
             ),
             (
                 "step",
                 "complete the next decommissioning step",
                 entity_handler("decommission_plan", _KEYS, _step),
                 (
-                    arg("code"),
+                    CODE_ARG,
                     arg("step", choices=decommissioning.STEPS),
-                    arg("--note"),
+                    NOTE_ARG,
                 ),
             ),
             (
                 "approve",
                 "approve completion (not the person who started it)",
                 entity_handler("decommission_plan", _KEYS, _approve),
-                (arg("code"),),
+                (CODE_ARG,),
             ),
             (
                 "cancel",
                 "cancel an in-progress plan",
                 entity_handler("decommission_plan", _KEYS, _cancel),
-                (arg("code"),),
+                (CODE_ARG,),
             ),
-            ("show", "show one plan with its steps", _show, (arg("code"),)),
+            ("show", "show one plan with its steps", _show, (CODE_ARG,)),
             (
                 "list",
                 "list decommissioning plans",
