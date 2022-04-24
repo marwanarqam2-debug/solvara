@@ -19,8 +19,9 @@ from typing import Any
 from solvara import __version__
 from solvara.errors import EnvironmentError_, ValidationError
 from solvara.render import Payload
-from solvara.schema import SCHEMA_VERSION, TABLE_ORDER
+from solvara.schema import SCHEMA_VERSION
 from solvara.store import Store
+from solvara.tables import TABLE_ORDER
 from solvara.timeutil import format_instant, now_utc
 
 

@@ -1,0 +1,45 @@
+"""Table registry: insertion order and coded-table allowlist.
+
+One list serves export/import ordering and the coded-table
+allowlist, so a new table is registered exactly once.
+"""
+
+from __future__ import annotations
+
+# Foreign-key-safe insertion order for the tables this version knows.
+TABLE_ORDER = (
+    "sites",
+    "assets",
+    "meters",
+    "readings",
+    "tariffs",
+    "curtailments",
+    "settlements",
+    "settlement_lines",
+    "work_orders",
+    "permits",
+    "inspections",
+    "faults",
+    "outages",
+    "crew_members",
+    "certifications",
+    "shifts",
+    "spare_parts",
+    "part_consumption",
+    "stock_movements",
+    "dispatch_plans",
+    "forecasts",
+    "contracts",
+    "billing_periods",
+    "decommission_plans",
+    "decommission_steps",
+    "users",
+    "audit_log",
+)
+
+# Tables whose rows carry a unique operator-facing code: every table
+# except child/ledger rows keyed by their parent.
+UNCODED_TABLES = frozenset(
+    {"readings", "settlement_lines", "part_consumption", "decommission_steps", "audit_log"}
+)
+CODED_TABLES = frozenset(TABLE_ORDER) - UNCODED_TABLES
