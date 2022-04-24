@@ -143,3 +143,27 @@ def test_stock_listing_filters_and_reorder(seeded: Runner) -> None:
         "part", "receive", "MOV-09", "--part", "NOPE", "--site", "SITE-01", "--quantity", "1"
     )
     assert status == 1 and payload["error"] == "part_not_found"  # type: ignore[index]
+
+
+def test_stock_rejects_zero_delta_and_negative_reorder(seeded: Runner) -> None:
+    _setup(seeded)
+    status, payload, _ = seeded(
+        "part",
+        "adjust",
+        "MOV-01",
+        "--part",
+        "PART-FUSE",
+        "--site",
+        "SITE-01",
+        "--quantity-delta",
+        "0",
+        "--reason",
+        "count",
+    )
+    assert status == 2
+    assert payload["error"] == "bad_quantity"  # type: ignore[index]
+    status, payload, _ = seeded(
+        "part", "add", "PART-X", "--name", "Widget", "--reorder-point", "-1"
+    )
+    assert status == 2
+    assert payload["error"] == "bad_quantity"  # type: ignore[index]

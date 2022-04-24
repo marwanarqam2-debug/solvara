@@ -129,3 +129,32 @@ def test_roster_report_hours_and_risks(seeded: Runner) -> None:
         as_json=False,
     )
     assert status == 0 and "0 shifts" in text
+
+
+def test_eligibility_rejects_bad_window_and_inactive(seeded: Runner) -> None:
+    add_crew_member(seeded, "CR-01")
+    assert seeded("crew", "status", "CR-01", "inactive")[0] == 0
+    window = ("2026-02-01T08:00:00Z", "2026-02-01T16:00:00Z")
+    status, payload, _ = _eligible(seeded, window)
+    assert status == 1
+    assert payload["eligibility"]["crew"][0]["reasons"] == [  # type: ignore[index]
+        "crew_inactive",
+        "certification_required",
+    ]
+    status, payload, _ = seeded(
+        "shift",
+        "eligible",
+        "--site",
+        "SITE-01",
+        "--duty",
+        "operations",
+        "--starts-at",
+        window[0],
+        "--ends-at",
+        "2026-02-02T09:00:00Z",
+    )
+    assert status == 2
+    assert payload["error"] == "shift_too_long"  # type: ignore[index]
+    status, payload, _ = add_shift_cmd(seeded, "SH-01", window[1], window[0])
+    assert status == 2
+    assert payload["error"] == "bad_period"  # type: ignore[index]
