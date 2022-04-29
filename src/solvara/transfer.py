@@ -1,15 +1,19 @@
 """Export, import, backup, restore, health and metrics.
 
-Export is a JSON document of every table (allowlisted from
-sqlite_master) plus the schema version. Import applies in one
-transaction with a savepoint per row: typed row failures are reported
-by table and row, a crash rolls back the whole file, and unknown
-tables or fields are refused rather than skipped. Backups use the
-SQLite backup API and are written 0600.
+Export is a JSON document of every table plus the schema version and
+a SHA-256 checksum of the canonical tables payload. Import verifies
+the checksum when present, validates row types against the schema
+(SQLite affinity would otherwise store text in integer columns), and
+applies in one transaction with a savepoint per row: typed row
+failures are reported by table and row, a crash rolls back the whole
+file, and unknown tables or fields are refused rather than skipped.
+A dry run performs the whole import and rolls it back. Backups use
+the SQLite backup API and are written 0600.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sqlite3
@@ -20,9 +24,15 @@ from solvara import __version__
 from solvara.errors import EnvironmentError_, ValidationError
 from solvara.render import Payload
 from solvara.schema import SCHEMA_VERSION
-from solvara.store import Store
+from solvara.store import Row, Store
 from solvara.tables import TABLE_ORDER
 from solvara.timeutil import format_instant, now_utc
+
+
+def tables_checksum(tables: dict[str, Any]) -> str:
+    """SHA-256 of the canonical JSON encoding of the tables payload."""
+    canonical = json.dumps(tables, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode()).hexdigest()
 
 
 def export_document(store: Store) -> Payload:
@@ -34,6 +44,7 @@ def export_document(store: Store) -> Payload:
         "solvara_version": __version__,
         "schema_version": store.schema_version(),
         "exported_at": format_instant(now_utc()),
+        "checksum": tables_checksum(tables),
         "tables": tables,
     }
 
@@ -47,14 +58,54 @@ def write_export(store: Store, path: Path) -> Payload:
     except OSError as exc:
         raise EnvironmentError_(f"cannot write export {path}: {exc}") from exc
     counts = {name: len(rows) for name, rows in document["tables"].items()}
-    return {"path": str(path), "schema_version": document["schema_version"], "counts": counts}
+    return {
+        "path": str(path),
+        "schema_version": document["schema_version"],
+        "checksum": document["checksum"],
+        "counts": counts,
+    }
 
 
-def _columns(store: Store, table: str) -> list[str]:
-    return [str(row["name"]) for row in store.fetch_all(f"PRAGMA table_info({table})")]
+def _column_info(store: Store, table: str) -> list[Row]:
+    return store.fetch_all(f"PRAGMA table_info({table})")
 
 
-def import_document(store: Store, actor: str, document: dict[str, Any]) -> Payload:
+def _type_ok(declared: str, value: object) -> bool:
+    """JSON value against a column's declared type; bool is never an int."""
+    if isinstance(value, bool):
+        return False
+    if "INT" in declared:
+        return isinstance(value, int)
+    if "TEXT" in declared or "CHAR" in declared:
+        return isinstance(value, str)
+    if "REAL" in declared or "FLOA" in declared or "DOUB" in declared:
+        return isinstance(value, int | float)
+    return isinstance(value, str | int | float)
+
+
+def _row_problems(info: list[Row], row: dict[str, Any]) -> list[str]:
+    """Unknown/missing/mistyped fields in one imported row."""
+    problems: list[str] = []
+    names = {str(column["name"]) for column in info}
+    extra = sorted(set(row) - names)
+    if extra:
+        problems.append(f"unknown fields: {', '.join(extra)}")
+    for column in info:
+        name = str(column["name"])
+        if name not in row:
+            if column["notnull"] and column["dflt_value"] is None and not column["pk"]:
+                problems.append(f"missing field: {name}")
+            continue
+        value = row[name]
+        if value is None:
+            if column["notnull"]:
+                problems.append(f"null field: {name}")
+        elif not _type_ok(str(column["type"]).upper(), value):
+            problems.append(f"field {name} must be {column['type']}")
+    return problems
+
+
+def _document_tables(document: dict[str, Any]) -> dict[str, Any]:
     if document.get("schema_version") != SCHEMA_VERSION:
         raise ValidationError(
             f"export schema {document.get('schema_version')} does not match"
@@ -67,6 +118,81 @@ def import_document(store: Store, actor: str, document: dict[str, Any]) -> Paylo
     unknown = sorted(set(tables) - set(TABLE_ORDER))
     if unknown:
         raise ValidationError(f"unknown tables in export: {', '.join(unknown)}", code="bad_export")
+    return tables
+
+
+def verify_document(store: Store, document: dict[str, Any]) -> Payload:
+    """Validate an export document without importing it."""
+    tables = _document_tables(document)
+    failures: list[Payload] = []
+    counts: dict[str, int] = {}
+    for table in TABLE_ORDER:
+        rows = tables.get(table, [])
+        if not isinstance(rows, list):
+            raise ValidationError(f"table {table} is not a list", code="bad_export")
+        counts[table] = len(rows)
+        info = _column_info(store, table)
+        seen_ids: set[object] = set()
+        seen_codes: set[object] = set()
+        for index, row in enumerate(rows):
+            if not isinstance(row, dict):
+                failures.append({"table": table, "row": index, "error": "not_an_object"})
+                continue
+            for problem in _row_problems(info, row):
+                failures.append({"table": table, "row": index, "error": problem})
+            for key, seen in (("id", seen_ids), ("code", seen_codes)):
+                if key in row:
+                    if row[key] in seen:
+                        failures.append(
+                            {"table": table, "row": index, "error": f"duplicate {key}: {row[key]}"}
+                        )
+                    seen.add(row[key])
+    checksum = document.get("checksum")
+    checksum_status = (
+        "missing"
+        if checksum is None
+        else "match"
+        if checksum == tables_checksum(tables)
+        else "mismatch"
+    )
+    return {
+        "schema_version": document.get("schema_version"),
+        "checksum": checksum_status,
+        "counts": counts,
+        "rows": sum(counts.values()),
+        "failures": failures,
+        "valid": not failures and checksum_status != "mismatch",
+    }
+
+
+class _DryRunRollback(Exception):
+    """Internal control flow: roll back a dry-run import."""
+
+
+def import_document(
+    store: Store, actor: str, document: dict[str, Any], *, dry_run: bool = False
+) -> Payload:
+    if not dry_run:
+        return _import_document(store, actor, document)
+    result: Payload = {}
+    try:
+        with store.transaction():
+            result = _import_document(store, actor, document)
+            raise _DryRunRollback
+    except _DryRunRollback:
+        pass
+    result["dry_run"] = True
+    return result
+
+
+def _import_document(store: Store, actor: str, document: dict[str, Any]) -> Payload:
+    tables = _document_tables(document)
+    checksum = document.get("checksum")
+    if checksum is not None and checksum != tables_checksum(tables):
+        raise ValidationError(
+            "export checksum does not match its tables; refusing to import",
+            code="checksum_mismatch",
+        )
     imported: dict[str, int] = {}
     failures: list[Payload] = []
     with store.transaction():
@@ -74,20 +200,17 @@ def import_document(store: Store, actor: str, document: dict[str, Any]) -> Paylo
             rows = tables.get(table, [])
             if not isinstance(rows, list):
                 raise ValidationError(f"table {table} is not a list", code="bad_export")
-            columns = _columns(store, table)
+            info = _column_info(store, table)
+            columns = [str(column["name"]) for column in info]
             imported[table] = 0
             for index, row in enumerate(rows):
                 if not isinstance(row, dict):
                     failures.append({"table": table, "row": index, "error": "not_an_object"})
                     continue
-                extra = sorted(set(row) - set(columns))
-                if extra:
-                    failures.append(
-                        {
-                            "table": table,
-                            "row": index,
-                            "error": f"unknown fields: {', '.join(extra)}",
-                        }
+                problems = _row_problems(info, row)
+                if problems:
+                    failures.extend(
+                        {"table": table, "row": index, "error": problem} for problem in problems
                     )
                     continue
                 present = [column for column in columns if column in row]
@@ -110,17 +233,32 @@ def import_document(store: Store, actor: str, document: dict[str, Any]) -> Paylo
             str(store.path),
             f"{sum(imported.values())} rows, {len(failures)} failures",
         )
-    return {"imported": imported, "failures": failures, "partial": bool(failures)}
+    return {
+        "imported": imported,
+        "failures": failures,
+        "partial": bool(failures),
+        "dry_run": False,
+    }
 
 
-def read_import(store: Store, actor: str, path: Path) -> Payload:
+def _read_document(path: Path) -> dict[str, Any]:
     try:
         document = json.loads(path.read_text())
     except (OSError, json.JSONDecodeError) as exc:
         raise ValidationError(f"cannot read import {path}: {exc}", code="bad_export") from exc
     if not isinstance(document, dict):
         raise ValidationError("import document is not a JSON object", code="bad_export")
-    return import_document(store, actor, document)
+    return document
+
+
+def read_import(store: Store, actor: str, path: Path, *, dry_run: bool = False) -> Payload:
+    return import_document(store, actor, _read_document(path), dry_run=dry_run)
+
+
+def verify_export(store: Store, path: Path) -> Payload:
+    result = verify_document(store, _read_document(path))
+    result["path"] = str(path)
+    return result
 
 
 def backup(store: Store, path: Path) -> Payload:
