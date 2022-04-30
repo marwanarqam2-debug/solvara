@@ -5,6 +5,22 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.16.0] - 2023-12-23
+
+### Added
+
+- Transfer hardening: exports carry a SHA-256 checksum of the tables
+  payload; `verify` validates an export without importing (schema,
+  checksum, unknown/missing/mistyped fields, duplicate ids/codes);
+  import refuses checksum mismatches, validates row types against
+  the schema instead of trusting SQLite affinity, and supports
+  `--dry-run` (full import, rolled back).
+
+### Changed
+
+- Table registry and migrations from version 8 live in their own
+  modules, bringing every source file back under 500 lines.
+
 ## [0.15.0] - 2023-12-23
 
 ### Added
