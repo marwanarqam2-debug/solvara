@@ -230,10 +230,17 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `report reconciliation [--site SITE]` — settlement totals by status
   and every settlement with line discrepancies or finalized-but-
   unbilled money; exits `1` when problems exist.
-- `export PATH` — JSON export of every table (0600).
-- `import PATH` — one transaction, savepoint per row; row failures are
-  reported by table/row and the answer is partial (exit `1`); unknown
-  tables/fields and schema mismatches are refused (exit `2`).
+- `export PATH` — JSON export of every table (0600) with a SHA-256
+  checksum of the tables payload.
+- `verify PATH` — validate an export without importing: schema,
+  checksum, unknown/missing/mistyped fields, duplicate ids/codes;
+  exits `1` when invalid.
+- `import PATH [--dry-run]` — checksum verified when present; row
+  types validated against the schema; one transaction, savepoint per
+  row; row failures are reported by table/row and the answer is
+  partial (exit `1`); unknown tables/fields, schema and checksum
+  mismatches are refused (exit `2`). `--dry-run` performs the import
+  and rolls it back.
 - `backup PATH` — SQLite backup file (0600).
 - `restore PATH --to TARGET [--force]` — integrity- and schema-checked.
 - `health` — integrity, schema, row counts; exit `1` when degraded.

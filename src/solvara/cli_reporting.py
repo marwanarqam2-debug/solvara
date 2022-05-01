@@ -76,12 +76,23 @@ def _export(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str],
 
 
 def _import(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    result = transfer.read_import(store, require_actor(args.actor), Path(args.path))
-    lines = [
-        f"imported {sum(result['imported'].values())} rows," f" {len(result['failures'])} failures"
-    ]
+    result = transfer.read_import(
+        store, require_actor(args.actor), Path(args.path), dry_run=bool(args.dry_run)
+    )
+    verb = "would import" if result["dry_run"] else "imported"
+    lines = [f"{verb} {sum(result['imported'].values())} rows, {len(result['failures'])} failures"]
     lines += [f"{f['table']} row {f['row']}: {f['error']}" for f in result["failures"]]
     return {"import": result}, lines, 1 if result["partial"] else 0
+
+
+def _verify(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    result = transfer.verify_export(store, Path(args.path))
+    lines = [
+        f"{result['rows']} rows, checksum {result['checksum']},"
+        f" {len(result['failures'])} failures"
+    ]
+    lines += [f"{f['table']} row {f['row']}: {f['error']}" for f in result["failures"]]
+    return {"verify": result}, lines, 0 if result["valid"] else 1
 
 
 def _backup(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
@@ -158,7 +169,14 @@ def register(sub: Any) -> None:
         ),
     )
     single_command(sub, "export", "export all data as JSON", _export, (arg("path"),))
-    single_command(sub, "import", "import a JSON export", _import, (arg("path"),))
+    single_command(
+        sub,
+        "import",
+        "import a JSON export",
+        _import,
+        (arg("path"), arg("--dry-run", action="store_true")),
+    )
+    single_command(sub, "verify", "validate a JSON export", _verify, (arg("path"),))
     single_command(sub, "backup", "back up the database", _backup, (arg("path"),))
     single_command(
         sub,

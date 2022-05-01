@@ -76,12 +76,15 @@ def test_tampered_header_is_reported(seeded: Runner, db_path: Path) -> None:
     january_settlement(seeded)
     _contract_and_invoice(seeded)
     with sqlite3.connect(db_path) as conn:
-        conn.execute("UPDATE settlements SET export_cents = export_cents + 500 WHERE code='SET-01'")
+        conn.execute(
+            "UPDATE settlements SET export_cents = export_cents + 500,"
+            " export_wh = export_wh + 1000 WHERE code = 'SET-01'"
+        )
     status, payload, _ = seeded("settlement", "reconcile", "SET-01")
     report = payload["reconciliation"]  # type: ignore[index]
     assert status == 1
     checks = {d["check"] for d in report["discrepancies"]}
-    assert "export_amount" in checks and "net_amount" in checks
+    assert {"export_amount", "export_energy", "net_amount"} <= checks
     status, payload, _ = seeded("report", "reconciliation")
     summary = payload["reconciliation"]  # type: ignore[index]
     assert status == 1 and summary["problem_count"] == 1

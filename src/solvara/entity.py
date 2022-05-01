@@ -14,8 +14,8 @@ from collections.abc import Callable, Sequence
 
 from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
-from solvara.schema import TABLE_ORDER
 from solvara.store import Row, Store
+from solvara.tables import CODED_TABLES
 from solvara.validate import require_code
 
 Field = tuple[str, str | Callable[[Row], object]]
@@ -31,16 +31,6 @@ def present(row: Row, spec: Spec) -> Payload:
 
 def present_all(rows: list[Row], spec: Spec) -> list[Payload]:
     return [present(row, spec) for row in rows]
-
-
-# Tables whose rows carry a unique operator-facing code: every table
-# except child/ledger rows keyed by their parent. SQL identifiers
-# cannot be bound parameters, so table names are checked against this
-# closed allowlist before interpolation.
-_UNCODED_TABLES = frozenset(
-    {"readings", "settlement_lines", "part_consumption", "decommission_steps", "audit_log"}
-)
-CODED_TABLES = frozenset(TABLE_ORDER) - _UNCODED_TABLES
 
 
 def row_lookup(
