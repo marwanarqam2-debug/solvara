@@ -18,22 +18,31 @@ from solvara.cli_common import (
     list_handler,
     single_command,
     status_handler,
+    window_report_handler,
 )
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 from solvara.timeutil import parse_instant
 from solvara.validate import require_actor
 
-
-def _site_report(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = reporting.site_performance(
-        store,
-        site_code=args.site,
-        start=parse_instant(args.from_at, "from"),
-        end=parse_instant(args.to_at, "to"),
-    )
-    lines = kv(report, [(key, key) for key in report])
-    return {"report": report}, lines, 1 if report["partial"] else 0
+_site_report = window_report_handler(
+    lambda a, s, start, end: reporting.site_performance(
+        s,
+        site_code=a.site,
+        start=start,
+        end=end,
+    ),
+    "partial",
+)
+_asset_report = window_report_handler(
+    lambda a, s, start, end: reporting.asset_performance(
+        s,
+        asset_code=a.asset,
+        start=start,
+        end=end,
+    ),
+    "open_outages",
+)
 
 
 def _fleet_report(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
@@ -52,17 +61,6 @@ def _fleet_report(args: argparse.Namespace, store: Store) -> tuple[Payload, list
         ],
     )
     return {"report": report}, lines, 1 if report["partial"] else 0
-
-
-def _asset_report(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = reporting.asset_performance(
-        store,
-        asset_code=args.asset,
-        start=parse_instant(args.from_at, "from"),
-        end=parse_instant(args.to_at, "to"),
-    )
-    lines = kv(report, [(key, key) for key in report])
-    return {"report": report}, lines, 1 if report["open_outages"] else 0
 
 
 def _outage_report(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:

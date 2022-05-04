@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Callable
+from datetime import datetime
 from typing import Any, Protocol
 
 from solvara.render import Payload, kv, table
 from solvara.store import Store
+from solvara.timeutil import parse_instant
 from solvara.validate import require_actor
 
 Columns = list[tuple[str, str]]
@@ -134,5 +136,23 @@ def status_handler(key: str, set_status: Setter) -> HandlerFn:
             str(args.actor),
             lambda actor: set_status(store, actor, str(args.code), str(args.status)),
         )
+
+    return handler
+
+
+WindowBuild = Callable[[argparse.Namespace, Store, datetime, datetime], Payload]
+
+
+def window_report_handler(build: WindowBuild, negative_key: str) -> HandlerFn:
+    """Report over a --from/--to window; exit 1 when ``negative_key`` is set."""
+
+    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+        report = build(
+            args,
+            store,
+            parse_instant(str(args.from_at), "from"),
+            parse_instant(str(args.to_at), "to"),
+        )
+        return {"report": report}, kv(report, all_keys(report)), 1 if report[negative_key] else 0
 
     return handler
