@@ -9,7 +9,9 @@ from typing import Any
 from solvara import access, reconciliation, reporting, transfer
 from solvara.cli_common import (
     CODE_ARG,
+    FROM_ARG,
     SITE_ARG,
+    TO_ARG,
     arg,
     command_group,
     entity_handler,
@@ -50,6 +52,36 @@ def _fleet_report(args: argparse.Namespace, store: Store) -> tuple[Payload, list
         ],
     )
     return {"report": report}, lines, 1 if report["partial"] else 0
+
+
+def _asset_report(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    report = reporting.asset_performance(
+        store,
+        asset_code=args.asset,
+        start=parse_instant(args.from_at, "from"),
+        end=parse_instant(args.to_at, "to"),
+    )
+    lines = kv(report, [(key, key) for key in report])
+    return {"report": report}, lines, 1 if report["open_outages"] else 0
+
+
+def _outage_report(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    report = reporting.outage_report(
+        store,
+        start=parse_instant(args.from_at, "from"),
+        end=parse_instant(args.to_at, "to"),
+        site_code=args.site,
+    )
+    lines = [
+        f"{report['outages']} outages ({report['unplanned_outages']} unplanned),"
+        f" downtime {report['downtime_seconds']}s,"
+        f" estimated lost {report['estimated_lost_wh']} Wh"
+    ]
+    lines += table(
+        list(report["by_cause"]),
+        [("cause", "cause"), ("outages", "outages"), ("overlap_seconds", "seconds")],
+    )
+    return {"report": report}, lines, 1 if report["open_outages"] else 0
 
 
 def _reconciliation_report(
@@ -147,8 +179,8 @@ def register(sub: Any) -> None:
                 _site_report,
                 (
                     SITE_ARG,
-                    arg("--from", dest="from_at", required=True),
-                    arg("--to", dest="to_at", required=True),
+                    FROM_ARG,
+                    TO_ARG,
                 ),
             ),
             (
@@ -158,12 +190,24 @@ def register(sub: Any) -> None:
                 (arg("--site"),),
             ),
             (
+                "asset",
+                "one asset availability and MTBF/MTTR",
+                _asset_report,
+                (arg("--asset", required=True), FROM_ARG, TO_ARG),
+            ),
+            (
+                "outages",
+                "outage Pareto by cause and asset",
+                _outage_report,
+                (FROM_ARG, TO_ARG, arg("--site")),
+            ),
+            (
                 "fleet",
                 "all sites performance",
                 _fleet_report,
                 (
-                    arg("--from", dest="from_at", required=True),
-                    arg("--to", dest="to_at", required=True),
+                    FROM_ARG,
+                    TO_ARG,
                 ),
             ),
         ),

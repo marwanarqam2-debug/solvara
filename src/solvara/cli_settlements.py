@@ -9,8 +9,10 @@ from solvara import reconciliation, settlements
 from solvara.cli_common import (
     CODE_ARG,
     ENDS_ARG,
+    FROM_ARG,
     SITE_ARG,
     STARTS_ARG,
+    TO_ARG,
     all_keys,
     arg,
     command_group,
@@ -246,8 +248,8 @@ def register(sub: Any) -> None:
                 (
                     CODE_ARG,
                     SITE_ARG,
-                    arg("--from", dest="from_at", required=True),
-                    arg("--to", dest="to_at", required=True),
+                    FROM_ARG,
+                    TO_ARG,
                 ),
             ),
             ("list", "list settlements", _settlement_list, (arg("--site"),)),

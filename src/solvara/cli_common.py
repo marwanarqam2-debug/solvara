@@ -58,6 +58,8 @@ QUANTITY_ARG = arg("--quantity", type=int, required=True)
 NOTE_ARG = arg("--note")
 STARTS_ARG = arg("--starts-at", required=True)
 ENDS_ARG = arg("--ends-at", required=True)
+FROM_ARG = arg("--from", dest="from_at", required=True)
+TO_ARG = arg("--to", dest="to_at", required=True)
 
 
 def command_group(
