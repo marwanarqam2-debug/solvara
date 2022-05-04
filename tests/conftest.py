@@ -248,3 +248,34 @@ def add_shift_cmd(
 def add_generation_meter(run: Runner, code: str = "M-GEN-01", asset: str = "PV-01") -> None:
     argv = ("meter", "add", code, "--site", "SITE-01", "--kind", "generation")
     assert run(*argv, "--asset", asset)[0] == 0
+
+
+def january_contract(run: Runner, *, invoice_february: bool = False) -> None:
+    """Active CON-01 (Grid Buyer, $50 fixed fee) with January invoiced.
+
+    January amounts to 25000 cents due 2026-03-03 once the January
+    settlement is finalized; February is fee-only when invoiced.
+    """
+    argv = (
+        "contract",
+        "add",
+        "CON-01",
+        "--site",
+        "SITE-01",
+        "--counterparty",
+        "Grid Buyer",
+        "--kind",
+        "ppa",
+        "--starts-on",
+        "2026-01-01",
+        "--ends-on",
+        "2026-04-01",
+        "--fixed-fee-usd",
+        "50",
+    )
+    assert run(*argv)[0] == 0
+    assert run("contract", "status", "CON-01", "active")[0] == 0
+    assert run("billing", "generate", "CON-01")[0] == 0
+    assert run("billing", "invoice", "CON-01-260101")[0] == 0
+    if invoice_february:
+        assert run("billing", "invoice", "CON-01-260201", "--accept-partial")[0] == 0

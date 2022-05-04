@@ -154,27 +154,86 @@ def void_period(store: Store, actor: str, code: str) -> Payload:
         return present_period(period_row(store, code))
 
 
-def overdue_periods(store: Store, *, as_of: date) -> Payload:
-    """Invoiced periods past due at ``as_of``, oldest due first."""
+def _invoiced_periods(store: Store, as_of: date) -> list[Payload]:
+    """Invoiced periods with outstanding/days-overdue, oldest due first."""
     rows = store.fetch_all(
         "SELECT billing_periods.*, contracts.code AS contract_code,"
-        " sites.code AS site_code FROM billing_periods"
+        " contracts.counterparty, sites.code AS site_code FROM billing_periods"
         " JOIN contracts ON contracts.id = billing_periods.contract_id"
         " JOIN sites ON sites.id = contracts.site_id"
-        " WHERE billing_periods.status = 'invoiced' AND billing_periods.due_on < ?"
+        " WHERE billing_periods.status = 'invoiced'"
         " ORDER BY billing_periods.due_on, billing_periods.code",
-        (as_of.isoformat(),),
     )
     periods: list[Payload] = []
     for row in rows:
         presented = present_period(row)
         presented["site"] = row["site_code"]
+        presented["counterparty"] = row["counterparty"]
         presented["outstanding_cents"] = int(row["amount_cents"]) - int(row["paid_cents"])
-        presented["days_overdue"] = (as_of - parse_day(str(row["due_on"]))).days
+        presented["days_overdue"] = max(0, (as_of - parse_day(str(row["due_on"]))).days)
         periods.append(presented)
+    return periods
+
+
+def overdue_periods(store: Store, *, as_of: date) -> Payload:
+    """Invoiced periods past due at ``as_of``, oldest due first."""
+    periods = [p for p in _invoiced_periods(store, as_of) if int(p["days_overdue"]) > 0]
     return {
         "as_of": as_of.isoformat(),
         "count": len(periods),
         "outstanding_cents": sum(int(p["outstanding_cents"]) for p in periods),
         "periods": periods,
+    }
+
+
+AGING_BUCKETS = ("current", "1_30", "31_60", "61_90", "over_90")
+
+
+def _aging_bucket(days_overdue: int) -> str:
+    if days_overdue == 0:
+        return "current"
+    if days_overdue <= 30:
+        return "1_30"
+    if days_overdue <= 60:
+        return "31_60"
+    if days_overdue <= 90:
+        return "61_90"
+    return "over_90"
+
+
+def aging_report(store: Store, *, as_of: date) -> Payload:
+    """Receivables aging: outstanding invoiced money by age bucket.
+
+    Buckets are by days past due at ``as_of``; ``current`` is not yet
+    due. Counterparty totals show who owes the money, oldest first.
+    """
+    periods = _invoiced_periods(store, as_of)
+    buckets: dict[str, dict[str, int]] = {
+        name: {"periods": 0, "outstanding_cents": 0} for name in AGING_BUCKETS
+    }
+    by_counterparty: dict[str, dict[str, int]] = {}
+    for period in periods:
+        bucket = buckets[_aging_bucket(int(period["days_overdue"]))]
+        bucket["periods"] += 1
+        bucket["outstanding_cents"] += int(period["outstanding_cents"])
+        entry = by_counterparty.setdefault(
+            str(period["counterparty"]),
+            {"periods": 0, "outstanding_cents": 0, "max_days_overdue": 0},
+        )
+        entry["periods"] += 1
+        entry["outstanding_cents"] += int(period["outstanding_cents"])
+        entry["max_days_overdue"] = max(entry["max_days_overdue"], int(period["days_overdue"]))
+    overdue = [p for p in periods if int(p["days_overdue"]) > 0]
+    return {
+        "as_of": as_of.isoformat(),
+        "periods": len(periods),
+        "outstanding_cents": sum(int(p["outstanding_cents"]) for p in periods),
+        "overdue_cents": sum(int(p["outstanding_cents"]) for p in overdue),
+        "buckets": [{"bucket": name, **buckets[name]} for name in AGING_BUCKETS],
+        "by_counterparty": [
+            {"counterparty": name, **values}
+            for name, values in sorted(
+                by_counterparty.items(), key=lambda item: -item[1]["max_days_overdue"]
+            )
+        ],
     }

@@ -103,6 +103,27 @@ def _void(args: argparse.Namespace, store: Store, actor: str) -> Payload:
     return billing.void_period(store, actor, args.code)
 
 
+def _aging(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    report = billing.aging_report(store, as_of=parse_day(args.as_of, "as_of"))
+    lines = [
+        f"receivables as of {report['as_of']}: {report['outstanding_cents']} cents"
+        f" outstanding, {report['overdue_cents']} overdue"
+    ]
+    lines += table(
+        list(report["buckets"]),
+        [("bucket", "bucket"), ("periods", "periods"), ("outstanding_cents", "cents")],
+    )
+    lines += table(
+        list(report["by_counterparty"]),
+        [
+            ("counterparty", "counterparty"),
+            ("outstanding_cents", "cents"),
+            ("max_days_overdue", "max days overdue"),
+        ],
+    )
+    return {"aging": report}, lines, 1 if report["overdue_cents"] else 0
+
+
 def _overdue(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     report = billing.overdue_periods(store, as_of=parse_day(args.as_of, "as_of"))
     lines = [
@@ -222,6 +243,12 @@ def register(sub: Any) -> None:
                 "void an open billing period",
                 entity_handler("billing_period", _PERIOD_KEYS, _void),
                 (CODE_ARG,),
+            ),
+            (
+                "aging",
+                "receivables aging by days overdue",
+                _aging,
+                (arg("--as-of", required=True),),
             ),
             (
                 "overdue",
