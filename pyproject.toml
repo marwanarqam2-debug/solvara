@@ -56,5 +56,5 @@ source = ["solvara"]
 branch = true
 
 [tool.coverage.report]
-fail_under = 96.1
+fail_under = 96.2
 show_missing = true

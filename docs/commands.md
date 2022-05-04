@@ -138,6 +138,9 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `billing pay CODE --amount-usd USD` — payments accumulate exactly;
   overpayment is refused.
 - `billing void CODE` — only open periods can be voided.
+- `billing aging --as-of DATE` — receivables aging: outstanding
+  invoiced cents by days-overdue bucket (current, 1-30, 31-60,
+  61-90, over 90) and by counterparty; exits `1` when any is overdue.
 - `billing overdue --as-of DATE` — invoiced periods past due with
   outstanding cents and days overdue; exits `1` when any exist.
 
