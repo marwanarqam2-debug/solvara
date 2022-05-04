@@ -3,31 +3,7 @@
 import sqlite3
 from pathlib import Path
 
-from tests.conftest import Runner, january_settlement
-
-
-def _contract_and_invoice(run: Runner) -> None:
-    argv = (
-        "contract",
-        "add",
-        "CON-01",
-        "--site",
-        "SITE-01",
-        "--counterparty",
-        "Grid Buyer",
-        "--kind",
-        "ppa",
-        "--starts-on",
-        "2026-01-01",
-        "--ends-on",
-        "2026-04-01",
-        "--fixed-fee-usd",
-        "50",
-    )
-    assert run(*argv)[0] == 0
-    assert run("contract", "status", "CON-01", "active")[0] == 0
-    assert run("billing", "generate", "CON-01")[0] == 0
-    assert run("billing", "invoice", "CON-01-260101")[0] == 0
+from tests.conftest import Runner, january_contract, january_settlement
 
 
 def test_finalized_unbilled_then_billed(seeded: Runner) -> None:
@@ -40,7 +16,7 @@ def test_finalized_unbilled_then_billed(seeded: Runner) -> None:
     assert report["reconciled"] is False
     assert report["net_cents"] == 20000
 
-    _contract_and_invoice(seeded)
+    january_contract(seeded)
     status, payload, _ = seeded("settlement", "reconcile", "SET-01")
     report = payload["reconciliation"]  # type: ignore[index]
     assert status == 0
@@ -74,7 +50,7 @@ def test_draft_is_not_unbilled_and_text_output(seeded: Runner) -> None:
 
 def test_tampered_header_is_reported(seeded: Runner, db_path: Path) -> None:
     january_settlement(seeded)
-    _contract_and_invoice(seeded)
+    january_contract(seeded)
     with sqlite3.connect(db_path) as conn:
         conn.execute(
             "UPDATE settlements SET export_cents = export_cents + 500,"

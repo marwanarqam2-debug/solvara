@@ -1,38 +1,11 @@
 """Receivables aging buckets and counterparty totals."""
 
-from tests.conftest import Runner, january_settlement
-
-
-def _invoiced(run: Runner) -> None:
-    january_settlement(run)
-    argv = (
-        "contract",
-        "add",
-        "CON-01",
-        "--site",
-        "SITE-01",
-        "--counterparty",
-        "Grid Buyer",
-        "--kind",
-        "ppa",
-        "--starts-on",
-        "2026-01-01",
-        "--ends-on",
-        "2026-04-01",
-        "--fixed-fee-usd",
-        "50",
-    )
-    assert run(*argv)[0] == 0
-    assert run("contract", "status", "CON-01", "active")[0] == 0
-    assert run("billing", "generate", "CON-01")[0] == 0
-    # January: 5000 fee + 20000 settlement = 25000, due 2026-03-03.
-    assert run("billing", "invoice", "CON-01-260101")[0] == 0
-    # February: fixed fee only, 5000, due 2026-04-02.
-    assert run("billing", "invoice", "CON-01-260201", "--accept-partial")[0] == 0
+from tests.conftest import Runner, january_contract, january_settlement
 
 
 def test_aging_buckets_move_with_as_of(seeded: Runner) -> None:
-    _invoiced(seeded)
+    january_settlement(seeded)
+    january_contract(seeded, invoice_february=True)
     status, payload, _ = seeded("billing", "aging", "--as-of", "2026-02-15")
     report = payload["aging"]  # type: ignore[index]
     assert status == 0  # nothing overdue yet
