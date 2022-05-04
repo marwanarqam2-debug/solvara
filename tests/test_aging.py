@@ -45,3 +45,16 @@ def test_aging_empty(seeded: Runner) -> None:
     assert status == 0
     assert report["periods"] == 0 and report["outstanding_cents"] == 0
     assert report["by_counterparty"] == []
+
+
+def test_aging_outer_buckets(seeded: Runner) -> None:
+    january_settlement(seeded)
+    january_contract(seeded, invoice_february=True)
+    # 2026-03-20: January 17 days overdue (1_30), February current.
+    status, payload, _ = seeded("billing", "aging", "--as-of", "2026-03-20")
+    buckets = {e["bucket"]: e["outstanding_cents"] for e in payload["aging"]["buckets"]}  # type: ignore[index]
+    assert buckets["1_30"] == 25000 and buckets["current"] == 5000
+    # 2026-07-01: January 120 days overdue, February 90 days.
+    status, payload, _ = seeded("billing", "aging", "--as-of", "2026-07-01")
+    buckets = {e["bucket"]: e["outstanding_cents"] for e in payload["aging"]["buckets"]}  # type: ignore[index]
+    assert buckets["over_90"] == 25000 and buckets["61_90"] == 5000
