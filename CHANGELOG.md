@@ -5,6 +5,20 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.18.0] - 2023-12-23
+
+### Added
+
+- Receivables aging: `billing aging` buckets outstanding invoiced
+  cents by days overdue (current, 1-30, 31-60, 61-90, over 90) with
+  counterparty totals, sharing its invoiced-period query with the
+  overdue report so the two always agree.
+
+### Changed
+
+- Coverage floor raised to 96.2%; January contract test setup is
+  shared through conftest.
+
 ## [0.17.0] - 2023-12-23
 
 ### Added
