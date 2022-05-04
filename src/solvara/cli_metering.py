@@ -8,8 +8,10 @@ from typing import Any
 from solvara import metering
 from solvara.cli_common import (
     CODE_ARG,
+    FROM_ARG,
     NOTE_ARG,
     SITE_ARG,
+    TO_ARG,
     arg,
     command_group,
     listing,
@@ -189,7 +191,7 @@ def register(sub: Any) -> None:
         (
             SITE_ARG,
             arg("--kind", required=True, choices=metering.METER_KINDS),
-            arg("--from", dest="from_at", required=True),
-            arg("--to", dest="to_at", required=True),
+            FROM_ARG,
+            TO_ARG,
         ),
     )

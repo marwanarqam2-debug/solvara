@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Callable
+from datetime import datetime
 from typing import Any, Protocol
 
 from solvara.render import Payload, kv, table
 from solvara.store import Store
+from solvara.timeutil import parse_instant
 from solvara.validate import require_actor
 
 Columns = list[tuple[str, str]]
@@ -58,6 +60,8 @@ QUANTITY_ARG = arg("--quantity", type=int, required=True)
 NOTE_ARG = arg("--note")
 STARTS_ARG = arg("--starts-at", required=True)
 ENDS_ARG = arg("--ends-at", required=True)
+FROM_ARG = arg("--from", dest="from_at", required=True)
+TO_ARG = arg("--to", dest="to_at", required=True)
 
 
 def command_group(
@@ -132,5 +136,61 @@ def status_handler(key: str, set_status: Setter) -> HandlerFn:
             str(args.actor),
             lambda actor: set_status(store, actor, str(args.code), str(args.status)),
         )
+
+    return handler
+
+
+WindowBuild = Callable[[argparse.Namespace, Store, datetime, datetime], Payload]
+
+
+def window_report_handler(build: WindowBuild, negative_key: str) -> HandlerFn:
+    """Report over a --from/--to window; exit 1 when ``negative_key`` is set."""
+
+    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+        report = build(
+            args,
+            store,
+            parse_instant(str(args.from_at), "from"),
+            parse_instant(str(args.to_at), "to"),
+        )
+        return {"report": report}, kv(report, all_keys(report)), 1 if report[negative_key] else 0
+
+    return handler
+
+
+def status_note_handler(
+    key: str,
+    set_status: Callable[..., Payload],
+    note_attr: str,
+    note_kwarg: str,
+) -> HandlerFn:
+    """Status change carrying one optional text argument (note/resolution)."""
+
+    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+        return status_change(
+            key,
+            str(args.actor),
+            lambda actor: set_status(
+                store,
+                actor,
+                str(args.code),
+                str(args.status),
+                **{note_kwarg: getattr(args, note_attr) or ""},
+            ),
+        )
+
+    return handler
+
+
+def path_handler(
+    key: str,
+    build: Callable[[argparse.Namespace, Store], Payload],
+    message: Callable[[Payload], str],
+) -> HandlerFn:
+    """File-path command returning one result payload and a message."""
+
+    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+        result = build(args, store)
+        return {key: result}, [message(result)], 0
 
     return handler

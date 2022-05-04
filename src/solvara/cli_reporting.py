@@ -9,29 +9,41 @@ from typing import Any
 from solvara import access, reconciliation, reporting, transfer
 from solvara.cli_common import (
     CODE_ARG,
+    FROM_ARG,
     SITE_ARG,
+    TO_ARG,
     arg,
     command_group,
     entity_handler,
     list_handler,
+    path_handler,
     single_command,
     status_handler,
+    window_report_handler,
 )
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 from solvara.timeutil import parse_instant
 from solvara.validate import require_actor
 
-
-def _site_report(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = reporting.site_performance(
-        store,
-        site_code=args.site,
-        start=parse_instant(args.from_at, "from"),
-        end=parse_instant(args.to_at, "to"),
-    )
-    lines = kv(report, [(key, key) for key in report])
-    return {"report": report}, lines, 1 if report["partial"] else 0
+_site_report = window_report_handler(
+    lambda a, s, start, end: reporting.site_performance(
+        s,
+        site_code=a.site,
+        start=start,
+        end=end,
+    ),
+    "partial",
+)
+_asset_report = window_report_handler(
+    lambda a, s, start, end: reporting.asset_performance(
+        s,
+        asset_code=a.asset,
+        start=start,
+        end=end,
+    ),
+    "open_outages",
+)
 
 
 def _fleet_report(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
@@ -52,6 +64,25 @@ def _fleet_report(args: argparse.Namespace, store: Store) -> tuple[Payload, list
     return {"report": report}, lines, 1 if report["partial"] else 0
 
 
+def _outage_report(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    report = reporting.outage_report(
+        store,
+        start=parse_instant(args.from_at, "from"),
+        end=parse_instant(args.to_at, "to"),
+        site_code=args.site,
+    )
+    lines = [
+        f"{report['outages']} outages ({report['unplanned_outages']} unplanned),"
+        f" downtime {report['downtime_seconds']}s,"
+        f" estimated lost {report['estimated_lost_wh']} Wh"
+    ]
+    lines += table(
+        list(report["by_cause"]),
+        [("cause", "cause"), ("outages", "outages"), ("overlap_seconds", "seconds")],
+    )
+    return {"report": report}, lines, 1 if report["open_outages"] else 0
+
+
 def _reconciliation_report(
     args: argparse.Namespace, store: Store
 ) -> tuple[Payload, list[str], int]:
@@ -70,9 +101,24 @@ def _reconciliation_report(
     return {"reconciliation": report}, lines, 0 if report["reconciled"] else 1
 
 
-def _export(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    result = transfer.write_export(store, Path(args.path))
-    return {"export": result}, [f"exported to {result['path']}"], 0
+_export = path_handler(
+    "export",
+    lambda a, s: transfer.write_export(s, Path(a.path)),
+    lambda result: f"exported to {result['path']}",
+)
+_backup = path_handler(
+    "backup",
+    lambda a, s: transfer.backup(s, Path(a.path)),
+    lambda result: f"backup written to {result['path']} ({result['bytes']} bytes)",
+)
+
+
+def _restore_build(args: argparse.Namespace, store: Store) -> Payload:
+    require_actor(args.actor)
+    return transfer.restore(Path(args.path), Path(args.to), force=args.force)
+
+
+_restore = path_handler("restore", _restore_build, lambda result: f"restored to {result['path']}")
 
 
 def _import(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
@@ -93,17 +139,6 @@ def _verify(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str],
     ]
     lines += [f"{f['table']} row {f['row']}: {f['error']}" for f in result["failures"]]
     return {"verify": result}, lines, 0 if result["valid"] else 1
-
-
-def _backup(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    result = transfer.backup(store, Path(args.path))
-    return {"backup": result}, [f"backup written to {result['path']} ({result['bytes']} bytes)"], 0
-
-
-def _restore(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    require_actor(args.actor)
-    result = transfer.restore(Path(args.path), Path(args.to), force=args.force)
-    return {"restore": result}, [f"restored to {result['path']}"], 0
 
 
 def _health(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
@@ -147,8 +182,8 @@ def register(sub: Any) -> None:
                 _site_report,
                 (
                     SITE_ARG,
-                    arg("--from", dest="from_at", required=True),
-                    arg("--to", dest="to_at", required=True),
+                    FROM_ARG,
+                    TO_ARG,
                 ),
             ),
             (
@@ -158,12 +193,24 @@ def register(sub: Any) -> None:
                 (arg("--site"),),
             ),
             (
+                "asset",
+                "one asset availability and MTBF/MTTR",
+                _asset_report,
+                (arg("--asset", required=True), FROM_ARG, TO_ARG),
+            ),
+            (
+                "outages",
+                "outage Pareto by cause and asset",
+                _outage_report,
+                (FROM_ARG, TO_ARG, arg("--site")),
+            ),
+            (
                 "fleet",
                 "all sites performance",
                 _fleet_report,
                 (
-                    arg("--from", dest="from_at", required=True),
-                    arg("--to", dest="to_at", required=True),
+                    FROM_ARG,
+                    TO_ARG,
                 ),
             ),
         ),

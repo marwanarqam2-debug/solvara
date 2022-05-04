@@ -5,6 +5,21 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.17.0] - 2023-12-23
+
+### Added
+
+- Availability reporting: `report asset` gives one asset's
+  availability, downtime, MTBF/MTTR, estimated lost energy, faults
+  and open work; `report outages` is the outage Pareto by cause and
+  asset with window-clipped overlap seconds. Site, asset and Pareto
+  reports share one outage-window query so they cannot disagree.
+
+### Changed
+
+- Window, status-note and path CLI handler factories replace
+  hand-written handlers; coverage floor raised to 96.1%.
+
 ## [0.16.0] - 2023-12-23
 
 ### Added

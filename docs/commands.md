@@ -227,6 +227,12 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   (unplanned outages), specific yield, open faults/work; exits `1`
   when metering is partial.
 - `report fleet --from TIMESTAMP --to TIMESTAMP`
+- `report asset --asset ASSET --from TIMESTAMP --to TIMESTAMP` —
+  availability, downtime, MTBF/MTTR, estimated lost energy, faults
+  and open work for one asset; exits `1` while an outage is open.
+- `report outages --from TIMESTAMP --to TIMESTAMP [--site SITE]` —
+  outage Pareto by cause and asset with clipped overlap seconds and
+  estimated lost energy (planned outages excluded from loss).
 - `report reconciliation [--site SITE]` — settlement totals by status
   and every settlement with line discrepancies or finalized-but-
   unbilled money; exits `1` when problems exist.

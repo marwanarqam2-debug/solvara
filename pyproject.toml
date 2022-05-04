@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "solvara"
-version = "0.16.0"
+version = "0.17.0"
 description = "Operations CLI for renewable-energy generation fleets"
 readme = "README.md"
 license = { text = "MIT" }
@@ -56,5 +56,5 @@ source = ["solvara"]
 branch = true
 
 [tool.coverage.report]
-fail_under = 96.0
+fail_under = 96.1
 show_missing = true

@@ -8,8 +8,10 @@ from typing import Any
 from solvara import forecasting
 from solvara.cli_common import (
     CODE_ARG,
+    FROM_ARG,
     NOTE_ARG,
     SITE_ARG,
+    TO_ARG,
     arg,
     command_group,
     entity_handler,
@@ -147,8 +149,8 @@ def register(sub: Any) -> None:
                 _accuracy,
                 (
                     SITE_ARG,
-                    arg("--from", dest="from_at", required=True),
-                    arg("--to", dest="to_at", required=True),
+                    FROM_ARG,
+                    TO_ARG,
                     arg("--source"),
                     arg("--include-superseded", action="store_true"),
                 ),
