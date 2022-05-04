@@ -156,3 +156,41 @@ def window_report_handler(build: WindowBuild, negative_key: str) -> HandlerFn:
         return {"report": report}, kv(report, all_keys(report)), 1 if report[negative_key] else 0
 
     return handler
+
+
+def status_note_handler(
+    key: str,
+    set_status: Callable[..., Payload],
+    note_attr: str,
+    note_kwarg: str,
+) -> HandlerFn:
+    """Status change carrying one optional text argument (note/resolution)."""
+
+    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+        return status_change(
+            key,
+            str(args.actor),
+            lambda actor: set_status(
+                store,
+                actor,
+                str(args.code),
+                str(args.status),
+                **{note_kwarg: getattr(args, note_attr) or ""},
+            ),
+        )
+
+    return handler
+
+
+def path_handler(
+    key: str,
+    build: Callable[[argparse.Namespace, Store], Payload],
+    message: Callable[[Payload], str],
+) -> HandlerFn:
+    """File-path command returning one result payload and a message."""
+
+    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+        result = build(args, store)
+        return {key: result}, [message(result)], 0
+
+    return handler

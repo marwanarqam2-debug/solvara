@@ -19,7 +19,7 @@ from solvara.cli_common import (
     list_handler,
     message_handler,
     show_handler,
-    status_change,
+    status_note_handler,
 )
 from solvara.render import Payload, kv
 from solvara.store import Store
@@ -81,16 +81,7 @@ _work_list = list_handler(
 _work_show = show_handler("work_order", _WORK_KEYS, maintenance.get_work_order)
 
 
-def _work_status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    return status_change(
-        "work_order",
-        args.actor,
-        lambda actor: maintenance.set_work_status(
-            store, actor, args.code, args.status, note=args.note or ""
-        ),
-    )
-
-
+_work_status = status_note_handler("work_order", maintenance.set_work_status, "note", "note")
 _permit_request = entity_handler(
     "permit",
     _PERMIT_KEYS,
@@ -185,16 +176,7 @@ _fault_list = list_handler(
 )
 
 
-def _fault_status(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    return status_change(
-        "fault",
-        args.actor,
-        lambda actor: incidents.set_fault_status(
-            store, actor, args.code, args.status, resolution=args.resolution or ""
-        ),
-    )
-
-
+_fault_status = status_note_handler("fault", incidents.set_fault_status, "resolution", "resolution")
 _outage_add = entity_handler(
     "outage",
     [],

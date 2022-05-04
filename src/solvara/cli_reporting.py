@@ -16,6 +16,7 @@ from solvara.cli_common import (
     command_group,
     entity_handler,
     list_handler,
+    path_handler,
     single_command,
     status_handler,
     window_report_handler,
@@ -100,9 +101,24 @@ def _reconciliation_report(
     return {"reconciliation": report}, lines, 0 if report["reconciled"] else 1
 
 
-def _export(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    result = transfer.write_export(store, Path(args.path))
-    return {"export": result}, [f"exported to {result['path']}"], 0
+_export = path_handler(
+    "export",
+    lambda a, s: transfer.write_export(s, Path(a.path)),
+    lambda result: f"exported to {result['path']}",
+)
+_backup = path_handler(
+    "backup",
+    lambda a, s: transfer.backup(s, Path(a.path)),
+    lambda result: f"backup written to {result['path']} ({result['bytes']} bytes)",
+)
+
+
+def _restore_build(args: argparse.Namespace, store: Store) -> Payload:
+    require_actor(args.actor)
+    return transfer.restore(Path(args.path), Path(args.to), force=args.force)
+
+
+_restore = path_handler("restore", _restore_build, lambda result: f"restored to {result['path']}")
 
 
 def _import(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
@@ -123,17 +139,6 @@ def _verify(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str],
     ]
     lines += [f"{f['table']} row {f['row']}: {f['error']}" for f in result["failures"]]
     return {"verify": result}, lines, 0 if result["valid"] else 1
-
-
-def _backup(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    result = transfer.backup(store, Path(args.path))
-    return {"backup": result}, [f"backup written to {result['path']} ({result['bytes']} bytes)"], 0
-
-
-def _restore(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    require_actor(args.actor)
-    result = transfer.restore(Path(args.path), Path(args.to), force=args.force)
-    return {"restore": result}, [f"restored to {result['path']}"], 0
 
 
 def _health(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
