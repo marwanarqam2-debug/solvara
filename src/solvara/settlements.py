@@ -1,4 +1,4 @@
-"""Tariffs, grid curtailment, and energy settlements in USD cents.
+"""Tariffs and energy settlements in USD cents.
 
 Settlement pricing is interval-level: each meter interval is priced at
 the tariff valid at its end instant, grouped into lines per tariff, and
@@ -25,10 +25,10 @@ from solvara.entity import (
 )
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.sites import get_site_row, site_capacity
+from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, overlaps, parse_instant, require_period
-from solvara.units import energy_value_cents, format_cents, format_kwh, require_non_negative
+from solvara.units import energy_value_cents, format_cents, require_non_negative
 from solvara.validate import optional_code, optional_text, require_choice, require_code
 
 TARIFF_KINDS = ("export", "import")
@@ -129,127 +129,6 @@ def _tariff_at(store: Store, site_id: int, kind: str, at: str) -> Row | None:
         " AND valid_from <= ? AND (valid_to IS NULL OR valid_to > ?)",
         (site_id, kind, at, at),
     )
-
-
-def add_curtailment(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    site_code: str,
-    starts_at: str,
-    ends_at: str,
-    limit_w: int,
-    reason: str = "",
-) -> Payload:
-    code = require_code(code)
-    start, end = parse_instant(starts_at, "starts_at"), parse_instant(ends_at, "ends_at")
-    require_period(start, end, "curtailment")
-    require_non_negative(limit_w, "limit")
-    reason = optional_text(reason, "reason")
-    with store.transaction():
-        site = get_site_row(store, site_code)
-        require_unique_code(store, "curtailments", code, "curtailment")
-        store.execute(
-            "INSERT INTO curtailments(code, site_id, starts_at, ends_at, limit_w, reason,"
-            " status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'active', ?)",
-            (
-                code,
-                site["id"],
-                format_instant(start),
-                format_instant(end),
-                limit_w,
-                reason,
-                format_instant(now_utc()),
-            ),
-        )
-        store.audit(actor, "curtailment.add", "curtailment", code, f"at {site_code}")
-        return present(_curtailment_row(store, code), _CURTAILMENT_SPEC)
-
-
-def _curtailment_row(store: Store, code: str) -> Row:
-    row = store.fetch_one(
-        "SELECT curtailments.*, sites.code AS site_code FROM curtailments"
-        " JOIN sites ON sites.id = curtailments.site_id WHERE curtailments.code = ?",
-        (require_code(code),),
-    )
-    return require_row(row, "curtailment", code)
-
-
-_CURTAILMENT_SPEC: Spec = (
-    ("code", "code"),
-    ("site", "site_code"),
-    ("starts_at", "starts_at"),
-    ("ends_at", "ends_at"),
-    ("limit_w", "limit_w"),
-    ("reason", "reason"),
-    ("status", "status"),
-)
-
-
-def cancel_curtailment(store: Store, actor: str, code: str) -> Payload:
-    with store.transaction():
-        row = _curtailment_row(store, code)
-        require_status_change("curtailment", code, str(row["status"]), "cancelled")
-        store.execute("UPDATE curtailments SET status = 'cancelled' WHERE id = ?", (row["id"],))
-        store.audit(actor, "curtailment.cancel", "curtailment", str(row["code"]))
-        return present(_curtailment_row(store, code), _CURTAILMENT_SPEC)
-
-
-list_curtailments = lister(
-    "list_curtailments",
-    "SELECT curtailments.*, sites.code AS site_code FROM curtailments"
-    " JOIN sites ON sites.id = curtailments.site_id",
-    _CURTAILMENT_SPEC,
-    "curtailments.starts_at",
-    (("site_code", "sites.code", optional_code),),
-)
-
-
-def effective_limit_w(store: Store, site_code: str, at: str) -> Payload:
-    """Grid limit at an instant: min(site grid limit, active curtailments)."""
-    site = get_site_row(store, site_code)
-    moment = format_instant(parse_instant(at, "at"))
-    rows = store.fetch_all(
-        "SELECT code, limit_w FROM curtailments WHERE site_id = ? AND status = 'active'"
-        " AND starts_at <= ? AND ends_at > ? ORDER BY limit_w",
-        (site["id"], moment, moment),
-    )
-    limits = [int(site["grid_limit_w"])] + [int(row["limit_w"]) for row in rows]
-    positive = [limit for limit in limits if limit > 0]
-    return {
-        "site": site["code"],
-        "at": moment,
-        "grid_limit_w": int(site["grid_limit_w"]),
-        "curtailments": [str(row["code"]) for row in rows],
-        "effective_limit_w": min(positive) if positive else 0,
-    }
-
-
-def curtailment_estimate(store: Store, code: str) -> Payload:
-    """Upper-bound curtailed energy: (operating rated - limit)+ x duration.
-
-    Labelled an estimate because actual generation during the window is
-    weather-dependent; the bound assumes full rated output throughout.
-    """
-    row = _curtailment_row(store, code)
-    capacity = site_capacity(store, str(row["site_code"]))
-    operating_w = int(capacity["operating_rated_w"])
-    excess_w = max(0, operating_w - int(row["limit_w"]))
-    seconds = int(
-        (parse_instant(str(row["ends_at"])) - parse_instant(str(row["starts_at"]))).total_seconds()
-    )
-    estimate_wh = excess_w * seconds // 3600
-    return {
-        "curtailment": row["code"],
-        "site": row["site_code"],
-        "operating_rated_w": operating_w,
-        "limit_w": int(row["limit_w"]),
-        "duration_seconds": seconds,
-        "estimated_curtailed_wh": estimate_wh,
-        "estimated_curtailed_kwh": format_kwh(estimate_wh),
-        "estimate": True,
-    }
 
 
 def _settlement_lines(store: Store, settlement_ids: list[int]) -> dict[int, list[Payload]]:
