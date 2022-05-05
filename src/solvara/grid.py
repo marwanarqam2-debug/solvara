@@ -223,3 +223,115 @@ list_agreements = lister(
         ("status", "grid_agreements.status", choice_filter(AGREEMENT_STATUSES, "status")),
     ),
 )
+
+
+def active_agreement_at(store: Store, site_id: int, day: str) -> Row | None:
+    """The active agreement covering a date, if one governs the site."""
+    return store.fetch_one(
+        "SELECT * FROM grid_agreements WHERE site_id = ? AND status = 'active'"
+        " AND starts_on <= ? AND ends_on > ? ORDER BY starts_on DESC LIMIT 1",
+        (site_id, day, day),
+    )
+
+
+_SCHEDULE_SELECT = (
+    "SELECT grid_limit_schedules.*, grid_agreements.code AS agreement_code,"
+    " sites.code AS site_code FROM grid_limit_schedules"
+    " JOIN grid_agreements ON grid_agreements.id = grid_limit_schedules.agreement_id"
+    " JOIN sites ON sites.id = grid_agreements.site_id"
+)
+_SCHEDULE_SPEC: Spec = (
+    ("code", "code"),
+    ("agreement", "agreement_code"),
+    ("site", "site_code"),
+    ("label", "label"),
+    ("starts_at", "starts_at"),
+    ("ends_at", "ends_at"),
+    ("export_limit_w", "export_limit_w"),
+    ("export_limit_kw", lambda r: format_kw(int(r["export_limit_w"]))),
+)
+
+
+def add_schedule(
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    agreement_code: str,
+    starts_at: str,
+    ends_at: str,
+    export_limit_w: int,
+    label: str = "",
+) -> Payload:
+    """Tighten an agreement ceiling for one bounded window.
+
+    A schedule may only lower the ceiling, must sit inside the
+    agreement dates, and must not overlap another schedule of the
+    same agreement — overlapping tightenings would make the binding
+    constraint ambiguous to audit.
+    """
+    code = require_code(code)
+    start, end = parse_instant(starts_at, "starts_at"), parse_instant(ends_at, "ends_at")
+    require_period(start, end, "limit schedule")
+    require_non_negative(export_limit_w, "export_limit")
+    label = optional_text(label, "label", max_len=160)
+    with store.transaction():
+        agreement = agreement_row(store, agreement_code)
+        if agreement["status"] in ("expired", "terminated"):
+            raise ConflictError(
+                f"agreement {agreement_code} is {agreement['status']}",
+                code="agreement_closed",
+            )
+        if export_limit_w > int(agreement["export_limit_w"]):
+            raise ValidationError(
+                "a schedule tightens the agreement ceiling; it cannot raise it"
+                f" above {agreement['export_limit_w']} W",
+                code="schedule_above_agreement",
+            )
+        if start.date().isoformat() < str(agreement["starts_on"]) or (
+            end.date().isoformat() > str(agreement["ends_on"])
+        ):
+            raise ValidationError(
+                "schedule window must sit inside the agreement dates"
+                f" {agreement['starts_on']}..{agreement['ends_on']}",
+                code="schedule_outside_agreement",
+            )
+        require_unique_code(store, "grid_limit_schedules", code, "limit schedule")
+        overlap = store.fetch_one(
+            "SELECT code FROM grid_limit_schedules WHERE agreement_id = ?"
+            " AND starts_at < ? AND ends_at > ? LIMIT 1",
+            (agreement["id"], format_instant(end), format_instant(start)),
+        )
+        if overlap is not None:
+            raise ConflictError(
+                f"schedule overlaps {overlap['code']} on agreement {agreement_code}",
+                code="schedule_overlap",
+            )
+        store.execute(
+            "INSERT INTO grid_limit_schedules(code, agreement_id, label, starts_at,"
+            " ends_at, export_limit_w, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (
+                code,
+                agreement["id"],
+                label,
+                format_instant(start),
+                format_instant(end),
+                export_limit_w,
+                format_instant(now_utc()),
+            ),
+        )
+        store.audit(actor, "grid.schedule_add", "grid_schedule", code, f"on {agreement_code}")
+        row = store.fetch_one(f"{_SCHEDULE_SELECT} WHERE grid_limit_schedules.code = ?", (code,))
+        return present(require_row(row, "limit schedule", code), _SCHEDULE_SPEC)
+
+
+list_schedules = lister(
+    "list_schedules",
+    _SCHEDULE_SELECT,
+    _SCHEDULE_SPEC,
+    "grid_limit_schedules.starts_at, grid_limit_schedules.code",
+    (
+        ("agreement_code", "grid_agreements.code", optional_code),
+        ("site_code", "sites.code", optional_code),
+    ),
+)
