@@ -5,6 +5,13 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.18.1] - 2023-12-23
+
+### Fixed
+
+- Aging bucket boundary coverage (1-30 and over-90 buckets), bringing
+  total coverage back above the 96.2% floor.
+
 ## [0.18.0] - 2023-12-23
 
 ### Added
