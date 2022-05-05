@@ -5,6 +5,13 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.18.2] - 2023-12-23
+
+### Fixed
+
+- Aging outer-bucket test used wrong due dates for February
+  (due 2026-03-31, not April); corrected the as-of dates.
+
 ## [0.18.1] - 2023-12-23
 
 ### Fixed
