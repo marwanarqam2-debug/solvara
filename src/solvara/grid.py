@@ -66,7 +66,7 @@ _AGREEMENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "terminated": (),
 }
 # Kinds that carry an export ceiling the site must hold.
-_LIMITED_KINDS = ("curtailment", "limit_change")
+LIMITED_KINDS = ("curtailment", "limit_change")
 
 _AGREEMENT_SELECT = (
     "SELECT grid_agreements.*, sites.code AS site_code FROM grid_agreements"
