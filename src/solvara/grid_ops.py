@@ -196,11 +196,10 @@ def _transition(
         if not set(updates) <= allowed:
             raise ValidationError("unknown instruction update column", code="unknown_column")
         assignments = "".join(f", {column} = ?" for column in updates)
-        store.execute(
-            f"UPDATE grid_instructions SET status = ?{assignments}, updated_at = ?"(  # noqa: S608 " WHERE id = ?",
-                target, *updates.values(), format_instant(now_utc()), row["id"]
-            ),
+        sql = (  # columns checked against the allowlist above
+            f"UPDATE grid_instructions SET status = ?{assignments}, updated_at = ? WHERE id = ?"  # noqa: S608
         )
+        store.execute(sql, (target, *updates.values(), format_instant(now_utc()), row["id"]))
         store.audit(
             actor, f"grid.instruction_{target}", "grid_instruction", str(row["code"]), detail
         )
