@@ -23,7 +23,6 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from solvara import metering
 from solvara.entity import (
     Spec,
     check_transition,
@@ -38,7 +37,7 @@ from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, parse_day, parse_instant, require_period
-from solvara.units import format_kw, format_kwh, half_up_div, ratio_bp, require_non_negative
+from solvara.units import format_kw, format_kwh, require_non_negative
 from solvara.validate import (
     choice_filter,
     optional_code,

@@ -192,10 +192,14 @@ def _transition(
                 f"instruction {code} cannot move from {current} to {target}",
                 code="bad_transition",
             )
+        allowed = {"acknowledged_by", "acknowledged_at", "rejection_reason"}
+        if not set(updates) <= allowed:
+            raise ValidationError("unknown instruction update column", code="unknown_column")
         assignments = "".join(f", {column} = ?" for column in updates)
         store.execute(
-            f"UPDATE grid_instructions SET status = ?{assignments}, updated_at = ?" " WHERE id = ?",
-            (target, *updates.values(), format_instant(now_utc()), row["id"]),
+            f"UPDATE grid_instructions SET status = ?{assignments}, updated_at = ?"(  # noqa: S608 " WHERE id = ?",
+                target, *updates.values(), format_instant(now_utc()), row["id"]
+            ),
         )
         store.audit(
             actor, f"grid.instruction_{target}", "grid_instruction", str(row["code"]), detail
@@ -242,3 +246,195 @@ def cancel_instruction(store: Store, actor: str, code: str) -> Payload:
         target="cancelled",
         updates={},
     )
+
+
+def comply_instruction(store: Store, actor: str, code: str, *, at: str) -> Payload:
+    """Mark compliance and create the curtailment window that enforces it.
+
+    The curtailment code is derived from the instruction code, so the
+    enforcement window is traceable back to the order that caused it.
+    Reconnect instructions create no window; they end a disconnect.
+    """
+    moment = parse_instant(at, "at")
+    with store.transaction():
+        row = instruction_row(store, code)
+        if str(row["status"]) != "acknowledged":
+            raise ConflictError(
+                f"instruction {code} is {row['status']}; acknowledge it before complying",
+                code="bad_transition",
+            )
+        if moment < parse_instant(str(row["acknowledged_at"])):
+            raise ValidationError("compliance precedes acknowledgement", code="bad_timestamp")
+        curtailment_code: str | None = None
+        if row["limit_w"] is not None:
+            curtailment_code = f"{row['code']}-C"
+            if len(curtailment_code) > 32:
+                raise ValidationError(
+                    f"derived curtailment code {curtailment_code} exceeds 32 characters",
+                    code="bad_code",
+                )
+            grid.add_curtailment(
+                store,
+                actor,
+                code=curtailment_code,
+                site_code=str(row["site_code"]),
+                starts_at=str(row["starts_at"]),
+                ends_at=str(row["ends_at"]),
+                limit_w=int(row["limit_w"]),
+                reason=f"instruction {row['code']}",
+            )
+        store.execute(
+            "UPDATE grid_instructions SET status = 'complied', complied_by = ?,"
+            " complied_at = ?, curtailment_code = ?, updated_at = ? WHERE id = ?",
+            (actor, format_instant(moment), curtailment_code, format_instant(now_utc()), row["id"]),
+        )
+        store.audit(actor, "grid.instruction_complied", "grid_instruction", str(row["code"]))
+        return present(instruction_row(store, code), _SPEC)
+
+
+def verify_instruction(
+    store: Store, actor: str, code: str, *, at: str, measured_peak_w: int
+) -> Payload:
+    """Second-person verification with the measured peak export.
+
+    The verifier cannot be the person who complied, and the measured
+    peak is stored beside the ordered ceiling so compliance is a
+    recorded fact, not an assertion.
+    """
+    moment = parse_instant(at, "at")
+    require_non_negative(measured_peak_w, "measured_peak")
+    with store.transaction():
+        row = instruction_row(store, code)
+        if str(row["status"]) != "complied":
+            raise ConflictError(
+                f"instruction {code} is {row['status']}; only complied"
+                " instructions can be verified",
+                code="bad_transition",
+            )
+        if row["complied_by"] == actor:
+            raise ConflictError(
+                "the person who complied cannot verify their own compliance",
+                code="segregation_of_duties",
+            )
+        if moment < parse_instant(str(row["ends_at"])):
+            raise ValidationError(
+                "verification measures the whole window; it cannot precede its end",
+                code="bad_timestamp",
+            )
+        store.execute(
+            "UPDATE grid_instructions SET status = 'verified', verified_by = ?,"
+            " verified_at = ?, measured_peak_w = ?, updated_at = ? WHERE id = ?",
+            (actor, format_instant(moment), measured_peak_w, format_instant(now_utc()), row["id"]),
+        )
+        store.audit(actor, "grid.instruction_verified", "grid_instruction", str(row["code"]))
+        return present(instruction_row(store, code), _SPEC)
+
+
+def _interval_average_w(energy_wh: int, seconds: int) -> int:
+    return half_up_div(energy_wh * 3600, seconds) if seconds > 0 else 0
+
+
+def compliance_report(store: Store, *, site_code: str, start: datetime, end: datetime) -> Payload:
+    """Export intervals replayed against the effective limit.
+
+    The ceiling for an interval is the tighter of the effective
+    limits at its start and end, so a limit tightening mid-interval
+    is not averaged away. Intervals with no recorded ceiling are
+    counted as unassessed rather than compliant.
+    """
+    require_period(start, end, "compliance window")
+    site = get_site_row(store, site_code)
+    intervals = metering.intervals_between(
+        store, site_code=site_code, kind="export", start=start, end=end
+    )
+    breaches: list[Payload] = []
+    unassessed = 0
+    partial = False
+    excess_wh = 0
+    peak_w = 0
+    for interval in intervals:
+        partial = partial or bool(interval["partial"])
+        if interval["starts_at"] is None:
+            unassessed += 1
+            continue
+        begin = parse_instant(str(interval["starts_at"]))
+        finish = parse_instant(str(interval["ends_at"]))
+        seconds = int((finish - begin).total_seconds())
+        average_w = _interval_average_w(int(interval["energy_wh"]), seconds)
+        peak_w = max(peak_w, average_w)
+        ceilings = [
+            int(
+                grid.effective_limit_w(store, site_code, format_instant(moment))[
+                    "effective_limit_w"
+                ]
+            )
+            for moment in (begin, finish)
+        ]
+        recorded = [ceiling for ceiling in ceilings]
+        if all(ceiling == 0 for ceiling in recorded) and not _has_full_stop(
+            store, site_code, begin, finish
+        ):
+            unassessed += 1
+            continue
+        ceiling_w = min(recorded)
+        if average_w > ceiling_w:
+            excess = half_up_div((average_w - ceiling_w) * seconds, 3600)
+            excess_wh += excess
+            breaches.append(
+                {
+                    "meter": interval["meter"],
+                    "starts_at": interval["starts_at"],
+                    "ends_at": interval["ends_at"],
+                    "energy_wh": interval["energy_wh"],
+                    "average_w": average_w,
+                    "ceiling_w": ceiling_w,
+                    "excess_wh": excess,
+                    "partial": bool(interval["partial"]),
+                }
+            )
+    assessed = len(intervals) - unassessed
+    return {
+        "site": site["code"],
+        "from": format_instant(start),
+        "to": format_instant(end),
+        "intervals": len(intervals),
+        "assessed_intervals": assessed,
+        "unassessed_intervals": unassessed,
+        "breaches": breaches,
+        "breach_count": len(breaches),
+        "excess_wh": excess_wh,
+        "excess_kwh": format_kwh(excess_wh),
+        "peak_average_w": peak_w,
+        "compliance_bp": ratio_bp(assessed - len(breaches), assessed) if assessed else None,
+        "partial": partial or unassessed > 0,
+    }
+
+
+def _has_full_stop(store: Store, site_code: str, begin: datetime, finish: datetime) -> bool:
+    """True when a 0 W source binds at either end (a real full stop)."""
+    for moment in (begin, finish):
+        report = grid.effective_limit_w(store, site_code, format_instant(moment))
+        if any(int(source["limit_w"]) == 0 for source in report["sources"]):
+            return True
+    return False
+
+
+def headroom_report(store: Store, *, site_code: str, at: str) -> Payload:
+    """Operating rated power against the effective ceiling at an instant."""
+    limit = grid.effective_limit_w(store, site_code, at)
+    capacity = site_capacity(store, site_code)
+    operating_w = int(capacity["operating_rated_w"])
+    ceiling_w = int(limit["effective_limit_w"])
+    return {
+        "site": site_code,
+        "at": limit["at"],
+        "operating_rated_w": operating_w,
+        "installed_rated_w": capacity["installed_rated_w"],
+        "effective_limit_w": ceiling_w,
+        "binding_source": limit["binding_source"],
+        "agreement": limit["agreement"],
+        "headroom_w": ceiling_w - operating_w if ceiling_w else None,
+        "utilisation_bp": ratio_bp(operating_w, ceiling_w) if ceiling_w else None,
+        "over_limit": bool(ceiling_w) and operating_w > ceiling_w,
+        "sources": limit["sources"],
+    }
