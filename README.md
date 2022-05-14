@@ -43,9 +43,12 @@ trail in the same transaction as the change.
   with lifecycle state machines and grid-limit capacity checks.
 - Meters and cumulative readings with monotonicity, resets, estimated
   quality, multipliers, and partial-answer energy windows.
-- Tariffs, curtailment windows with effective-limit lookup, and
-  interval-priced settlements in USD cents with segregation-of-duties
-  finalization.
+- Grid connection agreements with limit schedules, operator
+  instructions (issued/acknowledged/complied/verified) that create
+  their enforcing curtailment, effective-limit and headroom lookup,
+  and export compliance replayed against the ceiling.
+- Tariffs, curtailment windows, and interval-priced settlements in
+  USD cents with segregation-of-duties finalization.
 - Work orders gated by lockout/tagout safety permits, inspections,
   faults, and outages.
 - Crew certifications and shift scheduling with overlap, rest, length,
