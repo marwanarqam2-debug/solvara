@@ -16,7 +16,7 @@ from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.tables import CODED_TABLES
-from solvara.timeutil import format_instant, now_utc
+from solvara.timeutil import format_instant, now_utc, parse_day
 from solvara.validate import require_code
 
 Field = tuple[str, str | Callable[[Row], object]]
@@ -197,6 +197,7 @@ def apply_status_change(
     audit_action: str,
     entity: str,
     guard: Callable[[], None] | None = None,
+    expires_on: str | None = None,
 ) -> None:
     """Move one coded row through its lifecycle inside the caller's tx.
 
@@ -209,6 +210,11 @@ def apply_status_change(
         raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
     current = str(row["status"])
     check_transition(label, str(row["code"]), current, target, transitions)
+    if target == "expired" and expires_on is not None and parse_day(expires_on) > now_utc().date():
+        raise ConflictError(
+            f"{label} {row['code']} runs until {expires_on} and cannot expire yet",
+            code="not_ended",
+        )
     if guard is not None:
         guard()
     store.execute(

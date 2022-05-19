@@ -64,11 +64,7 @@ _AGREEMENT_SPEC: entity.Spec = (
 )
 
 
-def agreement_row(store: Store, code: str) -> Row:
-    row = store.fetch_one(
-        f"{_AGREEMENT_SELECT} WHERE grid_agreements.code = ?", (validate.require_code(code),)
-    )
-    return entity.require_row(row, "grid agreement", code)
+agreement_row = entity.row_lookup(_AGREEMENT_SELECT, "grid_agreements", "grid agreement")
 
 
 def _present_agreement(row: Row) -> Payload:
@@ -156,11 +152,6 @@ def set_agreement_status(store: Store, actor: str, code: str, status: str) -> Pa
         def guard() -> None:
             if status == "active":
                 _require_no_active_agreement_overlap(store, row)
-            if status == "expired" and parse_day(str(row["ends_on"])) > now_utc().date():
-                raise ConflictError(
-                    f"agreement {code} runs until {row['ends_on']} and cannot expire yet",
-                    code="agreement_not_ended",
-                )
             if status == "terminated":
                 pending = store.fetch_one(
                     "SELECT code FROM grid_instructions WHERE agreement_id = ?"
@@ -184,6 +175,7 @@ def set_agreement_status(store: Store, actor: str, code: str, status: str) -> Pa
             audit_action="grid.agreement_status",
             entity="grid_agreement",
             guard=guard,
+            expires_on=str(row["ends_on"]),
         )
         return _present_agreement(agreement_row(store, code))
 

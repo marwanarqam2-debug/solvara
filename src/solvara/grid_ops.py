@@ -21,7 +21,7 @@ from solvara import entity, grid, metering, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
-from solvara.store import Row, Store
+from solvara.store import Store
 from solvara.timeutil import format_instant, now_utc, parse_instant, require_period
 from solvara.units import format_kw, format_kwh, half_up_div, ratio_bp, require_non_negative
 
@@ -66,11 +66,7 @@ _SPEC: entity.Spec = (
 )
 
 
-def instruction_row(store: Store, code: str) -> Row:
-    row = store.fetch_one(
-        f"{_SELECT} WHERE grid_instructions.code = ?", (validate.require_code(code),)
-    )
-    return entity.require_row(row, "grid instruction", code)
+instruction_row = entity.row_lookup(_SELECT, "grid_instructions", "grid instruction")
 
 
 def get_instruction(store: Store, code: str) -> Payload:

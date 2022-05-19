@@ -39,19 +39,6 @@ def curtail(run: Runner, limit_kw: str) -> tuple[int, object, str]:
     )
 
 
-def verify(run: Runner, code: str, at: str, peak_kw: str, actor: str) -> tuple[int, object, str]:
-    return run(
-        "instruction",
-        "verify",
-        code,
-        "--at",
-        at,
-        "--measured-peak-kw",
-        peak_kw,
-        actor=actor,
-    )
-
-
 def compliance(run: Runner, site: str, **kw: bool) -> tuple[int, object, str]:
     return run(
         "compliance",
@@ -97,7 +84,7 @@ def test_agreement_lifecycle_and_overlap(seeded: Runner) -> None:
     assert seeded("agreement", "status", "AGR-01", "active")[0] == 0
     status, payload, _ = seeded("agreement", "status", "AGR-01", "expired")
     assert status == 1
-    assert payload["error"] == "agreement_not_ended"  # type: ignore[index]
+    assert payload["error"] == "not_ended"  # type: ignore[index]
     status, _, _ = seeded("agreement", "status", "AGR-01", "draft")
     assert status == 1  # no way back to draft
     _, listing, _ = seeded("agreement", "list", "--site", "SITE-01", "--status", "active")
@@ -213,9 +200,15 @@ issue = lambda run, code="INS-01", **over: command(  # noqa: E731
 
 
 def act(
-    run: Runner, code: str, action: str, at: str, actor: str = "ops.lead"
+    run: Runner,
+    code: str,
+    action: str,
+    at: str,
+    actor: str = "ops.lead",
+    peak_kw: str | None = None,
 ) -> tuple[int, object, str]:
-    return run("instruction", action, code, "--at", at, actor=actor)
+    extra = ("--measured-peak-kw", peak_kw) if peak_kw is not None else ()
+    return run("instruction", action, code, "--at", at, *extra, actor=actor)
 
 
 def test_instruction_workflow_creates_curtailment(seeded: Runner) -> None:
@@ -242,12 +235,18 @@ def test_instruction_workflow_creates_curtailment(seeded: Runner) -> None:
     assert limit_at(seeded, "2026-06-01T11:00:00Z")["effective_limit_w"] == 200_000
     assert limit_at(seeded, "2026-06-01T11:00:00Z")["curtailments"] == ["INS-01-C"]
     # Verification: too early, then self-verification, then a second person.
-    status, _, _ = verify(seeded, "INS-01", "2026-06-01T11:00:00Z", "190", "ops.lead")
+    status, _, _ = act(
+        seeded, "INS-01", "verify", "2026-06-01T11:00:00Z", actor="ops.lead", peak_kw="190"
+    )
     assert status == 2
-    status, payload, _ = verify(seeded, "INS-01", "2026-06-01T12:30:00Z", "190", "ops.tech")
+    status, payload, _ = act(
+        seeded, "INS-01", "verify", "2026-06-01T12:30:00Z", actor="ops.tech", peak_kw="190"
+    )
     assert status == 1
     assert payload["error"] == "segregation_of_duties"  # type: ignore[index]
-    status, payload, _ = verify(seeded, "INS-01", "2026-06-01T12:30:00Z", "190", "ops.lead")
+    status, payload, _ = act(
+        seeded, "INS-01", "verify", "2026-06-01T12:30:00Z", actor="ops.lead", peak_kw="190"
+    )
     assert status == 0
     assert payload["grid_instruction"]["compliant"] is True  # type: ignore[index]
     _, listing, _ = seeded("instruction", "list", "--status", "verified")
@@ -273,7 +272,9 @@ def test_instruction_kinds_and_exits(seeded: Runner) -> None:
     assert act(seeded, "INS-05", "comply", "2026-06-01T09:10:00Z")[0] == 0
     assert limit_at(seeded, "2026-06-01T11:00:00Z")["effective_limit_w"] == 0
     assert limit_at(seeded, "2026-06-01T11:00:00Z")["binding_source"] == "curtailment"
-    status, payload, _ = verify(seeded, "INS-05", "2026-06-01T12:30:00Z", "5", "ops.lead2")
+    status, payload, _ = act(
+        seeded, "INS-05", "verify", "2026-06-01T12:30:00Z", actor="ops.lead2", peak_kw="5"
+    )
     assert status == 0
     assert payload["grid_instruction"]["compliant"] is False  # type: ignore[index]
     # Reconnect carries no limit and creates no curtailment.

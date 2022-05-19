@@ -6,26 +6,18 @@ Only one outage may be open per asset at a time.
 
 from __future__ import annotations
 
+from solvara import entity, validate
 from solvara.assets import get_asset_row
-from solvara.entity import Spec, asset_entity_row, lister, present, require_unique_code
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import format_instant, now_utc, parse_instant, require_period
-from solvara.validate import (
-    choice_filter,
-    optional_code,
-    optional_text,
-    require_choice,
-    require_code,
-    require_name,
-)
 
 SEVERITIES = ("minor", "major", "critical")
 FAULT_STATUSES = ("open", "acknowledged", "resolved")
 OUTAGE_CAUSES = ("fault", "maintenance", "grid", "weather", "curtailment", "other")
 
-_FAULT_SPEC: Spec = (
+_FAULT_SPEC: entity.Spec = (
     ("code", "code"),
     ("asset", "asset_code"),
     ("detected_at", "detected_at"),
@@ -47,14 +39,14 @@ def add_fault(
     severity: str,
     description: str,
 ) -> Payload:
-    code = require_code(code)
+    code = validate.require_code(code)
     moment = parse_instant(detected_at, "detected_at")
-    severity = require_choice(severity, SEVERITIES, "severity")
-    description = require_name(description, "description", max_len=500)
+    severity = validate.require_choice(severity, SEVERITIES, "severity")
+    description = validate.require_name(description, "description", max_len=500)
     now = format_instant(now_utc())
     with store.transaction():
         asset = get_asset_row(store, asset_code)
-        require_unique_code(store, "faults", code, "fault")
+        entity.require_unique_code(store, "faults", code, "fault")
         store.execute(
             "INSERT INTO faults(code, asset_id, detected_at, severity, status, description,"
             " created_at, updated_at) VALUES (?, ?, ?, ?, 'open', ?, ?, ?)",
@@ -67,20 +59,20 @@ def add_fault(
             )
             store.audit(actor, "asset.status", "asset", asset_code, "operating->faulted (fault)")
         store.audit(actor, "fault.add", "fault", code, f"{severity} on {asset_code}")
-        return present(asset_entity_row(store, "faults", code, "fault"), _FAULT_SPEC)
+        return entity.present(entity.asset_entity_row(store, "faults", code, "fault"), _FAULT_SPEC)
 
 
 def set_fault_status(
     store: Store, actor: str, code: str, status: str, *, resolution: str = ""
 ) -> Payload:
-    status = require_choice(status, FAULT_STATUSES, "status")
+    status = validate.require_choice(status, FAULT_STATUSES, "status")
     transitions = {
         "open": ("acknowledged", "resolved"),
         "acknowledged": ("resolved",),
         "resolved": (),
     }
     with store.transaction():
-        row = asset_entity_row(store, "faults", code, "fault")
+        row = entity.asset_entity_row(store, "faults", code, "fault")
         current = str(row["status"])
         if status not in transitions[current]:
             raise ConflictError(
@@ -98,28 +90,28 @@ def set_fault_status(
                 status,
                 format_instant(now_utc()),
                 status,
-                optional_text(resolution, "resolution"),
+                validate.optional_text(resolution, "resolution"),
                 row["id"],
             ),
         )
         store.audit(actor, "fault.status", "fault", str(row["code"]), f"{current}->{status}")
-        return present(asset_entity_row(store, "faults", code, "fault"), _FAULT_SPEC)
+        return entity.present(entity.asset_entity_row(store, "faults", code, "fault"), _FAULT_SPEC)
 
 
-list_faults = lister(
+list_faults = entity.lister(
     "list_faults",
     "SELECT faults.*, assets.code AS asset_code FROM faults"
     " JOIN assets ON assets.id = faults.asset_id",
     _FAULT_SPEC,
     "faults.detected_at",
     (
-        ("asset_code", "assets.code", optional_code),
-        ("status", "faults.status", choice_filter(FAULT_STATUSES, "status")),
+        ("asset_code", "assets.code", validate.optional_code),
+        ("status", "faults.status", validate.choice_filter(FAULT_STATUSES, "status")),
     ),
 )
 
 
-_OUTAGE_SPEC: Spec = (
+_OUTAGE_SPEC: entity.Spec = (
     ("code", "code"),
     ("asset", "asset_code"),
     ("starts_at", "starts_at"),
@@ -142,15 +134,15 @@ def add_outage(
     planned: bool = False,
     note: str = "",
 ) -> Payload:
-    code = require_code(code)
+    code = validate.require_code(code)
     start = parse_instant(starts_at, "starts_at")
     end = parse_instant(ends_at, "ends_at") if ends_at else None
     if end:
         require_period(start, end, "outage")
-    cause = require_choice(cause, OUTAGE_CAUSES, "cause")
+    cause = validate.require_choice(cause, OUTAGE_CAUSES, "cause")
     with store.transaction():
         asset = get_asset_row(store, asset_code)
-        require_unique_code(store, "outages", code, "outage")
+        entity.require_unique_code(store, "outages", code, "outage")
         open_outage = store.fetch_one(
             "SELECT code FROM outages WHERE asset_id = ? AND ends_at IS NULL", (asset["id"],)
         )
@@ -169,18 +161,20 @@ def add_outage(
                 format_instant(end) if end else None,
                 cause,
                 1 if planned else 0,
-                optional_text(note, "note"),
+                validate.optional_text(note, "note"),
                 format_instant(now_utc()),
             ),
         )
         store.audit(actor, "outage.add", "outage", code, f"{cause} on {asset_code}")
-        return present(asset_entity_row(store, "outages", code, "outage"), _OUTAGE_SPEC)
+        return entity.present(
+            entity.asset_entity_row(store, "outages", code, "outage"), _OUTAGE_SPEC
+        )
 
 
 def close_outage(store: Store, actor: str, code: str, *, ends_at: str) -> Payload:
     end = parse_instant(ends_at, "ends_at")
     with store.transaction():
-        row = asset_entity_row(store, "outages", code, "outage")
+        row = entity.asset_entity_row(store, "outages", code, "outage")
         if row["ends_at"] is not None:
             raise ConflictError(f"outage {code} is already closed", code="already_in_status")
         require_period(parse_instant(str(row["starts_at"])), end, "outage")
@@ -188,14 +182,16 @@ def close_outage(store: Store, actor: str, code: str, *, ends_at: str) -> Payloa
             "UPDATE outages SET ends_at = ? WHERE id = ?", (format_instant(end), row["id"])
         )
         store.audit(actor, "outage.close", "outage", str(row["code"]))
-        return present(asset_entity_row(store, "outages", code, "outage"), _OUTAGE_SPEC)
+        return entity.present(
+            entity.asset_entity_row(store, "outages", code, "outage"), _OUTAGE_SPEC
+        )
 
 
-list_outages = lister(
+list_outages = entity.lister(
     "list_outages",
     "SELECT outages.*, assets.code AS asset_code FROM outages"
     " JOIN assets ON assets.id = outages.asset_id",
     _OUTAGE_SPEC,
     "outages.starts_at",
-    (("asset_code", "assets.code", optional_code),),
+    (("asset_code", "assets.code", validate.optional_code),),
 )

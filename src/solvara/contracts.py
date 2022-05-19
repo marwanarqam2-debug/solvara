@@ -12,38 +12,20 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from solvara.entity import (
-    DRAFT_LIFECYCLE,
-    Spec,
-    apply_status_change,
-    lister,
-    overlapping_code,
-    present,
-    require_row,
-    require_unique_code,
-    row_lookup,
-)
+from solvara import entity, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import add_months, format_instant, now_utc, parse_day
 from solvara.units import format_cents, require_non_negative
-from solvara.validate import (
-    choice_filter,
-    optional_code,
-    optional_text,
-    require_choice,
-    require_code,
-    require_name,
-)
 
 CONTRACT_KINDS = ("ppa", "offtake", "lease", "service")
 CONTRACT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
 BILLING_CYCLES = ("monthly", "quarterly", "annual")
 CYCLE_MONTHS = {"monthly": 1, "quarterly": 3, "annual": 12}
 
-_SPEC: Spec = (
+_SPEC: entity.Spec = (
     ("code", "code"),
     ("site", "site_code"),
     ("counterparty", "counterparty"),
@@ -64,13 +46,11 @@ _SELECT = (
 )
 
 
-def contract_row(store: Store, code: str) -> Row:
-    row = store.fetch_one(f"{_SELECT} WHERE contracts.code = ?", (require_code(code),))
-    return require_row(row, "contract", code)
+contract_row = entity.row_lookup(_SELECT, "contracts", "contract")
 
 
 def _require_no_active_overlap(store: Store, row: Row) -> None:
-    overlap = overlapping_code(
+    overlap = entity.overlapping_code(
         store,
         "contracts",
         equals={"site_id": row["site_id"], "kind": row["kind"]},
@@ -99,10 +79,10 @@ def add_contract(
     fixed_fee_cents: int = 0,
     note: str = "",
 ) -> Payload:
-    code = require_code(code)
-    counterparty = require_name(counterparty, "counterparty")
-    kind = require_choice(kind, CONTRACT_KINDS, "kind")
-    billing_cycle = require_choice(billing_cycle, BILLING_CYCLES, "billing_cycle")
+    code = validate.require_code(code)
+    counterparty = validate.require_name(counterparty, "counterparty")
+    kind = validate.require_choice(kind, CONTRACT_KINDS, "kind")
+    billing_cycle = validate.require_choice(billing_cycle, BILLING_CYCLES, "billing_cycle")
     start = parse_day(starts_on, "starts_on")
     end = parse_day(ends_on, "ends_on")
     if end <= start:
@@ -112,13 +92,13 @@ def add_contract(
             "payment terms must be between 0 and 365 days", code="terms_out_of_range"
         )
     require_non_negative(fixed_fee_cents, "fixed_fee")
-    note = optional_text(note, "note")
+    note = validate.optional_text(note, "note")
     now = format_instant(now_utc())
     with store.transaction():
         site = get_site_row(store, site_code)
         if site["status"] == "decommissioned":
             raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
-        require_unique_code(store, "contracts", code, "contract")
+        entity.require_unique_code(store, "contracts", code, "contract")
         store.execute(
             "INSERT INTO contracts(code, site_id, counterparty, kind, status,"
             " starts_on, ends_on, billing_cycle, payment_terms_days,"
@@ -140,22 +120,17 @@ def add_contract(
             ),
         )
         store.audit(actor, "contract.add", "contract", code, f"{kind} {counterparty}")
-        return present(contract_row(store, code), _SPEC)
+        return entity.present(contract_row(store, code), _SPEC)
 
 
 def set_contract_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    status = require_choice(status, CONTRACT_STATUSES, "status")
+    status = validate.require_choice(status, CONTRACT_STATUSES, "status")
     with store.transaction():
         row = contract_row(store, code)
 
         def guard() -> None:
             if status == "active":
                 _require_no_active_overlap(store, row)
-            if status == "expired" and parse_day(str(row["ends_on"])) > now_utc().date():
-                raise ConflictError(
-                    f"contract {code} runs until {row['ends_on']} and cannot expire yet",
-                    code="contract_not_ended",
-                )
             if status == "terminated":
                 unpaid = store.fetch_one(
                     "SELECT code FROM billing_periods WHERE contract_id = ?"
@@ -168,34 +143,35 @@ def set_contract_status(store: Store, actor: str, code: str, status: str) -> Pay
                         code="unpaid_billing_period",
                     )
 
-        apply_status_change(
+        entity.apply_status_change(
             store,
             actor,
             table="contracts",
             label="contract",
             row=row,
             target=status,
-            transitions=DRAFT_LIFECYCLE,
+            transitions=entity.DRAFT_LIFECYCLE,
             audit_action="contract.status",
             entity="contract",
             guard=guard,
+            expires_on=str(row["ends_on"]),
         )
-        return present(contract_row(store, code), _SPEC)
+        return entity.present(contract_row(store, code), _SPEC)
 
 
 def get_contract(store: Store, code: str) -> Payload:
-    return present(contract_row(store, code), _SPEC)
+    return entity.present(contract_row(store, code), _SPEC)
 
 
-list_contracts = lister(
+list_contracts = entity.lister(
     "list_contracts",
     _SELECT,
     _SPEC,
     "contracts.code",
     (
-        ("site_code", "sites.code", optional_code),
-        ("status", "contracts.status", choice_filter(CONTRACT_STATUSES, "status")),
-        ("kind", "contracts.kind", choice_filter(CONTRACT_KINDS, "kind")),
+        ("site_code", "sites.code", validate.optional_code),
+        ("status", "contracts.status", validate.choice_filter(CONTRACT_STATUSES, "status")),
+        ("kind", "contracts.kind", validate.choice_filter(CONTRACT_KINDS, "kind")),
     ),
 )
 
@@ -213,7 +189,7 @@ def period_windows(start: date, end: date, cycle: str) -> list[tuple[date, date]
         index += 1
 
 
-_PERIOD_SPEC: Spec = (
+_PERIOD_SPEC: entity.Spec = (
     ("code", "code"),
     ("contract", "contract_code"),
     ("period_start", "period_start"),
@@ -243,18 +219,18 @@ _PERIOD_SELECT = (
 )
 
 
-period_row = row_lookup(_PERIOD_SELECT, "billing_periods", "billing period")
+period_row = entity.row_lookup(_PERIOD_SELECT, "billing_periods", "billing period")
 
 
 def present_period(row: Row) -> Payload:
-    return present(row, _PERIOD_SPEC)
+    return entity.present(row, _PERIOD_SPEC)
 
 
 def generate_periods(
     store: Store, actor: str, contract_code: str, *, prefix: str | None = None
 ) -> Payload:
     """Create missing billing periods for a contract; idempotent."""
-    prefix = require_code(prefix, "prefix") if prefix else None
+    prefix = validate.require_code(prefix, "prefix") if prefix else None
     now = format_instant(now_utc())
     with store.transaction():
         contract = contract_row(store, contract_code)
@@ -286,7 +262,7 @@ def generate_periods(
                     " supply a shorter --prefix",
                     code="bad_code",
                 )
-            require_unique_code(store, "billing_periods", period_code, "billing period")
+            entity.require_unique_code(store, "billing_periods", period_code, "billing period")
             due = window_end + timedelta(days=int(contract["payment_terms_days"]))
             store.execute(
                 "INSERT INTO billing_periods(code, contract_id, period_start,"
@@ -321,17 +297,17 @@ def generate_periods(
         }
 
 
-list_periods = lister(
+list_periods = entity.lister(
     "list_periods",
     _PERIOD_SELECT,
     _PERIOD_SPEC,
     "billing_periods.period_start, billing_periods.code",
     (
-        ("contract_code", "contracts.code", optional_code),
+        ("contract_code", "contracts.code", validate.optional_code),
         (
             "status",
             "billing_periods.status",
-            choice_filter(("open", "invoiced", "paid", "void"), "status"),
+            validate.choice_filter(("open", "invoiced", "paid", "void"), "status"),
         ),
     ),
 )
