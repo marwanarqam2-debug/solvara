@@ -5,24 +5,8 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
+from solvara import cli_common as cc
 from solvara import grid, grid_ops
-from solvara.cli_common import (
-    CODE_ARG,
-    ENDS_ARG,
-    FROM_ARG,
-    NOTE_ARG,
-    SITE_ARG,
-    STARTS_ARG,
-    TO_ARG,
-    arg,
-    command_group,
-    entity_handler,
-    list_handler,
-    message_handler,
-    show_handler,
-    single_command,
-    status_handler,
-)
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 from solvara.timeutil import parse_instant
@@ -171,13 +155,13 @@ def _compliance(args: argparse.Namespace, store: Store) -> tuple[Payload, list[s
     return {"compliance": report}, lines, 1 if negative else 0
 
 
-_agreement_status = status_handler("grid_agreement", grid.set_agreement_status)
-_agreement_show = show_handler("grid_agreement", _AGREEMENT_KEYS, grid.get_agreement)
-_instruction_show = show_handler("grid_instruction", _INSTRUCTION_KEYS, grid_ops.get_instruction)
+_agreement_status = cc.status_handler("grid_agreement", grid.set_agreement_status)
+_agreement_show = cc.show_handler("grid_agreement", _AGREEMENT_KEYS, grid.get_agreement)
+_instruction_show = cc.show_handler("grid_instruction", _INSTRUCTION_KEYS, grid_ops.get_instruction)
 
 
 def register(sub: Any) -> None:
-    command_group(
+    cc.command_group(
         sub,
         "agreement",
         "grid connection agreements",
@@ -185,40 +169,40 @@ def register(sub: Any) -> None:
             (
                 "add",
                 "add a draft connection agreement",
-                entity_handler("grid_agreement", _AGREEMENT_KEYS, _add_agreement),
+                cc.entity_handler("grid_agreement", _AGREEMENT_KEYS, _add_agreement),
                 (
-                    CODE_ARG,
-                    SITE_ARG,
-                    arg("--operator", required=True),
-                    arg("--export-limit-kw", required=True),
-                    arg("--starts-on", required=True),
-                    arg("--ends-on", required=True),
-                    arg("--import-limit-kw", default="0"),
-                    arg("--ramp-kw-per-min", default="0"),
-                    arg("--voltage-v", type=int, default=0),
-                    NOTE_ARG,
+                    cc.CODE_ARG,
+                    cc.SITE_ARG,
+                    cc.arg("--operator", required=True),
+                    cc.arg("--export-limit-kw", required=True),
+                    cc.arg("--starts-on", required=True),
+                    cc.arg("--ends-on", required=True),
+                    cc.arg("--import-limit-kw", default="0"),
+                    cc.arg("--ramp-kw-per-min", default="0"),
+                    cc.arg("--voltage-v", type=int, default=0),
+                    cc.NOTE_ARG,
                 ),
             ),
             (
                 "list",
                 "list connection agreements",
-                list_handler(
+                cc.list_handler(
                     "grid_agreements",
                     _AGREEMENT_KEYS,
                     lambda a, s: grid.list_agreements(s, site_code=a.site, status=a.status),
                 ),
-                (arg("--site"), arg("--status", choices=grid.AGREEMENT_STATUSES)),
+                (cc.arg("--site"), cc.arg("--status", choices=grid.AGREEMENT_STATUSES)),
             ),
-            ("show", "show one agreement", _agreement_show, (CODE_ARG,)),
+            ("show", "show one agreement", _agreement_show, (cc.CODE_ARG,)),
             (
                 "status",
                 "move an agreement through its lifecycle",
                 _agreement_status,
-                (CODE_ARG, arg("status", choices=grid.AGREEMENT_STATUSES)),
+                (cc.CODE_ARG, cc.arg("status", choices=grid.AGREEMENT_STATUSES)),
             ),
         ),
     )
-    command_group(
+    cc.command_group(
         sub,
         "schedule",
         "agreement limit schedules",
@@ -226,7 +210,7 @@ def register(sub: Any) -> None:
             (
                 "add",
                 "tighten an agreement ceiling for a window",
-                entity_handler(
+                cc.entity_handler(
                     "grid_schedule",
                     _SCHEDULE_COLUMNS,
                     lambda a, s, actor: grid.add_schedule(
@@ -241,29 +225,29 @@ def register(sub: Any) -> None:
                     ),
                 ),
                 (
-                    CODE_ARG,
-                    arg("--agreement", required=True),
-                    STARTS_ARG,
-                    ENDS_ARG,
-                    arg("--limit-kw", required=True),
-                    arg("--label"),
+                    cc.CODE_ARG,
+                    cc.arg("--agreement", required=True),
+                    cc.STARTS_ARG,
+                    cc.ENDS_ARG,
+                    cc.arg("--limit-kw", required=True),
+                    cc.arg("--label"),
                 ),
             ),
             (
                 "list",
                 "list limit schedules",
-                list_handler(
+                cc.list_handler(
                     "grid_schedules",
                     _SCHEDULE_COLUMNS,
                     lambda a, s: grid.list_schedules(
                         s, agreement_code=a.agreement, site_code=a.site
                     ),
                 ),
-                (arg("--agreement"), arg("--site")),
+                (cc.arg("--agreement"), cc.arg("--site")),
             ),
         ),
     )
-    command_group(
+    cc.command_group(
         sub,
         "instruction",
         "grid operator instructions",
@@ -271,22 +255,22 @@ def register(sub: Any) -> None:
             (
                 "issue",
                 "record an operator instruction",
-                entity_handler("grid_instruction", _INSTRUCTION_KEYS, _issue),
+                cc.entity_handler("grid_instruction", _INSTRUCTION_KEYS, _issue),
                 (
-                    CODE_ARG,
-                    SITE_ARG,
-                    arg("--kind", required=True, choices=grid.INSTRUCTION_KINDS),
-                    arg("--issued-at", required=True),
-                    STARTS_ARG,
-                    ENDS_ARG,
-                    arg("--limit-kw"),
-                    arg("--reason"),
+                    cc.CODE_ARG,
+                    cc.SITE_ARG,
+                    cc.arg("--kind", required=True, choices=grid.INSTRUCTION_KINDS),
+                    cc.arg("--issued-at", required=True),
+                    cc.STARTS_ARG,
+                    cc.ENDS_ARG,
+                    cc.arg("--limit-kw"),
+                    cc.arg("--reason"),
                 ),
             ),
             (
                 "list",
                 "list operator instructions",
-                list_handler(
+                cc.list_handler(
                     "grid_instructions",
                     _INSTRUCTION_KEYS,
                     lambda a, s: grid_ops.list_instructions(
@@ -294,63 +278,67 @@ def register(sub: Any) -> None:
                     ),
                 ),
                 (
-                    arg("--site"),
-                    arg("--status", choices=grid.INSTRUCTION_STATUSES),
-                    arg("--kind", choices=grid.INSTRUCTION_KINDS),
+                    cc.arg("--site"),
+                    cc.arg("--status", choices=grid.INSTRUCTION_STATUSES),
+                    cc.arg("--kind", choices=grid.INSTRUCTION_KINDS),
                 ),
             ),
-            ("show", "show one instruction", _instruction_show, (CODE_ARG,)),
+            ("show", "show one instruction", _instruction_show, (cc.CODE_ARG,)),
             (
                 "ack",
                 "acknowledge an instruction",
-                entity_handler(
+                cc.entity_handler(
                     "grid_instruction",
                     _INSTRUCTION_KEYS,
                     lambda a, s, actor: grid_ops.acknowledge_instruction(s, actor, a.code, at=a.at),
                 ),
-                (CODE_ARG, arg("--at", required=True)),
+                (cc.CODE_ARG, cc.arg("--at", required=True)),
             ),
             (
                 "comply",
                 "comply, creating the enforcing curtailment",
-                entity_handler(
+                cc.entity_handler(
                     "grid_instruction",
                     _INSTRUCTION_KEYS,
                     lambda a, s, actor: grid_ops.comply_instruction(s, actor, a.code, at=a.at),
                 ),
-                (CODE_ARG, arg("--at", required=True)),
+                (cc.CODE_ARG, cc.arg("--at", required=True)),
             ),
             (
                 "verify",
                 "verify with the measured peak export",
-                entity_handler("grid_instruction", _INSTRUCTION_KEYS, _verify),
-                (CODE_ARG, arg("--at", required=True), arg("--measured-peak-kw", required=True)),
+                cc.entity_handler("grid_instruction", _INSTRUCTION_KEYS, _verify),
+                (
+                    cc.CODE_ARG,
+                    cc.arg("--at", required=True),
+                    cc.arg("--measured-peak-kw", required=True),
+                ),
             ),
             (
                 "reject",
                 "reject an instruction with a reason",
-                entity_handler(
+                cc.entity_handler(
                     "grid_instruction",
                     _INSTRUCTION_KEYS,
                     lambda a, s, actor: grid_ops.reject_instruction(
                         s, actor, a.code, reason=a.reason
                     ),
                 ),
-                (CODE_ARG, arg("--reason", required=True)),
+                (cc.CODE_ARG, cc.arg("--reason", required=True)),
             ),
             (
                 "cancel",
                 "cancel an unanswered instruction",
-                message_handler(
+                cc.message_handler(
                     "grid_instruction",
                     lambda a, s, actor: grid_ops.cancel_instruction(s, actor, a.code),
                     lambda item: f"{item['code']} cancelled",
                 ),
-                (CODE_ARG,),
+                (cc.CODE_ARG,),
             ),
         ),
     )
-    command_group(
+    cc.command_group(
         sub,
         "curtailment",
         "grid curtailment windows",
@@ -358,7 +346,7 @@ def register(sub: Any) -> None:
             (
                 "add",
                 "add a curtailment window",
-                entity_handler(
+                cc.entity_handler(
                     "curtailment",
                     [],
                     lambda a, s, actor: grid.add_curtailment(
@@ -373,55 +361,55 @@ def register(sub: Any) -> None:
                     ),
                 ),
                 (
-                    CODE_ARG,
-                    SITE_ARG,
-                    STARTS_ARG,
-                    ENDS_ARG,
-                    arg("--limit-kw", required=True),
-                    arg("--reason"),
+                    cc.CODE_ARG,
+                    cc.SITE_ARG,
+                    cc.STARTS_ARG,
+                    cc.ENDS_ARG,
+                    cc.arg("--limit-kw", required=True),
+                    cc.arg("--reason"),
                 ),
             ),
             (
                 "list",
                 "list curtailments",
-                list_handler(
+                cc.list_handler(
                     "curtailments",
                     _CURTAILMENT_COLUMNS,
                     lambda a, s: grid.list_curtailments(s, site_code=a.site),
                 ),
-                (arg("--site"),),
+                (cc.arg("--site"),),
             ),
             (
                 "cancel",
                 "cancel a curtailment",
-                message_handler(
+                cc.message_handler(
                     "curtailment",
                     lambda a, s, actor: grid.cancel_curtailment(s, actor, a.code),
                     lambda item: f"{item['code']} cancelled",
                 ),
-                (CODE_ARG,),
+                (cc.CODE_ARG,),
             ),
-            ("estimate", "upper-bound curtailed energy", _curtailment_estimate, (CODE_ARG,)),
+            ("estimate", "upper-bound curtailed energy", _curtailment_estimate, (cc.CODE_ARG,)),
         ),
     )
-    single_command(
+    cc.single_command(
         sub,
         "limit",
         "effective grid limit at an instant",
         _limit,
-        (SITE_ARG, arg("--at", required=True)),
+        (cc.SITE_ARG, cc.arg("--at", required=True)),
     )
-    single_command(
+    cc.single_command(
         sub,
         "headroom",
         "operating rated power against the effective ceiling",
         _headroom,
-        (SITE_ARG, arg("--at", required=True)),
+        (cc.SITE_ARG, cc.arg("--at", required=True)),
     )
-    single_command(
+    cc.single_command(
         sub,
         "compliance",
         "export intervals against the effective limit",
         _compliance,
-        (SITE_ARG, FROM_ARG, TO_ARG),
+        (cc.SITE_ARG, cc.FROM_ARG, cc.TO_ARG),
     )

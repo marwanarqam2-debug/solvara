@@ -23,6 +23,48 @@ def active_agreement(run: Runner, code: str = "AGR-01", **over: str) -> None:
     assert run("agreement", "status", code, "active")[0] == 0
 
 
+def curtail(run: Runner, limit_kw: str) -> tuple[int, object, str]:
+    return run(
+        "curtailment",
+        "add",
+        "CUR-01",
+        "--site",
+        "SITE-01",
+        "--starts-at",
+        "2026-06-01T10:00:00Z",
+        "--ends-at",
+        "2026-06-01T12:00:00Z",
+        "--limit-kw",
+        limit_kw,
+    )
+
+
+def verify(run: Runner, code: str, at: str, peak_kw: str, actor: str) -> tuple[int, object, str]:
+    return run(
+        "instruction",
+        "verify",
+        code,
+        "--at",
+        at,
+        "--measured-peak-kw",
+        peak_kw,
+        actor=actor,
+    )
+
+
+def compliance(run: Runner, site: str, **kw: bool) -> tuple[int, object, str]:
+    return run(
+        "compliance",
+        "--site",
+        site,
+        "--from",
+        "2026-06-01T00:00:00Z",
+        "--to",
+        "2026-06-01T04:00:00Z",
+        **kw,  # type: ignore[arg-type]
+    )
+
+
 def limit_at(run: Runner, at: str) -> dict:  # type: ignore[type-arg]
     _, payload, _ = run("limit", "--site", "SITE-01", "--at", at)
     return payload["limit"]  # type: ignore[index,no-any-return]
@@ -134,37 +176,10 @@ def test_schedule_tightens_and_validates(seeded: Runner) -> None:
 
 def test_curtailment_capped_by_agreement_and_headroom(seeded: Runner) -> None:
     active_agreement(seeded)
-    status, payload, _ = seeded(
-        "curtailment",
-        "add",
-        "CUR-01",
-        "--site",
-        "SITE-01",
-        "--starts-at",
-        "2026-06-01T10:00:00Z",
-        "--ends-at",
-        "2026-06-01T12:00:00Z",
-        "--limit-kw",
-        "900",
-    )
+    status, payload, _ = curtail(seeded, "900")
     assert status == 2
     assert payload["error"] == "curtailment_above_agreement"  # type: ignore[index]
-    assert (
-        seeded(
-            "curtailment",
-            "add",
-            "CUR-01",
-            "--site",
-            "SITE-01",
-            "--starts-at",
-            "2026-06-01T10:00:00Z",
-            "--ends-at",
-            "2026-06-01T12:00:00Z",
-            "--limit-kw",
-            "250",
-        )[0]
-        == 0
-    )
+    assert curtail(seeded, "250")[0] == 0
     assert limit_at(seeded, "2026-06-01T11:00:00Z")["effective_limit_w"] == 250_000
     assert limit_at(seeded, "2026-06-01T11:00:00Z")["binding_source"] == "curtailment"
     # Operating rated is 750 kW: over the 250 kW ceiling, under 800 kW.
@@ -227,39 +242,12 @@ def test_instruction_workflow_creates_curtailment(seeded: Runner) -> None:
     assert limit_at(seeded, "2026-06-01T11:00:00Z")["effective_limit_w"] == 200_000
     assert limit_at(seeded, "2026-06-01T11:00:00Z")["curtailments"] == ["INS-01-C"]
     # Verification: too early, then self-verification, then a second person.
-    status, _, _ = seeded(
-        "instruction",
-        "verify",
-        "INS-01",
-        "--at",
-        "2026-06-01T11:00:00Z",
-        "--measured-peak-kw",
-        "190",
-        actor="ops.lead",
-    )
+    status, _, _ = verify(seeded, "INS-01", "2026-06-01T11:00:00Z", "190", "ops.lead")
     assert status == 2
-    status, payload, _ = seeded(
-        "instruction",
-        "verify",
-        "INS-01",
-        "--at",
-        "2026-06-01T12:30:00Z",
-        "--measured-peak-kw",
-        "190",
-        actor="ops.tech",
-    )
+    status, payload, _ = verify(seeded, "INS-01", "2026-06-01T12:30:00Z", "190", "ops.tech")
     assert status == 1
     assert payload["error"] == "segregation_of_duties"  # type: ignore[index]
-    status, payload, _ = seeded(
-        "instruction",
-        "verify",
-        "INS-01",
-        "--at",
-        "2026-06-01T12:30:00Z",
-        "--measured-peak-kw",
-        "190",
-        actor="ops.lead",
-    )
+    status, payload, _ = verify(seeded, "INS-01", "2026-06-01T12:30:00Z", "190", "ops.lead")
     assert status == 0
     assert payload["grid_instruction"]["compliant"] is True  # type: ignore[index]
     _, listing, _ = seeded("instruction", "list", "--status", "verified")
@@ -285,16 +273,7 @@ def test_instruction_kinds_and_exits(seeded: Runner) -> None:
     assert act(seeded, "INS-05", "comply", "2026-06-01T09:10:00Z")[0] == 0
     assert limit_at(seeded, "2026-06-01T11:00:00Z")["effective_limit_w"] == 0
     assert limit_at(seeded, "2026-06-01T11:00:00Z")["binding_source"] == "curtailment"
-    status, payload, _ = seeded(
-        "instruction",
-        "verify",
-        "INS-05",
-        "--at",
-        "2026-06-01T12:30:00Z",
-        "--measured-peak-kw",
-        "5",
-        actor="ops.lead2",
-    )
+    status, payload, _ = verify(seeded, "INS-05", "2026-06-01T12:30:00Z", "5", "ops.lead2")
     assert status == 0
     assert payload["grid_instruction"]["compliant"] is False  # type: ignore[index]
     # Reconnect carries no limit and creates no curtailment.
@@ -333,15 +312,7 @@ def test_compliance_report_breaches_and_partial(seeded: Runner) -> None:
             seeded("reading", "add", "M-EXP-01", "--at", at, "--cumulative-kwh", value, *extra)[0]
             == 0
         )
-    status, payload, _ = seeded(
-        "compliance",
-        "--site",
-        "SITE-01",
-        "--from",
-        "2026-06-01T00:00:00Z",
-        "--to",
-        "2026-06-01T04:00:00Z",
-    )
+    status, payload, _ = compliance(seeded, "SITE-01")
     assert status == 1
     report = payload["compliance"]  # type: ignore[index]
     assert report["intervals"] == 3
@@ -350,16 +321,7 @@ def test_compliance_report_breaches_and_partial(seeded: Runner) -> None:
     assert report["peak_average_w"] == 900_000
     assert report["partial"] is True
     assert report["breaches"][0]["ceiling_w"] == 800_000
-    status, _, text = seeded(
-        "compliance",
-        "--site",
-        "SITE-01",
-        "--from",
-        "2026-06-01T00:00:00Z",
-        "--to",
-        "2026-06-01T04:00:00Z",
-        as_json=False,
-    )
+    status, _, text = compliance(seeded, "SITE-01", as_json=False)
     assert status == 1 and "breaches" in text
 
 
@@ -381,15 +343,7 @@ def test_compliance_unassessed_without_ceiling(seeded: Runner) -> None:
     assert seeded("meter", "add", "M-EXP-02", "--site", "SITE-02", "--kind", "export")[0] == 0
     for at, value in (("2026-06-01T00:00:00Z", "0"), ("2026-06-01T01:00:00Z", "100")):
         assert seeded("reading", "add", "M-EXP-02", "--at", at, "--cumulative-kwh", value)[0] == 0
-    status, payload, _ = seeded(
-        "compliance",
-        "--site",
-        "SITE-02",
-        "--from",
-        "2026-06-01T00:00:00Z",
-        "--to",
-        "2026-06-01T02:00:00Z",
-    )
+    status, payload, _ = compliance(seeded, "SITE-02")
     assert status == 1  # unassessed is partial, never clean success
     report = payload["compliance"]  # type: ignore[index]
     assert report["unassessed_intervals"] == 1

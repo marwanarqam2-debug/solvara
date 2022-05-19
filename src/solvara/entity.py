@@ -174,6 +174,17 @@ def asset_entity_row(store: Store, table: str, code: str, label: str) -> Row:
     return require_row(row, label, code, f"{label}_not_found")
 
 
+# Lifecycle shared by draft-first agreements: contracts and grid
+# connection agreements move through exactly these states.
+DRAFT_LIFECYCLE: dict[str, tuple[str, ...]] = {
+    "draft": ("active", "terminated"),
+    "active": ("suspended", "expired", "terminated"),
+    "suspended": ("active", "terminated"),
+    "expired": (),
+    "terminated": (),
+}
+
+
 def apply_status_change(
     store: Store,
     actor: str,
@@ -213,11 +224,9 @@ def overlapping_code(
     *,
     equals: dict[str, object],
     statuses: tuple[str, ...],
-    start_column: str,
-    end_column: str,
-    starts: str,
-    ends: str,
-    exclude_id: int,
+    row: Row,
+    start_column: str = "starts_on",
+    end_column: str = "ends_on",
 ) -> str | None:
     """Code of a live row whose date range overlaps [starts, ends).
 
@@ -235,7 +244,13 @@ def overlapping_code(
     clauses.append(f"status IN ({placeholders})")
     clauses.append(f"{start_column} < ? AND ? < {end_column}")
     clauses.append("id != ?")
-    params: list[object] = [*equals.values(), *statuses, ends, starts, exclude_id]
+    params: list[object] = [
+        *equals.values(),
+        *statuses,
+        row[end_column],
+        row[start_column],
+        row["id"],
+    ]
     row = store.fetch_one(
         f"SELECT code FROM {table} WHERE {' AND '.join(clauses)} LIMIT 1",  # noqa: S608
         params,

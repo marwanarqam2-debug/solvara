@@ -23,30 +23,13 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from solvara.entity import (
-    Spec,
-    apply_status_change,
-    lister,
-    overlapping_code,
-    present,
-    require_row,
-    require_status_change,
-    require_unique_code,
-)
+from solvara import entity, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, parse_day, parse_instant, require_period
 from solvara.units import format_kw, format_kwh, require_non_negative
-from solvara.validate import (
-    choice_filter,
-    optional_code,
-    optional_text,
-    require_choice,
-    require_code,
-    require_name,
-)
 
 AGREEMENT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
 INSTRUCTION_KINDS = ("curtailment", "limit_change", "disconnect", "reconnect")
@@ -58,13 +41,6 @@ INSTRUCTION_STATUSES = (
     "rejected",
     "cancelled",
 )
-_AGREEMENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("active", "terminated"),
-    "active": ("suspended", "expired", "terminated"),
-    "suspended": ("active", "terminated"),
-    "expired": (),
-    "terminated": (),
-}
 # Kinds that carry an export ceiling the site must hold.
 LIMITED_KINDS = ("curtailment", "limit_change")
 
@@ -72,7 +48,7 @@ _AGREEMENT_SELECT = (
     "SELECT grid_agreements.*, sites.code AS site_code FROM grid_agreements"
     " JOIN sites ON sites.id = grid_agreements.site_id"
 )
-_AGREEMENT_SPEC: Spec = (
+_AGREEMENT_SPEC: entity.Spec = (
     ("code", "code"),
     ("site", "site_code"),
     ("operator", "operator"),
@@ -90,13 +66,13 @@ _AGREEMENT_SPEC: Spec = (
 
 def agreement_row(store: Store, code: str) -> Row:
     row = store.fetch_one(
-        f"{_AGREEMENT_SELECT} WHERE grid_agreements.code = ?", (require_code(code),)
+        f"{_AGREEMENT_SELECT} WHERE grid_agreements.code = ?", (validate.require_code(code),)
     )
-    return require_row(row, "grid agreement", code)
+    return entity.require_row(row, "grid agreement", code)
 
 
 def _present_agreement(row: Row) -> Payload:
-    return present(row, _AGREEMENT_SPEC)
+    return entity.present(row, _AGREEMENT_SPEC)
 
 
 def add_agreement(
@@ -115,8 +91,8 @@ def add_agreement(
     note: str = "",
 ) -> Payload:
     """Record a draft connection agreement; activation enforces overlap."""
-    code = require_code(code)
-    operator = require_name(operator, "operator")
+    code = validate.require_code(code)
+    operator = validate.require_name(operator, "operator")
     if export_limit_w <= 0:
         raise ValidationError("export limit must be positive", code="non_positive_value")
     require_non_negative(import_limit_w, "import_limit")
@@ -125,13 +101,13 @@ def add_agreement(
     start, end = parse_day(starts_on, "starts_on"), parse_day(ends_on, "ends_on")
     if end <= start:
         raise ValidationError("agreement end must be after start", code="bad_period")
-    note = optional_text(note, "note")
+    note = validate.optional_text(note, "note")
     stamp = format_instant(now_utc())
     with store.transaction():
         site = get_site_row(store, site_code)
         if site["status"] == "decommissioned":
             raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
-        require_unique_code(store, "grid_agreements", code, "grid agreement")
+        entity.require_unique_code(store, "grid_agreements", code, "grid agreement")
         store.execute(
             "INSERT INTO grid_agreements(code, site_id, operator, status,"
             " export_limit_w, import_limit_w, ramp_limit_w_per_min, voltage_v,"
@@ -157,16 +133,12 @@ def add_agreement(
 
 
 def _require_no_active_agreement_overlap(store: Store, row: Row) -> None:
-    overlap = overlapping_code(
+    overlap = entity.overlapping_code(
         store,
         "grid_agreements",
         equals={"site_id": row["site_id"]},
         statuses=("active", "suspended"),
-        start_column="starts_on",
-        end_column="ends_on",
-        starts=str(row["starts_on"]),
-        ends=str(row["ends_on"]),
-        exclude_id=int(row["id"]),
+        row=row,
     )
     if overlap is not None:
         raise ConflictError(
@@ -177,7 +149,7 @@ def _require_no_active_agreement_overlap(store: Store, row: Row) -> None:
 
 
 def set_agreement_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    status = require_choice(status, AGREEMENT_STATUSES, "status")
+    status = validate.require_choice(status, AGREEMENT_STATUSES, "status")
     with store.transaction():
         row = agreement_row(store, code)
 
@@ -201,14 +173,14 @@ def set_agreement_status(store: Store, actor: str, code: str, status: str) -> Pa
                         code="instruction_pending",
                     )
 
-        apply_status_change(
+        entity.apply_status_change(
             store,
             actor,
             table="grid_agreements",
             label="grid agreement",
             row=row,
             target=status,
-            transitions=_AGREEMENT_TRANSITIONS,
+            transitions=entity.DRAFT_LIFECYCLE,
             audit_action="grid.agreement_status",
             entity="grid_agreement",
             guard=guard,
@@ -220,14 +192,14 @@ def get_agreement(store: Store, code: str) -> Payload:
     return _present_agreement(agreement_row(store, code))
 
 
-list_agreements = lister(
+list_agreements = entity.lister(
     "list_agreements",
     _AGREEMENT_SELECT,
     _AGREEMENT_SPEC,
     "grid_agreements.starts_on, grid_agreements.code",
     (
-        ("site_code", "sites.code", optional_code),
-        ("status", "grid_agreements.status", choice_filter(AGREEMENT_STATUSES, "status")),
+        ("site_code", "sites.code", validate.optional_code),
+        ("status", "grid_agreements.status", validate.choice_filter(AGREEMENT_STATUSES, "status")),
     ),
 )
 
@@ -247,7 +219,7 @@ _SCHEDULE_SELECT = (
     " JOIN grid_agreements ON grid_agreements.id = grid_limit_schedules.agreement_id"
     " JOIN sites ON sites.id = grid_agreements.site_id"
 )
-_SCHEDULE_SPEC: Spec = (
+_SCHEDULE_SPEC: entity.Spec = (
     ("code", "code"),
     ("agreement", "agreement_code"),
     ("site", "site_code"),
@@ -277,11 +249,11 @@ def add_schedule(
     same agreement — overlapping tightenings would make the binding
     constraint ambiguous to audit.
     """
-    code = require_code(code)
+    code = validate.require_code(code)
     start, end = parse_instant(starts_at, "starts_at"), parse_instant(ends_at, "ends_at")
     require_period(start, end, "limit schedule")
     require_non_negative(export_limit_w, "export_limit")
-    label = optional_text(label, "label", max_len=160)
+    label = validate.optional_text(label, "label", max_len=160)
     with store.transaction():
         agreement = agreement_row(store, agreement_code)
         if agreement["status"] in ("expired", "terminated"):
@@ -303,7 +275,7 @@ def add_schedule(
                 f" {agreement['starts_on']}..{agreement['ends_on']}",
                 code="schedule_outside_agreement",
             )
-        require_unique_code(store, "grid_limit_schedules", code, "limit schedule")
+        entity.require_unique_code(store, "grid_limit_schedules", code, "limit schedule")
         overlap = store.fetch_one(
             "SELECT code FROM grid_limit_schedules WHERE agreement_id = ?"
             " AND starts_at < ? AND ends_at > ? LIMIT 1",
@@ -329,22 +301,22 @@ def add_schedule(
         )
         store.audit(actor, "grid.schedule_add", "grid_schedule", code, f"on {agreement_code}")
         row = store.fetch_one(f"{_SCHEDULE_SELECT} WHERE grid_limit_schedules.code = ?", (code,))
-        return present(require_row(row, "limit schedule", code), _SCHEDULE_SPEC)
+        return entity.present(entity.require_row(row, "limit schedule", code), _SCHEDULE_SPEC)
 
 
-list_schedules = lister(
+list_schedules = entity.lister(
     "list_schedules",
     _SCHEDULE_SELECT,
     _SCHEDULE_SPEC,
     "grid_limit_schedules.starts_at, grid_limit_schedules.code",
     (
-        ("agreement_code", "grid_agreements.code", optional_code),
-        ("site_code", "sites.code", optional_code),
+        ("agreement_code", "grid_agreements.code", validate.optional_code),
+        ("site_code", "sites.code", validate.optional_code),
     ),
 )
 
 
-_CURTAILMENT_SPEC: Spec = (
+_CURTAILMENT_SPEC: entity.Spec = (
     ("code", "code"),
     ("site", "site_code"),
     ("starts_at", "starts_at"),
@@ -360,9 +332,9 @@ def curtailment_row(store: Store, code: str) -> Row:
     row = store.fetch_one(
         "SELECT curtailments.*, sites.code AS site_code FROM curtailments"
         " JOIN sites ON sites.id = curtailments.site_id WHERE curtailments.code = ?",
-        (require_code(code),),
+        (validate.require_code(code),),
     )
-    return require_row(row, "curtailment", code)
+    return entity.require_row(row, "curtailment", code)
 
 
 def add_curtailment(
@@ -382,11 +354,11 @@ def add_curtailment(
     never bind, so recording one would misstate the constraint the
     site actually operated under.
     """
-    code = require_code(code)
+    code = validate.require_code(code)
     start, end = parse_instant(starts_at, "starts_at"), parse_instant(ends_at, "ends_at")
     require_period(start, end, "curtailment")
     require_non_negative(limit_w, "limit")
-    reason = optional_text(reason, "reason")
+    reason = validate.optional_text(reason, "reason")
     with store.transaction():
         site = get_site_row(store, site_code)
         if site["status"] == "decommissioned":
@@ -398,7 +370,7 @@ def add_curtailment(
                 f" {agreement['code']} ceiling {agreement['export_limit_w']} W",
                 code="curtailment_above_agreement",
             )
-        require_unique_code(store, "curtailments", code, "curtailment")
+        entity.require_unique_code(store, "curtailments", code, "curtailment")
         store.execute(
             "INSERT INTO curtailments(code, site_id, starts_at, ends_at, limit_w, reason,"
             " status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'active', ?)",
@@ -413,25 +385,25 @@ def add_curtailment(
             ),
         )
         store.audit(actor, "curtailment.add", "curtailment", code, f"at {site_code}")
-        return present(curtailment_row(store, code), _CURTAILMENT_SPEC)
+        return entity.present(curtailment_row(store, code), _CURTAILMENT_SPEC)
 
 
 def cancel_curtailment(store: Store, actor: str, code: str) -> Payload:
     with store.transaction():
         row = curtailment_row(store, code)
-        require_status_change("curtailment", code, str(row["status"]), "cancelled")
+        entity.require_status_change("curtailment", code, str(row["status"]), "cancelled")
         store.execute("UPDATE curtailments SET status = 'cancelled' WHERE id = ?", (row["id"],))
         store.audit(actor, "curtailment.cancel", "curtailment", str(row["code"]))
-        return present(curtailment_row(store, code), _CURTAILMENT_SPEC)
+        return entity.present(curtailment_row(store, code), _CURTAILMENT_SPEC)
 
 
-list_curtailments = lister(
+list_curtailments = entity.lister(
     "list_curtailments",
     "SELECT curtailments.*, sites.code AS site_code FROM curtailments"
     " JOIN sites ON sites.id = curtailments.site_id",
     _CURTAILMENT_SPEC,
     "curtailments.starts_at",
-    (("site_code", "sites.code", optional_code),),
+    (("site_code", "sites.code", validate.optional_code),),
 )
 
 

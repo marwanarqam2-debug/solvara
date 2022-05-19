@@ -17,21 +17,13 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from solvara import grid, metering
-from solvara.entity import Spec, lister, present, require_row, require_unique_code
+from solvara import entity, grid, metering, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, parse_instant, require_period
 from solvara.units import format_kw, format_kwh, half_up_div, ratio_bp, require_non_negative
-from solvara.validate import (
-    choice_filter,
-    optional_code,
-    optional_text,
-    require_choice,
-    require_code,
-)
 
 _SELECT = (
     "SELECT grid_instructions.*, sites.code AS site_code,"
@@ -39,7 +31,7 @@ _SELECT = (
     " JOIN sites ON sites.id = grid_instructions.site_id"
     " LEFT JOIN grid_agreements ON grid_agreements.id = grid_instructions.agreement_id"
 )
-_SPEC: Spec = (
+_SPEC: entity.Spec = (
     ("code", "code"),
     ("site", "site_code"),
     ("agreement", "agreement_code"),
@@ -75,23 +67,29 @@ _SPEC: Spec = (
 
 
 def instruction_row(store: Store, code: str) -> Row:
-    row = store.fetch_one(f"{_SELECT} WHERE grid_instructions.code = ?", (require_code(code),))
-    return require_row(row, "grid instruction", code)
+    row = store.fetch_one(
+        f"{_SELECT} WHERE grid_instructions.code = ?", (validate.require_code(code),)
+    )
+    return entity.require_row(row, "grid instruction", code)
 
 
 def get_instruction(store: Store, code: str) -> Payload:
-    return present(instruction_row(store, code), _SPEC)
+    return entity.present(instruction_row(store, code), _SPEC)
 
 
-list_instructions = lister(
+list_instructions = entity.lister(
     "list_instructions",
     _SELECT,
     _SPEC,
     "grid_instructions.starts_at, grid_instructions.code",
     (
-        ("site_code", "sites.code", optional_code),
-        ("status", "grid_instructions.status", choice_filter(grid.INSTRUCTION_STATUSES, "status")),
-        ("kind", "grid_instructions.kind", choice_filter(grid.INSTRUCTION_KINDS, "kind")),
+        ("site_code", "sites.code", validate.optional_code),
+        (
+            "status",
+            "grid_instructions.status",
+            validate.choice_filter(grid.INSTRUCTION_STATUSES, "status"),
+        ),
+        ("kind", "grid_instructions.kind", validate.choice_filter(grid.INSTRUCTION_KINDS, "kind")),
     ),
 )
 
@@ -101,8 +99,8 @@ def issue_instruction(
     actor: str,
     *,
     code: str,
-    site_code: str,
     kind: str,
+    site_code: str,
     issued_at: str,
     starts_at: str,
     ends_at: str,
@@ -110,8 +108,8 @@ def issue_instruction(
     reason: str = "",
 ) -> Payload:
     """Record an operator order; limited kinds must carry a ceiling."""
-    code = require_code(code)
-    kind = require_choice(kind, grid.INSTRUCTION_KINDS, "kind")
+    code = validate.require_code(code)
+    kind = validate.require_choice(kind, grid.INSTRUCTION_KINDS, "kind")
     issued = parse_instant(issued_at, "issued_at")
     start, end = parse_instant(starts_at, "starts_at"), parse_instant(ends_at, "ends_at")
     require_period(start, end, "instruction")
@@ -130,7 +128,7 @@ def issue_instruction(
         raise ValidationError("a reconnect instruction carries no limit", code="bad_limit")
     if limit_w is not None:
         require_non_negative(limit_w, "limit")
-    reason = optional_text(reason, "reason")
+    reason = validate.optional_text(reason, "reason")
     stamp = format_instant(now_utc())
     with store.transaction():
         site = get_site_row(store, site_code)
@@ -147,7 +145,7 @@ def issue_instruction(
                 f" {agreement['code']} ceiling {agreement['export_limit_w']} W",
                 code="instruction_above_agreement",
             )
-        require_unique_code(store, "grid_instructions", code, "grid instruction")
+        entity.require_unique_code(store, "grid_instructions", code, "grid instruction")
         store.execute(
             "INSERT INTO grid_instructions(code, site_id, agreement_id, kind, status,"
             " issued_at, starts_at, ends_at, limit_w, reason, created_at, updated_at)"
@@ -169,7 +167,7 @@ def issue_instruction(
         store.audit(
             actor, "grid.instruction_issue", "grid_instruction", code, f"{kind} at {site_code}"
         )
-        return present(instruction_row(store, code), _SPEC)
+        return entity.present(instruction_row(store, code), _SPEC)
 
 
 def _transition(
@@ -203,7 +201,7 @@ def _transition(
         store.audit(
             actor, f"grid.instruction_{target}", "grid_instruction", str(row["code"]), detail
         )
-        return present(instruction_row(store, code), _SPEC)
+        return entity.present(instruction_row(store, code), _SPEC)
 
 
 def acknowledge_instruction(store: Store, actor: str, code: str, *, at: str) -> Payload:
@@ -222,7 +220,7 @@ def acknowledge_instruction(store: Store, actor: str, code: str, *, at: str) -> 
 
 
 def reject_instruction(store: Store, actor: str, code: str, *, reason: str) -> Payload:
-    reason = optional_text(reason, "reason")
+    reason = validate.optional_text(reason, "reason")
     if not reason:
         raise ValidationError("rejecting an instruction requires a reason", code="note_required")
     return _transition(
@@ -288,7 +286,7 @@ def comply_instruction(store: Store, actor: str, code: str, *, at: str) -> Paylo
             (actor, format_instant(moment), curtailment_code, format_instant(now_utc()), row["id"]),
         )
         store.audit(actor, "grid.instruction_complied", "grid_instruction", str(row["code"]))
-        return present(instruction_row(store, code), _SPEC)
+        return entity.present(instruction_row(store, code), _SPEC)
 
 
 def verify_instruction(
@@ -326,7 +324,7 @@ def verify_instruction(
             (actor, format_instant(moment), measured_peak_w, format_instant(now_utc()), row["id"]),
         )
         store.audit(actor, "grid.instruction_verified", "grid_instruction", str(row["code"]))
-        return present(instruction_row(store, code), _SPEC)
+        return entity.present(instruction_row(store, code), _SPEC)
 
 
 def _interval_average_w(energy_wh: int, seconds: int) -> int:

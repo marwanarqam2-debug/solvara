@@ -13,6 +13,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from solvara.entity import (
+    DRAFT_LIFECYCLE,
     Spec,
     apply_status_change,
     lister,
@@ -41,13 +42,6 @@ CONTRACT_KINDS = ("ppa", "offtake", "lease", "service")
 CONTRACT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
 BILLING_CYCLES = ("monthly", "quarterly", "annual")
 CYCLE_MONTHS = {"monthly": 1, "quarterly": 3, "annual": 12}
-TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("active", "terminated"),
-    "active": ("suspended", "expired", "terminated"),
-    "suspended": ("active", "terminated"),
-    "expired": (),
-    "terminated": (),
-}
 
 _SPEC: Spec = (
     ("code", "code"),
@@ -81,11 +75,7 @@ def _require_no_active_overlap(store: Store, row: Row) -> None:
         "contracts",
         equals={"site_id": row["site_id"], "kind": row["kind"]},
         statuses=("active", "suspended"),
-        start_column="starts_on",
-        end_column="ends_on",
-        starts=str(row["starts_on"]),
-        ends=str(row["ends_on"]),
-        exclude_id=int(row["id"]),
+        row=row,
     )
     if overlap is not None:
         raise ConflictError(
@@ -185,7 +175,7 @@ def set_contract_status(store: Store, actor: str, code: str, status: str) -> Pay
             label="contract",
             row=row,
             target=status,
-            transitions=TRANSITIONS,
+            transitions=DRAFT_LIFECYCLE,
             audit_action="contract.status",
             entity="contract",
             guard=guard,
