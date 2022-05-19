@@ -14,8 +14,9 @@ from datetime import date, timedelta
 
 from solvara.entity import (
     Spec,
-    check_transition,
+    apply_status_change,
     lister,
+    overlapping_code,
     present,
     require_row,
     require_unique_code,
@@ -75,16 +76,20 @@ def contract_row(store: Store, code: str) -> Row:
 
 
 def _require_no_active_overlap(store: Store, row: Row) -> None:
-    overlap = store.fetch_one(
-        "SELECT code FROM contracts WHERE site_id = ? AND kind = ? AND id != ?"
-        " AND status IN ('active', 'suspended')"
-        " AND starts_on < ? AND ? < ends_on LIMIT 1",
-        (row["site_id"], row["kind"], row["id"], row["ends_on"], row["starts_on"]),
+    overlap = overlapping_code(
+        store,
+        "contracts",
+        equals={"site_id": row["site_id"], "kind": row["kind"]},
+        statuses=("active", "suspended"),
+        start_column="starts_on",
+        end_column="ends_on",
+        starts=str(row["starts_on"]),
+        ends=str(row["ends_on"]),
+        exclude_id=int(row["id"]),
     )
     if overlap is not None:
         raise ConflictError(
-            f"contract overlaps active {row['kind']} contract {overlap['code']}"
-            f" at {row['site_code']}",
+            f"contract overlaps active {row['kind']} contract {overlap}" f" at {row['site_code']}",
             code="contract_overlap",
         )
 
@@ -152,31 +157,39 @@ def set_contract_status(store: Store, actor: str, code: str, status: str) -> Pay
     status = require_choice(status, CONTRACT_STATUSES, "status")
     with store.transaction():
         row = contract_row(store, code)
-        current = str(row["status"])
-        check_transition("contract", code, current, status, TRANSITIONS)
-        if status == "active":
-            _require_no_active_overlap(store, row)
-        if status == "expired" and parse_day(str(row["ends_on"])) > now_utc().date():
-            raise ConflictError(
-                f"contract {code} runs until {row['ends_on']} and cannot expire yet",
-                code="contract_not_ended",
-            )
-        if status == "terminated":
-            unpaid = store.fetch_one(
-                "SELECT code FROM billing_periods WHERE contract_id = ?"
-                " AND status = 'invoiced' LIMIT 1",
-                (row["id"],),
-            )
-            if unpaid is not None:
+
+        def guard() -> None:
+            if status == "active":
+                _require_no_active_overlap(store, row)
+            if status == "expired" and parse_day(str(row["ends_on"])) > now_utc().date():
                 raise ConflictError(
-                    f"contract {code} has unpaid invoiced period {unpaid['code']}",
-                    code="unpaid_billing_period",
+                    f"contract {code} runs until {row['ends_on']} and cannot expire yet",
+                    code="contract_not_ended",
                 )
-        store.execute(
-            "UPDATE contracts SET status = ?, updated_at = ? WHERE id = ?",
-            (status, format_instant(now_utc()), row["id"]),
+            if status == "terminated":
+                unpaid = store.fetch_one(
+                    "SELECT code FROM billing_periods WHERE contract_id = ?"
+                    " AND status = 'invoiced' LIMIT 1",
+                    (row["id"],),
+                )
+                if unpaid is not None:
+                    raise ConflictError(
+                        f"contract {code} has unpaid invoiced period {unpaid['code']}",
+                        code="unpaid_billing_period",
+                    )
+
+        apply_status_change(
+            store,
+            actor,
+            table="contracts",
+            label="contract",
+            row=row,
+            target=status,
+            transitions=TRANSITIONS,
+            audit_action="contract.status",
+            entity="contract",
+            guard=guard,
         )
-        store.audit(actor, "contract.status", "contract", str(row["code"]), f"{current}->{status}")
         return present(contract_row(store, code), _SPEC)
 
 

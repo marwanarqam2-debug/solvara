@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from solvara.entity import Spec, check_transition, present, require_row, require_unique_code
+from solvara.entity import Spec, apply_status_change, present, require_row, require_unique_code
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -81,17 +81,25 @@ def set_site_status(store: Store, actor: str, code: str, status: str) -> Payload
     status = require_choice(status, SITE_STATUSES, "status")
     with store.transaction():
         row = get_site_row(store, code)
-        current = str(row["status"])
-        check_transition("site", code, current, status, TRANSITIONS)
-        if status == "operating":
-            _require_operating_assets(store, int(row["id"]), code)
-        if status == "decommissioned":
-            _require_all_assets_decommissioned(store, int(row["id"]), code)
-        store.execute(
-            "UPDATE sites SET status = ?, updated_at = ? WHERE id = ?",
-            (status, format_instant(now_utc()), row["id"]),
+
+        def guard() -> None:
+            if status == "operating":
+                _require_operating_assets(store, int(row["id"]), code)
+            if status == "decommissioned":
+                _require_all_assets_decommissioned(store, int(row["id"]), code)
+
+        apply_status_change(
+            store,
+            actor,
+            table="sites",
+            label="site",
+            row=row,
+            target=status,
+            transitions=TRANSITIONS,
+            audit_action="site.status",
+            entity="site",
+            guard=guard,
         )
-        store.audit(actor, "site.status", "site", str(row["code"]), f"{current}->{status}")
         return _present(get_site_row(store, code))
 
 

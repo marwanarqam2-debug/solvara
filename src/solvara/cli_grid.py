@@ -89,19 +89,6 @@ def _add_agreement(args: argparse.Namespace, store: Store, actor: str) -> Payloa
     )
 
 
-def _add_schedule(args: argparse.Namespace, store: Store, actor: str) -> Payload:
-    return grid.add_schedule(
-        store,
-        actor,
-        code=args.code,
-        agreement_code=args.agreement,
-        starts_at=args.starts_at,
-        ends_at=args.ends_at,
-        export_limit_w=parse_power_w(args.limit_kw, "limit_kw"),
-        label=args.label or "",
-    )
-
-
 def _issue(args: argparse.Namespace, store: Store, actor: str) -> Payload:
     return grid_ops.issue_instruction(
         store,
@@ -124,19 +111,6 @@ def _verify(args: argparse.Namespace, store: Store, actor: str) -> Payload:
         args.code,
         at=args.at,
         measured_peak_w=parse_power_w(args.measured_peak_kw, "measured_peak_kw"),
-    )
-
-
-def _curtailment_add(args: argparse.Namespace, store: Store, actor: str) -> Payload:
-    return grid.add_curtailment(
-        store,
-        actor,
-        code=args.code,
-        site_code=args.site,
-        starts_at=args.starts_at,
-        ends_at=args.ends_at,
-        limit_w=parse_power_w(args.limit_kw, "limit_kw"),
-        reason=args.reason or "",
     )
 
 
@@ -252,7 +226,20 @@ def register(sub: Any) -> None:
             (
                 "add",
                 "tighten an agreement ceiling for a window",
-                entity_handler("grid_schedule", _SCHEDULE_COLUMNS, _add_schedule),
+                entity_handler(
+                    "grid_schedule",
+                    _SCHEDULE_COLUMNS,
+                    lambda a, s, actor: grid.add_schedule(
+                        s,
+                        actor,
+                        code=a.code,
+                        agreement_code=a.agreement,
+                        starts_at=a.starts_at,
+                        ends_at=a.ends_at,
+                        export_limit_w=parse_power_w(a.limit_kw, "limit_kw"),
+                        label=a.label or "",
+                    ),
+                ),
                 (
                     CODE_ARG,
                     arg("--agreement", required=True),
@@ -371,7 +358,20 @@ def register(sub: Any) -> None:
             (
                 "add",
                 "add a curtailment window",
-                entity_handler("curtailment", [], _curtailment_add),
+                entity_handler(
+                    "curtailment",
+                    [],
+                    lambda a, s, actor: grid.add_curtailment(
+                        s,
+                        actor,
+                        code=a.code,
+                        site_code=a.site,
+                        starts_at=a.starts_at,
+                        ends_at=a.ends_at,
+                        limit_w=parse_power_w(a.limit_kw, "limit_kw"),
+                        reason=a.reason or "",
+                    ),
+                ),
                 (
                     CODE_ARG,
                     SITE_ARG,

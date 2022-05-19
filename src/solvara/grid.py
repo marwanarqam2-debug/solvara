@@ -25,8 +25,9 @@ from datetime import datetime
 
 from solvara.entity import (
     Spec,
-    check_transition,
+    apply_status_change,
     lister,
+    overlapping_code,
     present,
     require_row,
     require_status_change,
@@ -156,15 +157,20 @@ def add_agreement(
 
 
 def _require_no_active_agreement_overlap(store: Store, row: Row) -> None:
-    overlap = store.fetch_one(
-        "SELECT code FROM grid_agreements WHERE site_id = ? AND id != ?"
-        " AND status IN ('active', 'suspended')"
-        " AND starts_on < ? AND ? < ends_on LIMIT 1",
-        (row["site_id"], row["id"], row["ends_on"], row["starts_on"]),
+    overlap = overlapping_code(
+        store,
+        "grid_agreements",
+        equals={"site_id": row["site_id"]},
+        statuses=("active", "suspended"),
+        start_column="starts_on",
+        end_column="ends_on",
+        starts=str(row["starts_on"]),
+        ends=str(row["ends_on"]),
+        exclude_id=int(row["id"]),
     )
     if overlap is not None:
         raise ConflictError(
-            f"agreement overlaps {overlap['code']} at {row['site_code']};"
+            f"agreement overlaps {overlap} at {row['site_code']};"
             " one connection agreement governs a site at a time",
             code="agreement_overlap",
         )
@@ -174,36 +180,38 @@ def set_agreement_status(store: Store, actor: str, code: str, status: str) -> Pa
     status = require_choice(status, AGREEMENT_STATUSES, "status")
     with store.transaction():
         row = agreement_row(store, code)
-        current = str(row["status"])
-        check_transition("grid agreement", code, current, status, _AGREEMENT_TRANSITIONS)
-        if status == "active":
-            _require_no_active_agreement_overlap(store, row)
-        if status == "expired" and parse_day(str(row["ends_on"])) > now_utc().date():
-            raise ConflictError(
-                f"agreement {code} runs until {row['ends_on']} and cannot expire yet",
-                code="agreement_not_ended",
-            )
-        if status == "terminated":
-            pending = store.fetch_one(
-                "SELECT code FROM grid_instructions WHERE agreement_id = ?"
-                " AND status IN ('issued', 'acknowledged') LIMIT 1",
-                (row["id"],),
-            )
-            if pending is not None:
+
+        def guard() -> None:
+            if status == "active":
+                _require_no_active_agreement_overlap(store, row)
+            if status == "expired" and parse_day(str(row["ends_on"])) > now_utc().date():
                 raise ConflictError(
-                    f"agreement {code} has unanswered instruction {pending['code']}",
-                    code="instruction_pending",
+                    f"agreement {code} runs until {row['ends_on']} and cannot expire yet",
+                    code="agreement_not_ended",
                 )
-        store.execute(
-            "UPDATE grid_agreements SET status = ?, updated_at = ? WHERE id = ?",
-            (status, format_instant(now_utc()), row["id"]),
-        )
-        store.audit(
+            if status == "terminated":
+                pending = store.fetch_one(
+                    "SELECT code FROM grid_instructions WHERE agreement_id = ?"
+                    " AND status IN ('issued', 'acknowledged') LIMIT 1",
+                    (row["id"],),
+                )
+                if pending is not None:
+                    raise ConflictError(
+                        f"agreement {code} has unanswered instruction {pending['code']}",
+                        code="instruction_pending",
+                    )
+
+        apply_status_change(
+            store,
             actor,
-            "grid.agreement_status",
-            "grid_agreement",
-            str(row["code"]),
-            f"{current}->{status}",
+            table="grid_agreements",
+            label="grid agreement",
+            row=row,
+            target=status,
+            transitions=_AGREEMENT_TRANSITIONS,
+            audit_action="grid.agreement_status",
+            entity="grid_agreement",
+            guard=guard,
         )
         return _present_agreement(agreement_row(store, code))
 

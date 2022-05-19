@@ -16,6 +16,7 @@ from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.tables import CODED_TABLES
+from solvara.timeutil import format_instant, now_utc
 from solvara.validate import require_code
 
 Field = tuple[str, str | Callable[[Row], object]]
@@ -171,3 +172,72 @@ def asset_entity_row(store: Store, table: str, code: str, label: str) -> Row:
         (require_code(code),),
     )
     return require_row(row, label, code, f"{label}_not_found")
+
+
+def apply_status_change(
+    store: Store,
+    actor: str,
+    *,
+    table: str,
+    label: str,
+    row: Row,
+    target: str,
+    transitions: dict[str, tuple[str, ...]],
+    audit_action: str,
+    entity: str,
+    guard: Callable[[], None] | None = None,
+) -> None:
+    """Move one coded row through its lifecycle inside the caller's tx.
+
+    The transition map is checked first, then the entity's own guard
+    (overlap, unpaid periods, operating assets), then the update and
+    its audit entry land together. ``table`` must be a coded table;
+    the timestamp column is ``updated_at`` on every lifecycle table.
+    """
+    if table not in CODED_TABLES:
+        raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
+    current = str(row["status"])
+    check_transition(label, str(row["code"]), current, target, transitions)
+    if guard is not None:
+        guard()
+    store.execute(
+        f"UPDATE {table} SET status = ?, updated_at = ? WHERE id = ?",  # noqa: S608
+        (target, format_instant(now_utc()), row["id"]),
+    )
+    store.audit(actor, audit_action, entity, str(row["code"]), f"{current}->{target}")
+
+
+def overlapping_code(
+    store: Store,
+    table: str,
+    *,
+    equals: dict[str, object],
+    statuses: tuple[str, ...],
+    start_column: str,
+    end_column: str,
+    starts: str,
+    ends: str,
+    exclude_id: int,
+) -> str | None:
+    """Code of a live row whose date range overlaps [starts, ends).
+
+    Equality filters and range columns are literal identifiers from
+    call sites, checked against the coded-table allowlist and the
+    column pattern; every value is a bound parameter.
+    """
+    if table not in CODED_TABLES:
+        raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
+    columns = [*equals, start_column, end_column]
+    if not all(_COLUMN_RE.match(column) for column in columns):
+        raise ValidationError("unknown overlap column", code="unknown_column")
+    clauses = [f"{column} = ?" for column in equals]
+    placeholders = ", ".join("?" for _ in statuses)
+    clauses.append(f"status IN ({placeholders})")
+    clauses.append(f"{start_column} < ? AND ? < {end_column}")
+    clauses.append("id != ?")
+    params: list[object] = [*equals.values(), *statuses, ends, starts, exclude_id]
+    row = store.fetch_one(
+        f"SELECT code FROM {table} WHERE {' AND '.join(clauses)} LIMIT 1",  # noqa: S608
+        params,
+    )
+    return str(row["code"]) if row is not None else None

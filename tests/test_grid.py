@@ -2,28 +2,30 @@
 
 from __future__ import annotations
 
-from tests.conftest import Runner
+from tests.conftest import Runner, command
+
+_AGREEMENT_DEFAULTS = {
+    "--site": "SITE-01",
+    "--operator": "Grid Operator",
+    "--export-limit-kw": "800",
+    "--starts-on": "2026-01-01",
+    "--ends-on": "2027-01-01",
+}
 
 
-def add_agreement(run: Runner, code: str = "AGR-01", **over: str) -> tuple[int, object, str]:
-    fields = {
-        "--site": "SITE-01",
-        "--operator": "Grid Operator",
-        "--export-limit-kw": "800",
-        "--starts-on": "2026-01-01",
-        "--ends-on": "2027-01-01",
-    }
-    fields.update(over)
-    argv = ["agreement", "add", code]
-    for flag, value in fields.items():
-        if value:
-            argv += [flag, value]
-    return run(*argv)
+add_agreement = lambda run, code="AGR-01", **over: command(  # noqa: E731
+    run, ("agreement", "add"), _AGREEMENT_DEFAULTS, code, **over
+)
 
 
 def active_agreement(run: Runner, code: str = "AGR-01", **over: str) -> None:
     assert add_agreement(run, code, **over)[0] == 0
     assert run("agreement", "status", code, "active")[0] == 0
+
+
+def limit_at(run: Runner, at: str) -> dict:  # type: ignore[type-arg]
+    _, payload, _ = run("limit", "--site", "SITE-01", "--at", at)
+    return payload["limit"]  # type: ignore[index,no-any-return]
 
 
 def test_agreement_lifecycle_and_overlap(seeded: Runner) -> None:
@@ -36,13 +38,11 @@ def test_agreement_lifecycle_and_overlap(seeded: Runner) -> None:
     assert agreement["voltage_v"] == 33000
     assert agreement["status"] == "draft"
     # Draft agreements do not bind the effective limit yet.
-    _, limit, _ = seeded("limit", "--site", "SITE-01", "--at", "2026-06-01T00:00:00Z")
-    assert limit["limit"]["effective_limit_w"] == 1_000_000  # type: ignore[index]
-    assert limit["limit"]["agreement"] is None  # type: ignore[index]
+    assert limit_at(seeded, "2026-06-01T00:00:00Z")["effective_limit_w"] == 1_000_000
+    assert limit_at(seeded, "2026-06-01T00:00:00Z")["agreement"] is None
     assert seeded("agreement", "status", "AGR-01", "active")[0] == 0
-    _, limit, _ = seeded("limit", "--site", "SITE-01", "--at", "2026-06-01T00:00:00Z")
-    assert limit["limit"]["effective_limit_w"] == 800_000  # type: ignore[index]
-    assert limit["limit"]["binding_source"] == "agreement"  # type: ignore[index]
+    assert limit_at(seeded, "2026-06-01T00:00:00Z")["effective_limit_w"] == 800_000
+    assert limit_at(seeded, "2026-06-01T00:00:00Z")["binding_source"] == "agreement"
     # A second overlapping agreement cannot activate.
     assert add_agreement(seeded, "AGR-02")[0] == 0
     status, payload, _ = seeded("agreement", "status", "AGR-02", "active")
@@ -67,14 +67,14 @@ def test_agreement_lifecycle_and_overlap(seeded: Runner) -> None:
 
 
 def test_agreement_validation(seeded: Runner) -> None:
-    status, payload, _ = add_agreement(seeded, **{"--export-limit-kw": "0"})
+    status, payload, _ = add_agreement(seeded, "AGR-01", **{"--export-limit-kw": "0"})
     assert status == 2
     assert payload["error"] == "non_positive_value"  # type: ignore[index]
-    status, _, _ = add_agreement(seeded, **{"--ends-on": "2026-01-01"})
+    status, _, _ = add_agreement(seeded, "AGR-01", **{"--ends-on": "2026-01-01"})
     assert status == 2
-    status, payload, _ = add_agreement(seeded, **{"--site": "NOPE-01"})
+    status, payload, _ = add_agreement(seeded, "AGR-01", **{"--site": "NOPE-01"})
     assert status == 1
-    assert add_agreement(seeded)[0] == 0
+    assert add_agreement(seeded, "AGR-01")[0] == 0
     status, payload, _ = add_agreement(seeded)
     assert status == 1
     assert payload["error"] == "duplicate_code"  # type: ignore[index]
@@ -82,31 +82,27 @@ def test_agreement_validation(seeded: Runner) -> None:
     assert status == 1
 
 
-def add_schedule(run: Runner, code: str = "SCH-01", **over: str) -> tuple[int, object, str]:
-    fields = {
-        "--agreement": "AGR-01",
-        "--starts-at": "2026-06-01T10:00:00Z",
-        "--ends-at": "2026-06-01T14:00:00Z",
-        "--limit-kw": "300",
-    }
-    fields.update(over)
-    argv = ["schedule", "add", code]
-    for flag, value in fields.items():
-        if value:
-            argv += [flag, value]
-    return run(*argv)
+_SCHEDULE_DEFAULTS = {
+    "--agreement": "AGR-01",
+    "--starts-at": "2026-06-01T10:00:00Z",
+    "--ends-at": "2026-06-01T14:00:00Z",
+    "--limit-kw": "300",
+}
+
+
+add_schedule = lambda run, code="SCH-01", **over: command(  # noqa: E731
+    run, ("schedule", "add"), _SCHEDULE_DEFAULTS, code, **over
+)
 
 
 def test_schedule_tightens_and_validates(seeded: Runner) -> None:
     active_agreement(seeded)
-    status, payload, _ = add_schedule(seeded, **{"--label": "maintenance outage"})
+    status, payload, _ = add_schedule(seeded, "SCH-01", **{"--label": "maintenance outage"})
     assert status == 0
     assert payload["grid_schedule"]["export_limit_kw"] == "300.000"  # type: ignore[index]
-    _, inside, _ = seeded("limit", "--site", "SITE-01", "--at", "2026-06-01T12:00:00Z")
-    assert inside["limit"]["effective_limit_w"] == 300_000  # type: ignore[index]
-    assert inside["limit"]["binding_source"] == "schedule"  # type: ignore[index]
-    _, outside, _ = seeded("limit", "--site", "SITE-01", "--at", "2026-06-01T15:00:00Z")
-    assert outside["limit"]["effective_limit_w"] == 800_000  # type: ignore[index]
+    found = limit_at(seeded, "2026-06-01T12:00:00Z")
+    assert (found["effective_limit_w"], found["binding_source"]) == (300_000, "schedule")
+    assert limit_at(seeded, "2026-06-01T15:00:00Z")["effective_limit_w"] == 800_000
     status, payload, _ = add_schedule(seeded, "SCH-02", **{"--limit-kw": "900"})
     assert status == 2
     assert payload["error"] == "schedule_above_agreement"  # type: ignore[index]
@@ -169,9 +165,8 @@ def test_curtailment_capped_by_agreement_and_headroom(seeded: Runner) -> None:
         )[0]
         == 0
     )
-    _, limit, _ = seeded("limit", "--site", "SITE-01", "--at", "2026-06-01T11:00:00Z")
-    assert limit["limit"]["effective_limit_w"] == 250_000  # type: ignore[index]
-    assert limit["limit"]["binding_source"] == "curtailment"  # type: ignore[index]
+    assert limit_at(seeded, "2026-06-01T11:00:00Z")["effective_limit_w"] == 250_000
+    assert limit_at(seeded, "2026-06-01T11:00:00Z")["binding_source"] == "curtailment"
     # Operating rated is 750 kW: over the 250 kW ceiling, under 800 kW.
     status, payload, _ = seeded("headroom", "--site", "SITE-01", "--at", "2026-06-01T11:00:00Z")
     assert status == 1
@@ -187,34 +182,38 @@ def test_curtailment_capped_by_agreement_and_headroom(seeded: Runner) -> None:
     assert status == 0 and "headroom_w" in text
 
 
-def issue(run: Runner, code: str = "INS-01", **over: str) -> tuple[int, object, str]:
-    fields = {
-        "--site": "SITE-01",
-        "--kind": "curtailment",
-        "--issued-at": "2026-06-01T09:00:00Z",
-        "--starts-at": "2026-06-01T10:00:00Z",
-        "--ends-at": "2026-06-01T12:00:00Z",
-        "--limit-kw": "200",
-    }
-    fields.update(over)
-    argv = ["instruction", "issue", code]
-    for flag, value in fields.items():
-        if value:
-            argv += [flag, value]
-    return run(*argv)
+_ISSUE_DEFAULTS = {
+    "--site": "SITE-01",
+    "--kind": "curtailment",
+    "--issued-at": "2026-06-01T09:00:00Z",
+    "--starts-at": "2026-06-01T10:00:00Z",
+    "--ends-at": "2026-06-01T12:00:00Z",
+    "--limit-kw": "200",
+}
+
+
+issue = lambda run, code="INS-01", **over: command(  # noqa: E731
+    run, ("instruction", "issue"), _ISSUE_DEFAULTS, code, **over
+)
+
+
+def act(
+    run: Runner, code: str, action: str, at: str, actor: str = "ops.lead"
+) -> tuple[int, object, str]:
+    return run("instruction", action, code, "--at", at, actor=actor)
 
 
 def test_instruction_workflow_creates_curtailment(seeded: Runner) -> None:
     active_agreement(seeded)
-    status, payload, _ = issue(seeded)
+    status, payload, _ = issue(seeded, "INS-01")
     assert status == 0
     assert payload["grid_instruction"]["agreement"] == "AGR-01"  # type: ignore[index]
     # Complying before acknowledgement is refused.
-    status, _, _ = seeded("instruction", "comply", "INS-01", "--at", "2026-06-01T09:30:00Z")
+    status, _, _ = act(seeded, "INS-01", "comply", "2026-06-01T09:30:00Z")
     assert status == 1
-    status, _, _ = seeded("instruction", "ack", "INS-01", "--at", "2026-06-01T08:00:00Z")
+    status, _, _ = act(seeded, "INS-01", "ack", "2026-06-01T08:00:00Z")
     assert status == 2  # acknowledgement precedes issuance
-    assert seeded("instruction", "ack", "INS-01", "--at", "2026-06-01T09:05:00Z")[0] == 0
+    assert act(seeded, "INS-01", "ack", "2026-06-01T09:05:00Z")[0] == 0
     status, payload, _ = seeded(
         "instruction",
         "comply",
@@ -225,9 +224,8 @@ def test_instruction_workflow_creates_curtailment(seeded: Runner) -> None:
     )
     assert status == 0
     assert payload["grid_instruction"]["curtailment"] == "INS-01-C"  # type: ignore[index]
-    _, limit, _ = seeded("limit", "--site", "SITE-01", "--at", "2026-06-01T11:00:00Z")
-    assert limit["limit"]["effective_limit_w"] == 200_000  # type: ignore[index]
-    assert limit["limit"]["curtailments"] == ["INS-01-C"]  # type: ignore[index]
+    assert limit_at(seeded, "2026-06-01T11:00:00Z")["effective_limit_w"] == 200_000
+    assert limit_at(seeded, "2026-06-01T11:00:00Z")["curtailments"] == ["INS-01-C"]
     # Verification: too early, then self-verification, then a second person.
     status, _, _ = seeded(
         "instruction",
@@ -283,11 +281,10 @@ def test_instruction_kinds_and_exits(seeded: Runner) -> None:
     assert payload["error"] == "instruction_issued_late"  # type: ignore[index]
     # Disconnect carries a zero ceiling and enforces a full stop.
     assert issue(seeded, "INS-05", **{"--kind": "disconnect", "--limit-kw": ""})[0] == 0
-    assert seeded("instruction", "ack", "INS-05", "--at", "2026-06-01T09:05:00Z")[0] == 0
-    assert seeded("instruction", "comply", "INS-05", "--at", "2026-06-01T09:10:00Z")[0] == 0
-    _, limit, _ = seeded("limit", "--site", "SITE-01", "--at", "2026-06-01T11:00:00Z")
-    assert limit["limit"]["effective_limit_w"] == 0  # type: ignore[index]
-    assert limit["limit"]["binding_source"] == "curtailment"  # type: ignore[index]
+    assert act(seeded, "INS-05", "ack", "2026-06-01T09:05:00Z")[0] == 0
+    assert act(seeded, "INS-05", "comply", "2026-06-01T09:10:00Z")[0] == 0
+    assert limit_at(seeded, "2026-06-01T11:00:00Z")["effective_limit_w"] == 0
+    assert limit_at(seeded, "2026-06-01T11:00:00Z")["binding_source"] == "curtailment"
     status, payload, _ = seeded(
         "instruction",
         "verify",
@@ -302,8 +299,8 @@ def test_instruction_kinds_and_exits(seeded: Runner) -> None:
     assert payload["grid_instruction"]["compliant"] is False  # type: ignore[index]
     # Reconnect carries no limit and creates no curtailment.
     assert issue(seeded, "INS-06", **{"--kind": "reconnect", "--limit-kw": ""})[0] == 0
-    assert seeded("instruction", "ack", "INS-06", "--at", "2026-06-01T09:05:00Z")[0] == 0
-    status, payload, _ = seeded("instruction", "comply", "INS-06", "--at", "2026-06-01T09:10:00Z")
+    assert act(seeded, "INS-06", "ack", "2026-06-01T09:05:00Z")[0] == 0
+    status, payload, _ = act(seeded, "INS-06", "comply", "2026-06-01T09:10:00Z")
     assert status == 0
     assert payload["grid_instruction"]["curtailment"] is None  # type: ignore[index]
     # Reject and cancel exits; termination blocked by a pending instruction.

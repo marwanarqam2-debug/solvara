@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from solvara.entity import (
     Spec,
-    check_transition,
+    apply_status_change,
     lister,
     present,
     require_row,
@@ -133,24 +133,32 @@ def set_asset_status(store: Store, actor: str, code: str, status: str) -> Payloa
     status = require_choice(status, ASSET_STATUSES, "status")
     with store.transaction():
         row = get_asset_row(store, code)
-        current = str(row["status"])
-        check_transition("asset", code, current, status, TRANSITIONS)
-        if status == "operating":
-            permit = store.fetch_one(
-                "SELECT code FROM permits WHERE asset_id = ? AND status = 'active'",
-                (row["id"],),
-            )
-            if permit is not None:
-                raise ConflictError(
-                    f"asset {code} has active safety permit {permit['code']}"
-                    " and cannot return to operating",
-                    code="permit_active",
+
+        def guard() -> None:
+            if status == "operating":
+                permit = store.fetch_one(
+                    "SELECT code FROM permits WHERE asset_id = ? AND status = 'active'",
+                    (row["id"],),
                 )
-        store.execute(
-            "UPDATE assets SET status = ?, updated_at = ? WHERE id = ?",
-            (status, format_instant(now_utc()), row["id"]),
+                if permit is not None:
+                    raise ConflictError(
+                        f"asset {code} has active safety permit {permit['code']}"
+                        " and cannot return to operating",
+                        code="permit_active",
+                    )
+
+        apply_status_change(
+            store,
+            actor,
+            table="assets",
+            label="asset",
+            row=row,
+            target=status,
+            transitions=TRANSITIONS,
+            audit_action="asset.status",
+            entity="asset",
+            guard=guard,
         )
-        store.audit(actor, "asset.status", "asset", str(row["code"]), f"{current}->{status}")
         return _present(get_asset_row(store, code))
 
 
