@@ -98,6 +98,9 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   the end date to have passed; termination is refused while an
   instruction is unanswered.
 - `agreement list [--site SITE] [--status S]`, `agreement show CODE`,
+  `agreement outlook --as-of DATE [--within-days N]` — agreements
+  expiring inside the horizon and whether a successor covers each
+  site; exits `1` while any expiring agreement is uncovered.
   `agreement status CODE draft|active|suspended|expired|terminated`
 - `schedule add CODE --agreement AGR --starts-at TIMESTAMP --ends-at TIMESTAMP --limit-kw KW [--label TEXT]`
   — tightens the agreement ceiling for one window; a schedule cannot

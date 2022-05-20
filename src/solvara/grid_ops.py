@@ -15,14 +15,14 @@ end is a breach, quantified as excess energy above the ceiling.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from solvara import entity, grid, metering, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_utc, parse_instant, require_period
+from solvara.timeutil import format_instant, now_utc, parse_day, parse_instant, require_period
 from solvara.units import format_kw, format_kwh, half_up_div, ratio_bp, require_non_negative
 
 _SELECT = (
@@ -430,4 +430,56 @@ def headroom_report(store: Store, *, site_code: str, at: str) -> Payload:
         "utilisation_bp": ratio_bp(operating_w, ceiling_w) if ceiling_w else None,
         "over_limit": bool(ceiling_w) and operating_w > ceiling_w,
         "sources": limit["sources"],
+    }
+
+
+def agreement_outlook(store: Store, *, as_of: str, within_days: int) -> Payload:
+    """Agreements expiring inside a horizon, with successor coverage.
+
+    A site whose governing agreement lapses without a successor loses
+    its recorded export ceiling, so each expiring agreement reports
+    whether another agreement at the same site starts on or before
+    the day this one ends. ``uncovered`` counts the ones that do not.
+    """
+    if within_days < 0:
+        raise ValidationError("within_days must not be negative", code="negative_value")
+    start = parse_day(as_of, "as_of")
+    horizon = start + timedelta(days=within_days)
+    rows = store.fetch_all(
+        "SELECT grid_agreements.*, sites.code AS site_code FROM grid_agreements"
+        " JOIN sites ON sites.id = grid_agreements.site_id"
+        " WHERE grid_agreements.status IN ('active', 'suspended')"
+        " AND grid_agreements.ends_on > ? AND grid_agreements.ends_on <= ?"
+        " ORDER BY grid_agreements.ends_on, grid_agreements.code",
+        (start.isoformat(), horizon.isoformat()),
+    )
+    expiring: list[Payload] = []
+    for row in rows:
+        successor = store.fetch_one(
+            "SELECT code FROM grid_agreements WHERE site_id = ? AND id != ?"
+            " AND status IN ('draft', 'active', 'suspended')"
+            " AND starts_on <= ? AND ends_on > ? ORDER BY starts_on LIMIT 1",
+            (row["site_id"], row["id"], row["ends_on"], row["ends_on"]),
+        )
+        expiring.append(
+            {
+                "agreement": row["code"],
+                "site": row["site_code"],
+                "operator": row["operator"],
+                "status": row["status"],
+                "ends_on": row["ends_on"],
+                "days_remaining": (parse_day(str(row["ends_on"])) - start).days,
+                "export_limit_w": int(row["export_limit_w"]),
+                "successor": successor["code"] if successor is not None else None,
+                "covered": successor is not None,
+            }
+        )
+    uncovered = sum(1 for item in expiring if not item["covered"])
+    return {
+        "as_of": start.isoformat(),
+        "within_days": within_days,
+        "horizon": horizon.isoformat(),
+        "expiring": expiring,
+        "expiring_count": len(expiring),
+        "uncovered_count": uncovered,
     }

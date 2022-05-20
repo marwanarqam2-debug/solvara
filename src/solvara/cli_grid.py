@@ -155,6 +155,25 @@ def _compliance(args: argparse.Namespace, store: Store) -> tuple[Payload, list[s
     return {"compliance": report}, lines, 1 if negative else 0
 
 
+def _outlook(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    report = grid_ops.agreement_outlook(store, as_of=args.as_of, within_days=args.within_days)
+    lines = [
+        f"as of {report['as_of']}: {report['expiring_count']} agreements expire"
+        f" within {report['within_days']} days, {report['uncovered_count']} uncovered"
+    ]
+    lines += table(
+        list(report["expiring"]),
+        [
+            ("agreement", "agreement"),
+            ("site", "site"),
+            ("ends_on", "ends"),
+            ("days_remaining", "days left"),
+            ("successor", "successor"),
+        ],
+    )
+    return {"outlook": report}, lines, 1 if report["uncovered_count"] else 0
+
+
 _agreement_status = cc.status_handler("grid_agreement", grid.set_agreement_status)
 _agreement_show = cc.show_handler("grid_agreement", _AGREEMENT_KEYS, grid.get_agreement)
 _instruction_show = cc.show_handler("grid_instruction", _INSTRUCTION_KEYS, grid_ops.get_instruction)
@@ -194,6 +213,12 @@ def register(sub: Any) -> None:
                 (cc.arg("--site"), cc.arg("--status", choices=grid.AGREEMENT_STATUSES)),
             ),
             ("show", "show one agreement", _agreement_show, (cc.CODE_ARG,)),
+            (
+                "outlook",
+                "agreements expiring within a horizon",
+                _outlook,
+                (cc.arg("--as-of", required=True), cc.arg("--within-days", type=int, default=90)),
+            ),
             (
                 "status",
                 "move an agreement through its lifecycle",

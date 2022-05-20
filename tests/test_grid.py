@@ -350,3 +350,44 @@ def test_compliance_unassessed_without_ceiling(seeded: Runner) -> None:
     assert report["unassessed_intervals"] == 1
     assert report["compliance_bp"] is None
     assert report["partial"] is True
+
+
+def test_agreement_outlook_successor_coverage(seeded: Runner) -> None:
+    active_agreement(seeded)
+    status, payload, _ = seeded(
+        "agreement", "outlook", "--as-of", "2026-12-01", "--within-days", "60"
+    )
+    assert status == 1  # expiring with no successor is a negative answer
+    report = payload["outlook"]  # type: ignore[index]
+    assert report["expiring_count"] == 1
+    assert report["uncovered_count"] == 1
+    assert report["expiring"][0]["days_remaining"] == 31
+    assert report["expiring"][0]["covered"] is False
+    # A draft successor starting at expiry covers the site.
+    assert (
+        add_agreement(seeded, "AGR-02", **{"--starts-on": "2027-01-01", "--ends-on": "2028-01-01"})[
+            0
+        ]
+        == 0
+    )
+    status, payload, _ = seeded(
+        "agreement", "outlook", "--as-of", "2026-12-01", "--within-days", "60"
+    )
+    assert status == 0
+    assert payload["outlook"]["expiring"][0]["successor"] == "AGR-02"  # type: ignore[index]
+    # Outside the horizon nothing is reported.
+    status, payload, _ = seeded(
+        "agreement", "outlook", "--as-of", "2026-01-01", "--within-days", "30"
+    )
+    assert status == 0
+    assert payload["outlook"]["expiring_count"] == 0  # type: ignore[index]
+    status, _, text = seeded(
+        "agreement",
+        "outlook",
+        "--as-of",
+        "2026-12-01",
+        "--within-days",
+        "60",
+        as_json=False,
+    )
+    assert status == 0 and "AGR-01" in text
