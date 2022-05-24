@@ -13,19 +13,12 @@ open, rather than swept away by the plan.
 
 from __future__ import annotations
 
+from solvara import entity, validate
 from solvara.assets import get_asset_row
-from solvara.entity import Spec, lister, present, require_unique_code, row_lookup
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc
-from solvara.validate import (
-    choice_filter,
-    optional_code,
-    optional_text,
-    require_choice,
-    require_code,
-)
 
 STEPS = ("isolate", "make_safe", "remove", "dispose_or_recycle", "restore_site")
 PLAN_STATUSES = ("in_progress", "completed", "cancelled")
@@ -39,7 +32,7 @@ _BLOCKERS = (
     ("dispatch_plans", "status = 'scheduled'", "scheduled dispatch plan"),
 )
 
-_SPEC: Spec = (
+_SPEC: entity.Spec = (
     ("code", "code"),
     ("asset", "asset_code"),
     ("status", "status"),
@@ -56,11 +49,11 @@ _SELECT = (
 )
 
 
-_plan_row = row_lookup(_SELECT, "decommission_plans", "decommission plan")
+_plan_row = entity.row_lookup(_SELECT, "decommission_plans", "decommission plan")
 
 
 def _present_plan(store: Store, row: Row) -> Payload:
-    presented = present(row, _SPEC)
+    presented = entity.present(row, _SPEC)
     steps = store.fetch_all(
         "SELECT step, position, status, completed_by, completed_at, note"
         " FROM decommission_steps WHERE plan_id = ? ORDER BY position",
@@ -73,8 +66,8 @@ def _present_plan(store: Store, row: Row) -> Payload:
 
 
 def start_plan(store: Store, actor: str, *, code: str, asset_code: str, reason: str) -> Payload:
-    code = require_code(code)
-    reason = optional_text(reason, "reason")
+    code = validate.require_code(code)
+    reason = validate.optional_text(reason, "reason")
     if not reason:
         raise ValidationError("decommissioning requires a reason", code="note_required")
     now = format_instant(now_utc())
@@ -84,7 +77,7 @@ def start_plan(store: Store, actor: str, *, code: str, asset_code: str, reason: 
             raise ConflictError(
                 f"asset {asset_code} is already decommissioned", code="already_in_status"
             )
-        require_unique_code(store, "decommission_plans", code, "decommission plan")
+        entity.require_unique_code(store, "decommission_plans", code, "decommission plan")
         existing = store.fetch_one(
             "SELECT code FROM decommission_plans WHERE asset_id = ?"
             " AND status = 'in_progress' LIMIT 1",
@@ -131,8 +124,8 @@ def start_plan(store: Store, actor: str, *, code: str, asset_code: str, reason: 
 
 
 def complete_step(store: Store, actor: str, code: str, *, step: str, note: str = "") -> Payload:
-    step = require_choice(step, STEPS, "step")
-    note = optional_text(note, "note")
+    step = validate.require_choice(step, STEPS, "step")
+    note = validate.optional_text(note, "note")
     with store.transaction():
         plan = _plan_row(store, code)
         if plan["status"] != "in_progress":
@@ -245,13 +238,13 @@ def get_plan(store: Store, code: str) -> Payload:
     return _present_plan(store, _plan_row(store, code))
 
 
-list_plans = lister(
+list_plans = entity.lister(
     "list_plans",
     _SELECT,
     _SPEC,
     "decommission_plans.created_at, decommission_plans.code",
     (
-        ("asset_code", "assets.code", optional_code),
-        ("status", "decommission_plans.status", choice_filter(PLAN_STATUSES, "status")),
+        ("asset_code", "assets.code", validate.optional_code),
+        ("status", "decommission_plans.status", validate.choice_filter(PLAN_STATUSES, "status")),
     ),
 )
