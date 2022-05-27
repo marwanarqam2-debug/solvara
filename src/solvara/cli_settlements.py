@@ -1,4 +1,4 @@
-"""Tariff, curtailment and settlement commands."""
+"""Tariff and settlement commands."""
 
 from __future__ import annotations
 
@@ -8,10 +8,8 @@ from typing import Any
 from solvara import reconciliation, settlements
 from solvara.cli_common import (
     CODE_ARG,
-    ENDS_ARG,
     FROM_ARG,
     SITE_ARG,
-    STARTS_ARG,
     TO_ARG,
     all_keys,
     arg,
@@ -19,11 +17,10 @@ from solvara.cli_common import (
     list_handler,
     message_handler,
     show_handler,
-    single_command,
 )
 from solvara.render import Payload, kv, table
 from solvara.store import Store
-from solvara.units import parse_power_w, parse_price_cents_per_kwh
+from solvara.units import parse_price_cents_per_kwh
 from solvara.validate import require_actor
 
 _SETTLEMENT_KEYS = [
@@ -53,39 +50,6 @@ def _tariff_add(args: argparse.Namespace, store: Store) -> tuple[Payload, list[s
         valid_to=args.valid_to,
     )
     return {"tariff": tariff}, kv(tariff, all_keys(tariff)), 0
-
-
-def _curtailment_add(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    item = settlements.add_curtailment(
-        store,
-        require_actor(args.actor),
-        code=args.code,
-        site_code=args.site,
-        starts_at=args.starts_at,
-        ends_at=args.ends_at,
-        limit_w=parse_power_w(args.limit_kw, "limit_kw"),
-        reason=args.reason or "",
-    )
-    return {"curtailment": item}, kv(item, [(k, k) for k in item]), 0
-
-
-def _curtailment_estimate(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = settlements.curtailment_estimate(store, args.code)
-    lines = [
-        f"{report['curtailment']} at {report['site']}: estimated curtailed"
-        f" {report['estimated_curtailed_kwh']} kWh (upper bound)"
-    ]
-    return {"estimate": report}, lines, 0
-
-
-def _limit(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = settlements.effective_limit_w(store, args.site, args.at)
-    lines = [
-        f"{report['site']} at {report['at']}: effective limit"
-        f" {report['effective_limit_w']} W (grid {report['grid_limit_w']} W,"
-        f" curtailments {report['curtailments']})"
-    ]
-    return {"limit": report}, lines, 0
 
 
 def _settlement_create(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
@@ -140,23 +104,6 @@ _tariff_list = list_handler(
     ],
     lambda a, s: settlements.list_tariffs(s, site_code=a.site),
 )
-_curtailment_list = list_handler(
-    "curtailments",
-    [
-        ("code", "code"),
-        ("site", "site"),
-        ("starts_at", "starts"),
-        ("ends_at", "ends"),
-        ("limit_w", "limit W"),
-        ("status", "status"),
-    ],
-    lambda a, s: settlements.list_curtailments(s, site_code=a.site),
-)
-_curtailment_cancel = message_handler(
-    "curtailment",
-    lambda a, s, actor: settlements.cancel_curtailment(s, actor, a.code),
-    lambda item: f"{item['code']} cancelled",
-)
 _settlement_list = list_handler(
     "settlements",
     [
@@ -205,36 +152,6 @@ def register(sub: Any) -> None:
             ),
             ("list", "list tariffs", _tariff_list, (arg("--site"),)),
         ),
-    )
-    command_group(
-        sub,
-        "curtailment",
-        "grid curtailment windows",
-        (
-            (
-                "add",
-                "add a curtailment window",
-                _curtailment_add,
-                (
-                    CODE_ARG,
-                    SITE_ARG,
-                    STARTS_ARG,
-                    ENDS_ARG,
-                    arg("--limit-kw", required=True),
-                    arg("--reason"),
-                ),
-            ),
-            ("list", "list curtailments", _curtailment_list, (arg("--site"),)),
-            ("cancel", "cancel a curtailment", _curtailment_cancel, (CODE_ARG,)),
-            ("estimate", "upper-bound curtailed energy", _curtailment_estimate, (CODE_ARG,)),
-        ),
-    )
-    single_command(
-        sub,
-        "limit",
-        "effective grid limit at an instant",
-        _limit,
-        (SITE_ARG, arg("--at", required=True)),
     )
     command_group(
         sub,

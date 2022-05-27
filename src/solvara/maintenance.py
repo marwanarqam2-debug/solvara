@@ -7,27 +7,12 @@ released (see ``safety.py`` for the permit lifecycle).
 
 from __future__ import annotations
 
+from solvara import entity, validate
 from solvara.assets import get_asset_row
-from solvara.entity import (
-    Spec,
-    asset_entity_row,
-    check_transition,
-    lister,
-    present,
-    require_unique_code,
-)
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import format_instant, now_utc, parse_instant, require_period
-from solvara.validate import (
-    choice_filter,
-    optional_code,
-    optional_text,
-    require_choice,
-    require_code,
-    require_name,
-)
 
 WORK_KINDS = ("preventive", "corrective", "upgrade")
 PRIORITIES = ("low", "normal", "high", "critical")
@@ -40,7 +25,7 @@ WORK_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "cancelled": (),
 }
 
-_WORK_SPEC: Spec = (
+_WORK_SPEC: entity.Spec = (
     ("code", "code"),
     ("asset", "asset_code"),
     ("title", "title"),
@@ -70,10 +55,10 @@ def add_work_order(
     scheduled_end: str | None = None,
     assigned_to: str = "",
 ) -> Payload:
-    code = require_code(code)
-    title = require_name(title, "title")
-    kind = require_choice(kind, WORK_KINDS, "kind")
-    priority = require_choice(priority, PRIORITIES, "priority")
+    code = validate.require_code(code)
+    title = validate.require_name(title, "title")
+    kind = validate.require_choice(kind, WORK_KINDS, "kind")
+    priority = validate.require_choice(priority, PRIORITIES, "priority")
     start = parse_instant(scheduled_start, "scheduled_start") if scheduled_start else None
     end = parse_instant(scheduled_end, "scheduled_end") if scheduled_end else None
     if start and end:
@@ -85,7 +70,7 @@ def add_work_order(
         asset = get_asset_row(store, asset_code)
         if asset["status"] == "decommissioned":
             raise ConflictError(f"asset {asset_code} is decommissioned", code="asset_closed")
-        require_unique_code(store, "work_orders", code, "work order")
+        entity.require_unique_code(store, "work_orders", code, "work order")
         store.execute(
             "INSERT INTO work_orders(code, asset_id, title, kind, priority, status,"
             " requires_permit, scheduled_start, scheduled_end, assigned_to,"
@@ -99,22 +84,24 @@ def add_work_order(
                 1 if requires_permit else 0,
                 format_instant(start) if start else None,
                 format_instant(end) if end else None,
-                optional_text(assigned_to, "assigned_to", max_len=80),
+                validate.optional_text(assigned_to, "assigned_to", max_len=80),
                 now,
                 now,
             ),
         )
         store.audit(actor, "work.add", "work_order", code, f"on {asset_code}")
-        return present(asset_entity_row(store, "work_orders", code, "work_order"), _WORK_SPEC)
+        return entity.present(
+            entity.asset_entity_row(store, "work_orders", code, "work_order"), _WORK_SPEC
+        )
 
 
 def set_work_status(store: Store, actor: str, code: str, status: str, *, note: str = "") -> Payload:
-    status = require_choice(status, WORK_STATUSES, "status")
-    note = optional_text(note, "note")
+    status = validate.require_choice(status, WORK_STATUSES, "status")
+    note = validate.optional_text(note, "note")
     with store.transaction():
-        row = asset_entity_row(store, "work_orders", code, "work_order")
+        row = entity.asset_entity_row(store, "work_orders", code, "work_order")
         current = str(row["status"])
-        check_transition("work order", code, current, status, WORK_TRANSITIONS)
+        entity.check_transition("work order", code, current, status, WORK_TRANSITIONS)
         if status == "in_progress" and row["requires_permit"]:
             active = store.fetch_one(
                 "SELECT code FROM permits WHERE work_order_id = ? AND status = 'active'",
@@ -156,21 +143,25 @@ def set_work_status(store: Store, actor: str, code: str, status: str, *, note: s
             ),
         )
         store.audit(actor, "work.status", "work_order", str(row["code"]), f"{current}->{status}")
-        return present(asset_entity_row(store, "work_orders", code, "work_order"), _WORK_SPEC)
+        return entity.present(
+            entity.asset_entity_row(store, "work_orders", code, "work_order"), _WORK_SPEC
+        )
 
 
-list_work_orders = lister(
+list_work_orders = entity.lister(
     "list_work_orders",
     "SELECT work_orders.*, assets.code AS asset_code FROM work_orders"
     " JOIN assets ON assets.id = work_orders.asset_id",
     _WORK_SPEC,
     "work_orders.code",
     (
-        ("asset_code", "assets.code", optional_code),
-        ("status", "work_orders.status", choice_filter(WORK_STATUSES, "status")),
+        ("asset_code", "assets.code", validate.optional_code),
+        ("status", "work_orders.status", validate.choice_filter(WORK_STATUSES, "status")),
     ),
 )
 
 
 def get_work_order(store: Store, code: str) -> Payload:
-    return present(asset_entity_row(store, "work_orders", code, "work_order"), _WORK_SPEC)
+    return entity.present(
+        entity.asset_entity_row(store, "work_orders", code, "work_order"), _WORK_SPEC
+    )

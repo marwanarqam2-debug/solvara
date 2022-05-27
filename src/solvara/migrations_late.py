@@ -153,4 +153,81 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             " ON stock_movements(part_id, site_id, id)",
         ),
     ),
+    (
+        12,
+        (
+            """
+            CREATE TABLE grid_agreements (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                operator TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN
+                    ('draft','active','suspended','expired','terminated')),
+                export_limit_w INTEGER NOT NULL CHECK (export_limit_w > 0),
+                import_limit_w INTEGER NOT NULL DEFAULT 0
+                    CHECK (import_limit_w >= 0),
+                ramp_limit_w_per_min INTEGER NOT NULL DEFAULT 0
+                    CHECK (ramp_limit_w_per_min >= 0),
+                voltage_v INTEGER NOT NULL DEFAULT 0 CHECK (voltage_v >= 0),
+                starts_on TEXT NOT NULL,
+                ends_on TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (ends_on > starts_on)
+            )
+            """,
+            "CREATE INDEX grid_agreements_site_idx"
+            " ON grid_agreements(site_id, status, starts_on)",
+            """
+            CREATE TABLE grid_limit_schedules (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                agreement_id INTEGER NOT NULL REFERENCES grid_agreements(id),
+                label TEXT NOT NULL DEFAULT '',
+                starts_at TEXT NOT NULL,
+                ends_at TEXT NOT NULL,
+                export_limit_w INTEGER NOT NULL CHECK (export_limit_w >= 0),
+                created_at TEXT NOT NULL,
+                CHECK (ends_at > starts_at)
+            )
+            """,
+            "CREATE INDEX grid_schedules_agreement_idx"
+            " ON grid_limit_schedules(agreement_id, starts_at)",
+            """
+            CREATE TABLE grid_instructions (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                agreement_id INTEGER REFERENCES grid_agreements(id),
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('curtailment','limit_change','disconnect','reconnect')),
+                status TEXT NOT NULL CHECK (status IN
+                    ('issued','acknowledged','complied','verified',
+                     'rejected','cancelled')),
+                issued_at TEXT NOT NULL,
+                starts_at TEXT NOT NULL,
+                ends_at TEXT NOT NULL,
+                limit_w INTEGER CHECK (limit_w IS NULL OR limit_w >= 0),
+                reason TEXT NOT NULL DEFAULT '',
+                acknowledged_by TEXT,
+                acknowledged_at TEXT,
+                complied_by TEXT,
+                complied_at TEXT,
+                curtailment_code TEXT,
+                verified_by TEXT,
+                verified_at TEXT,
+                measured_peak_w INTEGER
+                    CHECK (measured_peak_w IS NULL OR measured_peak_w >= 0),
+                rejection_reason TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (ends_at > starts_at)
+            )
+            """,
+            "CREATE INDEX grid_instructions_site_idx"
+            " ON grid_instructions(site_id, status, starts_at)",
+        ),
+    ),
 )

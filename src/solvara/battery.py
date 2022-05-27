@@ -23,20 +23,13 @@ battery-management-system recalibration).
 
 from __future__ import annotations
 
+from solvara import entity, validate
 from solvara.assets import get_asset_row
-from solvara.entity import Spec, lister, present, require_unique_code, row_lookup
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import format_instant, now_utc, parse_instant, period_seconds, require_period
 from solvara.units import format_bp, format_kw, format_kwh, half_up_div, require_positive
-from solvara.validate import (
-    choice_filter,
-    optional_code,
-    optional_text,
-    require_choice,
-    require_code,
-)
 
 DIRECTIONS = ("charge", "discharge")
 PLAN_STATUSES = ("scheduled", "completed", "cancelled")
@@ -75,7 +68,7 @@ def projection(
     return energy_wh, stored_wh, initial_soc_bp + delta_bp
 
 
-_SPEC: Spec = (
+_SPEC: entity.Spec = (
     ("code", "code"),
     ("asset", "asset_code"),
     ("direction", "direction"),
@@ -117,7 +110,7 @@ _SELECT = (
 )
 
 
-_plan_row = row_lookup(_SELECT, "dispatch_plans", "dispatch plan")
+_plan_row = entity.row_lookup(_SELECT, "dispatch_plans", "dispatch plan")
 
 
 def _expected_soc_before(store: Store, asset_id: int, starts_at: str) -> int | None:
@@ -152,8 +145,8 @@ def add_plan(
     soc_reset: bool = False,
     note: str = "",
 ) -> Payload:
-    code = require_code(code)
-    direction = require_choice(direction, DIRECTIONS, "direction")
+    code = validate.require_code(code)
+    direction = validate.require_choice(direction, DIRECTIONS, "direction")
     start = parse_instant(starts_at, "starts_at")
     end = parse_instant(ends_at, "ends_at")
     require_period(start, end, "dispatch window")
@@ -167,7 +160,7 @@ def add_plan(
         raise ValidationError(
             "efficiency must be above 0% and at most 100%", code="efficiency_out_of_range"
         )
-    note = optional_text(note, "note")
+    note = validate.optional_text(note, "note")
     if soc_reset and not note:
         raise ValidationError(
             "a state-of-charge reset requires a note explaining it", code="note_required"
@@ -191,7 +184,7 @@ def add_plan(
                 f"dispatch power {power_w}W exceeds battery rating" f" {asset['rated_power_w']}W",
                 code="power_above_rated",
             )
-        require_unique_code(store, "dispatch_plans", code, "dispatch plan")
+        entity.require_unique_code(store, "dispatch_plans", code, "dispatch plan")
         energy_wh, stored_wh, projected = projection(
             direction=direction,
             power_w=power_w,
@@ -253,7 +246,7 @@ def add_plan(
             code,
             f"{direction} {asset_code} {start_stamp}..{end_stamp}",
         )
-        return present(_plan_row(store, code), _SPEC)
+        return entity.present(_plan_row(store, code), _SPEC)
 
 
 def complete_plan(store: Store, actor: str, code: str, *, final_soc_bp: int) -> Payload:
@@ -279,7 +272,7 @@ def complete_plan(store: Store, actor: str, code: str, *, final_soc_bp: int) -> 
             str(row["code"]),
             f"final_soc_bp={final_soc_bp} variance_bp={variance}",
         )
-        return present(_plan_row(store, code), _SPEC)
+        return entity.present(_plan_row(store, code), _SPEC)
 
 
 def cancel_plan(store: Store, actor: str, code: str) -> Payload:
@@ -295,22 +288,22 @@ def cancel_plan(store: Store, actor: str, code: str) -> Payload:
             (format_instant(now_utc()), row["id"]),
         )
         store.audit(actor, "battery.cancel", "dispatch_plan", str(row["code"]))
-        return present(_plan_row(store, code), _SPEC)
+        return entity.present(_plan_row(store, code), _SPEC)
 
 
 def get_plan(store: Store, code: str) -> Payload:
-    return present(_plan_row(store, code), _SPEC)
+    return entity.present(_plan_row(store, code), _SPEC)
 
 
-list_plans = lister(
+list_plans = entity.lister(
     "list_plans",
     _SELECT,
     _SPEC,
     "dispatch_plans.starts_at, dispatch_plans.code",
     (
-        ("asset_code", "assets.code", optional_code),
-        ("status", "dispatch_plans.status", choice_filter(PLAN_STATUSES, "status")),
-        ("direction", "dispatch_plans.direction", choice_filter(DIRECTIONS, "direction")),
+        ("asset_code", "assets.code", validate.optional_code),
+        ("status", "dispatch_plans.status", validate.choice_filter(PLAN_STATUSES, "status")),
+        ("direction", "dispatch_plans.direction", validate.choice_filter(DIRECTIONS, "direction")),
     ),
 )
 

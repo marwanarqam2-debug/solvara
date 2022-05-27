@@ -90,18 +90,56 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   error and bias in Wh, mean absolute percentage error in basis
   points. Exits `1` when metering is partial or no forecast matched.
 
+## Grid agreements, instructions, compliance
+
+- `agreement add CODE --site SITE --operator NAME --export-limit-kw KW --starts-on DATE --ends-on DATE [--import-limit-kw KW] [--ramp-kw-per-min KW] [--voltage-v V] [--note TEXT]`
+  — a draft connection agreement. Activating refuses overlap with
+  another active or suspended agreement at the site; expiry requires
+  the end date to have passed; termination is refused while an
+  instruction is unanswered.
+- `agreement list [--site SITE] [--status S]`, `agreement show CODE`,
+  `agreement outlook --as-of DATE [--within-days N]` — agreements
+  expiring inside the horizon and whether a successor covers each
+  site; exits `1` while any expiring agreement is uncovered.
+  `agreement status CODE draft|active|suspended|expired|terminated`
+- `schedule add CODE --agreement AGR --starts-at TIMESTAMP --ends-at TIMESTAMP --limit-kw KW [--label TEXT]`
+  — tightens the agreement ceiling for one window; a schedule cannot
+  raise the ceiling, sit outside the agreement dates, or overlap
+  another schedule of the same agreement.
+- `schedule list [--agreement AGR] [--site SITE]`
+- `instruction issue CODE --site SITE --kind curtailment|limit_change|disconnect|reconnect --issued-at TIMESTAMP --starts-at TIMESTAMP --ends-at TIMESTAMP [--limit-kw KW] [--reason TEXT]`
+  — limited kinds require a ceiling at or below the governing
+  agreement; disconnect is a zero ceiling; reconnect carries none.
+- `instruction ack CODE --at TIMESTAMP`, `instruction comply CODE --at TIMESTAMP`
+  — complying creates the enforcing curtailment window (`CODE-C`).
+- `instruction verify CODE --at TIMESTAMP --measured-peak-kw KW` — a
+  second person verifies after the window ends, recording the
+  measured peak beside the ordered ceiling.
+- `instruction reject CODE --reason TEXT`, `instruction cancel CODE`,
+  `instruction list [--site SITE] [--status S] [--kind K]`,
+  `instruction show CODE`
+- `limit --site SITE --at TIMESTAMP` — effective export ceiling: the
+  minimum of the site grid limit, the active agreement, covering
+  schedules and active curtailments, with every source listed.
+- `headroom --site SITE --at TIMESTAMP` — operating rated power
+  against the effective ceiling; exits `1` when over the limit.
+- `compliance --site SITE --from TIMESTAMP --to TIMESTAMP` — export
+  meter intervals replayed against the effective limit; breaches are
+  quantified as excess energy, intervals with no recorded ceiling
+  are unassessed (partial, exit `1`), never silently compliant.
+
 ## Tariffs, curtailment, settlements
 
 - `tariff add CODE --site SITE --kind export|import --price-usd-per-kwh PRICE --valid-from TIMESTAMP [--valid-to TIMESTAMP]`
   — validity windows for one site/kind must not overlap.
 - `tariff list [--site SITE]`
 - `curtailment add CODE --site SITE --starts-at TIMESTAMP --ends-at TIMESTAMP --limit-kw KW [--reason TEXT]`
+  — refused above the governing agreement ceiling, where it could
+  never bind.
 - `curtailment list [--site SITE]`, `curtailment cancel CODE`
 - `curtailment estimate CODE` — upper-bound curtailed energy
   (operating rated power above the limit, times duration), labelled
   as an estimate.
-- `limit --site SITE --at TIMESTAMP` — effective grid limit: the
-  minimum of the site grid limit and active curtailments.
 - `settlement create CODE --site SITE --from TIMESTAMP --to TIMESTAMP`
   — interval-level pricing at the tariff valid at each interval end,
   lines per tariff, half-up cents per line; overlapping non-void

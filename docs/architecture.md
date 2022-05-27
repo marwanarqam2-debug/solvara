@@ -43,3 +43,12 @@ faults and outages (`incidents.py`), sharing the asset-owned row
 lookup in `entity.py`. Entity listings are declared as data and built
 by the `lister` factory in `entity.py`, so filter validation and the
 nullable-parameter query shape exist exactly once.
+
+Grid limits have one enforcement path (`grid.py`, `grid_ops.py`): the
+effective ceiling at an instant is the minimum of the site limit, the
+active connection agreement, covering limit schedules and active
+curtailments. Operator instructions do not add a second path —
+complying with an instruction creates the curtailment window that
+enforces it — and compliance replays export meter intervals against
+that same effective-limit function, so the limit a site was held to
+and the limit it is judged against cannot drift apart.

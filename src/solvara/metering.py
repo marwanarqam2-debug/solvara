@@ -13,21 +13,14 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from solvara import entity, validate
 from solvara.assets import get_asset_row
-from solvara.entity import Spec, lister, present, require_row, require_unique_code
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, parse_day, parse_instant, require_period
 from solvara.units import format_kwh, require_non_negative, require_positive
-from solvara.validate import (
-    choice_filter,
-    optional_code,
-    optional_text,
-    require_choice,
-    require_code,
-)
 
 METER_KINDS = ("generation", "export", "import", "charge", "discharge")
 METER_STATUSES = ("active", "retired")
@@ -40,7 +33,7 @@ _SELECT = (
 )
 
 
-_METER_SPEC: Spec = (
+_METER_SPEC: entity.Spec = (
     ("code", "code"),
     ("site", "site_code"),
     ("asset", "asset_code"),
@@ -52,12 +45,12 @@ _METER_SPEC: Spec = (
 
 
 def get_meter_row(store: Store, code: str) -> Row:
-    row = store.fetch_one(f"{_SELECT} WHERE meters.code = ?", (require_code(code),))
-    return require_row(row, "meter", code)
+    row = store.fetch_one(f"{_SELECT} WHERE meters.code = ?", (validate.require_code(code),))
+    return entity.require_row(row, "meter", code)
 
 
 def get_meter(store: Store, code: str) -> Payload:
-    return present(get_meter_row(store, code), _METER_SPEC)
+    return entity.present(get_meter_row(store, code), _METER_SPEC)
 
 
 def add_meter(
@@ -71,8 +64,8 @@ def add_meter(
     multiplier: int = 1,
     installed_on: str | None = None,
 ) -> Payload:
-    code = require_code(code)
-    kind = require_choice(kind, METER_KINDS, "kind")
+    code = validate.require_code(code)
+    kind = validate.require_choice(kind, METER_KINDS, "kind")
     require_positive(multiplier, "multiplier")
     installed = parse_day(installed_on, "installed_on").isoformat() if installed_on else None
     now = format_instant(now_utc())
@@ -100,7 +93,7 @@ def add_meter(
                     f"a {kind} meter requires a battery asset", code="asset_kind_mismatch"
                 )
             asset_id = int(asset["id"])
-        require_unique_code(store, "meters", code, "meter")
+        entity.require_unique_code(store, "meters", code, "meter")
         store.execute(
             "INSERT INTO meters(code, site_id, asset_id, kind, status, multiplier,"
             " installed_on, created_at, updated_at)"
@@ -108,7 +101,7 @@ def add_meter(
             (code, site["id"], asset_id, kind, multiplier, installed, now, now),
         )
         store.audit(actor, "meter.add", "meter", code, f"{kind} at {site_code}")
-        return present(get_meter_row(store, code), _METER_SPEC)
+        return entity.present(get_meter_row(store, code), _METER_SPEC)
 
 
 def retire_meter(store: Store, actor: str, code: str) -> Payload:
@@ -121,18 +114,18 @@ def retire_meter(store: Store, actor: str, code: str) -> Payload:
             (format_instant(now_utc()), row["id"]),
         )
         store.audit(actor, "meter.retire", "meter", str(row["code"]))
-        return present(get_meter_row(store, code), _METER_SPEC)
+        return entity.present(get_meter_row(store, code), _METER_SPEC)
 
 
-list_meters = lister(
+list_meters = entity.lister(
     "list_meters",
     _SELECT,
     _METER_SPEC,
     "meters.code",
     (
-        ("site_code", "sites.code", optional_code),
-        ("kind", "meters.kind", choice_filter(METER_KINDS, "kind")),
-        ("status", "meters.status", choice_filter(METER_STATUSES, "status")),
+        ("site_code", "sites.code", validate.optional_code),
+        ("kind", "meters.kind", validate.choice_filter(METER_KINDS, "kind")),
+        ("status", "meters.status", validate.choice_filter(METER_STATUSES, "status")),
     ),
 )
 
@@ -165,8 +158,8 @@ def add_reading(
 ) -> Payload:
     moment = parse_instant(at, "at")
     require_non_negative(cumulative_wh, "cumulative")
-    quality = require_choice(quality, READING_QUALITIES, "quality")
-    note = optional_text(note, "note")
+    quality = validate.require_choice(quality, READING_QUALITIES, "quality")
+    note = validate.optional_text(note, "note")
     if is_reset and not note:
         raise ValidationError("a reset reading requires a note", code="note_required")
     stamp = format_instant(moment)
@@ -269,7 +262,7 @@ def intervals_between(
     before the window, whose energy is not purely inside it.
     """
     require_period(start, end)
-    kind = require_choice(kind, METER_KINDS, "kind")
+    kind = validate.require_choice(kind, METER_KINDS, "kind")
     site = get_site_row(store, site_code)
     meters = store.fetch_all(
         "SELECT * FROM meters WHERE site_id = ? AND kind = ? ORDER BY code",

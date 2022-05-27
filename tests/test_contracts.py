@@ -126,7 +126,7 @@ def test_contract_overlap_and_validation(seeded: Runner) -> None:
     assert _contract(seeded, "CON-03", **{"--kind": "lease", "--ends-on": "2027-04-01"})[0] == 0
     assert seeded("contract", "status", "CON-03", "active")[0] == 0
     status, payload, _ = seeded("contract", "status", "CON-01", "expired")
-    assert (status, payload["error"]) == (1, "contract_not_ended")  # type: ignore[index]
+    assert (status, payload["error"]) == (1, "not_ended")  # type: ignore[index]
     status, payload, _ = seeded("contract", "status", "CON-01", "draft")
     assert (status, payload["error"]) == (1, "bad_transition")  # type: ignore[index]
     cases = [
