@@ -5,6 +5,29 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.19.0] - 2023-12-23
+
+### Added
+
+- Grid connection agreements (schema v12): export/import ceilings,
+  ramp limit and voltage over a date range, one governing agreement
+  per site, limit schedules that tighten the ceiling for bounded
+  windows, and an expiry outlook with successor coverage.
+- Operator instructions: issued/acknowledged/complied/verified
+  workflow for curtailment, limit-change, disconnect and reconnect
+  orders; complying creates the enforcing curtailment window and
+  verification records the measured peak under segregation of duties.
+- Effective limit now spans site limit, agreement, schedules and
+  curtailments with every source listed; `headroom` and
+  `compliance` (export intervals replayed against the ceiling,
+  breaches quantified as excess energy) report against it.
+
+### Changed
+
+- Curtailment and effective-limit logic moved from settlements into
+  a grid module; shared lifecycle, overlap and row-lookup helpers in
+  `entity.py` replace per-module copies.
+
 ## [0.18.2] - 2023-12-23
 
 ### Fixed
