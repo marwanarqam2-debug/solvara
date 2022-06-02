@@ -5,6 +5,13 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.19.1] - 2023-12-23
+
+### Fixed
+
+- Coverage of grid error paths and entity helper guards, restoring
+  total coverage above the 96.2% floor after v0.19.0.
+
 ## [0.19.0] - 2023-12-23
 
 ### Added

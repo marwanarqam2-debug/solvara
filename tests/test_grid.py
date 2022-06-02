@@ -391,3 +391,170 @@ def test_agreement_outlook_successor_coverage(seeded: Runner) -> None:
         as_json=False,
     )
     assert status == 0 and "AGR-01" in text
+
+
+def test_instruction_error_paths(seeded: Runner) -> None:
+    active_agreement(seeded)
+    cases = [
+        ({"--kind": "disconnect", "--limit-kw": "10"}, "bad_limit"),
+        ({"--kind": "reconnect", "--limit-kw": "10"}, "bad_limit"),
+    ]
+    for index, (over, error) in enumerate(cases):
+        status, payload, _ = issue(seeded, f"INS-E{index}", **over)
+        assert (status, payload["error"]) == (2, error)  # type: ignore[index]
+    assert issue(seeded, "INS-09")[0] == 0
+    status, payload, _ = seeded("instruction", "reject", "INS-09", "--reason", "")
+    assert (status, payload["error"]) == (2, "note_required")  # type: ignore[index]
+    assert act(seeded, "INS-09", "ack", "2026-06-01T09:05:00Z")[0] == 0
+    status, payload, _ = act(seeded, "INS-09", "comply", "2026-06-01T09:00:00Z")
+    assert (status, payload["error"]) == (2, "bad_timestamp")  # type: ignore[index]
+    status, payload, _ = act(seeded, "INS-09", "verify", "2026-06-01T12:30:00Z", peak_kw="100")
+    assert (status, payload["error"]) == (1, "bad_transition")  # type: ignore[index]
+    assert act(seeded, "INS-09", "comply", "2026-06-01T09:10:00Z")[0] == 0
+    status, payload, _ = seeded("instruction", "reject", "INS-09", "--reason", "too late")
+    assert (status, payload["error"]) == (1, "bad_transition")  # type: ignore[index]
+    status, payload, _ = seeded(
+        "agreement", "outlook", "--as-of", "2026-12-01", "--within-days", "-1"
+    )
+    assert (status, payload["error"]) == (2, "negative_value")  # type: ignore[index]
+
+
+def test_instruction_long_code_derived_curtailment(seeded: Runner) -> None:
+    active_agreement(seeded)
+    code = "INS-" + "X" * 27  # 31 chars; derived curtailment code overflows
+    assert issue(seeded, code)[0] == 0
+    assert act(seeded, code, "ack", "2026-06-01T09:05:00Z")[0] == 0
+    status, payload, _ = act(seeded, code, "comply", "2026-06-01T09:10:00Z")
+    assert (status, payload["error"]) == (2, "bad_code")  # type: ignore[index]
+
+
+def test_grid_refuses_decommissioned_site(seeded: Runner) -> None:
+    assert (
+        seeded(
+            "site",
+            "add",
+            "SITE-09",
+            "--name",
+            "Closed",
+            "--kind",
+            "solar",
+            "--grid-limit-kw",
+            "100",
+        )[0]
+        == 0
+    )
+    assert seeded("site", "status", "SITE-09", "decommissioned")[0] == 0
+    status, payload, _ = add_agreement(seeded, "AGR-09", **{"--site": "SITE-09"})
+    assert (status, payload["error"]) == (1, "site_closed")  # type: ignore[index]
+    status, payload, _ = seeded(
+        "curtailment",
+        "add",
+        "CUR-09",
+        "--site",
+        "SITE-09",
+        "--starts-at",
+        "2026-06-01T10:00:00Z",
+        "--ends-at",
+        "2026-06-01T12:00:00Z",
+        "--limit-kw",
+        "50",
+    )
+    assert (status, payload["error"]) == (1, "site_closed")  # type: ignore[index]
+    status, payload, _ = issue(seeded, "INS-10", **{"--site": "SITE-09"})
+    assert (status, payload["error"]) == (1, "site_closed")  # type: ignore[index]
+
+
+def test_compliance_full_stop_and_reset_interval(seeded: Runner) -> None:
+    active_agreement(seeded)
+    assert (
+        seeded(
+            "curtailment",
+            "add",
+            "CUR-00",
+            "--site",
+            "SITE-01",
+            "--starts-at",
+            "2026-06-01T00:00:00Z",
+            "--ends-at",
+            "2026-06-01T02:00:00Z",
+            "--limit-kw",
+            "0",
+        )[0]
+        == 0
+    )
+    assert seeded("meter", "add", "M-EXP-01", "--site", "SITE-01", "--kind", "export")[0] == 0
+    assert (
+        seeded(
+            "reading",
+            "add",
+            "M-EXP-01",
+            "--at",
+            "2026-06-01T00:00:00Z",
+            "--cumulative-kwh",
+            "0",
+        )[0]
+        == 0
+    )
+    assert (
+        seeded(
+            "reading",
+            "add",
+            "M-EXP-01",
+            "--at",
+            "2026-06-01T01:00:00Z",
+            "--cumulative-kwh",
+            "50",
+        )[0]
+        == 0
+    )
+    status, payload, _ = compliance(seeded, "SITE-01")
+    assert status == 1
+    report = payload["compliance"]  # type: ignore[index]
+    assert report["breaches"][0]["ceiling_w"] == 0
+    assert report["excess_wh"] == 50_000
+
+
+def test_entity_helper_guards(db_path: object) -> None:
+    import pytest
+
+    from solvara import entity
+    from solvara.errors import ValidationError
+    from solvara.store import Store
+
+    with Store(db_path) as store:  # type: ignore[arg-type]
+        store.migrate()
+        with pytest.raises(ValueError, match="not a coded table"):
+            entity.row_lookup("SELECT * FROM readings", "readings", "reading")
+        with pytest.raises(ValidationError):
+            entity.require_unique_code(store, "readings", "X-01", "reading")
+        with pytest.raises(ValidationError):
+            entity.list_filtered(store, "SELECT * FROM sites", (), "code", [("bad-col", 1)])
+        with pytest.raises(ValidationError):
+            from solvara import grid
+
+            grid.list_agreements(store, bogus="x")  # type: ignore[call-arg]
+        with pytest.raises(ValidationError):
+            entity.asset_entity_row(store, "sites", "SITE-01", "site")
+        with pytest.raises(ValidationError):
+            entity.apply_status_change(
+                store,
+                "ops",
+                table="readings",
+                label="reading",
+                row={"code": "X-01", "status": "a", "id": 1},
+                target="b",
+                transitions={"a": ("b",)},
+                audit_action="x",
+                entity="reading",
+            )
+        row = {"id": 1, "starts_on": "2026-01-01", "ends_on": "2027-01-01"}
+        with pytest.raises(ValidationError):
+            entity.overlapping_code(store, "readings", equals={}, statuses=("active",), row=row)
+        with pytest.raises(ValidationError):
+            entity.overlapping_code(
+                store,
+                "contracts",
+                equals={"bad-col": 1},
+                statuses=("active",),
+                row=row,
+            )
