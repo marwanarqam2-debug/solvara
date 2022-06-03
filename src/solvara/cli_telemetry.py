@@ -187,10 +187,10 @@ def register(sub: Any) -> None:
             (
                 "retire",
                 "retire a channel",
-                cc.message_handler(
+                cc.entity_handler(
                     "telemetry_channel",
+                    _CHANNEL_KEYS,
                     lambda a, s, actor: telemetry.retire_channel(s, actor, a.code),
-                    lambda item: f"{item['code']} retired",
                 ),
                 (cc.CODE_ARG,),
             ),

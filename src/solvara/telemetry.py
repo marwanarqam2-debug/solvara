@@ -18,13 +18,10 @@ compared for imbalance in ``telemetry_agg``.
 
 from __future__ import annotations
 
-from solvara import entity, validate
-from solvara.assets import get_asset_row
+from solvara import assets, entity, timeutil, units, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_instant
-from solvara.units import format_milliunits, require_positive
 
 CHANNEL_KINDS = (
     "power",
@@ -102,7 +99,7 @@ def add_channel(
 ) -> Payload:
     code = validate.require_code(code)
     kind = validate.require_choice(kind, CHANNEL_KINDS, "kind")
-    require_positive(sample_interval_seconds, "sample_interval_seconds")
+    units.require_positive(sample_interval_seconds, "sample_interval_seconds")
     if sample_interval_seconds > 86_400:
         raise ValidationError(
             "sample interval exceeds one day; telemetry is sub-daily data",
@@ -115,9 +112,9 @@ def add_channel(
     high = default_max if max_milli is None else max_milli
     if low is not None and high is not None and high <= low:
         raise ValidationError("channel max must exceed min", code="bad_bounds")
-    stamp = format_instant(now_utc())
+    stamp = timeutil.format_instant(timeutil.now_utc())
     with store.transaction():
-        asset = get_asset_row(store, asset_code)
+        asset = assets.get_asset_row(store, asset_code)
         allowed = KIND_ASSETS.get(kind)
         if allowed is not None and asset["kind"] not in allowed:
             raise ConflictError(
@@ -156,7 +153,7 @@ def retire_channel(store: Store, actor: str, code: str) -> Payload:
         entity.require_status_change("telemetry channel", code, str(row["status"]), "retired")
         store.execute(
             "UPDATE telemetry_channels SET status = 'retired', updated_at = ? WHERE id = ?",
-            (format_instant(now_utc()), row["id"]),
+            (timeutil.format_instant(timeutil.now_utc()), row["id"]),
         )
         store.audit(actor, "telemetry.channel_retire", "telemetry_channel", str(row["code"]))
         return _present(channel_row(store, code))
@@ -188,7 +185,7 @@ def _present_sample(row: Row) -> Payload:
         "channel": row["channel_code"],
         "at": row["at"],
         "value_milli": int(row["value_milli"]),
-        "value": format_milliunits(int(row["value_milli"])),
+        "value": units.format_milliunits(int(row["value_milli"])),
         "unit": row["unit"],
         "quality": row["quality"],
         "out_of_range": bool(row["out_of_range"]),
@@ -226,10 +223,10 @@ def record_sample(
     channel's physical envelope, and claiming otherwise would hide
     exactly the anomalies data-quality reporting exists to surface.
     """
-    moment = parse_instant(at, "at")
+    moment = timeutil.parse_instant(at, "at")
     quality = validate.require_choice(quality, SAMPLE_QUALITIES, "quality")
     source = validate.optional_text(source, "source", max_len=80)
-    stamp = format_instant(moment)
+    stamp = timeutil.format_instant(moment)
     with store.transaction():
         channel = channel_row(store, channel_code)
         if channel["status"] == "retired":
@@ -257,7 +254,7 @@ def record_sample(
                 value_milli,
                 effective_quality,
                 source,
-                format_instant(now_utc()),
+                timeutil.format_instant(timeutil.now_utc()),
             ),
         )
         store.audit(
@@ -289,8 +286,8 @@ def list_samples(
         if quality is not None
         else None
     )
-    since_stamp = format_instant(parse_instant(since, "since")) if since else None
-    until_stamp = format_instant(parse_instant(until, "until")) if until else None
+    since_stamp = timeutil.format_instant(timeutil.parse_instant(since, "since")) if since else None
+    until_stamp = timeutil.format_instant(timeutil.parse_instant(until, "until")) if until else None
     rows = store.fetch_all(
         f"{_SAMPLE_SELECT} WHERE telemetry_samples.channel_id = ?"
         " AND (? IS NULL OR telemetry_samples.at >= ?)"
