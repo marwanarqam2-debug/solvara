@@ -5,6 +5,14 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.19.2] - 2023-12-23
+
+### Changed
+
+- Bare field specs and table columns (key equals column/heading)
+  replace repeated pairs across domain and CLI modules; duplication
+  ceilings ratchet down to 25.0% filtered and 46 repeated blocks.
+
 ## [0.19.1] - 2023-12-23
 
 ### Fixed
