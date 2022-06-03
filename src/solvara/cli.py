@@ -26,6 +26,7 @@ from solvara import (
     cli_reporting,
     cli_settlements,
     cli_sites,
+    cli_telemetry,
 )
 from solvara.access import authorize
 from solvara.errors import SolvaraError
@@ -50,6 +51,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_forecasting.register,
     cli_grid.register,
     cli_reporting.register,
+    cli_telemetry.register,
 )
 
 
@@ -121,6 +123,9 @@ MUTATING = frozenset(
         "instruction verify",
         "instruction reject",
         "instruction cancel",
+        "channel add",
+        "channel retire",
+        "sample add",
         "settlement create",
         "settlement finalize",
         "settlement void",
