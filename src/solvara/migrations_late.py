@@ -230,4 +230,46 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             " ON grid_instructions(site_id, status, starts_at)",
         ),
     ),
+    (
+        13,
+        (
+            """
+            CREATE TABLE telemetry_channels (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                asset_id INTEGER NOT NULL REFERENCES assets(id),
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('power','energy','voltage','current','temperature',
+                     'irradiance','wind_speed','soc','frequency')),
+                unit TEXT NOT NULL,
+                group_label TEXT NOT NULL DEFAULT '',
+                sample_interval_seconds INTEGER NOT NULL
+                    CHECK (sample_interval_seconds > 0),
+                min_milli INTEGER,
+                max_milli INTEGER,
+                status TEXT NOT NULL CHECK (status IN ('active','retired')),
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (min_milli IS NULL OR max_milli IS NULL
+                       OR max_milli > min_milli)
+            )
+            """,
+            "CREATE INDEX telemetry_channels_asset_idx"
+            " ON telemetry_channels(asset_id, kind, status)",
+            """
+            CREATE TABLE telemetry_samples (
+                id INTEGER PRIMARY KEY,
+                channel_id INTEGER NOT NULL REFERENCES telemetry_channels(id),
+                at TEXT NOT NULL,
+                value_milli INTEGER NOT NULL,
+                quality TEXT NOT NULL
+                    CHECK (quality IN ('good','suspect','bad')),
+                source TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                UNIQUE (channel_id, at)
+            )
+            """,
+            "CREATE INDEX telemetry_samples_channel_idx" " ON telemetry_samples(channel_id, at)",
+        ),
+    ),
 )

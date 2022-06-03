@@ -137,3 +137,12 @@ def energy_value_cents(wh: int, micro_cents_per_kwh: int) -> int:
 def parse_percent_bp(text: str, field: str = "percent") -> int:
     """Parse a percentage such as ``87.5`` into basis points, exactly."""
     return _scaled_int(text, field, 100, "basis points")
+
+
+def parse_milliunits(text: str, field: str = "value") -> int:
+    """Parse a decimal quantity into integer milli-units, exactly."""
+    return _scaled_int(text, field, 1000, "milli-units")
+
+
+def format_milliunits(milli: int) -> str:
+    return _format_scaled(milli, 1000, 3)

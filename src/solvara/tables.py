@@ -36,6 +36,8 @@ TABLE_ORDER = (
     "billing_periods",
     "decommission_plans",
     "decommission_steps",
+    "telemetry_channels",
+    "telemetry_samples",
     "users",
     "audit_log",
 )
@@ -43,6 +45,13 @@ TABLE_ORDER = (
 # Tables whose rows carry a unique operator-facing code: every table
 # except child/ledger rows keyed by their parent.
 UNCODED_TABLES = frozenset(
-    {"readings", "settlement_lines", "part_consumption", "decommission_steps", "audit_log"}
+    {
+        "readings",
+        "settlement_lines",
+        "part_consumption",
+        "decommission_steps",
+        "telemetry_samples",
+        "audit_log",
+    }
 )
 CODED_TABLES = frozenset(TABLE_ORDER) - UNCODED_TABLES
