@@ -7,12 +7,12 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any, Protocol
 
-from solvara.render import Payload, kv, table
+from solvara.render import Column, Payload, kv, table
 from solvara.store import Store
 from solvara.timeutil import parse_instant
 from solvara.validate import require_actor
 
-Columns = list[tuple[str, str]]
+Columns = list[Column]
 
 
 def listing(key: str, rows: list[Payload], columns: Columns) -> tuple[Payload, list[str], int]:

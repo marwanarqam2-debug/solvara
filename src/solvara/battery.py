@@ -69,24 +69,24 @@ def projection(
 
 
 _SPEC: entity.Spec = (
-    ("code", "code"),
+    "code",
     ("asset", "asset_code"),
-    ("direction", "direction"),
-    ("status", "status"),
-    ("starts_at", "starts_at"),
-    ("ends_at", "ends_at"),
-    ("power_w", "power_w"),
+    "direction",
+    "status",
+    "starts_at",
+    "ends_at",
+    "power_w",
     ("power_kw", lambda r: format_kw(int(r["power_w"]))),
-    ("efficiency_bp", "efficiency_bp"),
+    "efficiency_bp",
     ("efficiency", lambda r: format_bp(int(r["efficiency_bp"]))),
-    ("initial_soc_bp", "initial_soc_bp"),
+    "initial_soc_bp",
     ("initial_soc", lambda r: format_bp(int(r["initial_soc_bp"]))),
-    ("projected_soc_bp", "projected_soc_bp"),
+    "projected_soc_bp",
     ("projected_soc", lambda r: format_bp(int(r["projected_soc_bp"]))),
-    ("energy_wh", "energy_wh"),
+    "energy_wh",
     ("energy_kwh", lambda r: format_kwh(int(r["energy_wh"]))),
-    ("stored_wh", "stored_wh"),
-    ("final_soc_bp", "final_soc_bp"),
+    "stored_wh",
+    "final_soc_bp",
     (
         "final_soc",
         lambda r: format_bp(int(r["final_soc_bp"])) if r["final_soc_bp"] is not None else None,
@@ -99,9 +99,9 @@ _SPEC: entity.Spec = (
             else None
         ),
     ),
-    ("completed_at", "completed_at"),
-    ("completed_by", "completed_by"),
-    ("note", "note"),
+    "completed_at",
+    "completed_by",
+    "note",
 )
 
 _SELECT = (

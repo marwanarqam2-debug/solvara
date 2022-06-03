@@ -24,16 +24,16 @@ from solvara.validate import optional_code, optional_text, require_code
 MOVEMENT_KINDS = ("receipt", "issue", "return", "adjustment")
 
 _MOVEMENT_SPEC: Spec = (
-    ("code", "code"),
+    "code",
     ("part", "part_code"),
     ("site", "site_code"),
-    ("kind", "kind"),
-    ("quantity_delta", "quantity_delta"),
+    "kind",
+    "quantity_delta",
     ("work_order", "work_order_code"),
     ("asset", "asset_code"),
-    ("note", "note"),
-    ("actor", "actor"),
-    ("created_at", "created_at"),
+    "note",
+    "actor",
+    "created_at",
 )
 _MOVEMENT_SELECT = (
     "SELECT stock_movements.*, spare_parts.code AS part_code,"

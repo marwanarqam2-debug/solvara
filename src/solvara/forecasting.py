@@ -42,23 +42,23 @@ from solvara.validate import (
 FORECAST_STATUSES = ("active", "superseded")
 
 _SPEC: Spec = (
-    ("code", "code"),
+    "code",
     ("site", "site_code"),
-    ("source", "source"),
-    ("status", "status"),
-    ("revision", "revision"),
-    ("issued_at", "issued_at"),
-    ("valid_from", "valid_from"),
-    ("valid_to", "valid_to"),
-    ("expected_wh", "expected_wh"),
+    "source",
+    "status",
+    "revision",
+    "issued_at",
+    "valid_from",
+    "valid_to",
+    "expected_wh",
     ("expected_kwh", lambda r: format_kwh(int(r["expected_wh"]))),
-    ("expected_peak_w", "expected_peak_w"),
+    "expected_peak_w",
     ("expected_peak_kw", lambda r: format_kw(int(r["expected_peak_w"]))),
-    ("confidence_bp", "confidence_bp"),
+    "confidence_bp",
     ("confidence", lambda r: format_bp(int(r["confidence_bp"]))),
-    ("availability_bp", "availability_bp"),
+    "availability_bp",
     ("availability", lambda r: format_bp(int(r["availability_bp"]))),
-    ("note", "note"),
+    "note",
 )
 
 _SELECT = (

@@ -50,10 +50,10 @@ def _must(row: Row | None) -> Row:
 
 
 _CREW_SPEC: entity.Spec = (
-    ("code", "code"),
-    ("name", "name"),
-    ("role", "role"),
-    ("status", "status"),
+    "code",
+    "name",
+    "role",
+    "status",
     ("home_site", "home_site_code"),
 )
 _CREW_SELECT = (
@@ -115,11 +115,11 @@ list_crew = entity.lister(
 
 
 _CERT_SPEC: entity.Spec = (
-    ("code", "code"),
+    "code",
     ("crew", "crew_code"),
-    ("kind", "kind"),
-    ("issued_on", "issued_on"),
-    ("expires_on", "expires_on"),
+    "kind",
+    "issued_on",
+    "expires_on",
 )
 
 
@@ -198,13 +198,13 @@ def expiring_certifications(store: Store, *, within_days: int, as_of: str) -> li
 
 
 _SHIFT_SPEC: entity.Spec = (
-    ("code", "code"),
+    "code",
     ("crew", "crew_code"),
     ("site", "site_code"),
-    ("duty", "duty"),
-    ("starts_at", "starts_at"),
-    ("ends_at", "ends_at"),
-    ("status", "status"),
+    "duty",
+    "starts_at",
+    "ends_at",
+    "status",
 )
 _SHIFT_SELECT = (
     "SELECT shifts.*, crew_members.code AS crew_code, sites.code AS site_code"
@@ -339,10 +339,10 @@ list_shifts = entity.lister(
 # --- spare parts (consumption, drawing tracked site stock) -------------
 
 _PART_SPEC: entity.Spec = (
-    ("code", "code"),
-    ("name", "name"),
-    ("unit", "unit"),
-    ("reorder_point", "reorder_point"),
+    "code",
+    "name",
+    "unit",
+    "reorder_point",
 )
 
 

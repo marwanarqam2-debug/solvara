@@ -43,13 +43,13 @@ def _audit(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], 
     lines = table(
         entries,
         [
-            ("id", "id"),
-            ("at", "at"),
-            ("actor", "actor"),
-            ("action", "action"),
-            ("entity", "entity"),
+            "id",
+            "at",
+            "actor",
+            "action",
+            "entity",
             ("entity_code", "code"),
-            ("detail", "detail"),
+            "detail",
         ],
     )
     return {"audit": entries, "count": len(entries)}, lines, 0

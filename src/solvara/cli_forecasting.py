@@ -12,6 +12,7 @@ from solvara.cli_common import (
     NOTE_ARG,
     SITE_ARG,
     TO_ARG,
+    Columns,
     arg,
     command_group,
     entity_handler,
@@ -23,29 +24,29 @@ from solvara.store import Store
 from solvara.timeutil import parse_instant
 from solvara.units import parse_energy_wh, parse_percent_bp, parse_power_w
 
-_KEYS = [
-    ("code", "code"),
-    ("site", "site"),
-    ("source", "source"),
-    ("status", "status"),
-    ("revision", "revision"),
+_KEYS: Columns = [
+    "code",
+    "site",
+    "source",
+    "status",
+    "revision",
     ("issued_at", "issued"),
     ("valid_from", "valid from"),
     ("valid_to", "valid to"),
     ("expected_kwh", "expected kWh"),
     ("expected_peak_kw", "expected peak kW"),
-    ("confidence", "confidence"),
-    ("availability", "availability"),
+    "confidence",
+    "availability",
 ]
-_COLUMNS = [
-    ("code", "code"),
-    ("site", "site"),
-    ("source", "source"),
-    ("status", "status"),
+_COLUMNS: Columns = [
+    "code",
+    "site",
+    "source",
+    "status",
     ("revision", "rev"),
     ("valid_from", "valid from"),
     ("expected_kwh", "expected kWh"),
-    ("confidence", "confidence"),
+    "confidence",
 ]
 
 
@@ -90,13 +91,13 @@ def _accuracy(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str
     lines += table(
         list(report["scores"]),
         [
-            ("code", "code"),
-            ("source", "source"),
+            "code",
+            "source",
             ("expected_wh", "expected Wh"),
             ("actual_wh", "actual Wh"),
             ("error_wh", "error Wh"),
             ("error_bp", "error bp"),
-            ("partial", "partial"),
+            "partial",
         ],
     )
     return {"accuracy": report}, lines, 1 if report["partial"] else 0

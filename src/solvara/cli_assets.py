@@ -9,6 +9,7 @@ from solvara import assets
 from solvara.cli_common import (
     CODE_ARG,
     SITE_ARG,
+    Columns,
     arg,
     command_group,
     listing,
@@ -20,12 +21,12 @@ from solvara.store import Store
 from solvara.units import parse_energy_wh, parse_power_w
 from solvara.validate import require_actor
 
-_ASSET_KEYS = [
-    ("code", "code"),
-    ("site", "site"),
-    ("kind", "kind"),
-    ("name", "name"),
-    ("status", "status"),
+_ASSET_KEYS: Columns = [
+    "code",
+    "site",
+    "kind",
+    "name",
+    "status",
     ("rated_kw", "rated kW"),
     ("capacity_kwh", "capacity kWh"),
     ("installed_on", "installed"),
@@ -49,11 +50,11 @@ def _add(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], in
 
 def _list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     rows = assets.list_assets(store, site_code=args.site, kind=args.kind, status=args.status)
-    columns = [
-        ("code", "code"),
-        ("site", "site"),
-        ("kind", "kind"),
-        ("status", "status"),
+    columns: Columns = [
+        "code",
+        "site",
+        "kind",
+        "status",
         ("rated_kw", "rated kW"),
         ("capacity_kwh", "capacity kWh"),
     ]

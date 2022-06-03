@@ -34,13 +34,13 @@ _SELECT = (
 
 
 _METER_SPEC: entity.Spec = (
-    ("code", "code"),
+    "code",
     ("site", "site_code"),
     ("asset", "asset_code"),
-    ("kind", "kind"),
-    ("status", "status"),
-    ("multiplier", "multiplier"),
-    ("installed_on", "installed_on"),
+    "kind",
+    "status",
+    "multiplier",
+    "installed_on",
 )
 
 

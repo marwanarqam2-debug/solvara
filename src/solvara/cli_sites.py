@@ -6,19 +6,27 @@ import argparse
 from typing import Any
 
 from solvara import sites
-from solvara.cli_common import CODE_ARG, arg, command_group, listing, show_handler, status_handler
+from solvara.cli_common import (
+    CODE_ARG,
+    Columns,
+    arg,
+    command_group,
+    listing,
+    show_handler,
+    status_handler,
+)
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 from solvara.units import parse_power_w
 from solvara.validate import require_actor
 
-_SITE_KEYS = [
-    ("code", "code"),
-    ("name", "name"),
-    ("kind", "kind"),
-    ("status", "status"),
+_SITE_KEYS: Columns = [
+    "code",
+    "name",
+    "kind",
+    "status",
     ("grid_limit_kw", "grid limit kW"),
-    ("timezone", "timezone"),
+    "timezone",
     ("commissioned_on", "commissioned"),
 ]
 
@@ -39,11 +47,11 @@ def _add(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], in
 
 def _list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     rows = sites.list_sites(store, status=args.status, kind=args.kind, search=args.search or "")
-    columns = [
-        ("code", "code"),
-        ("name", "name"),
-        ("kind", "kind"),
-        ("status", "status"),
+    columns: Columns = [
+        "code",
+        "name",
+        "kind",
+        "status",
         ("grid_limit_kw", "grid kW"),
     ]
     return listing("sites", rows, columns)
@@ -67,9 +75,9 @@ def _capacity(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str
     lines += table(
         list(report["breakdown"]),
         [
-            ("kind", "kind"),
-            ("status", "status"),
-            ("assets", "assets"),
+            "kind",
+            "status",
+            "assets",
             ("rated_w", "rated W"),
             ("capacity_wh", "capacity Wh"),
         ],

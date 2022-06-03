@@ -33,14 +33,14 @@ _BLOCKERS = (
 )
 
 _SPEC: entity.Spec = (
-    ("code", "code"),
+    "code",
     ("asset", "asset_code"),
-    ("status", "status"),
-    ("reason", "reason"),
-    ("started_by", "started_by"),
-    ("approved_by", "approved_by"),
-    ("completed_at", "completed_at"),
-    ("created_at", "created_at"),
+    "status",
+    "reason",
+    "started_by",
+    "approved_by",
+    "completed_at",
+    "created_at",
 )
 
 _SELECT = (

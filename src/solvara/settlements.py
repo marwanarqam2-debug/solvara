@@ -36,12 +36,12 @@ SETTLEMENT_STATUSES = ("draft", "finalized", "void")
 
 
 _TARIFF_SPEC: Spec = (
-    ("code", "code"),
+    "code",
     ("site", "site_code"),
-    ("kind", "kind"),
-    ("price_micro_cents_per_kwh", "price_micro_cents_per_kwh"),
-    ("valid_from", "valid_from"),
-    ("valid_to", "valid_to"),
+    "kind",
+    "price_micro_cents_per_kwh",
+    "valid_from",
+    "valid_to",
 )
 
 

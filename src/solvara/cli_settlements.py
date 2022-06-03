@@ -11,6 +11,7 @@ from solvara.cli_common import (
     FROM_ARG,
     SITE_ARG,
     TO_ARG,
+    Columns,
     all_keys,
     arg,
     command_group,
@@ -23,16 +24,16 @@ from solvara.store import Store
 from solvara.units import parse_price_cents_per_kwh
 from solvara.validate import require_actor
 
-_SETTLEMENT_KEYS = [
-    ("code", "code"),
-    ("site", "site"),
+_SETTLEMENT_KEYS: Columns = [
+    "code",
+    "site",
     ("period_start", "from"),
     ("period_end", "to"),
     ("export_wh", "export Wh"),
     ("import_wh", "import Wh"),
     ("net_usd", "net USD"),
-    ("partial", "partial"),
-    ("status", "status"),
+    "partial",
+    "status",
     ("created_by", "created by"),
     ("finalized_by", "finalized by"),
 ]
@@ -66,7 +67,7 @@ def _settlement_create(args: argparse.Namespace, store: Store) -> tuple[Payload,
         list(item["lines"]),
         [
             ("tariff_code", "tariff"),
-            ("kind", "kind"),
+            "kind",
             ("energy_wh", "Wh"),
             ("amount_cents", "cents"),
         ],
@@ -95,9 +96,9 @@ def _settlement_reconcile(args: argparse.Namespace, store: Store) -> tuple[Paylo
 _tariff_list = list_handler(
     "tariffs",
     [
-        ("code", "code"),
-        ("site", "site"),
-        ("kind", "kind"),
+        "code",
+        "site",
+        "kind",
         ("price_micro_cents_per_kwh", "micro-cents/kWh"),
         ("valid_from", "from"),
         ("valid_to", "to"),
@@ -107,13 +108,13 @@ _tariff_list = list_handler(
 _settlement_list = list_handler(
     "settlements",
     [
-        ("code", "code"),
-        ("site", "site"),
+        "code",
+        "site",
         ("period_start", "from"),
         ("period_end", "to"),
         ("net_usd", "net USD"),
-        ("status", "status"),
-        ("partial", "partial"),
+        "status",
+        "partial",
     ],
     lambda a, s: settlements.list_settlements(s, site_code=a.site),
 )

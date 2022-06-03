@@ -18,14 +18,14 @@ FAULT_STATUSES = ("open", "acknowledged", "resolved")
 OUTAGE_CAUSES = ("fault", "maintenance", "grid", "weather", "curtailment", "other")
 
 _FAULT_SPEC: entity.Spec = (
-    ("code", "code"),
+    "code",
     ("asset", "asset_code"),
-    ("detected_at", "detected_at"),
-    ("severity", "severity"),
-    ("status", "status"),
-    ("description", "description"),
-    ("resolved_at", "resolved_at"),
-    ("resolution", "resolution"),
+    "detected_at",
+    "severity",
+    "status",
+    "description",
+    "resolved_at",
+    "resolution",
 )
 
 
@@ -112,13 +112,13 @@ list_faults = entity.lister(
 
 
 _OUTAGE_SPEC: entity.Spec = (
-    ("code", "code"),
+    "code",
     ("asset", "asset_code"),
-    ("starts_at", "starts_at"),
-    ("ends_at", "ends_at"),
-    ("cause", "cause"),
+    "starts_at",
+    "ends_at",
+    "cause",
     ("planned", lambda r: bool(r["planned"])),
-    ("note", "note"),
+    "note",
 )
 
 

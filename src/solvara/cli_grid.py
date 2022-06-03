@@ -12,11 +12,11 @@ from solvara.store import Store
 from solvara.timeutil import parse_instant
 from solvara.units import parse_power_w
 
-_AGREEMENT_KEYS = [
-    ("code", "code"),
-    ("site", "site"),
-    ("operator", "operator"),
-    ("status", "status"),
+_AGREEMENT_KEYS: cc.Columns = [
+    "code",
+    "site",
+    "operator",
+    "status",
     ("export_limit_kw", "export limit kW"),
     ("import_limit_w", "import limit W"),
     ("ramp_limit_w_per_min", "ramp W/min"),
@@ -24,35 +24,35 @@ _AGREEMENT_KEYS = [
     ("starts_on", "starts"),
     ("ends_on", "ends"),
 ]
-_SCHEDULE_COLUMNS = [
-    ("code", "code"),
-    ("agreement", "agreement"),
-    ("site", "site"),
+_SCHEDULE_COLUMNS: cc.Columns = [
+    "code",
+    "agreement",
+    "site",
     ("starts_at", "starts"),
     ("ends_at", "ends"),
     ("export_limit_kw", "limit kW"),
-    ("label", "label"),
+    "label",
 ]
-_INSTRUCTION_KEYS = [
-    ("code", "code"),
-    ("site", "site"),
-    ("agreement", "agreement"),
-    ("kind", "kind"),
-    ("status", "status"),
+_INSTRUCTION_KEYS: cc.Columns = [
+    "code",
+    "site",
+    "agreement",
+    "kind",
+    "status",
     ("starts_at", "starts"),
     ("ends_at", "ends"),
     ("limit_kw", "limit kW"),
-    ("curtailment", "curtailment"),
+    "curtailment",
     ("measured_peak_w", "measured peak W"),
-    ("compliant", "compliant"),
+    "compliant",
 ]
-_CURTAILMENT_COLUMNS = [
-    ("code", "code"),
-    ("site", "site"),
+_CURTAILMENT_COLUMNS: cc.Columns = [
+    "code",
+    "site",
     ("starts_at", "starts"),
     ("ends_at", "ends"),
     ("limit_kw", "limit kW"),
-    ("status", "status"),
+    "status",
 ]
 
 
@@ -114,18 +114,14 @@ def _limit(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], 
         f" {report['effective_limit_w']} W (binding {report['binding_source']},"
         f" agreement {report['agreement']}, curtailments {report['curtailments']})"
     ]
-    lines += table(
-        list(report["sources"]), [("source", "source"), ("code", "code"), ("limit_w", "W")]
-    )
+    lines += table(list(report["sources"]), ["source", "code", ("limit_w", "W")])
     return {"limit": report}, lines, 0
 
 
 def _headroom(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     report = grid_ops.headroom_report(store, site_code=args.site, at=args.at)
     lines = kv(report, [(k, k) for k in report if k != "sources"])
-    lines += table(
-        list(report["sources"]), [("source", "source"), ("code", "code"), ("limit_w", "W")]
-    )
+    lines += table(list(report["sources"]), ["source", "code", ("limit_w", "W")])
     return {"headroom": report}, lines, 1 if report["over_limit"] else 0
 
 
@@ -144,7 +140,7 @@ def _compliance(args: argparse.Namespace, store: Store) -> tuple[Payload, list[s
     lines += table(
         list(report["breaches"]),
         [
-            ("meter", "meter"),
+            "meter",
             ("ends_at", "ends"),
             ("average_w", "avg W"),
             ("ceiling_w", "ceiling W"),
@@ -164,11 +160,11 @@ def _outlook(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str]
     lines += table(
         list(report["expiring"]),
         [
-            ("agreement", "agreement"),
-            ("site", "site"),
+            "agreement",
+            "site",
             ("ends_on", "ends"),
             ("days_remaining", "days left"),
-            ("successor", "successor"),
+            "successor",
         ],
     )
     return {"outlook": report}, lines, 1 if report["uncovered_count"] else 0

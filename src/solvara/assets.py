@@ -56,16 +56,16 @@ SITE_ASSET_KINDS: dict[str, tuple[str, ...]] = {
 
 
 _SPEC: Spec = (
-    ("code", "code"),
+    "code",
     ("site", "site_code"),
-    ("kind", "kind"),
-    ("name", "name"),
-    ("status", "status"),
-    ("rated_power_w", "rated_power_w"),
+    "kind",
+    "name",
+    "status",
+    "rated_power_w",
     ("rated_kw", lambda r: format_kw(int(r["rated_power_w"]))),
-    ("capacity_wh", "capacity_wh"),
+    "capacity_wh",
     ("capacity_kwh", lambda r: format_kwh(int(r["capacity_wh"]))),
-    ("installed_on", "installed_on"),
+    "installed_on",
 )
 
 

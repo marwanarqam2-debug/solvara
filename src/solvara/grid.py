@@ -49,18 +49,18 @@ _AGREEMENT_SELECT = (
     " JOIN sites ON sites.id = grid_agreements.site_id"
 )
 _AGREEMENT_SPEC: entity.Spec = (
-    ("code", "code"),
+    "code",
     ("site", "site_code"),
-    ("operator", "operator"),
-    ("status", "status"),
-    ("export_limit_w", "export_limit_w"),
+    "operator",
+    "status",
+    "export_limit_w",
     ("export_limit_kw", lambda r: format_kw(int(r["export_limit_w"]))),
-    ("import_limit_w", "import_limit_w"),
-    ("ramp_limit_w_per_min", "ramp_limit_w_per_min"),
-    ("voltage_v", "voltage_v"),
-    ("starts_on", "starts_on"),
-    ("ends_on", "ends_on"),
-    ("note", "note"),
+    "import_limit_w",
+    "ramp_limit_w_per_min",
+    "voltage_v",
+    "starts_on",
+    "ends_on",
+    "note",
 )
 
 
@@ -212,13 +212,13 @@ _SCHEDULE_SELECT = (
     " JOIN sites ON sites.id = grid_agreements.site_id"
 )
 _SCHEDULE_SPEC: entity.Spec = (
-    ("code", "code"),
+    "code",
     ("agreement", "agreement_code"),
     ("site", "site_code"),
-    ("label", "label"),
-    ("starts_at", "starts_at"),
-    ("ends_at", "ends_at"),
-    ("export_limit_w", "export_limit_w"),
+    "label",
+    "starts_at",
+    "ends_at",
+    "export_limit_w",
     ("export_limit_kw", lambda r: format_kw(int(r["export_limit_w"]))),
 )
 
@@ -309,14 +309,14 @@ list_schedules = entity.lister(
 
 
 _CURTAILMENT_SPEC: entity.Spec = (
-    ("code", "code"),
+    "code",
     ("site", "site_code"),
-    ("starts_at", "starts_at"),
-    ("ends_at", "ends_at"),
-    ("limit_w", "limit_w"),
+    "starts_at",
+    "ends_at",
+    "limit_w",
     ("limit_kw", lambda r: format_kw(int(r["limit_w"]))),
-    ("reason", "reason"),
-    ("status", "status"),
+    "reason",
+    "status",
 )
 
 

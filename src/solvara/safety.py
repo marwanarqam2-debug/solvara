@@ -18,16 +18,16 @@ PERMIT_STATUSES = ("requested", "issued", "active", "released", "cancelled")
 INSPECTION_RESULTS = ("pass", "conditional", "fail")
 
 _PERMIT_SPEC: entity.Spec = (
-    ("code", "code"),
+    "code",
     ("work_order", "work_order_code"),
     ("asset", "asset_code"),
-    ("status", "status"),
-    ("requested_by", "requested_by"),
-    ("issued_by", "issued_by"),
-    ("lock_holder", "lock_holder"),
-    ("issued_at", "issued_at"),
-    ("expires_at", "expires_at"),
-    ("released_at", "released_at"),
+    "status",
+    "requested_by",
+    "issued_by",
+    "lock_holder",
+    "issued_at",
+    "expires_at",
+    "released_at",
 )
 
 
@@ -215,13 +215,13 @@ def add_inspection(
 
 
 _INSPECTION_SPEC: entity.Spec = (
-    ("code", "code"),
-    ("asset_code", "asset_code"),
-    ("at", "at"),
-    ("inspector", "inspector"),
-    ("result", "result"),
-    ("score_bp", "score_bp"),
-    ("findings", "findings"),
+    "code",
+    "asset_code",
+    "at",
+    "inspector",
+    "result",
+    "score_bp",
+    "findings",
 )
 
 

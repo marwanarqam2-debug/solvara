@@ -26,18 +26,18 @@ WORK_TRANSITIONS: dict[str, tuple[str, ...]] = {
 }
 
 _WORK_SPEC: entity.Spec = (
-    ("code", "code"),
+    "code",
     ("asset", "asset_code"),
-    ("title", "title"),
-    ("kind", "kind"),
-    ("priority", "priority"),
-    ("status", "status"),
+    "title",
+    "kind",
+    "priority",
+    "status",
     ("requires_permit", lambda r: bool(r["requires_permit"])),
-    ("scheduled_start", "scheduled_start"),
-    ("scheduled_end", "scheduled_end"),
-    ("assigned_to", "assigned_to"),
-    ("completed_at", "completed_at"),
-    ("completion_note", "completion_note"),
+    "scheduled_start",
+    "scheduled_end",
+    "assigned_to",
+    "completed_at",
+    "completion_note",
 )
 
 

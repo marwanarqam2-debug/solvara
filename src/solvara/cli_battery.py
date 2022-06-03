@@ -11,6 +11,7 @@ from solvara.cli_common import (
     ENDS_ARG,
     NOTE_ARG,
     STARTS_ARG,
+    Columns,
     arg,
     command_group,
     entity_handler,
@@ -21,26 +22,26 @@ from solvara.render import Payload, kv
 from solvara.store import Store
 from solvara.units import parse_percent_bp, parse_power_w
 
-_PLAN_KEYS = [
-    ("code", "code"),
-    ("asset", "asset"),
-    ("direction", "direction"),
-    ("status", "status"),
+_PLAN_KEYS: Columns = [
+    "code",
+    "asset",
+    "direction",
+    "status",
     ("starts_at", "starts"),
     ("ends_at", "ends"),
     ("power_kw", "power kW"),
-    ("efficiency", "efficiency"),
+    "efficiency",
     ("initial_soc", "initial SoC"),
     ("projected_soc", "projected SoC"),
     ("energy_kwh", "energy kWh"),
     ("final_soc", "final SoC"),
     ("variance_bp", "variance bp"),
 ]
-_PLAN_COLUMNS = [
-    ("code", "code"),
-    ("asset", "asset"),
-    ("direction", "direction"),
-    ("status", "status"),
+_PLAN_COLUMNS: Columns = [
+    "code",
+    "asset",
+    "direction",
+    "status",
     ("starts_at", "starts"),
     ("power_kw", "kW"),
     ("projected_soc", "proj SoC"),
@@ -87,8 +88,8 @@ def _soc(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], in
     lines = kv(
         report,
         [
-            ("asset", "asset"),
-            ("status", "status"),
+            "asset",
+            "status",
             ("capacity_kwh", "capacity kWh"),
             ("known", "SoC known"),
             ("soc", "state of charge"),

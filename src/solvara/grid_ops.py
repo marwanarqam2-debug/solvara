@@ -32,28 +32,28 @@ _SELECT = (
     " LEFT JOIN grid_agreements ON grid_agreements.id = grid_instructions.agreement_id"
 )
 _SPEC: entity.Spec = (
-    ("code", "code"),
+    "code",
     ("site", "site_code"),
     ("agreement", "agreement_code"),
-    ("kind", "kind"),
-    ("status", "status"),
-    ("issued_at", "issued_at"),
-    ("starts_at", "starts_at"),
-    ("ends_at", "ends_at"),
-    ("limit_w", "limit_w"),
+    "kind",
+    "status",
+    "issued_at",
+    "starts_at",
+    "ends_at",
+    "limit_w",
     (
         "limit_kw",
         lambda r: format_kw(int(r["limit_w"])) if r["limit_w"] is not None else None,
     ),
-    ("reason", "reason"),
-    ("acknowledged_by", "acknowledged_by"),
-    ("acknowledged_at", "acknowledged_at"),
-    ("complied_by", "complied_by"),
-    ("complied_at", "complied_at"),
+    "reason",
+    "acknowledged_by",
+    "acknowledged_at",
+    "complied_by",
+    "complied_at",
     ("curtailment", "curtailment_code"),
-    ("verified_by", "verified_by"),
-    ("verified_at", "verified_at"),
-    ("measured_peak_w", "measured_peak_w"),
+    "verified_by",
+    "verified_at",
+    "measured_peak_w",
     (
         "compliant",
         lambda r: (
@@ -62,7 +62,7 @@ _SPEC: entity.Spec = (
             else int(r["measured_peak_w"]) <= int(r["limit_w"])
         ),
     ),
-    ("rejection_reason", "rejection_reason"),
+    "rejection_reason",
 )
 
 

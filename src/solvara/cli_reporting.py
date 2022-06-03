@@ -53,12 +53,12 @@ def _fleet_report(args: argparse.Namespace, store: Store) -> tuple[Payload, list
     lines = table(
         list(report["sites"]),
         [
-            ("site", "site"),
+            "site",
             ("generation_kwh", "generation kWh"),
             ("capacity_factor", "capacity factor"),
-            ("availability", "availability"),
+            "availability",
             ("open_faults", "faults"),
-            ("partial", "partial"),
+            "partial",
         ],
     )
     return {"report": report}, lines, 1 if report["partial"] else 0
@@ -78,7 +78,7 @@ def _outage_report(args: argparse.Namespace, store: Store) -> tuple[Payload, lis
     ]
     lines += table(
         list(report["by_cause"]),
-        [("cause", "cause"), ("outages", "outages"), ("overlap_seconds", "seconds")],
+        ["cause", "outages", ("overlap_seconds", "seconds")],
     )
     return {"report": report}, lines, 1 if report["open_outages"] else 0
 
@@ -162,7 +162,7 @@ _user_add = entity_handler(
 )
 _user_list = list_handler(
     "users",
-    [("code", "code"), ("name", "name"), ("role", "role"), ("status", "status")],
+    ["code", "name", "role", ("status", "status")],
     lambda a, s: access.list_users(s),
 )
 

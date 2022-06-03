@@ -26,18 +26,18 @@ BILLING_CYCLES = ("monthly", "quarterly", "annual")
 CYCLE_MONTHS = {"monthly": 1, "quarterly": 3, "annual": 12}
 
 _SPEC: entity.Spec = (
-    ("code", "code"),
+    "code",
     ("site", "site_code"),
-    ("counterparty", "counterparty"),
-    ("kind", "kind"),
-    ("status", "status"),
-    ("starts_on", "starts_on"),
-    ("ends_on", "ends_on"),
-    ("billing_cycle", "billing_cycle"),
-    ("payment_terms_days", "payment_terms_days"),
-    ("fixed_fee_cents", "fixed_fee_cents"),
+    "counterparty",
+    "kind",
+    "status",
+    "starts_on",
+    "ends_on",
+    "billing_cycle",
+    "payment_terms_days",
+    "fixed_fee_cents",
     ("fixed_fee_usd", lambda r: format_cents(int(r["fixed_fee_cents"]))),
-    ("note", "note"),
+    "note",
 )
 
 _SELECT = (
@@ -190,24 +190,24 @@ def period_windows(start: date, end: date, cycle: str) -> list[tuple[date, date]
 
 
 _PERIOD_SPEC: entity.Spec = (
-    ("code", "code"),
+    "code",
     ("contract", "contract_code"),
-    ("period_start", "period_start"),
-    ("period_end", "period_end"),
-    ("due_on", "due_on"),
-    ("status", "status"),
-    ("fixed_fee_cents", "fixed_fee_cents"),
-    ("settlement_cents", "settlement_cents"),
-    ("amount_cents", "amount_cents"),
+    "period_start",
+    "period_end",
+    "due_on",
+    "status",
+    "fixed_fee_cents",
+    "settlement_cents",
+    "amount_cents",
     (
         "amount_usd",
         lambda r: format_cents(int(r["amount_cents"])) if r["amount_cents"] is not None else None,
     ),
-    ("paid_cents", "paid_cents"),
+    "paid_cents",
     ("partial", lambda r: bool(r["partial"])),
-    ("invoiced_at", "invoiced_at"),
-    ("invoiced_by", "invoiced_by"),
-    ("paid_at", "paid_at"),
+    "invoiced_at",
+    "invoiced_by",
+    "paid_at",
 )
 
 _PERIOD_SELECT = (
