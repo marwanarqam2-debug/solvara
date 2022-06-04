@@ -41,6 +41,10 @@ trail in the same transaction as the change.
 
 - Sites and assets (solar arrays, wind turbines, batteries, inverters)
   with lifecycle state machines and grid-limit capacity checks.
+- Telemetry channels and samples with exact milli-unit values,
+  plausible-bounds quality flags, bucketed aggregation with
+  completeness, gap/stuck/spike data-quality reporting, and
+  sibling-channel imbalance detection.
 - Meters and cumulative readings with monotonicity, resets, estimated
   quality, multipliers, and partial-answer energy windows.
 - Grid connection agreements with limit schedules, operator

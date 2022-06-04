@@ -72,6 +72,31 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   reading; exits `1` when the answer is partial (estimated, reset, or
   an interval starting before the window).
 
+## Telemetry and data quality
+
+- `channel add CODE --asset ASSET --kind power|energy|voltage|current|temperature|irradiance|wind_speed|soc|frequency [--interval-seconds N] [--unit UNIT] [--group LABEL] [--min VALUE] [--max VALUE]`
+  — one measured quantity on one asset. Kinds are checked against
+  the asset (irradiance on solar arrays, wind speed on turbines,
+  state of charge on batteries); plausible bounds default per kind.
+- `channel list [--asset ASSET] [--kind K] [--status active|retired]`,
+  `channel show CODE`, `channel retire CODE`
+- `sample add CHANNEL --at TIMESTAMP --value VALUE [--quality good|suspect|bad] [--source TEXT]`
+  — values are exact milli-units; an out-of-bounds value is recorded
+  as suspect, never upgraded to good or dropped.
+- `sample list CHANNEL [--since TIMESTAMP] [--until TIMESTAMP] [--quality Q]`
+- `telemetry summary --channel CHANNEL --from TIMESTAMP --to TIMESTAMP [--bucket hour|day]`
+  — bucketed averages with completeness against the declared sample
+  interval; power channels also estimate window energy. Exits `1`
+  when incomplete.
+- `telemetry gaps --channel CHANNEL --from TIMESTAMP --to TIMESTAMP`
+  — missing slots on the expected grid, coalesced into ranges.
+- `telemetry quality --channel CHANNEL --from TIMESTAMP --to TIMESTAMP [--stuck-minimum N] [--spike-threshold VALUE]`
+  — good/suspect/bad counts, stuck runs, spikes, out-of-range
+  samples; exits `1` unless the channel is healthy.
+- `telemetry imbalance --asset ASSET --kind KIND --from TIMESTAMP --to TIMESTAMP [--threshold-bp N]`
+  — sibling channels against their mean; a failing string flags
+  before it faults. Channels without samples are unassessed.
+
 ## Forecasts
 
 - `forecast add CODE --site SITE --source NAME --issued-at TIMESTAMP --valid-from TIMESTAMP --valid-to TIMESTAMP --expected-kwh KWH [--expected-peak-kw KW] [--confidence-percent PCT] [--availability-percent PCT] [--note TEXT]`
