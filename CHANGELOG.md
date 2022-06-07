@@ -5,6 +5,22 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.20.0] - 2023-12-23
+
+### Added
+
+- Telemetry (schema v13): channels per asset with kind/asset
+  compatibility, plausible bounds and group labels; samples in exact
+  milli-units with out-of-bounds values forced suspect.
+- Aggregation and data quality: bucketed summaries with completeness
+  against the declared interval, coalesced gap ranges, stuck-run and
+  spike detection, and sibling-channel imbalance flagging.
+
+### Changed
+
+- Spare-part commands split from `cli_crew` into `cli_parts`;
+  coverage floor raised to 96.7%.
+
 ## [0.19.2] - 2023-12-23
 
 ### Changed

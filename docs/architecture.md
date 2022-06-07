@@ -52,3 +52,9 @@ complying with an instruction creates the curtailment window that
 enforces it — and compliance replays export meter intervals against
 that same effective-limit function, so the limit a site was held to
 and the limit it is judged against cannot drift apart.
+
+Telemetry (`telemetry.py`, `telemetry_agg.py`) stores integer
+milli-units with per-kind physical envelopes: out-of-bounds samples
+are forced suspect rather than dropped or accepted as good, and
+aggregation reports completeness against each channel's declared
+sample interval so a sparse bucket never masquerades as a full one.

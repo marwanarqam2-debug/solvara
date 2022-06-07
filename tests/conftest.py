@@ -93,54 +93,19 @@ def run(db_path: Path, capsys: pytest.CaptureFixture[str]) -> Runner:
 def seeded(run: Runner) -> Runner:
     """A hybrid site with one operating solar array and one battery."""
     commands = [
-        (
-            "site",
-            "add",
-            "SITE-01",
-            "--name",
-            "North Field",
-            "--kind",
-            "hybrid",
-            "--grid-limit-kw",
-            "1000",
-        ),
-        (
-            "asset",
-            "add",
-            "PV-01",
-            "--site",
-            "SITE-01",
-            "--kind",
-            "solar_array",
-            "--name",
-            "Array 1",
-            "--rated-kw",
-            "500",
-        ),
-        (
-            "asset",
-            "add",
-            "BAT-01",
-            "--site",
-            "SITE-01",
-            "--kind",
-            "battery",
-            "--name",
-            "Battery 1",
-            "--rated-kw",
-            "250",
-            "--capacity-kwh",
-            "1000",
-        ),
-        ("asset", "status", "PV-01", "installed"),
-        ("asset", "status", "PV-01", "operating"),
-        ("asset", "status", "BAT-01", "installed"),
-        ("asset", "status", "BAT-01", "operating"),
-        ("site", "status", "SITE-01", "commissioning"),
-        ("site", "status", "SITE-01", "operating"),
+        "site add SITE-01 --name NorthField --kind hybrid --grid-limit-kw 1000",
+        "asset add PV-01 --site SITE-01 --kind solar_array --name Array1 --rated-kw 500",
+        "asset add BAT-01 --site SITE-01 --kind battery --name Battery1"
+        " --rated-kw 250 --capacity-kwh 1000",
+        "asset status PV-01 installed",
+        "asset status PV-01 operating",
+        "asset status BAT-01 installed",
+        "asset status BAT-01 operating",
+        "site status SITE-01 commissioning",
+        "site status SITE-01 operating",
     ]
     for argv in commands:
-        assert run(*argv)[0] == 0, argv
+        assert run(*argv.split())[0] == 0, argv
     return run
 
 
