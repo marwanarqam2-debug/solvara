@@ -5,6 +5,13 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.20.1] - 2023-12-23
+
+### Fixed
+
+- Telemetry error-path coverage and near-duplicate test helpers,
+  restoring the duplication and coverage gates after v0.20.0.
+
 ## [0.20.0] - 2023-12-23
 
 ### Added
