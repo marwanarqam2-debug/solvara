@@ -22,7 +22,12 @@ def sample(run: Runner, channel: str, at: str, value: str, **kw: str) -> tuple[i
 
 
 def window(
-    run: Runner, action: str, channel: str = "CH-01", as_json: bool = True, **kw: str
+    run: Runner,
+    action: str,
+    channel: str = "CH-01",
+    as_json: bool = True,
+    to: str = "2026-06-01T02:00:00Z",
+    **kw: str,
 ) -> tuple[int, object, str]:
     argv = [
         "telemetry",
@@ -32,30 +37,16 @@ def window(
         "--from",
         "2026-06-01T00:00:00Z",
         "--to",
-        "2026-06-01T02:00:00Z",
+        to,
     ]
     for flag, val in kw.items():
         argv += [flag, val]
     return run(*argv, as_json=as_json)
 
 
-def quality(run: Runner, as_json: bool = True, **kw: str) -> tuple[int, object, str]:
-    argv = [
-        "telemetry",
-        "quality",
-        "--channel",
-        "CH-T",
-        "--from",
-        "2026-06-01T00:00:00Z",
-        "--to",
-        "2026-06-01T00:08:00Z",
-    ]
-    for flag, val in kw.items():
-        argv += [flag, val]
-    return run(*argv, as_json=as_json)
-
-
-def imbalance(run: Runner, as_json: bool = True) -> tuple[int, object, str]:
+def imbalance(
+    run: Runner, as_json: bool = True, threshold: str = "2000"
+) -> tuple[int, object, str]:
     return run(
         "telemetry",
         "imbalance",
@@ -68,7 +59,7 @@ def imbalance(run: Runner, as_json: bool = True) -> tuple[int, object, str]:
         "--to",
         "2026-06-01T01:00:00Z",
         "--threshold-bp",
-        "2000",
+        threshold,
         as_json=as_json,
     )
 
@@ -195,16 +186,27 @@ def test_quality_stuck_spike_and_counts(seeded: Runner) -> None:
     for index, value in enumerate(readings):
         at = f"2026-06-01T00:{index:02d}:00Z"
         assert sample(seeded, "CH-T", at, value)[0] == 0
-    status, payload, _ = quality(seeded, **{"--spike-threshold": "30"})
+    status, payload, _ = window(
+        seeded, "quality", "CH-T", to="2026-06-01T00:08:00Z", **{"--spike-threshold": "30"}
+    )
     assert status == 1
     report = payload["quality"]  # type: ignore[index]
     assert report["healthy"] is False
     assert report["stuck_runs"][0]["samples"] == 5
     assert [spike["delta_milli"] for spike in report["spikes"]] == [69_000, -68_000]
     assert report["good_samples"] == 8
-    status, _, text = quality(seeded, as_json=False, **{"--spike-threshold": "30"})
+    status, _, text = window(
+        seeded,
+        "quality",
+        "CH-T",
+        as_json=False,
+        to="2026-06-01T00:08:00Z",
+        **{"--spike-threshold": "30"},
+    )
     assert status == 1 and "stuck" in text
-    status, payload, _ = quality(seeded, **{"--stuck-minimum": "1"})
+    status, payload, _ = window(
+        seeded, "quality", "CH-T", to="2026-06-01T00:08:00Z", **{"--stuck-minimum": "1"}
+    )
     assert (status, payload["error"]) == (2, "bad_threshold")  # type: ignore[index]
 
 
@@ -231,3 +233,51 @@ def test_imbalance_flags_failing_string(seeded: Runner) -> None:
     assert by_code["STR-04"]["deviation_bp"] is None
     status, _, text = imbalance(seeded, as_json=False)
     assert status == 1 and "STR-03" in text
+
+
+def test_telemetry_more_error_paths(seeded: Runner) -> None:
+    # Channel on a decommissioned asset is refused.
+    assert (
+        seeded(
+            "asset",
+            "add",
+            "PV-09",
+            "--site",
+            "SITE-01",
+            "--kind",
+            "solar_array",
+            "--name",
+            "Old",
+            "--rated-kw",
+            "10",
+        )[0]
+        == 0
+    )
+    assert seeded("asset", "status", "PV-09", "decommissioned")[0] == 0
+    status, payload, _ = add_channel(seeded, "CH-09", **{"--asset": "PV-09"})
+    assert (status, payload["error"]) == (1, "asset_closed")  # type: ignore[index]
+    # Consecutive missing slots coalesce into one gap range.
+    assert add_channel(seeded)[0] == 0
+    assert sample(seeded, "CH-01", "2026-06-01T00:00:00Z", "100")[0] == 0
+    status, payload, _ = window(seeded, "gaps")
+    report = payload["gaps"]  # type: ignore[index]
+    assert report["missing_samples"] == 7
+    assert len(report["gaps"]) == 1
+    assert report["gaps"][0]["missing_samples"] == 7
+    # Default spike threshold derives from channel bounds; out-of-range
+    # samples are counted in the quality report.
+    assert add_channel(seeded, "CH-SOC", **{"--asset": "BAT-01", "--kind": "soc"})[0] == 0
+    assert sample(seeded, "CH-SOC", "2026-06-01T00:00:00Z", "10")[0] == 0
+    assert sample(seeded, "CH-SOC", "2026-06-01T00:15:00Z", "140")[0] == 0
+    status, payload, _ = window(seeded, "quality", "CH-SOC")
+    report = payload["quality"]  # type: ignore[index]
+    assert report["out_of_range_samples"] == 1
+    assert report["spike_threshold_milli"] == 50_000
+    assert len(report["spikes"]) == 1
+    status, payload, _ = window(seeded, "quality", "CH-SOC", **{"--spike-threshold": "0"})
+    assert (status, payload["error"]) == (2, "bad_threshold")  # type: ignore[index]
+    status, payload, _ = imbalance(seeded, threshold="0")
+    assert (status, payload["error"]) == (2, "bad_threshold")  # type: ignore[index]
+    # Non-power summary carries no energy estimate.
+    status, payload, _ = window(seeded, "summary", "CH-SOC")
+    assert "estimated_energy_wh" not in payload["summary"]  # type: ignore[index]
