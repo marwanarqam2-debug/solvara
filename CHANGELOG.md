@@ -5,6 +5,20 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.21.0] - 2023-12-23
+
+### Added
+
+- Price indices and escalation clauses (schema v14): monthly index
+  values in exact milli-units, contract clauses with cap/floor in
+  basis points, evaluation and month-by-month schedules that report
+  missing values instead of interpolating. Billing generation now
+  carries the escalated fixed fee for each period window.
+- Settlement disputes (open/under review/accepted/rejected/resolved,
+  segregation of duties) and credit/debit billing adjustments that
+  are drafted, approved by a second person, and applied to the
+  period amount with the ledger kept.
+
 ## [0.20.1] - 2023-12-23
 
 ### Fixed

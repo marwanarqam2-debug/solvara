@@ -58,3 +58,15 @@ milli-units with per-kind physical envelopes: out-of-bounds samples
 are forced suspect rather than dropped or accepted as good, and
 aggregation reports completeness against each channel's declared
 sample interval so a sparse bucket never masquerades as a full one.
+
+Indexation (`indexation.py`) keeps money exact the same way: index
+values are integer milli-units, movement is integer basis points with
+cap/floor applied to the movement and stated in every evaluation, and
+billing-period generation evaluates the active fixed-fee clause at
+each window's start month. A missing index value leaves the fee
+unescalated and is reported as missing — the schedule and the fee
+lookup never interpolate a published series. Disputes
+(`disputes.py`) never edit a finalized settlement: the contested
+amount is reviewed under segregation of duties and settled through a
+credit/debit adjustment ledger against the billing period, so the
+original invoice stays reconstructable from the applied adjustments.

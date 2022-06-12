@@ -97,6 +97,48 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   — sibling channels against their mean; a failing string flags
   before it faults. Channels without samples are unassessed.
 
+## Price indexation, disputes, adjustments
+
+- `index add CODE NAME [--publisher TEXT]` — a published price index
+  series (CPI, PPI, a tariff escalator).
+- `index list` — indices with value counts and period range.
+- `index value-add CODE YYYY-MM VALUE` — one monthly value, exact
+  milli-units; a recorded value is never revised in place.
+- `index values CODE` — values with month-on-month change in bp.
+- `clause add CODE --contract CONTRACT --index INDEX --base-period YYYY-MM [--applies-to fixed_fee|tariff_price] [--cap-bp N] [--floor-bp=-N]`
+  — bind a contract to an index; one active clause per contract and
+  target. Cap/floor bound the total movement from the base period.
+- `clause list [--contract CONTRACT] [--status active|ended]`,
+  `clause show CODE`, `clause end CODE`
+- `clause evaluate CODE --period YYYY-MM [--base-amount-usd USD] [--base-price-usd-per-kwh USD]`
+  — raw and applied movement, whether cap/floor bound, and the
+  escalated fee or price. Tariff clauses require the base price.
+- `clause schedule CODE [--periods N]` — month-by-month evaluation
+  from the base period; months without an index value are reported
+  missing, never interpolated.
+- `clause fee --contract CONTRACT --period-start DATE` — the fixed
+  fee a billing period starting then carries. Billing generation
+  applies the same rule, so generated periods carry escalated fees.
+- `dispute raise CODE --settlement SETTLEMENT --reason TEXT --disputed-usd USD`
+  — contest part of a finalized settlement (one open dispute each).
+- `dispute list [--settlement SETTLEMENT] [--status S]`,
+  `dispute show CODE`, `dispute summary` — open exposure in cents.
+- `dispute review CODE` — start review; the raiser cannot review.
+- `dispute accept CODE --resolution TEXT`,
+  `dispute reject CODE --resolution TEXT`
+- `dispute resolve CODE --adjustment-usd USD` — close with the amount
+  actually granted (zero for a rejected dispute).
+- `adjustment add CODE --billing-period PERIOD --kind credit|debit --amount-usd USD --reason TEXT [--dispute DISPUTE]`
+  — draft a credit/debit note against an invoiced period, optionally
+  following an accepted dispute.
+- `adjustment list [--billing-period PERIOD] [--status S]`,
+  `adjustment show CODE`
+- `adjustment approve CODE` — not the creator (segregation of duties).
+- `adjustment reject CODE`
+- `adjustment apply CODE` — move the period amount; a credit that
+  settles the period closes it as paid, a debit above what was paid
+  reopens it as invoiced. The ledger entry is kept either way.
+
 ## Forecasts
 
 - `forecast add CODE --site SITE --source NAME --issued-at TIMESTAMP --valid-from TIMESTAMP --valid-to TIMESTAMP --expected-kwh KWH [--expected-peak-kw KW] [--confidence-percent PCT] [--availability-percent PCT] [--note TEXT]`

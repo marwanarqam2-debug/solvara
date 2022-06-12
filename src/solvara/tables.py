@@ -38,6 +38,11 @@ TABLE_ORDER = (
     "decommission_steps",
     "telemetry_channels",
     "telemetry_samples",
+    "price_indices",
+    "index_values",
+    "escalation_clauses",
+    "settlement_disputes",
+    "billing_adjustments",
     "users",
     "audit_log",
 )
@@ -51,6 +56,7 @@ UNCODED_TABLES = frozenset(
         "part_consumption",
         "decommission_steps",
         "telemetry_samples",
+        "index_values",
         "audit_log",
     }
 )

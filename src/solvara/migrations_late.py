@@ -272,4 +272,86 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "CREATE INDEX telemetry_samples_channel_idx" " ON telemetry_samples(channel_id, at)",
         ),
     ),
+    (
+        14,
+        (
+            """
+            CREATE TABLE price_indices (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                name TEXT NOT NULL,
+                publisher TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE index_values (
+                id INTEGER PRIMARY KEY,
+                index_id INTEGER NOT NULL REFERENCES price_indices(id),
+                period TEXT NOT NULL,
+                value_milli INTEGER NOT NULL CHECK (value_milli > 0),
+                created_at TEXT NOT NULL,
+                UNIQUE (index_id, period)
+            )
+            """,
+            "CREATE INDEX index_values_period_idx ON index_values(index_id, period)",
+            """
+            CREATE TABLE escalation_clauses (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                contract_id INTEGER NOT NULL REFERENCES contracts(id),
+                index_id INTEGER NOT NULL REFERENCES price_indices(id),
+                base_period TEXT NOT NULL,
+                base_value_milli INTEGER NOT NULL CHECK (base_value_milli > 0),
+                cap_bp INTEGER CHECK (cap_bp IS NULL OR cap_bp >= 0),
+                floor_bp INTEGER CHECK (floor_bp IS NULL OR floor_bp <= 0),
+                applies_to TEXT NOT NULL
+                    CHECK (applies_to IN ('fixed_fee','tariff_price')),
+                status TEXT NOT NULL CHECK (status IN ('active','ended')),
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX escalation_contract_idx" " ON escalation_clauses(contract_id, status)",
+            """
+            CREATE TABLE settlement_disputes (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                settlement_id INTEGER NOT NULL REFERENCES settlements(id),
+                status TEXT NOT NULL CHECK (status IN
+                    ('open','under_review','accepted','rejected','resolved')),
+                reason TEXT NOT NULL,
+                disputed_cents INTEGER NOT NULL CHECK (disputed_cents > 0),
+                raised_by TEXT NOT NULL,
+                reviewed_by TEXT,
+                resolution TEXT NOT NULL DEFAULT '',
+                adjustment_cents INTEGER,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX disputes_settlement_idx" " ON settlement_disputes(settlement_id, status)",
+            """
+            CREATE TABLE billing_adjustments (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                billing_period_id INTEGER NOT NULL
+                    REFERENCES billing_periods(id),
+                dispute_id INTEGER REFERENCES settlement_disputes(id),
+                kind TEXT NOT NULL CHECK (kind IN ('credit','debit')),
+                amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+                reason TEXT NOT NULL,
+                status TEXT NOT NULL
+                    CHECK (status IN ('draft','approved','applied','rejected')),
+                created_by TEXT NOT NULL,
+                approved_by TEXT,
+                applied_at TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX adjustments_period_idx"
+            " ON billing_adjustments(billing_period_id, status)",
+        ),
+    ),
 )

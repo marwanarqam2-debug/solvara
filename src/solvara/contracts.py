@@ -18,7 +18,7 @@ from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import add_months, format_instant, now_utc, parse_day
-from solvara.units import format_cents, require_non_negative
+from solvara.units import escalated_cents, escalation_bp, format_cents, require_non_negative
 
 CONTRACT_KINDS = ("ppa", "offtake", "lease", "service")
 CONTRACT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
@@ -226,6 +226,37 @@ def present_period(row: Row) -> Payload:
     return entity.present(row, _PERIOD_SPEC)
 
 
+def period_fixed_fee_cents(store: Store, contract: Row, window_start: date) -> int:
+    """Fixed fee for one billing window, escalated by an active clause.
+
+    The clause is evaluated at the window's start month. Without a
+    clause, or without an index value for that month, the contract
+    fee stands unescalated — generation never invents an index value.
+    """
+    base_cents = int(contract["fixed_fee_cents"])
+    clause = store.fetch_one(
+        "SELECT * FROM escalation_clauses WHERE contract_id = ?"
+        " AND applies_to = 'fixed_fee' AND status = 'active' LIMIT 1",
+        (contract["id"],),
+    )
+    if clause is None or base_cents == 0:
+        return base_cents
+    period = f"{window_start.year:04d}-{window_start.month:02d}"
+    value = store.fetch_one(
+        "SELECT value_milli FROM index_values WHERE index_id = ? AND period = ?",
+        (clause["index_id"], period),
+    )
+    if value is None:
+        return base_cents
+    _raw, applied_bp, _capped, _floored = escalation_bp(
+        int(value["value_milli"]),
+        int(clause["base_value_milli"]),
+        int(clause["cap_bp"]) if clause["cap_bp"] is not None else None,
+        int(clause["floor_bp"]) if clause["floor_bp"] is not None else None,
+    )
+    return escalated_cents(base_cents, applied_bp)
+
+
 def generate_periods(
     store: Store, actor: str, contract_code: str, *, prefix: str | None = None
 ) -> Payload:
@@ -274,7 +305,7 @@ def generate_periods(
                     window_start.isoformat(),
                     window_end.isoformat(),
                     due.isoformat(),
-                    int(contract["fixed_fee_cents"]),
+                    period_fixed_fee_cents(store, contract, window_start),
                     now,
                     now,
                 ),
