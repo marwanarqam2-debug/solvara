@@ -53,6 +53,10 @@ trail in the same transaction as the change.
   and export compliance replayed against the ceiling.
 - Tariffs, curtailment windows, and interval-priced settlements in
   USD cents with segregation-of-duties finalization.
+- Price indices and escalation clauses (cap/floor in basis points)
+  that move contract fixed fees at billing generation, settlement
+  disputes with reviewed outcomes, and credit/debit billing
+  adjustments approved under segregation of duties.
 - Work orders gated by lockout/tagout safety permits, inspections,
   faults, and outages.
 - Crew certifications and shift scheduling with overlap, rest, length,

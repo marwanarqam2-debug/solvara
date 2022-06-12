@@ -363,13 +363,16 @@ def apply_adjustment(store: Store, actor: str, code: str) -> Payload:
         delta = int(row["amount_cents"]) if row["kind"] == "debit" else -int(row["amount_cents"])
         new_amount = int(period["amount_cents"] or 0) + delta
         settled = new_amount <= int(period["paid_cents"])
+        # A debit that lifts the amount above what was paid reopens a
+        # paid period; a credit that settles it closes it.
+        new_status = "paid" if settled else "invoiced"
         now = format_instant(now_utc())
         store.execute(
             "UPDATE billing_periods SET amount_cents = ?, status = ?,"
             " paid_at = COALESCE(paid_at, ?), updated_at = ? WHERE id = ?",
             (
                 new_amount,
-                "paid" if settled else period["status"],
+                new_status,
                 now if settled else None,
                 now,
                 period["id"],
@@ -389,7 +392,7 @@ def apply_adjustment(store: Store, actor: str, code: str) -> Payload:
         )
         result = entity.present(adjustment_row(store, code), _ADJUSTMENT_SPEC)
         result["period_amount_cents"] = new_amount
-        result["period_status"] = "paid" if settled else period["status"]
+        result["period_status"] = new_status
         result["outstanding_cents"] = max(0, new_amount - int(period["paid_cents"]))
         return result
 
