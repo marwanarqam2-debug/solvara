@@ -146,3 +146,26 @@ def parse_milliunits(text: str, field: str = "value") -> int:
 
 def format_milliunits(milli: int) -> str:
     return _format_scaled(milli, 1000, 3)
+
+
+def escalation_bp(
+    current_milli: int,
+    base_milli: int,
+    cap_bp: int | None,
+    floor_bp: int | None,
+) -> tuple[int, int, bool, bool]:
+    """Raw and cap/floor-applied index movement in basis points."""
+    raw_bp = ratio_bp(current_milli - base_milli, base_milli)
+    if raw_bp is None:  # base_milli is positive by schema CHECK
+        raise ValidationError("index base must be positive", code="non_positive_value")
+    applied, capped, floored = raw_bp, False, False
+    if cap_bp is not None and applied > cap_bp:
+        applied, capped = cap_bp, True
+    if floor_bp is not None and applied < floor_bp:
+        applied, floored = floor_bp, True
+    return raw_bp, applied, capped, floored
+
+
+def escalated_cents(base_cents: int, applied_bp: int) -> int:
+    """A cent amount moved by an applied escalation, half-up."""
+    return half_up_div(base_cents * (10_000 + applied_bp), 10_000)
