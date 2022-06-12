@@ -116,7 +116,7 @@ def _dispute_transition(
     actor: str,
     code: str,
     *,
-    from_statuses: tuple[str, ...],
+    allowed_from: tuple[str, ...],
     target: str,
     updates: dict[str, object],
     detail: str = "",
@@ -129,7 +129,7 @@ def _dispute_transition(
         current = str(row["status"])
         if current == target:
             raise ConflictError(f"dispute {code} is already {target}", code="already_in_status")
-        if current not in from_statuses:
+        if current not in allowed_from:
             raise ConflictError(
                 f"dispute {code} cannot move from {current} to {target}",
                 code="bad_transition",
@@ -155,7 +155,7 @@ def review_dispute(store: Store, actor: str, code: str) -> Payload:
         store,
         actor,
         code,
-        from_statuses=("open",),
+        allowed_from=("open",),
         target="under_review",
         updates={"reviewed_by": actor},
     )
@@ -171,7 +171,7 @@ def decide_dispute(
         store,
         actor,
         code,
-        from_statuses=("under_review",),
+        allowed_from=("under_review",),
         target="accepted" if accept else "rejected",
         updates={"resolution": resolution},
         detail=resolution,
@@ -198,7 +198,7 @@ def resolve_dispute(store: Store, actor: str, code: str, *, adjustment_cents: in
         store,
         actor,
         code,
-        from_statuses=("accepted", "rejected"),
+        allowed_from=("accepted", "rejected"),
         target="resolved",
         updates={"adjustment_cents": adjustment_cents},
         detail=f"adjustment_cents={adjustment_cents}",

@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from solvara import cli_common as cc
-from solvara import disputes, indexation
+from solvara import disputes as dp
+from solvara import indexation as ix
 from solvara.units import parse_milliunits, parse_money_cents, parse_price_cents_per_kwh
 
-_INDEX_COLUMNS: cc.Columns = ["code", "name", "publisher", "values", "first_period", "last_period"]
-_CLAUSE_COLUMNS: cc.Columns = [
+_IDX: cc.Columns = ["code", "name", "publisher", "values", "first_period", "last_period"]
+_CLAUSE: cc.Columns = [
     "code",
     "contract",
     "index",
@@ -17,15 +18,8 @@ _CLAUSE_COLUMNS: cc.Columns = [
     "applies_to",
     "status",
 ]
-_DISPUTE_COLUMNS: cc.Columns = [
-    "code",
-    "settlement",
-    "status",
-    "disputed_usd",
-    "raised_by",
-    "reviewed_by",
-]
-_ADJUSTMENT_COLUMNS: cc.Columns = [
+_DISPUTE: cc.Columns = ["code", "settlement", "status", "disputed_usd", "raised_by", "reviewed_by"]
+_ADJ: cc.Columns = [
     "code",
     "billing_period",
     "dispute",
@@ -34,6 +28,9 @@ _ADJUSTMENT_COLUMNS: cc.Columns = [
     "status",
     "created_by",
 ]
+_E, _L, _S, _A = cc.entity_handler, cc.list_handler, cc.show_handler, cc.arg
+_C = cc.CODE_ARG
+_REQ = {"required": True}
 
 
 def register(sub: cc.SubParsers) -> None:
@@ -45,46 +42,46 @@ def register(sub: cc.SubParsers) -> None:
             (
                 "add",
                 "create a price index",
-                cc.entity_handler(
+                _E(
                     "index",
-                    _INDEX_COLUMNS[:3],
-                    lambda a, s, actor: indexation.add_index(
-                        s, actor, code=a.code, name=a.name, publisher=a.publisher or ""
+                    _IDX[:3],
+                    lambda a, s, u: ix.add_index(
+                        s, u, code=a.code, name=a.name, publisher=a.publisher or ""
                     ),
                 ),
-                (cc.CODE_ARG, cc.arg("name"), cc.arg("--publisher")),
+                (_C, _A("name"), _A("--publisher")),
             ),
             (
                 "list",
                 "list price indices",
-                cc.list_handler("indices", _INDEX_COLUMNS, lambda a, s: indexation.list_indices(s)),
+                _L("indices", _IDX, lambda a, s: ix.list_indices(s)),
                 (),
             ),
             (
                 "value-add",
                 "record one monthly index value",
-                cc.entity_handler(
+                _E(
                     "index_value",
                     [],
-                    lambda a, s, actor: indexation.record_value(
+                    lambda a, s, u: ix.record_value(
                         s,
-                        actor,
+                        u,
                         index_code=a.code,
                         period=a.period,
                         value_milli=parse_milliunits(a.value, "value"),
                     ),
                 ),
-                (cc.CODE_ARG, cc.arg("period"), cc.arg("value")),
+                (_C, _A("period"), _A("value")),
             ),
             (
                 "values",
                 "list index values with month change",
-                cc.list_handler(
+                _L(
                     "values",
                     ["index", "period", "value", "change_bp"],
-                    lambda a, s: indexation.list_values(s, a.code),
+                    lambda a, s: ix.list_values(s, a.code),
                 ),
-                (cc.CODE_ARG,),
+                (_C,),
             ),
         ),
     )
@@ -96,12 +93,12 @@ def register(sub: cc.SubParsers) -> None:
             (
                 "add",
                 "bind a contract to an index",
-                cc.entity_handler(
+                _E(
                     "clause",
-                    _CLAUSE_COLUMNS,
-                    lambda a, s, actor: indexation.add_clause(
+                    _CLAUSE,
+                    lambda a, s, u: ix.add_clause(
                         s,
-                        actor,
+                        u,
                         code=a.code,
                         contract_code=a.contract,
                         index_code=a.index,
@@ -112,53 +109,39 @@ def register(sub: cc.SubParsers) -> None:
                     ),
                 ),
                 (
-                    cc.CODE_ARG,
-                    cc.arg("--contract", required=True),
-                    cc.arg("--index", required=True),
-                    cc.arg("--base-period", required=True),
-                    cc.arg("--applies-to", choices=indexation.APPLIES_TO, default="fixed_fee"),
-                    cc.arg("--cap-bp", type=int),
-                    cc.arg("--floor-bp", type=int),
+                    _C,
+                    _A("--contract", **_REQ),
+                    _A("--index", **_REQ),
+                    _A("--base-period", **_REQ),
+                    _A("--applies-to", choices=ix.APPLIES_TO, default="fixed_fee"),
+                    _A("--cap-bp", type=int),
+                    _A("--floor-bp", type=int),
                 ),
             ),
             (
                 "list",
                 "list escalation clauses",
-                cc.list_handler(
+                _L(
                     "clauses",
-                    _CLAUSE_COLUMNS,
-                    lambda a, s: indexation.list_clauses(
-                        s, contract_code=a.contract, status=a.status
-                    ),
+                    _CLAUSE,
+                    lambda a, s: ix.list_clauses(s, contract_code=a.contract, status=a.status),
                 ),
-                (
-                    cc.arg("--contract"),
-                    cc.arg("--status", choices=indexation.CLAUSE_STATUSES),
-                ),
+                (_A("--contract"), _A("--status", choices=ix.CLAUSE_STATUSES)),
             ),
-            (
-                "show",
-                "show one escalation clause",
-                cc.show_handler("clause", _CLAUSE_COLUMNS, indexation.get_clause),
-                (cc.CODE_ARG,),
-            ),
+            ("show", "show one escalation clause", _S("clause", _CLAUSE, ix.get_clause), (_C,)),
             (
                 "end",
                 "end an escalation clause",
-                cc.entity_handler(
-                    "clause",
-                    _CLAUSE_COLUMNS,
-                    lambda a, s, actor: indexation.end_clause(s, actor, a.code),
-                ),
-                (cc.CODE_ARG,),
+                _E("clause", _CLAUSE, lambda a, s, u: ix.end_clause(s, u, a.code)),
+                (_C,),
             ),
             (
                 "evaluate",
                 "evaluate a clause for one period",
-                cc.entity_handler(
+                _E(
                     "evaluation",
                     [],
-                    lambda a, s, actor: indexation.evaluate_clause(
+                    lambda a, s, u: ix.evaluate_clause(
                         s,
                         a.code,
                         period=a.period,
@@ -175,36 +158,29 @@ def register(sub: cc.SubParsers) -> None:
                     ),
                 ),
                 (
-                    cc.CODE_ARG,
-                    cc.arg("--period", required=True),
-                    cc.arg("--base-amount-usd"),
-                    cc.arg("--base-price-usd-per-kwh"),
+                    _C,
+                    _A("--period", **_REQ),
+                    _A("--base-amount-usd"),
+                    _A("--base-price-usd-per-kwh"),
                 ),
             ),
             (
                 "schedule",
                 "month-by-month clause evaluation",
-                cc.entity_handler(
-                    "schedule",
-                    [],
-                    lambda a, s, actor: indexation.clause_schedule(s, a.code, periods=a.periods),
+                _E(
+                    "schedule", [], lambda a, s, u: ix.clause_schedule(s, a.code, periods=a.periods)
                 ),
-                (cc.CODE_ARG, cc.arg("--periods", type=int, default=12)),
+                (_C, _A("--periods", type=int, default=12)),
             ),
             (
                 "fee",
                 "fixed fee for a contract period start",
-                cc.entity_handler(
+                _E(
                     "fee",
                     [],
-                    lambda a, s, actor: indexation.contract_fee_for_period(
-                        s, a.contract, a.period_start
-                    ),
+                    lambda a, s, u: ix.contract_fee_for_period(s, a.contract, a.period_start),
                 ),
-                (
-                    cc.arg("--contract", required=True),
-                    cc.arg("--period-start", required=True),
-                ),
+                (_A("--contract", **_REQ), _A("--period-start", **_REQ)),
             ),
         ),
     )
@@ -216,12 +192,12 @@ def register(sub: cc.SubParsers) -> None:
             (
                 "raise",
                 "contest part of a finalized settlement",
-                cc.entity_handler(
+                _E(
                     "dispute",
-                    _DISPUTE_COLUMNS,
-                    lambda a, s, actor: disputes.raise_dispute(
+                    _DISPUTE,
+                    lambda a, s, u: dp.raise_dispute(
                         s,
-                        actor,
+                        u,
                         code=a.code,
                         settlement_code=a.settlement,
                         reason=a.reason,
@@ -229,86 +205,72 @@ def register(sub: cc.SubParsers) -> None:
                     ),
                 ),
                 (
-                    cc.CODE_ARG,
-                    cc.arg("--settlement", required=True),
-                    cc.arg("--reason", required=True),
-                    cc.arg("--disputed-usd", required=True),
+                    _C,
+                    _A("--settlement", **_REQ),
+                    _A("--reason", **_REQ),
+                    _A("--disputed-usd", **_REQ),
                 ),
             ),
             (
                 "list",
                 "list settlement disputes",
-                cc.list_handler(
+                _L(
                     "disputes",
-                    _DISPUTE_COLUMNS,
-                    lambda a, s: disputes.list_disputes(
-                        s, settlement_code=a.settlement, status=a.status
-                    ),
+                    _DISPUTE,
+                    lambda a, s: dp.list_disputes(s, settlement_code=a.settlement, status=a.status),
                 ),
-                (
-                    cc.arg("--settlement"),
-                    cc.arg("--status", choices=disputes.DISPUTE_STATUSES),
-                ),
+                (_A("--settlement"), _A("--status", choices=dp.DISPUTE_STATUSES)),
             ),
-            (
-                "show",
-                "show one dispute",
-                cc.show_handler("dispute", _DISPUTE_COLUMNS, disputes.get_dispute),
-                (cc.CODE_ARG,),
-            ),
+            ("show", "show one dispute", _S("dispute", _DISPUTE, dp.get_dispute), (_C,)),
             (
                 "review",
                 "start review (not the raiser)",
-                cc.entity_handler(
-                    "dispute",
-                    _DISPUTE_COLUMNS,
-                    lambda a, s, actor: disputes.review_dispute(s, actor, a.code),
-                ),
-                (cc.CODE_ARG,),
+                _E("dispute", _DISPUTE, lambda a, s, u: dp.review_dispute(s, u, a.code)),
+                (_C,),
             ),
             (
                 "accept",
                 "accept a dispute under review",
-                cc.entity_handler(
+                _E(
                     "dispute",
-                    _DISPUTE_COLUMNS,
-                    lambda a, s, actor: disputes.decide_dispute(
-                        s, actor, a.code, accept=True, resolution=a.resolution
+                    _DISPUTE,
+                    lambda a, s, u: dp.decide_dispute(
+                        s, u, a.code, accept=True, resolution=a.resolution
                     ),
                 ),
-                (cc.CODE_ARG, cc.arg("--resolution", required=True)),
+                (_C, _A("--resolution", **_REQ)),
             ),
             (
                 "reject",
                 "reject a dispute under review",
-                cc.entity_handler(
+                _E(
                     "dispute",
-                    _DISPUTE_COLUMNS,
-                    lambda a, s, actor: disputes.decide_dispute(
-                        s, actor, a.code, accept=False, resolution=a.resolution
+                    _DISPUTE,
+                    lambda a, s, u: dp.decide_dispute(
+                        s, u, a.code, accept=False, resolution=a.resolution
                     ),
                 ),
-                (cc.CODE_ARG, cc.arg("--resolution", required=True)),
+                (_C, _A("--resolution", **_REQ)),
             ),
             (
                 "resolve",
                 "close with the adjustment granted",
-                cc.entity_handler(
+                _E(
                     "dispute",
-                    _DISPUTE_COLUMNS,
-                    lambda a, s, actor: disputes.resolve_dispute(
+                    _DISPUTE,
+                    lambda a, s, u: dp.resolve_dispute(
                         s,
-                        actor,
+                        u,
                         a.code,
                         adjustment_cents=parse_money_cents(a.adjustment_usd, "adjustment"),
                     ),
                 ),
-                (cc.CODE_ARG, cc.arg("--adjustment-usd", required=True)),
+                (_C, _A("--adjustment-usd", **_REQ)),
             ),
             (
                 "summary",
                 "open dispute exposure",
-                cc.entity_handler("summary", [], lambda a, s, actor: disputes.dispute_summary(s)),
+                _E("summary", [], lambda a, s, u: dp.dispute_summary(s)),
                 (),
             ),
         ),
@@ -321,12 +283,12 @@ def register(sub: cc.SubParsers) -> None:
             (
                 "add",
                 "draft a credit or debit note",
-                cc.entity_handler(
+                _E(
                     "adjustment",
-                    _ADJUSTMENT_COLUMNS,
-                    lambda a, s, actor: disputes.add_adjustment(
+                    _ADJ,
+                    lambda a, s, u: dp.add_adjustment(
                         s,
-                        actor,
+                        u,
                         code=a.code,
                         billing_period_code=a.billing_period,
                         kind=a.kind,
@@ -336,64 +298,44 @@ def register(sub: cc.SubParsers) -> None:
                     ),
                 ),
                 (
-                    cc.CODE_ARG,
-                    cc.arg("--billing-period", required=True),
-                    cc.arg("--kind", choices=disputes.ADJUSTMENT_KINDS, required=True),
-                    cc.arg("--amount-usd", required=True),
-                    cc.arg("--reason", required=True),
-                    cc.arg("--dispute"),
+                    _C,
+                    _A("--billing-period", **_REQ),
+                    _A("--kind", choices=dp.ADJUSTMENT_KINDS, **_REQ),
+                    _A("--amount-usd", **_REQ),
+                    _A("--reason", **_REQ),
+                    _A("--dispute"),
                 ),
             ),
             (
                 "list",
                 "list billing adjustments",
-                cc.list_handler(
+                _L(
                     "adjustments",
-                    _ADJUSTMENT_COLUMNS,
-                    lambda a, s: disputes.list_adjustments(
+                    _ADJ,
+                    lambda a, s: dp.list_adjustments(
                         s, billing_period_code=a.billing_period, status=a.status
                     ),
                 ),
-                (
-                    cc.arg("--billing-period"),
-                    cc.arg("--status", choices=disputes.ADJUSTMENT_STATUSES),
-                ),
+                (_A("--billing-period"), _A("--status", choices=dp.ADJUSTMENT_STATUSES)),
             ),
-            (
-                "show",
-                "show one adjustment",
-                cc.show_handler("adjustment", _ADJUSTMENT_COLUMNS, disputes.get_adjustment),
-                (cc.CODE_ARG,),
-            ),
+            ("show", "show one adjustment", _S("adjustment", _ADJ, dp.get_adjustment), (_C,)),
             (
                 "approve",
                 "approve an adjustment (not the creator)",
-                cc.entity_handler(
-                    "adjustment",
-                    _ADJUSTMENT_COLUMNS,
-                    lambda a, s, actor: disputes.approve_adjustment(s, actor, a.code),
-                ),
-                (cc.CODE_ARG,),
+                _E("adjustment", _ADJ, lambda a, s, u: dp.approve_adjustment(s, u, a.code)),
+                (_C,),
             ),
             (
                 "reject",
                 "reject an adjustment",
-                cc.entity_handler(
-                    "adjustment",
-                    _ADJUSTMENT_COLUMNS,
-                    lambda a, s, actor: disputes.reject_adjustment(s, actor, a.code),
-                ),
-                (cc.CODE_ARG,),
+                _E("adjustment", _ADJ, lambda a, s, u: dp.reject_adjustment(s, u, a.code)),
+                (_C,),
             ),
             (
                 "apply",
                 "apply an approved adjustment to the period",
-                cc.entity_handler(
-                    "adjustment",
-                    [],
-                    lambda a, s, actor: disputes.apply_adjustment(s, actor, a.code),
-                ),
-                (cc.CODE_ARG,),
+                _E("adjustment", [], lambda a, s, u: dp.apply_adjustment(s, u, a.code)),
+                (_C,),
             ),
         ),
     )

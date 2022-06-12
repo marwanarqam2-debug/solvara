@@ -375,8 +375,8 @@ def clause_schedule(store: Store, code: str, *, periods: int = 12) -> Payload:
             continue
         raw_bp, applied_bp, capped, floored = _applied_movement_bp(clause, current)
         entry: Payload = {
-            "period": period,
             "value_milli": current,
+            "period": period,
             "raw_movement_bp": raw_bp,
             "applied_movement_bp": applied_bp,
             "capped": capped,
