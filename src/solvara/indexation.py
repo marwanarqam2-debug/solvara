@@ -203,8 +203,6 @@ def add_clause(
         raise ValidationError("cap must not be negative", code="bad_cap")
     if floor_bp is not None and floor_bp > 0:
         raise ValidationError("floor must not be positive", code="bad_floor")
-    if cap_bp is not None and floor_bp is not None and floor_bp > cap_bp:
-        raise ValidationError("floor must not exceed cap", code="bad_cap")
     stamp = format_instant(now_utc())
     with store.transaction():
         contract = contract_row(store, contract_code)
