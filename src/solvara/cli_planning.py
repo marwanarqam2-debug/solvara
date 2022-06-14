@@ -70,7 +70,7 @@ def register(sub: cc.SubParsers) -> None:
                 ),
                 (_A("--asset"), _A("--site"), _A("--status", choices=pl.PLAN_STATUSES)),
             ),
-            ("show", "show one plan with occurrence counts", _S("plan", [], pl.get_plan), (_C,)),
+            ("show", "show one plan with occurrence counts", _S("plan", _PLAN, pl.get_plan), (_C,)),
             (
                 "status",
                 "pause, resume or end a plan",

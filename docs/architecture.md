@@ -70,3 +70,11 @@ lookup never interpolate a published series. Disputes
 amount is reviewed under segregation of duties and settled through a
 credit/debit adjustment ledger against the billing period, so the
 original invoice stays reconstructable from the applied adjustments.
+
+Preventive planning (`planning.py`) separates the obligation from
+its instances: a plan holds the interval (anchored month arithmetic,
+never drifting), and generation materialises dated occurrences as
+ordinary preventive work orders linked back to the plan. Compliance
+and workload read only that link plus work-order state, so a skipped
+occurrence is a visible cancellation rather than a deleted row, and
+re-generating a horizon is always safe.

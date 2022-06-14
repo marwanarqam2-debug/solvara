@@ -139,6 +139,28 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   settles the period closes it as paid, a debit above what was paid
   reopens it as invoiced. The ledger entry is kept either way.
 
+## Preventive maintenance planning
+
+- `plan add CODE --asset ASSET --title TITLE --starts-on DATE (--interval-days N | --interval-months N) [--ends-on DATE] [--lead-days N] [--priority P] [--requires-permit] [--estimated-hours H] [--assigned-to NAME]`
+  — a recurring preventive obligation on one asset. Month intervals
+  anchor on the start day, so a monthly plan never drifts.
+- `plan list [--asset ASSET] [--site SITE] [--status active|paused|ended]`,
+  `plan show CODE` (with occurrence counts and next due date),
+  `plan status CODE active|paused|ended`
+- `plan generate CODE --horizon-end DATE` — materialise occurrences
+  as preventive work orders scheduled to finish by their due date;
+  idempotent, so the horizon can roll forward. A work-order code
+  already taken outside the plan blocks generation.
+- `plan due --as-of DATE [--within-days N] [--site SITE]` — open
+  occurrences due in the window, most overdue first.
+- `plan compliance --as-of DATE [--site SITE]` — due occurrences
+  completed on time/late/open-overdue with compliance in bp;
+  cancelled occurrences are reported separately, outside the rate.
+- `plan workload --from-month YYYY-MM [--months N] [--site SITE]` —
+  estimated preventive hours by due month, open hours split out.
+- `plan skip WORK_ORDER` — skip one open occurrence by cancelling
+  its work order; the skip stays visible in compliance.
+
 ## Forecasts
 
 - `forecast add CODE --site SITE --source NAME --issued-at TIMESTAMP --valid-from TIMESTAMP --valid-to TIMESTAMP --expected-kwh KWH [--expected-peak-kw KW] [--confidence-percent PCT] [--availability-percent PCT] [--note TEXT]`

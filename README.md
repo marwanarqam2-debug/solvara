@@ -59,6 +59,9 @@ trail in the same transaction as the change.
   adjustments approved under segregation of duties.
 - Work orders gated by lockout/tagout safety permits, inspections,
   faults, and outages.
+- Preventive maintenance plans with anchored day/month intervals,
+  idempotent occurrence generation over a horizon, due/overdue and
+  compliance reporting, and estimated-hours workload forecasts.
 - Crew certifications and shift scheduling with overlap, rest, length,
   and duty-certification rules; spare-part consumption per work order.
 - Generation forecasts with recorded inputs (source, confidence,

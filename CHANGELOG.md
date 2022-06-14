@@ -5,6 +5,16 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.22.0] - 2023-12-23
+
+### Added
+
+- Preventive maintenance plans (schema v15): anchored day/month
+  intervals per asset, idempotent occurrence generation as preventive
+  work orders over a horizon, due/overdue listing, compliance in
+  basis points with cancellations outside the rate, estimated-hours
+  workload forecast by due month, and occurrence skipping.
+
 ## [0.21.1] - 2023-12-23
 
 ### Fixed
