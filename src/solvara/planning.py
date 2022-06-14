@@ -57,7 +57,7 @@ _PLAN_SPEC: entity.Spec = (
 plan_row = entity.row_lookup(_PLAN_SELECT, "maintenance_plans", "maintenance plan")
 
 
-def add_plan(
+def add_maintenance_plan(
     store: Store,
     actor: str,
     *,

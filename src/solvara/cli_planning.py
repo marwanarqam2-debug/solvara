@@ -7,23 +7,9 @@ from solvara import planning as pl
 from solvara.maintenance import PRIORITIES
 from solvara.units import parse_milliunits
 
-_PLAN: cc.Columns = [
-    "code",
-    "asset",
-    "site",
-    "title",
-    "interval_days",
-    "interval_months",
-    "starts_on",
-    "ends_on",
-    "lead_days",
-    "priority",
-    "estimated_hours",
-    "status",
-]
-_E, _L, _S, _A = cc.entity_handler, cc.list_handler, cc.show_handler, cc.arg
-_C = cc.CODE_ARG
-_REQ = {"required": True}
+_PLAN: cc.Columns = "code asset site title starts_on priority estimated_hours status".split()
+_E, _L, _S = cc.entity_handler, cc.list_handler, cc.show_handler
+_A, _C, _REQ = cc.arg, cc.CODE_ARG, {"required": True}
 
 
 def register(sub: cc.SubParsers) -> None:
@@ -38,7 +24,7 @@ def register(sub: cc.SubParsers) -> None:
                 _E(
                     "plan",
                     _PLAN,
-                    lambda a, s, u: pl.add_plan(
+                    lambda a, s, u: pl.add_maintenance_plan(
                         s,
                         u,
                         code=a.code,
