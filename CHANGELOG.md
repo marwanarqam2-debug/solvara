@@ -5,6 +5,13 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.21.1] - 2023-12-23
+
+### Fixed
+
+- Indexation/dispute error-path coverage restoring the coverage
+  gate after v0.21.0; removed an unreachable cap/floor check.
+
 ## [0.21.0] - 2023-12-23
 
 ### Added

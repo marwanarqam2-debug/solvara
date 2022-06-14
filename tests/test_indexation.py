@@ -1,5 +1,9 @@
 """Price indices, escalation clauses, disputes and adjustments."""
 
+import pytest
+
+from solvara.errors import ValidationError
+from solvara.units import escalation_bp
 from tests.conftest import Runner, january_contract, january_settlement
 
 
@@ -276,3 +280,83 @@ def test_credit_adjustment_can_close_paid_period(seeded: Runner) -> None:
     rejected = ok(seeded, "adjustment reject ADJ-11")["adjustment"]
     assert rejected["status"] == "rejected"
     assert err(seeded, "adjustment approve ADJ-11", actor="finance.lead") == "bad_transition"
+
+
+def test_escalation_bp_rejects_zero_base() -> None:
+    with pytest.raises(ValidationError):
+        escalation_bp(100_000, 0, None, None)
+    assert escalation_bp(110_000, 100_000, 500, None) == (1000, 500, True, False)
+
+
+def test_more_indexation_error_paths(seeded: Runner) -> None:
+    _index_with_values(seeded)
+    _contract(seeded)
+    fee = ok(seeded, "clause fee --contract CON-01 --period-start 2026-02-01")["fee"]
+    assert fee["escalated"] is False and fee["clause"] is None
+    ok(
+        seeded,
+        "clause add ESC-T --contract CON-01 --index CPI --base-period 2026-01"
+        " --applies-to tariff_price",
+    )
+    schedule = ok(seeded, "clause schedule ESC-T --periods 2")["schedule"]
+    assert "escalated_amount_cents" not in schedule["periods"][1]
+    ok(seeded, "contract status CON-01 terminated")
+    assert (
+        err(
+            seeded,
+            "clause add ESC-09 --contract CON-01 --index CPI" " --base-period 2026-01",
+        )
+        == "contract_closed"
+    )
+
+
+def test_more_dispute_error_paths(seeded: Runner) -> None:
+    january_settlement(seeded)
+    january_contract(seeded)
+    status, payload, _ = seeded(
+        "dispute",
+        "raise",
+        "DSP-01",
+        "--settlement",
+        "SET-01",
+        "--reason",
+        "",
+        "--disputed-usd",
+        "10",
+    )
+    assert (status, payload["error"]) == (2, "note_required")  # type: ignore[index]
+    ok(
+        seeded,
+        "dispute raise DSP-01 --settlement SET-01 --reason claim" " --disputed-usd 40",
+    )
+    ok(seeded, "dispute review DSP-01", actor="finance.lead")
+    status, payload, _ = seeded(
+        "dispute", "accept", "DSP-01", "--resolution", "", actor="finance.lead"
+    )
+    assert (status, payload["error"]) == (2, "note_required")  # type: ignore[index]
+    ok(seeded, "dispute accept DSP-01 --resolution agreed", actor="finance.lead")
+    assert err(seeded, "dispute resolve DSP-01 --adjustment-usd=-1") == "negative_value"
+    assert err(seeded, "dispute resolve DSP-01 --adjustment-usd 41") == "adjustment_exceeds_dispute"
+    status, payload, _ = seeded(
+        "adjustment",
+        "add",
+        "ADJ-01",
+        "--billing-period",
+        "CON-01-260101",
+        "--kind",
+        "credit",
+        "--amount-usd",
+        "10",
+        "--reason",
+        "",
+    )
+    assert (status, payload["error"]) == (2, "note_required")  # type: ignore[index]
+    ok(
+        seeded,
+        "adjustment add ADJ-01 --billing-period CON-01-260101 --kind credit"
+        " --amount-usd 10 --reason agreed --dispute DSP-01",
+    )
+    ok(seeded, "adjustment approve ADJ-01", actor="finance.lead")
+    ok(seeded, "adjustment apply ADJ-01", actor="finance.lead")
+    assert err(seeded, "adjustment reject ADJ-01") == "bad_transition"
+    assert err(seeded, "dispute review DSP-01", actor="finance.lead") == "bad_transition"
