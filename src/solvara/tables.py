@@ -43,6 +43,8 @@ TABLE_ORDER = (
     "escalation_clauses",
     "settlement_disputes",
     "billing_adjustments",
+    "maintenance_plans",
+    "plan_occurrences",
     "users",
     "audit_log",
 )
@@ -57,6 +59,7 @@ UNCODED_TABLES = frozenset(
         "decommission_steps",
         "telemetry_samples",
         "index_values",
+        "plan_occurrences",
         "audit_log",
     }
 )
