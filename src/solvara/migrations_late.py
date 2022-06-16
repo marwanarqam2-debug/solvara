@@ -354,4 +354,48 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             " ON billing_adjustments(billing_period_id, status)",
         ),
     ),
+    (
+        15,
+        (
+            """
+            CREATE TABLE maintenance_plans (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                asset_id INTEGER NOT NULL REFERENCES assets(id),
+                title TEXT NOT NULL,
+                interval_days INTEGER CHECK (interval_days IS NULL OR interval_days > 0),
+                interval_months INTEGER
+                    CHECK (interval_months IS NULL OR interval_months > 0),
+                starts_on TEXT NOT NULL,
+                ends_on TEXT,
+                lead_days INTEGER NOT NULL DEFAULT 7 CHECK (lead_days >= 0),
+                priority TEXT NOT NULL DEFAULT 'normal'
+                    CHECK (priority IN ('low','normal','high','critical')),
+                requires_permit INTEGER NOT NULL DEFAULT 0
+                    CHECK (requires_permit IN (0, 1)),
+                estimated_hours_milli INTEGER NOT NULL DEFAULT 0
+                    CHECK (estimated_hours_milli >= 0),
+                assigned_to TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL
+                    CHECK (status IN ('active','paused','ended')),
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK ((interval_days IS NULL) != (interval_months IS NULL))
+            )
+            """,
+            "CREATE INDEX plans_asset_idx ON maintenance_plans(asset_id, status)",
+            """
+            CREATE TABLE plan_occurrences (
+                id INTEGER PRIMARY KEY,
+                plan_id INTEGER NOT NULL REFERENCES maintenance_plans(id),
+                work_order_id INTEGER NOT NULL REFERENCES work_orders(id),
+                due_on TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                UNIQUE (plan_id, due_on),
+                UNIQUE (work_order_id)
+            )
+            """,
+            "CREATE INDEX occurrences_due_idx ON plan_occurrences(due_on)",
+        ),
+    ),
 )

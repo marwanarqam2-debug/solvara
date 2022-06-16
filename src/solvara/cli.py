@@ -25,6 +25,7 @@ from solvara import (
     cli_maintenance,
     cli_metering,
     cli_parts,
+    cli_planning,
     cli_reporting,
     cli_settlements,
     cli_sites,
@@ -56,6 +57,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_reporting.register,
     cli_telemetry.register,
     cli_indexation.register,
+    cli_planning.register,
 )
 
 
@@ -143,6 +145,10 @@ MUTATING = frozenset(
         "adjustment approve",
         "adjustment reject",
         "adjustment apply",
+        "plan add",
+        "plan status",
+        "plan generate",
+        "plan skip",
         "settlement create",
         "settlement finalize",
         "settlement void",
