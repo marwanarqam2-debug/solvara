@@ -7,7 +7,16 @@ from solvara import planning as pl
 from solvara.maintenance import PRIORITIES
 from solvara.units import parse_milliunits
 
-_PLAN: cc.Columns = "code asset site title starts_on priority estimated_hours status".split()
+_PLAN: cc.Columns = [
+    "code",
+    "asset",
+    "site",
+    "title",
+    "starts_on",
+    "priority",
+    "estimated_hours",
+    "status",
+]
 _E, _L, _S = cc.entity_handler, cc.list_handler, cc.show_handler
 _A, _C, _REQ = cc.arg, cc.CODE_ARG, {"required": True}
 

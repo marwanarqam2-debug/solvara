@@ -5,6 +5,12 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.22.1] - 2023-12-23
+
+### Fixed
+
+- Plan CLI column typing so mypy strict passes after v0.22.0.
+
 ## [0.22.0] - 2023-12-23
 
 ### Added
