@@ -45,6 +45,9 @@ TABLE_ORDER = (
     "billing_adjustments",
     "maintenance_plans",
     "plan_occurrences",
+    "safety_incidents",
+    "corrective_actions",
+    "access_permits",
     "users",
     "audit_log",
 )
