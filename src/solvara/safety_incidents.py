@@ -359,11 +359,12 @@ def incident_summary(store: Store, *, site_code: str | None = None) -> Payload:
     """Open incident load by severity/kind plus overdue action count."""
     site_filter = validate.require_code(site_code, "site") if site_code else None
     rows = store.fetch_all(
-        "SELECT kind, severity, safety_incidents.status AS status, COUNT(*) AS n"
+        "SELECT safety_incidents.kind AS kind, severity,"
+        " safety_incidents.status AS status, COUNT(*) AS n"
         " FROM safety_incidents JOIN sites ON sites.id = safety_incidents.site_id"
         " WHERE (? IS NULL OR sites.code = ?)"
-        " GROUP BY kind, severity, safety_incidents.status"
-        " ORDER BY severity, kind, safety_incidents.status",
+        " GROUP BY safety_incidents.kind, severity, safety_incidents.status"
+        " ORDER BY severity, safety_incidents.kind, safety_incidents.status",
         (site_filter, site_filter),
     )
     by_severity: dict[str, dict[str, int]] = {}
