@@ -162,3 +162,54 @@ def test_visitor_escort_and_denial(seeded: Runner) -> None:
         )
         == "bad_period"
     )
+
+
+def test_more_safety_error_paths(seeded: Runner) -> None:
+    _incident(seeded)
+    assert err(seeded, "incident close INC-01", actor="safety.lead") == "bad_transition"
+    ok(seeded, "incident investigate INC-01", actor="safety.lead")
+    assert err(seeded, "incident investigate INC-01", actor="safety.lead") == "bad_transition"
+    status, payload, _ = seeded(
+        "incident", "root-cause", "INC-01", "--root-cause", "", actor="safety.lead"
+    )
+    assert (status, payload["error"]) == (2, "note_required")  # type: ignore[index]
+    ok(seeded, "incident root-cause INC-01 --root-cause ProcedureGap", actor="safety.lead")
+    ok(
+        seeded,
+        "action add ACT-01 --incident INC-01 --title Fix --owner tech.a" " --due-on 2026-03-10",
+    )
+    assert err(seeded, "action verify ACT-01", actor="safety.lead") == "bad_transition"
+    ok(seeded, "action complete ACT-01", actor="tech.a")
+    assert err(seeded, "action complete ACT-01", actor="tech.a") == "bad_transition"
+    assert err(seeded, "action cancel ACT-01") == "bad_transition"
+    listed = ok(seeded, "action list --incident INC-01 --owner tech.a")["actions"]
+    assert [a["code"] for a in listed] == ["ACT-01"]
+    summary = ok(seeded, "incident summary")["summary"]
+    assert summary["open_incidents"] == 1
+
+
+def test_more_access_error_paths(seeded: Runner) -> None:
+    _access(seeded, "ACC-01", "--induction-completed")
+    assert err(seeded, "access check-in ACC-01 --at 2026-03-10T09:00:00Z") == "bad_transition"
+    ok(seeded, "access approve ACC-01", actor="safety.lead")
+    assert err(seeded, "access approve ACC-01", actor="safety.lead") == "bad_transition"
+    assert err(seeded, "access deny ACC-01", actor="safety.lead") == "bad_transition"
+    assert err(seeded, "access check-out ACC-01 --at 2026-03-10T10:00:00Z") == "bad_transition"
+    status, payload, _ = seeded(
+        "access",
+        "request",
+        "ACC-02",
+        "--site",
+        "SITE-01",
+        "--visitor",
+        "NoHost",
+        "--kind",
+        "delivery",
+        "--host",
+        "",
+        "--valid-from",
+        "2026-03-10T08:00:00Z",
+        "--valid-to",
+        "2026-03-10T09:00:00Z",
+    )
+    assert (status, payload["error"]) == (2, "note_required")  # type: ignore[index]
