@@ -5,6 +5,13 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.23.1] - 2023-12-23
+
+### Fixed
+
+- Safety/access error-path coverage restoring the coverage gate
+  after v0.23.0.
+
 ## [0.23.0] - 2023-12-23
 
 ### Added
