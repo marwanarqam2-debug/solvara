@@ -169,3 +169,8 @@ def escalation_bp(
 def escalated_cents(base_cents: int, applied_bp: int) -> int:
     """A cent amount moved by an applied escalation, half-up."""
     return half_up_div(base_cents * (10_000 + applied_bp), 10_000)
+
+
+def parse_optional_money_cents(text: str | None, field: str = "amount") -> int | None:
+    """Parse an optional USD amount; blank means not supplied."""
+    return parse_money_cents(text, field) if text else None

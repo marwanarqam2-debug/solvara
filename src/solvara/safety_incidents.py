@@ -81,12 +81,7 @@ def report_incident(
                     code="asset_site_mismatch",
                 )
             asset_id = int(asset["id"])
-        fault_id = None
-        if fault_code is not None:
-            fault = store.fetch_one("SELECT id FROM faults WHERE code = ?", (fault_code,))
-            if fault is None:
-                raise ValidationError(f"fault {fault_code} not found", code="not_found")
-            fault_id = int(fault["id"])
+        fault_id = entity.optional_fault_id(store, fault_code)
         entity.require_unique_code(store, "safety_incidents", code, "safety incident")
         store.execute(
             "INSERT INTO safety_incidents(code, site_id, asset_id, fault_id, kind,"

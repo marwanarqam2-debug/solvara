@@ -31,6 +31,7 @@ from solvara import (
     cli_settlements,
     cli_sites,
     cli_telemetry,
+    cli_warranty_env,
 )
 from solvara.access import authorize
 from solvara.errors import SolvaraError
@@ -60,6 +61,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_indexation.register,
     cli_planning.register,
     cli_safety_access.register,
+    cli_warranty_env.register,
 )
 
 
@@ -165,6 +167,16 @@ MUTATING = frozenset(
         "access cancel",
         "access check-in",
         "access check-out",
+        "warranty add",
+        "warranty void",
+        "claim add",
+        "claim submit",
+        "claim approve",
+        "claim reject",
+        "claim settle",
+        "claim withdraw",
+        "environment factor-add",
+        "bulk-import",
         "settlement create",
         "settlement finalize",
         "settlement void",
