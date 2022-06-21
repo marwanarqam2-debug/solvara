@@ -48,6 +48,9 @@ TABLE_ORDER = (
     "safety_incidents",
     "corrective_actions",
     "access_permits",
+    "warranties",
+    "warranty_claims",
+    "emission_factors",
     "users",
     "audit_log",
 )
