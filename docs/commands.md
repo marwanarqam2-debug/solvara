@@ -161,6 +161,34 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `plan skip WORK_ORDER` — skip one open occurrence by cancelling
   its work order; the skip stays visible in compliance.
 
+## Safety incidents and site access
+
+- `incident report CODE --site SITE --kind injury|near_miss|equipment|environmental|security --severity minor|major|critical --occurred-at TIMESTAMP --description TEXT [--asset ASSET] [--fault FAULT]`
+- `incident list [--site SITE] [--kind K] [--severity S] [--status S]`,
+  `incident show CODE` (with corrective actions),
+  `incident summary [--site SITE]` — open load by severity.
+- `incident investigate CODE` — major/critical incidents cannot be
+  investigated by their reporter.
+- `incident root-cause CODE --root-cause TEXT`
+- `incident close CODE` — only with a root cause and no open
+  corrective actions.
+- `action add CODE --incident INCIDENT --title TITLE --owner NAME --due-on DATE`
+- `action list [--incident INCIDENT] [--status S] [--owner NAME]`,
+  `action complete CODE`, `action verify CODE` (not the completer),
+  `action cancel CODE`, `action overdue --as-of DATE`
+- `access request CODE --site SITE --visitor NAME --kind visitor|contractor|delivery --host NAME --valid-from TIMESTAMP --valid-to TIMESTAMP [--company TEXT] [--escort NAME] [--induction-completed]`
+- `access list [--site SITE] [--kind K] [--status S]`,
+  `access show CODE`
+- `access approve CODE` — not the requester; contractors need
+  completed induction, uninducted visitors need a named escort.
+- `access deny CODE`, `access cancel CODE`
+- `access check-in CODE --at TIMESTAMP` — inside the validity
+  window; one live visit per person per site.
+- `access check-out CODE --at TIMESTAMP`
+- `access on-site [--site SITE]` — the muster list.
+- `access unused --as-of TIMESTAMP` — approved permits whose window
+  ended without a check-in.
+
 ## Forecasts
 
 - `forecast add CODE --site SITE --source NAME --issued-at TIMESTAMP --valid-from TIMESTAMP --valid-to TIMESTAMP --expected-kwh KWH [--expected-peak-kw KW] [--confidence-percent PCT] [--availability-percent PCT] [--note TEXT]`

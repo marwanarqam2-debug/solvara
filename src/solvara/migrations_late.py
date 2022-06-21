@@ -398,4 +398,78 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "CREATE INDEX occurrences_due_idx ON plan_occurrences(due_on)",
         ),
     ),
+    (
+        16,
+        (
+            """
+            CREATE TABLE safety_incidents (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                asset_id INTEGER REFERENCES assets(id),
+                fault_id INTEGER REFERENCES faults(id),
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('injury','near_miss','equipment','environmental','security')),
+                severity TEXT NOT NULL
+                    CHECK (severity IN ('minor','major','critical')),
+                occurred_at TEXT NOT NULL,
+                description TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN
+                    ('reported','investigating','actions_pending','closed')),
+                reported_by TEXT NOT NULL,
+                investigator TEXT NOT NULL DEFAULT '',
+                root_cause TEXT NOT NULL DEFAULT '',
+                closed_at TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX incidents_site_idx ON safety_incidents(site_id, status)",
+            """
+            CREATE TABLE corrective_actions (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                incident_id INTEGER NOT NULL REFERENCES safety_incidents(id),
+                title TEXT NOT NULL,
+                owner TEXT NOT NULL,
+                due_on TEXT NOT NULL,
+                status TEXT NOT NULL
+                    CHECK (status IN ('open','done','verified','cancelled')),
+                completed_by TEXT NOT NULL DEFAULT '',
+                completed_at TEXT,
+                verified_by TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX actions_incident_idx" " ON corrective_actions(incident_id, status)",
+            """
+            CREATE TABLE access_permits (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                visitor_name TEXT NOT NULL,
+                company TEXT NOT NULL DEFAULT '',
+                kind TEXT NOT NULL
+                    CHECK (kind IN ('visitor','contractor','delivery')),
+                host TEXT NOT NULL,
+                escort_name TEXT NOT NULL DEFAULT '',
+                induction_completed INTEGER NOT NULL DEFAULT 0
+                    CHECK (induction_completed IN (0, 1)),
+                valid_from TEXT NOT NULL,
+                valid_to TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN
+                    ('requested','approved','checked_in','checked_out',
+                     'denied','cancelled')),
+                requested_by TEXT NOT NULL,
+                approved_by TEXT NOT NULL DEFAULT '',
+                checked_in_at TEXT,
+                checked_out_at TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX access_site_idx ON access_permits(site_id, status)",
+        ),
+    ),
 )

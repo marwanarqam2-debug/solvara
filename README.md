@@ -62,6 +62,9 @@ trail in the same transaction as the change.
 - Preventive maintenance plans with anchored day/month intervals,
   idempotent occurrence generation over a horizon, due/overdue and
   compliance reporting, and estimated-hours workload forecasts.
+- Safety incident investigations with root-cause recording and
+  corrective actions verified by a second person; site access
+  permits with induction/escort rules and a live muster list.
 - Crew certifications and shift scheduling with overlap, rest, length,
   and duty-certification rules; spare-part consumption per work order.
 - Generation forecasts with recorded inputs (source, confidence,

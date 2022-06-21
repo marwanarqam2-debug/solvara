@@ -78,3 +78,12 @@ ordinary preventive work orders linked back to the plan. Compliance
 and workload read only that link plus work-order state, so a skipped
 occurrence is a visible cancellation rather than a deleted row, and
 re-generating a horizon is always safe.
+
+Safety incidents (`safety_incidents.py`) are deliberately separate
+from equipment faults: investigation and corrective-action
+verification both enforce a second person, and closure is gated on
+root cause plus no open actions. Access permits
+(`access_permits.py`) treat presence on site as safety state —
+induction for contractors, escorts for uninducted visitors, check-in
+only inside the validity window — so the on-site report is a
+trustworthy muster list.

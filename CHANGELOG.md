@@ -5,6 +5,18 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.23.0] - 2023-12-23
+
+### Added
+
+- Safety incident investigations (schema v16): report/investigate/
+  root-cause/close with segregation of duties on major incidents,
+  corrective actions with owners, due dates, second-person
+  verification and overdue reporting.
+- Site access permits: request/approve/deny/cancel, contractor
+  induction and visitor escort rules, validity-window check-in/out,
+  on-site muster list and unused-permit reporting.
+
 ## [0.22.1] - 2023-12-23
 
 ### Fixed
