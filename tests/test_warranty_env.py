@@ -262,3 +262,22 @@ def test_environment_and_bulk_limits(seeded: Runner, tmp_path: Path) -> None:
     big.write_text("\n".join(rows), encoding="utf-8")
     status, payload, _ = seeded("bulk-import", "readings", str(big))
     assert (status, payload["error"]) == (2, "too_many_rows")  # type: ignore[index]
+
+
+def test_warranty_unlimited_cover_and_void_twice(seeded: Runner) -> None:
+    ok(
+        seeded,
+        "warranty add WAR-U --asset PV-01 --provider PanelCo"
+        " --kind performance --starts-on 2026-01-01 --ends-on 2046-01-01",
+    )
+    ok(
+        seeded,
+        "claim add CLM-U --warranty WAR-U --title YieldShortfall" " --claimed-usd 99999",
+    )
+    submitted = ok(seeded, "claim submit CLM-U --on 2026-06-01")["claim"]
+    assert submitted["status"] == "submitted"
+    shown = ok(seeded, "warranty show WAR-U --as-of 2026-06-01")["warranty"]
+    assert shown["claim_limit_cents"] is None
+    assert shown["days_remaining"] > 7000
+    ok(seeded, "warranty void WAR-U")
+    assert err(seeded, "warranty void WAR-U") == "already_in_status"
