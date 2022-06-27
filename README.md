@@ -67,6 +67,12 @@ trail in the same transaction as the change.
   permits with induction/escort rules and a live muster list.
 - Crew certifications and shift scheduling with overlap, rest, length,
   and duty-certification rules; spare-part consumption per work order.
+- Asset warranties with claim limits as a real budget, second-person
+  claim decisions, and expiring-cover reporting.
+- Environmental reporting: avoided CO2e from metered export at
+  regional emission factors, renewable-energy certificates with
+  remainders, and bulk CSV import of readings/samples with per-row
+  typed failures.
 - Generation forecasts with recorded inputs (source, confidence,
   availability assumption), capacity-ceiling validation, revision
   supersession, and accuracy scoring against metered generation.

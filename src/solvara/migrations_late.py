@@ -472,4 +472,60 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "CREATE INDEX access_site_idx ON access_permits(site_id, status)",
         ),
     ),
+    (
+        17,
+        (
+            """
+            CREATE TABLE warranties (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                asset_id INTEGER NOT NULL REFERENCES assets(id),
+                provider TEXT NOT NULL,
+                kind TEXT NOT NULL
+                    CHECK (kind IN ('parts','labour','full','performance')),
+                starts_on TEXT NOT NULL,
+                ends_on TEXT NOT NULL,
+                claim_limit_cents INTEGER
+                    CHECK (claim_limit_cents IS NULL OR claim_limit_cents > 0),
+                status TEXT NOT NULL CHECK (status IN ('active','void')),
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX warranties_asset_idx ON warranties(asset_id, status)",
+            """
+            CREATE TABLE warranty_claims (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                warranty_id INTEGER NOT NULL REFERENCES warranties(id),
+                fault_id INTEGER REFERENCES faults(id),
+                title TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN
+                    ('draft','submitted','approved','rejected','settled','withdrawn')),
+                claimed_cents INTEGER NOT NULL CHECK (claimed_cents > 0),
+                approved_cents INTEGER
+                    CHECK (approved_cents IS NULL OR approved_cents >= 0),
+                submitted_by TEXT NOT NULL DEFAULT '',
+                decided_by TEXT NOT NULL DEFAULT '',
+                decision_note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX claims_warranty_idx ON warranty_claims(warranty_id, status)",
+            """
+            CREATE TABLE emission_factors (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                region TEXT NOT NULL,
+                kg_co2e_per_mwh_milli INTEGER NOT NULL
+                    CHECK (kg_co2e_per_mwh_milli >= 0),
+                valid_from TEXT NOT NULL,
+                source TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX emission_region_idx" " ON emission_factors(region, valid_from)",
+        ),
+    ),
 )

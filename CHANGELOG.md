@@ -5,6 +5,18 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.24.0] - 2023-12-23
+
+### Added
+
+- Asset warranties and claims (schema v17): cover windows, claim
+  limits committed by approved/settled claims, second-person
+  decisions, expiring-cover reporting.
+- Environmental reporting: regional emission factors, avoided CO2e
+  per site and fleet, renewable-energy certificates with remainders.
+- Bulk CSV import of meter readings and telemetry samples with a
+  savepoint per row and itemised per-row failures.
+
 ## [0.23.1] - 2023-12-23
 
 ### Fixed

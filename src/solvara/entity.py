@@ -69,6 +69,16 @@ def require_row(row: Row | None, label: str, code: str, error_code: str | None =
     return row
 
 
+def optional_fault_id(store: Store, fault_code: str | None) -> int | None:
+    """Resolve an optional fault link to its id, typed not-found."""
+    if fault_code is None:
+        return None
+    fault = store.fetch_one("SELECT id FROM faults WHERE code = ?", (fault_code,))
+    if fault is None:
+        raise ValidationError(f"fault {fault_code} not found", code="not_found")
+    return int(fault["id"])
+
+
 def require_unique_code(store: Store, table: str, code: str, label: str) -> None:
     """Refuse a code that already exists in ``table`` (allowlisted)."""
     if table not in CODED_TABLES:

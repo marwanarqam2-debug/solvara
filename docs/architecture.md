@@ -87,3 +87,13 @@ root cause plus no open actions. Access permits
 induction for contractors, escorts for uninducted visitors, check-in
 only inside the validity window — so the on-site report is a
 trustworthy muster list.
+
+Warranties (`warranties.py`) treat the claim limit as a budget:
+approved and settled claims commit cover, submission and approval
+both check what remains, and expiring cover is reported with its
+unused limit. Environmental reporting (`environment.py`) multiplies
+the same metered intervals settlements price by the regional factor
+in force, in integer milli-units, and states certificate remainders
+instead of rounding them away. Bulk import (`bulk.py`) is one
+transaction with a savepoint per row, so a bad spreadsheet row is
+itemised by line and error code while its neighbours land.

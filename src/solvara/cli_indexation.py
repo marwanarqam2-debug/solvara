@@ -5,7 +5,12 @@ from __future__ import annotations
 from solvara import cli_common as cc
 from solvara import disputes as dp
 from solvara import indexation as ix
-from solvara.units import parse_milliunits, parse_money_cents, parse_price_cents_per_kwh
+from solvara.units import (
+    parse_milliunits,
+    parse_money_cents,
+    parse_optional_money_cents,
+    parse_price_cents_per_kwh,
+)
 
 _IDX: cc.Columns = ["code", "name", "publisher", "values", "first_period", "last_period"]
 _CLAUSE: cc.Columns = [
@@ -145,10 +150,8 @@ def register(sub: cc.SubParsers) -> None:
                         s,
                         a.code,
                         period=a.period,
-                        base_amount_cents=(
-                            parse_money_cents(a.base_amount_usd, "base_amount")
-                            if a.base_amount_usd
-                            else None
+                        base_amount_cents=parse_optional_money_cents(
+                            a.base_amount_usd, "base_amount"
                         ),
                         base_price_micro_cents=(
                             parse_price_cents_per_kwh(a.base_price_usd_per_kwh, "base_price")

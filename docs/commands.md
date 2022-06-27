@@ -189,6 +189,36 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `access unused --as-of TIMESTAMP` — approved permits whose window
   ended without a check-in.
 
+## Warranties, environment, bulk import
+
+- `warranty add CODE --asset ASSET --provider NAME --kind parts|labour|full|performance --starts-on DATE --ends-on DATE [--claim-limit-usd USD]`
+- `warranty list --as-of DATE [--asset ASSET] [--site SITE]` — with
+  committed/remaining cover and in-force state at the date.
+- `warranty show CODE --as-of DATE`, `warranty void CODE`
+- `warranty expiring --as-of DATE [--within-days N]` — active cover
+  ending in the window with its unused limit.
+- `claim add CODE --warranty WARRANTY --title TITLE --claimed-usd USD [--fault FAULT]`
+- `claim list [--warranty WARRANTY] [--asset ASSET] [--status S]`,
+  `claim show CODE`
+- `claim submit CODE --on DATE` — inside the cover window and within
+  remaining cover.
+- `claim approve CODE [--approved-usd USD] [--note TEXT]` — not the
+  submitter; approval commits cover. `claim reject CODE [--note TEXT]`
+- `claim settle CODE`, `claim withdraw CODE`
+- `environment factor-add CODE --region REGION --kg-per-mwh KG --valid-from DATE [--source TEXT]`
+  — regional grid emission factor in exact milli-units.
+- `environment factor-list [--region REGION]`
+- `environment avoided --site SITE --region REGION --from TIMESTAMP --to TIMESTAMP [--kind export|generation|import]`
+  — avoided CO2e from metered energy at the factor in force, whole
+  certificates (1 per MWh) with the remainder stated; partial
+  metering is flagged.
+- `environment fleet --region REGION --from TIMESTAMP --to TIMESTAMP [--kind K]`
+- `bulk-import readings|samples PATH` — CSV import in one
+  transaction with a savepoint per row. Readings columns:
+  `meter,at,cumulative_kwh[,quality,is_reset,note]`; samples:
+  `channel,at,value[,quality,source]`. Good rows land, bad rows are
+  reported by line with their error code, exit `1` when partial.
+
 ## Forecasts
 
 - `forecast add CODE --site SITE --source NAME --issued-at TIMESTAMP --valid-from TIMESTAMP --valid-to TIMESTAMP --expected-kwh KWH [--expected-peak-kw KW] [--confidence-percent PCT] [--availability-percent PCT] [--note TEXT]`
