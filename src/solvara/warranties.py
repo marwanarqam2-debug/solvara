@@ -89,13 +89,17 @@ def add_warranty(
 
 def void_warranty(store: Store, actor: str, code: str) -> Payload:
     with store.transaction():
-        row = warranty_row(store, code)
-        entity.require_status_change("warranty", code, str(row["status"]), "void")
-        store.execute(
-            "UPDATE warranties SET status = 'void', updated_at = ? WHERE id = ?",
-            (format_instant(now_utc()), row["id"]),
+        entity.set_status(
+            store,
+            actor,
+            table="warranties",
+            label="warranty",
+            current_row=warranty_row(store, code),
+            target="void",
+            allowed_from=("active",),
+            audit_action="warranty.void",
+            entity="warranty",
         )
-        store.audit(actor, "warranty.void", "warranty", str(row["code"]))
         return entity.present(warranty_row(store, code), _WARRANTY_SPEC)
 
 
@@ -313,32 +317,30 @@ def decide_claim(
         return entity.present(claim_row(store, code), _CLAIM_SPEC)
 
 
-def _claim_transition(
-    store: Store, actor: str, code: str, *, allowed_from: tuple[str, ...], target: str
+def _move_claim(
+    store: Store, actor: str, code: str, target: str, allowed: tuple[str, ...]
 ) -> Payload:
     with store.transaction():
-        row = claim_row(store, code)
-        if str(row["status"]) not in allowed_from:
-            raise ConflictError(
-                f"claim {code} is {row['status']} and cannot move to {target}",
-                code="bad_transition",
-            )
-        store.execute(
-            "UPDATE warranty_claims SET status = ?, updated_at = ? WHERE id = ?",
-            (target, format_instant(now_utc()), row["id"]),
+        entity.set_status(
+            store,
+            actor,
+            table="warranty_claims",
+            label="claim",
+            current_row=claim_row(store, code),
+            target=target,
+            allowed_from=allowed,
+            audit_action=f"claim.{target}",
+            entity="warranty_claim",
         )
-        store.audit(actor, f"claim.{target}", "warranty_claim", str(row["code"]))
         return entity.present(claim_row(store, code), _CLAIM_SPEC)
 
 
 def settle_claim(store: Store, actor: str, code: str) -> Payload:
-    return _claim_transition(store, actor, code, allowed_from=("approved",), target="settled")
+    return _move_claim(store, actor, code, "settled", ("approved",))
 
 
 def withdraw_claim(store: Store, actor: str, code: str) -> Payload:
-    return _claim_transition(
-        store, actor, code, allowed_from=("draft", "submitted"), target="withdrawn"
-    )
+    return _move_claim(store, actor, code, "withdrawn", ("draft", "submitted"))
 
 
 def get_claim(store: Store, code: str) -> Payload:

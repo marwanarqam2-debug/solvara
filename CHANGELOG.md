@@ -5,6 +5,14 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.24.1] - 2023-12-23
+
+### Changed
+
+- Shared one-step status transition helper (`entity.set_status`)
+  adopted by access permits, warranty claims, warranty voiding and
+  clause ending, restoring the near-duplicate gate after v0.24.0.
+
 ## [0.24.0] - 2023-12-23
 
 ### Added

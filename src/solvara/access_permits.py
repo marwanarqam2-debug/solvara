@@ -142,17 +142,17 @@ def _access_transition(
     store: Store, actor: str, code: str, *, allowed_from: tuple[str, ...], target: str
 ) -> Payload:
     with store.transaction():
-        row = access_row(store, code)
-        if str(row["status"]) not in allowed_from:
-            raise ConflictError(
-                f"access permit {code} cannot move from {row['status']} to {target}",
-                code="bad_transition",
-            )
-        store.execute(
-            "UPDATE access_permits SET status = ?, updated_at = ? WHERE id = ?",
-            (target, format_instant(now_utc()), row["id"]),
+        entity.set_status(
+            store,
+            actor,
+            table="access_permits",
+            label="access permit",
+            current_row=access_row(store, code),
+            target=target,
+            allowed_from=allowed_from,
+            audit_action=f"access.{target}",
+            entity="access_permit",
         )
-        store.audit(actor, f"access.{target}", "access_permit", str(row["code"]))
         return entity.present(access_row(store, code), _ACCESS_SPEC)
 
 
