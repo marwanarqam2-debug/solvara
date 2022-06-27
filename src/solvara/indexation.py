@@ -253,13 +253,17 @@ def add_clause(
 
 def end_clause(store: Store, actor: str, code: str) -> Payload:
     with store.transaction():
-        row = clause_row(store, code)
-        entity.require_status_change("escalation clause", code, str(row["status"]), "ended")
-        store.execute(
-            "UPDATE escalation_clauses SET status = 'ended', updated_at = ? WHERE id = ?",
-            (format_instant(now_utc()), row["id"]),
+        entity.set_status(
+            store,
+            actor,
+            table="escalation_clauses",
+            label="escalation clause",
+            current_row=clause_row(store, code),
+            target="ended",
+            allowed_from=("active",),
+            audit_action="index.clause_end",
+            entity="escalation_clause",
         )
-        store.audit(actor, "index.clause_end", "escalation_clause", str(row["code"]))
         return entity.present(clause_row(store, code), _CLAUSE_SPEC)
 
 

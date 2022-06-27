@@ -201,6 +201,23 @@ DRAFT_LIFECYCLE: dict[str, tuple[str, ...]] = {
 }
 
 
+def _update_status(
+    store: Store,
+    actor: str,
+    table: str,
+    row: Row,
+    current: str,
+    target: str,
+    audit_action: str,
+    entity: str,
+) -> None:
+    store.execute(
+        f"UPDATE {table} SET status = ?, updated_at = ? WHERE id = ?",  # noqa: S608
+        (target, format_instant(now_utc()), row["id"]),
+    )
+    store.audit(actor, audit_action, entity, str(row["code"]), f"{current}->{target}")
+
+
 def apply_status_change(
     store: Store,
     actor: str,
@@ -233,11 +250,38 @@ def apply_status_change(
         )
     if guard is not None:
         guard()
-    store.execute(
-        f"UPDATE {table} SET status = ?, updated_at = ? WHERE id = ?",  # noqa: S608
-        (target, format_instant(now_utc()), row["id"]),
-    )
-    store.audit(actor, audit_action, entity, str(row["code"]), f"{current}->{target}")
+    _update_status(store, actor, table, row, current, target, audit_action, entity)
+
+
+def set_status(
+    store: Store,
+    actor: str,
+    *,
+    table: str,
+    label: str,
+    current_row: Row,
+    allowed_from: tuple[str, ...],
+    target: str,
+    entity: str,
+    audit_action: str,
+) -> None:
+    """One-step status move inside the caller's transaction.
+
+    For terminal or near-terminal moves (void, end, deny, settle)
+    where a full lifecycle map would be ceremony: the allowed source
+    states are named at the call site, the no-op case keeps its
+    ``already_in_status`` error, and update plus audit land together.
+    """
+    if table not in CODED_TABLES:
+        raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
+    current = str(current_row["status"])
+    require_status_change(label, str(current_row["code"]), current, target)
+    if current not in allowed_from:
+        raise ConflictError(
+            f"{label} {current_row['code']} cannot move from {current} to {target}",
+            code="bad_transition",
+        )
+    _update_status(store, actor, table, current_row, current, target, audit_action, entity)
 
 
 def overlapping_code(
