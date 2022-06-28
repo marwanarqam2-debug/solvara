@@ -88,19 +88,19 @@ def add_warranty(
 
 
 def void_warranty(store: Store, actor: str, code: str) -> Payload:
-    with store.transaction():
-        entity.set_status(
-            store,
-            actor,
-            table="warranties",
-            label="warranty",
-            current_row=warranty_row(store, code),
-            target="void",
-            allowed_from=("active",),
-            audit_action="warranty.void",
-            entity="warranty",
-        )
-        return entity.present(warranty_row(store, code), _WARRANTY_SPEC)
+    return entity.transitioned(
+        store,
+        actor,
+        lookup=warranty_row,
+        code=code,
+        spec=_WARRANTY_SPEC,
+        table="warranties",
+        label="warranty",
+        allowed_from=("active",),
+        target="void",
+        entity="warranty",
+        audit_action="warranty.void",
+    )
 
 
 def _committed_cents(store: Store, warranty_id: int) -> int:
@@ -320,19 +320,19 @@ def decide_claim(
 def _move_claim(
     store: Store, actor: str, code: str, target: str, allowed: tuple[str, ...]
 ) -> Payload:
-    with store.transaction():
-        entity.set_status(
-            store,
-            actor,
-            table="warranty_claims",
-            label="claim",
-            current_row=claim_row(store, code),
-            target=target,
-            allowed_from=allowed,
-            audit_action=f"claim.{target}",
-            entity="warranty_claim",
-        )
-        return entity.present(claim_row(store, code), _CLAIM_SPEC)
+    return entity.transitioned(
+        store,
+        actor,
+        lookup=claim_row,
+        code=code,
+        spec=_CLAIM_SPEC,
+        table="warranty_claims",
+        label="claim",
+        allowed_from=allowed,
+        target=target,
+        entity="warranty_claim",
+        audit_action=f"claim.{target}",
+    )
 
 
 def settle_claim(store: Store, actor: str, code: str) -> Payload:

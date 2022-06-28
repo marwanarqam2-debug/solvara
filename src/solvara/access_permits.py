@@ -141,19 +141,19 @@ def approve_access(store: Store, actor: str, code: str) -> Payload:
 def _access_transition(
     store: Store, actor: str, code: str, *, allowed_from: tuple[str, ...], target: str
 ) -> Payload:
-    with store.transaction():
-        entity.set_status(
-            store,
-            actor,
-            table="access_permits",
-            label="access permit",
-            current_row=access_row(store, code),
-            target=target,
-            allowed_from=allowed_from,
-            audit_action=f"access.{target}",
-            entity="access_permit",
-        )
-        return entity.present(access_row(store, code), _ACCESS_SPEC)
+    return entity.transitioned(
+        store,
+        actor,
+        lookup=access_row,
+        code=code,
+        spec=_ACCESS_SPEC,
+        table="access_permits",
+        label="access permit",
+        allowed_from=allowed_from,
+        target=target,
+        entity="access_permit",
+        audit_action=f"access.{target}",
+    )
 
 
 def deny_access(store: Store, actor: str, code: str) -> Payload:

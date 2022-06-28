@@ -284,6 +284,36 @@ def set_status(
     _update_status(store, actor, table, current_row, current, target, audit_action, entity)
 
 
+def transitioned(
+    store: Store,
+    actor: str,
+    *,
+    lookup: Callable[[Store, str], Row],
+    code: str,
+    spec: Spec,
+    table: str,
+    label: str,
+    allowed_from: tuple[str, ...],
+    target: str,
+    entity: str,
+    audit_action: str,
+) -> Payload:
+    """Run ``set_status`` in a transaction and present the fresh row."""
+    with store.transaction():
+        set_status(
+            store,
+            actor,
+            table=table,
+            label=label,
+            current_row=lookup(store, code),
+            allowed_from=allowed_from,
+            target=target,
+            entity=entity,
+            audit_action=audit_action,
+        )
+        return present(lookup(store, code), spec)
+
+
 def overlapping_code(
     store: Store,
     table: str,
