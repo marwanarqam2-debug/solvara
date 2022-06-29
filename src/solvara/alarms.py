@@ -1,0 +1,174 @@
+"""SCADA-style alarm rules and threshold evaluation.
+
+A rule watches one metric at a site (optionally one asset) and
+raises an alarm when a reading breaches its threshold beyond the
+deadband. The deadband is hysteresis: an ``above`` rule raises
+strictly above ``threshold + deadband`` and only auto-clears back
+at or below ``threshold``, so a value hovering in between neither
+re-raises nor clears. A rule may also demand the breach persist
+for ``delay_seconds`` before raising; the first breaching reading
+starts that clock (``pending_since``) and any non-breaching
+reading resets it. Values are integer milli-units throughout, so
+threshold arithmetic is exact for every metric kind.
+"""
+
+from __future__ import annotations
+
+from solvara import entity, validate
+from solvara.assets import get_asset_row
+from solvara.errors import ValidationError
+from solvara.render import Payload
+from solvara.sites import get_site_row
+from solvara.store import Row, Store
+from solvara.timeutil import format_instant, now_utc
+from solvara.units import format_milliunits, require_non_negative
+
+METRICS = ("power", "temperature", "soc", "voltage", "frequency", "status")
+COMPARATORS = ("above", "below")
+SEVERITIES = ("info", "warning", "major", "critical")
+RULE_STATUSES = ("active", "disabled", "retired")
+ALARM_STATUSES = ("active", "acknowledged", "shelved", "cleared")
+EVENT_KINDS = (
+    "raised",
+    "acknowledged",
+    "shelved",
+    "unshelved",
+    "cleared",
+    "escalated",
+    "re_raised",
+)
+# Minutes an unacknowledged active alarm may age before it counts
+# as escalated; info alarms never escalate.
+ESCALATION_MINUTES: dict[str, int | None] = {
+    "critical": 15,
+    "major": 60,
+    "warning": 240,
+    "info": None,
+}
+MAX_DELAY_SECONDS = 86_400
+
+_RULE_SELECT = (
+    "SELECT alarm_rules.*, sites.code AS site_code, assets.code AS asset_code"
+    " FROM alarm_rules JOIN sites ON sites.id = alarm_rules.site_id"
+    " LEFT JOIN assets ON assets.id = alarm_rules.asset_id"
+)
+_RULE_SPEC: entity.Spec = (
+    "code",
+    ("site", "site_code"),
+    ("asset", "asset_code"),
+    "name",
+    "metric",
+    "comparator",
+    "threshold_milli",
+    ("threshold", lambda r: format_milliunits(int(r["threshold_milli"]))),
+    "severity",
+    "deadband_milli",
+    "delay_seconds",
+    ("enabled", lambda r: bool(r["enabled"])),
+    "status",
+    "pending_since",
+    "created_at",
+    "updated_at",
+)
+rule_row = entity.row_lookup(_RULE_SELECT, "alarm_rules", "alarm rule")
+
+
+def resolve_site_asset(
+    store: Store, site_code: str, asset_code: str | None
+) -> tuple[Row, int | None]:
+    """Site row plus optional asset id, refusing a foreign asset."""
+    site = get_site_row(store, site_code)
+    if asset_code is None:
+        return site, None
+    asset = get_asset_row(store, asset_code)
+    if int(asset["site_id"]) != int(site["id"]):
+        raise ValidationError(
+            f"asset {asset_code} is not at site {site_code}",
+            code="asset_site_mismatch",
+        )
+    return site, int(asset["id"])
+
+
+def add_rule(
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    site_code: str,
+    name: str,
+    metric: str,
+    comparator: str,
+    threshold_milli: int,
+    severity: str,
+    asset_code: str | None = None,
+    deadband_milli: int = 0,
+    delay_seconds: int = 0,
+) -> Payload:
+    code = validate.require_code(code)
+    name = validate.require_name(name)
+    metric = validate.require_choice(metric, METRICS, "metric")
+    comparator = validate.require_choice(comparator, COMPARATORS, "comparator")
+    severity = validate.require_choice(severity, SEVERITIES, "severity")
+    require_non_negative(deadband_milli, "deadband")
+    if not 0 <= delay_seconds <= MAX_DELAY_SECONDS:
+        raise ValidationError(
+            f"delay_seconds must be between 0 and {MAX_DELAY_SECONDS}",
+            code="out_of_range",
+        )
+    stamp = format_instant(now_utc())
+    with store.transaction():
+        site, asset_id = resolve_site_asset(store, site_code, asset_code)
+        entity.require_unique_code(store, "alarm_rules", code, "alarm rule")
+        store.execute(
+            "INSERT INTO alarm_rules(code, site_id, asset_id, name, metric,"
+            " comparator, threshold_milli, severity, deadband_milli,"
+            " delay_seconds, enabled, status, pending_since, created_at,"
+            " updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'active',"
+            " NULL, ?, ?)",
+            (
+                code,
+                site["id"],
+                asset_id,
+                name,
+                metric,
+                comparator,
+                threshold_milli,
+                severity,
+                deadband_milli,
+                delay_seconds,
+                stamp,
+                stamp,
+            ),
+        )
+        store.audit(
+            actor,
+            "alarm_rule.add",
+            "alarm_rule",
+            code,
+            f"{metric} {comparator} {format_milliunits(threshold_milli)}"
+            f" at {site_code} severity={severity}",
+        )
+        return entity.present(rule_row(store, code), _RULE_SPEC)
+
+
+def get_rule(store: Store, code: str) -> Payload:
+    return entity.present(rule_row(store, code), _RULE_SPEC)
+
+
+list_rules = entity.lister(
+    "list_rules",
+    _RULE_SELECT,
+    _RULE_SPEC,
+    "alarm_rules.code",
+    (
+        ("site_code", "sites.code", validate.optional_code),
+        ("asset_code", "assets.code", validate.optional_code),
+        ("status", "alarm_rules.status", validate.choice_filter(RULE_STATUSES, "status")),
+        (
+            "severity",
+            "alarm_rules.severity",
+            validate.choice_filter(SEVERITIES, "severity"),
+        ),
+        ("metric", "alarm_rules.metric", validate.choice_filter(METRICS, "metric")),
+    ),
+)
