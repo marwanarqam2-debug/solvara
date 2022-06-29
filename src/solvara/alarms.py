@@ -172,3 +172,49 @@ list_rules = entity.lister(
         ("metric", "alarm_rules.metric", validate.choice_filter(METRICS, "metric")),
     ),
 )
+
+
+_RULE_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "active": ("disabled", "retired"),
+    "disabled": ("active", "retired"),
+    "retired": (),
+}
+
+
+def _move_rule(store: Store, actor: str, code: str, target: str, verb: str) -> Payload:
+    """Move a rule, keeping ``enabled`` and the delay clock in step.
+
+    Disabling or retiring also drops any pending breach, so a rule
+    brought back later starts its delay from the next reading
+    rather than raising on a stale clock.
+    """
+    with store.transaction():
+        row = rule_row(store, code)
+        entity.check_transition(
+            "alarm rule", str(row["code"]), str(row["status"]), target, _RULE_TRANSITIONS
+        )
+        store.execute(
+            "UPDATE alarm_rules SET status = ?, enabled = ?,"
+            " pending_since = NULL, updated_at = ? WHERE id = ?",
+            (target, 1 if target == "active" else 0, format_instant(now_utc()), row["id"]),
+        )
+        store.audit(
+            actor,
+            f"alarm_rule.{verb}",
+            "alarm_rule",
+            str(row["code"]),
+            f"{row['status']}->{target}",
+        )
+        return entity.present(rule_row(store, code), _RULE_SPEC)
+
+
+def disable_rule(store: Store, actor: str, code: str) -> Payload:
+    return _move_rule(store, actor, code, "disabled", "disable")
+
+
+def enable_rule(store: Store, actor: str, code: str) -> Payload:
+    return _move_rule(store, actor, code, "active", "enable")
+
+
+def retire_rule(store: Store, actor: str, code: str) -> Payload:
+    return _move_rule(store, actor, code, "retired", "retire")
