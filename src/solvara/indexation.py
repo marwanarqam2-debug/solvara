@@ -252,19 +252,23 @@ def add_clause(
 
 
 def end_clause(store: Store, actor: str, code: str) -> Payload:
-    with store.transaction():
-        entity.set_status(
-            store,
-            actor,
-            table="escalation_clauses",
-            label="escalation clause",
-            current_row=clause_row(store, code),
-            target="ended",
-            allowed_from=("active",),
-            audit_action="index.clause_end",
-            entity="escalation_clause",
-        )
-        return entity.present(clause_row(store, code), _CLAUSE_SPEC)
+    """End a clause; billing generation then falls back to base fee."""
+    clause = clause_row(store, code)
+    if clause["status"] == "ended":
+        raise ConflictError(f"escalation clause {code} is already ended", code="already_in_status")
+    return entity.transitioned(
+        store,
+        actor,
+        lookup=clause_row,
+        code=code,
+        spec=_CLAUSE_SPEC,
+        table="escalation_clauses",
+        label="escalation clause",
+        allowed_from=("active",),
+        target="ended",
+        entity="escalation_clause",
+        audit_action="index.clause_end",
+    )
 
 
 def get_clause(store: Store, code: str) -> Payload:

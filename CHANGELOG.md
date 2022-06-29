@@ -5,6 +5,14 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.24.2] - 2023-12-23
+
+### Changed
+
+- `entity.transitioned` presents the row after a one-step status
+  move; adopted by access, claim, warranty and clause transitions,
+  restoring the near-duplicate gate.
+
 ## [0.24.1] - 2023-12-23
 
 ### Changed
