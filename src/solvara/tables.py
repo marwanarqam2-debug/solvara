@@ -51,6 +51,9 @@ TABLE_ORDER = (
     "warranties",
     "warranty_claims",
     "emission_factors",
+    "alarm_rules",
+    "alarms",
+    "alarm_events",
     "users",
     "audit_log",
 )
@@ -66,6 +69,7 @@ UNCODED_TABLES = frozenset(
         "telemetry_samples",
         "index_values",
         "plan_occurrences",
+        "alarm_events",
         "audit_log",
     }
 )
