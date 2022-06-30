@@ -14,7 +14,7 @@ from solvara.assets import get_asset_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant
+from solvara.timeutil import format_instant, parse_instant
 from solvara.units import format_milliunits
 
 ALARM_SELECT = (
@@ -166,6 +166,12 @@ def re_raise(
     store: Store, actor: str, rule: Row, alarm: Row, *, value_milli: int, at: datetime
 ) -> Row:
     """Count another breach against the open alarm instead of duplicating it."""
+    if at < parse_instant(str(alarm["raised_at"])):
+        raise ValidationError(
+            f"re-raise at {format_instant(at)} predates alarm {alarm['code']}"
+            f" raised at {alarm['raised_at']}",
+            code="out_of_order",
+        )
     peak = _peak(str(rule["comparator"]), int(alarm["peak_value_milli"]), value_milli)
     store.execute(
         "UPDATE alarms SET peak_value_milli = ?, last_value_milli = ?,"
