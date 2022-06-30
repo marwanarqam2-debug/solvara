@@ -14,7 +14,8 @@ from __future__ import annotations
 from datetime import datetime
 
 from solvara import entity, validate
-from solvara.alarm_state import alarm_row, present_alarm, record_event
+from solvara.alarm_state import ALARM_SELECT, ALARM_SPEC, alarm_row, present_alarm, record_event
+from solvara.alarms import ALARM_STATUSES, SEVERITIES
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -122,3 +123,52 @@ def unshelve_alarm(store: Store, actor: str, code: str, *, at: datetime) -> Payl
             detail=f"shelved->{target}",
             audit_action="alarm.unshelve",
         )
+
+
+def clear_alarm(store: Store, actor: str, code: str, *, at: datetime, note: str) -> Payload:
+    """Clear an open alarm with a note saying what resolved it."""
+    note = validate.optional_text(note, "note")
+    if not note:
+        raise ValidationError("clearing requires a note", code="note_required")
+    with store.transaction():
+        row = _checked_alarm(
+            store,
+            code,
+            at,
+            "cleared",
+            ("active", "acknowledged", "shelved"),
+            "cleared",
+        )
+        store.execute(
+            "UPDATE alarms SET status = 'cleared', cleared_at = ?,"
+            " cleared_by = ?, clear_note = ?, updated_at = ? WHERE id = ?",
+            (format_instant(at), actor, note, format_instant(at), row["id"]),
+        )
+        return _finish(
+            store, actor, row, at, kind="cleared", detail=note, audit_action="alarm.clear"
+        )
+
+
+def get_alarm(store: Store, code: str) -> Payload:
+    """One alarm with its full event ledger, oldest first."""
+    row = alarm_row(store, code)
+    events = store.fetch_all(
+        "SELECT at, actor, kind, detail FROM alarm_events" " WHERE alarm_id = ? ORDER BY at, id",
+        (row["id"],),
+    )
+    return {**present_alarm(row), "events": events}
+
+
+list_alarms = entity.lister(
+    "list_alarms",
+    ALARM_SELECT,
+    ALARM_SPEC,
+    "alarms.raised_at, alarms.code",
+    (
+        ("site_code", "sites.code", validate.optional_code),
+        ("asset_code", "assets.code", validate.optional_code),
+        ("rule_code", "alarm_rules.code", validate.optional_code),
+        ("status", "alarms.status", validate.choice_filter(ALARM_STATUSES, "status")),
+        ("severity", "alarms.severity", validate.choice_filter(SEVERITIES, "severity")),
+    ),
+)
