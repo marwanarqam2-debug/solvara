@@ -13,6 +13,7 @@ from typing import Any
 
 from solvara import (
     __version__,
+    cli_alarms,
     cli_assets,
     cli_battery,
     cli_contracts,
@@ -62,6 +63,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_planning.register,
     cli_safety_access.register,
     cli_warranty_env.register,
+    cli_alarms.register,
 )
 
 
@@ -176,6 +178,17 @@ MUTATING = frozenset(
         "claim settle",
         "claim withdraw",
         "environment factor-add",
+        "alarm-rule add",
+        "alarm-rule disable",
+        "alarm-rule enable",
+        "alarm-rule retire",
+        "alarm raise",
+        "alarm ack",
+        "alarm shelve",
+        "alarm unshelve",
+        "alarm clear",
+        "alarm evaluate",
+        "alarm-report escalations",
         "bulk-import",
         "settlement create",
         "settlement finalize",
