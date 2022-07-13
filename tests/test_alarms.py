@@ -126,3 +126,227 @@ def test_rule_lifecycle_transitions(seeded: Runner) -> None:
         "alarm_rule.enable",
         "alarm_rule.retire",
     ]
+
+
+def test_manual_raise_dedupes_and_tracks_peak(seeded: Runner) -> None:
+    rule_ok(seeded, **{"--asset": "PV-01"})
+    raised = raise_alarm(seeded, "ALM-HOT", "63.5", T0, "TEMP-HI", "--message", "SmokeSeen")
+    assert raised["status"] == "active"
+    assert raised["severity"] == "critical"
+    assert raised["asset"] == "PV-01"
+    assert raised["peak_value_milli"] == 63_500
+    assert raised["raise_count"] == 1
+    assert raised["deduplicated"] is False
+    assert raised["message"] == "SmokeSeen"
+    # A second raise against the open alarm re-raises it in place,
+    # whatever code the operator typed, and peak follows the worst.
+    again = raise_alarm(seeded, "ALM-OTHER", "71.25", "2026-01-01T00:05:00Z")
+    assert again["code"] == "ALM-HOT"
+    assert again["deduplicated"] is True
+    assert again["raise_count"] == 2
+    assert again["peak_value"] == "71.250"
+    assert again["last_value_milli"] == 71_250
+    lower = raise_alarm(seeded, "ALM-HOT", "65", "2026-01-01T00:06:00Z")
+    assert lower["raise_count"] == 3
+    assert lower["peak_value_milli"] == 71_250
+    assert lower["last_value_milli"] == 65_000
+    assert ok(seeded, "alarm list --rule TEMP-HI")["count"] == 1
+    events = ok(seeded, "alarm show ALM-HOT")["alarm"]["events"]
+    assert [event["kind"] for event in events] == ["raised", "re_raised", "re_raised"]
+
+
+def test_raise_errors(seeded: Runner) -> None:
+    rule_ok(seeded, **{"--asset": "PV-01"})
+    raise_alarm(seeded, "ALM-HOT")
+    # The open alarm's own code re-raises; another rule reusing a
+    # taken code conflicts instead of stealing it.
+    rule_ok(seeded, "SOC-LO", **{"--metric": "soc", "--comparator": "below", "--threshold": "20"})
+    clash = seeded("alarm", "raise", "ALM-HOT", "--rule", "SOC-LO", "--value", "5", "--at", T0)
+    assert clash[0] == 1 and clash[1]["error"] == "duplicate_code"  # type: ignore[index]
+    ok(seeded, "alarm-rule disable SOC-LO")
+    disabled = seeded("alarm", "raise", "ALM-SOC", "--rule", "SOC-LO", "--value", "5", "--at", T0)
+    assert disabled[1]["error"] == "rule_not_active"  # type: ignore[index]
+    assert err(seeded, "alarm evaluate --rule SOC-LO --value 5 --at " + T0) == "rule_not_active"
+    ok(seeded, "alarm-rule retire SOC-LO")
+    assert err(seeded, "alarm evaluate --rule SOC-LO --value 5 --at " + T0) == "rule_not_active"
+    assert err(seeded, "alarm raise ALM-X --rule NOPE-01 --value 1 --at " + T0) == (
+        "alarm_rule_not_found"
+    )
+    # Asset-scoped rule refuses a different asset; site-wide rule
+    # refuses an asset from another site.
+    wrong_asset = seeded(
+        "alarm",
+        "raise",
+        "ALM-Y",
+        "--rule",
+        "TEMP-HI",
+        "--value",
+        "70",
+        "--at",
+        T0,
+        "--asset",
+        "BAT-01",
+    )
+    assert wrong_asset[1]["error"] == "asset_rule_mismatch"  # type: ignore[index]
+    ok(seeded, "site add SITE-02 --name South --kind solar --grid-limit-kw 100")
+    ok(seeded, "asset add PV-02 --site SITE-02 --kind solar_array --name A2 --rated-kw 100")
+    rule_ok(seeded, "SITE-WIDE")
+    foreign = seeded(
+        "alarm",
+        "evaluate",
+        "--rule",
+        "SITE-WIDE",
+        "--value",
+        "70",
+        "--at",
+        T0,
+        "--asset",
+        "PV-02",
+    )
+    assert foreign[1]["error"] == "asset_site_mismatch"  # type: ignore[index]
+    # A re-raise stamped before the original raise is refused.
+    early = seeded(
+        "alarm",
+        "raise",
+        "ALM-HOT",
+        "--rule",
+        "TEMP-HI",
+        "--value",
+        "70",
+        "--at",
+        "2025-12-31T23:59:00Z",
+    )
+    assert early[1]["error"] == "out_of_order"  # type: ignore[index]
+
+
+def test_evaluate_deadband_boundaries_above(seeded: Runner) -> None:
+    rule_ok(seeded)
+    # At threshold+deadband exactly: hold zone, nothing raises.
+    held = evaluate(seeded, "62", T0)
+    assert (held["outcome"], held["zone"], held["alarm"]) == ("no_change", "hold", None)
+    # One milli-unit beyond raises with an auto-generated code.
+    raised = evaluate(seeded, "62.001", "2026-01-01T00:01:00Z")
+    assert raised["outcome"] == "raised"
+    assert raised["alarm"]["code"] == "ALM-0001"
+    assert raised["alarm"]["peak_value_milli"] == 62_001
+    # Still breaching: re-raise, peak moves, count increments.
+    again = evaluate(seeded, "80", "2026-01-01T00:02:00Z")
+    assert again["outcome"] == "re_raised"
+    assert again["alarm"]["raise_count"] == 2
+    assert again["alarm"]["peak_value_milli"] == 80_000
+    # Back into the deadband: hysteresis holds the alarm open.
+    hold = evaluate(seeded, "61", "2026-01-01T00:03:00Z")
+    assert (hold["outcome"], hold["alarm"]["status"]) == ("held", "active")
+    assert hold["alarm"]["last_value_milli"] == 80_000
+    # At the threshold exactly: auto-clear with an explanatory note.
+    cleared = evaluate(seeded, "60", "2026-01-01T00:04:00Z")
+    assert cleared["outcome"] == "cleared"
+    assert cleared["alarm"]["status"] == "cleared"
+    assert cleared["alarm"]["cleared_at"] == "2026-01-01T00:04:00Z"
+    assert "auto-cleared" in cleared["alarm"]["clear_note"]
+    # A later breach opens a fresh alarm, not the cleared one.
+    fresh = evaluate(seeded, "90", "2026-01-01T00:05:00Z")
+    assert fresh["alarm"]["code"] == "ALM-0002"
+    assert fresh["alarm"]["raise_count"] == 1
+    kinds = [event["kind"] for event in ok(seeded, "alarm show ALM-0001")["alarm"]["events"]]
+    assert kinds == ["raised", "re_raised", "cleared"]
+
+
+def test_evaluate_below_comparator_and_named_code(seeded: Runner) -> None:
+    rule_ok(
+        seeded,
+        "SOC-LO",
+        **{
+            "--metric": "soc",
+            "--comparator": "below",
+            "--threshold": "20",
+            "--severity": "major",
+            "--deadband": "1",
+        },
+    )
+    assert evaluate(seeded, "19", T0, "SOC-LO")["outcome"] == "no_change"
+    raised = evaluate(seeded, "18.999", "2026-01-01T00:01:00Z", "SOC-LO", "--code", "ALM-SOC")
+    assert raised["alarm"]["code"] == "ALM-SOC"
+    deeper = evaluate(seeded, "12", "2026-01-01T00:02:00Z", "SOC-LO")
+    assert deeper["alarm"]["peak_value_milli"] == 12_000  # peak is the minimum
+    assert evaluate(seeded, "19.5", "2026-01-01T00:03:00Z", "SOC-LO")["outcome"] == "held"
+    cleared = evaluate(seeded, "20", "2026-01-01T00:04:00Z", "SOC-LO")
+    assert cleared["outcome"] == "cleared"
+    # Naming a taken code for a fresh raise conflicts.
+    clash = seeded(
+        "alarm",
+        "evaluate",
+        "--rule",
+        "SOC-LO",
+        "--value",
+        "10",
+        "--at",
+        "2026-01-01T00:05:00Z",
+        "--code",
+        "ALM-SOC",
+    )
+    assert clash[1]["error"] == "duplicate_code"  # type: ignore[index]
+    # Clear-zone reading with nothing open is a quiet no-change.
+    quiet = evaluate(seeded, "55", "2026-01-01T00:06:00Z", "SOC-LO")
+    assert (quiet["outcome"], quiet["zone"]) == ("no_change", "clear")
+
+
+def test_evaluate_delay_pending_reset_and_raise(seeded: Runner) -> None:
+    rule_ok(seeded, **{"--delay-seconds": "120"})
+    first = evaluate(seeded, "70", T0)
+    assert first["outcome"] == "pending"
+    assert first["pending_since"] == T0
+    assert first["delay_remaining_seconds"] == 120
+    assert first["alarm"] is None
+    assert ok(seeded, "alarm list")["count"] == 0
+    midway = evaluate(seeded, "72", "2026-01-01T00:01:00Z")
+    assert (midway["outcome"], midway["delay_remaining_seconds"]) == ("pending", 60)
+    # A non-breaching reading resets the clock entirely.
+    reset = evaluate(seeded, "61", "2026-01-01T00:01:30Z")
+    assert reset["outcome"] == "no_change"
+    assert reset["pending_since"] is None
+    restarted = evaluate(seeded, "70", "2026-01-01T00:02:00Z")
+    assert restarted["pending_since"] == "2026-01-01T00:02:00Z"
+    # Exactly at pending+delay the breach has persisted long enough.
+    raised = evaluate(seeded, "75", "2026-01-01T00:04:00Z")
+    assert raised["outcome"] == "raised"
+    assert raised["alarm"]["raised_at"] == "2026-01-01T00:04:00Z"
+    assert raised["pending_since"] is None
+    # Disabling mid-pending drops the clock too.
+    evaluate(seeded, "50", "2026-01-01T00:05:00Z")  # auto-clear
+    evaluate(seeded, "70", "2026-01-01T00:06:00Z")  # pending again
+    ok(seeded, "alarm-rule disable TEMP-HI")
+    assert ok(seeded, "alarm-rule show TEMP-HI")["alarm_rule"]["pending_since"] is None
+
+
+def test_evaluate_delay_out_of_order(seeded: Runner) -> None:
+    rule_ok(seeded, **{"--delay-seconds": "60"})
+    evaluate(seeded, "70", "2026-01-01T00:10:00Z")
+    early = seeded(
+        "alarm",
+        "evaluate",
+        "--rule",
+        "TEMP-HI",
+        "--value",
+        "70",
+        "--at",
+        "2026-01-01T00:09:00Z",
+    )
+    assert early[0] == 2 and early[1]["error"] == "out_of_order"  # type: ignore[index]
+
+
+def test_site_wide_rule_raises_per_asset(seeded: Runner) -> None:
+    rule_ok(seeded)
+    pv = evaluate(seeded, "70", T0, "TEMP-HI", "--asset", "PV-01")
+    bat = evaluate(seeded, "71", T0, "TEMP-HI", "--asset", "BAT-01")
+    site = evaluate(seeded, "72", T0)
+    codes = {pv["alarm"]["code"], bat["alarm"]["code"], site["alarm"]["code"]}
+    assert len(codes) == 3
+    assert pv["alarm"]["asset"] == "PV-01"
+    assert site["alarm"]["asset"] is None
+    # Each dedupes against its own asset key only.
+    pv_again = evaluate(seeded, "73", "2026-01-01T00:01:00Z", "TEMP-HI", "--asset", "PV-01")
+    assert pv_again["outcome"] == "re_raised"
+    assert pv_again["alarm"]["code"] == pv["alarm"]["code"]
+    listed = ok(seeded, "alarm list --asset BAT-01")["alarms"]
+    assert [a["code"] for a in listed] == [bat["alarm"]["code"]]
