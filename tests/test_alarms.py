@@ -350,3 +350,166 @@ def test_site_wide_rule_raises_per_asset(seeded: Runner) -> None:
     assert pv_again["alarm"]["code"] == pv["alarm"]["code"]
     listed = ok(seeded, "alarm list --asset BAT-01")["alarms"]
     assert [a["code"] for a in listed] == [bat["alarm"]["code"]]
+
+
+def test_ack_shelve_unshelve_clear_lifecycle(seeded: Runner) -> None:
+    rule_ok(seeded)
+    raise_alarm(seeded, "ALM-HOT", "70", T0)
+    acked = ok(seeded, "alarm ack ALM-HOT --at 2026-01-01T00:10:00Z", actor="tech.a")["alarm"]
+    assert acked["status"] == "acknowledged"
+    assert acked["ack_at"] == "2026-01-01T00:10:00Z"
+    assert acked["ack_by"] == "tech.a"
+    shelved = ok(
+        seeded,
+        "alarm shelve ALM-HOT --at 2026-01-01T00:20:00Z"
+        " --until 2026-01-01T06:00:00Z --reason PlannedMaintenance",
+        actor="tech.b",
+    )["alarm"]
+    assert shelved["status"] == "shelved"
+    assert shelved["shelved_until"] == "2026-01-01T06:00:00Z"
+    assert shelved["shelved_by"] == "tech.b"
+    assert shelved["shelve_reason"] == "PlannedMaintenance"
+    # A clear-zone reading does not auto-clear a shelved alarm.
+    held = evaluate(seeded, "40", "2026-01-01T01:00:00Z")
+    assert (held["outcome"], held["alarm"]["status"]) == ("held", "shelved")
+    # Unshelving returns to acknowledged, since it was acked first.
+    back = ok(seeded, "alarm unshelve ALM-HOT --at 2026-01-01T02:00:00Z")["alarm"]
+    assert back["status"] == "acknowledged"
+    assert back["shelved_until"] is None
+    assert back["shelve_reason"] == ""
+    cleared = ok(seeded, "alarm clear ALM-HOT --at 2026-01-01T03:00:00Z --note FansReplaced")[
+        "alarm"
+    ]
+    assert cleared["status"] == "cleared"
+    assert cleared["cleared_by"] == "ops.lead"
+    assert cleared["clear_note"] == "FansReplaced"
+    shown = ok(seeded, "alarm show ALM-HOT")["alarm"]
+    assert [(e["kind"], e["actor"]) for e in shown["events"]] == [
+        ("raised", "ops.lead"),
+        ("acknowledged", "tech.a"),
+        ("shelved", "tech.b"),
+        ("unshelved", "ops.lead"),
+        ("cleared", "ops.lead"),
+    ]
+    status, _, text = seeded("alarm", "show", "ALM-HOT", as_json=False)
+    assert status == 0 and "event" in text and "shelved" in text
+
+
+def test_unshelve_unacked_returns_to_active(seeded: Runner) -> None:
+    rule_ok(seeded)
+    raise_alarm(seeded, "ALM-HOT")
+    ok(
+        seeded,
+        "alarm shelve ALM-HOT --at 2026-01-01T00:05:00Z"
+        " --until 2026-01-01T01:00:00Z --reason KnownIssue",
+    )
+    back = ok(seeded, "alarm unshelve ALM-HOT --at 2026-01-01T00:30:00Z")["alarm"]
+    assert back["status"] == "active"
+    assert back["ack_at"] is None
+    # Clearing straight from shelved is allowed too.
+    ok(
+        seeded,
+        "alarm shelve ALM-HOT --at 2026-01-01T00:40:00Z"
+        " --until 2026-01-01T02:00:00Z --reason StillKnown",
+    )
+    cleared = ok(seeded, "alarm clear ALM-HOT --at 2026-01-01T00:50:00Z --note FixedAnyway")[
+        "alarm"
+    ]
+    assert cleared["status"] == "cleared"
+    assert cleared["shelve_reason"] == "StillKnown"
+
+
+def test_operator_transition_errors(seeded: Runner) -> None:
+    rule_ok(seeded)
+    raise_alarm(seeded, "ALM-HOT", "70", "2026-01-01T01:00:00Z")
+    assert err(seeded, "alarm ack NOPE-01") == "alarm_not_found"
+    assert err(seeded, "alarm ack ALM-HOT --at 2026-01-01T00:59:00Z") == "out_of_order"
+    assert err(seeded, "alarm unshelve ALM-HOT --at 2026-01-01T01:05:00Z") == "bad_transition"
+    # Shelve needs a future until and a non-blank reason.
+    past = seeded(
+        "alarm",
+        "shelve",
+        "ALM-HOT",
+        "--at",
+        "2026-01-01T01:05:00Z",
+        "--until",
+        "2026-01-01T01:05:00Z",
+        "--reason",
+        "X",
+    )
+    assert past[0] == 2 and past[1]["error"] == "bad_period"  # type: ignore[index]
+    blank = seeded(
+        "alarm",
+        "shelve",
+        "ALM-HOT",
+        "--at",
+        "2026-01-01T01:05:00Z",
+        "--until",
+        "2026-01-01T02:00:00Z",
+        "--reason",
+        " ",
+    )
+    assert blank[1]["error"] == "note_required"  # type: ignore[index]
+    ok(seeded, "alarm ack ALM-HOT --at 2026-01-01T01:10:00Z")
+    assert err(seeded, "alarm ack ALM-HOT --at 2026-01-01T01:11:00Z") == "already_in_status"
+    ok(
+        seeded,
+        "alarm shelve ALM-HOT --at 2026-01-01T01:20:00Z"
+        " --until 2026-01-01T03:00:00Z --reason Window",
+    )
+    assert err(seeded, "alarm ack ALM-HOT --at 2026-01-01T01:21:00Z") == "bad_transition"
+    reshelve = seeded(
+        "alarm",
+        "shelve",
+        "ALM-HOT",
+        "--at",
+        "2026-01-01T01:22:00Z",
+        "--until",
+        "2026-01-01T04:00:00Z",
+        "--reason",
+        "Again",
+    )
+    assert reshelve[1]["error"] == "already_in_status"  # type: ignore[index]
+    blank_note = seeded("alarm", "clear", "ALM-HOT", "--at", "2026-01-01T01:30:00Z", "--note", " ")
+    assert blank_note[1]["error"] == "note_required"  # type: ignore[index]
+    ok(seeded, "alarm clear ALM-HOT --at 2026-01-01T01:40:00Z --note Done")
+    assert err(seeded, "alarm clear ALM-HOT --at 2026-01-01T01:41:00Z --note Again") == (
+        "already_in_status"
+    )
+    assert err(seeded, "alarm ack ALM-HOT --at 2026-01-01T01:42:00Z") == "bad_transition"
+    assert err(seeded, "alarm unshelve ALM-HOT --at 2026-01-01T01:43:00Z") == "bad_transition"
+    cleared_shelve = seeded(
+        "alarm",
+        "shelve",
+        "ALM-HOT",
+        "--at",
+        "2026-01-01T01:44:00Z",
+        "--until",
+        "2026-01-01T02:00:00Z",
+        "--reason",
+        "Late",
+    )
+    assert cleared_shelve[1]["error"] == "bad_transition"  # type: ignore[index]
+
+
+def test_alarm_list_filters_and_default_timestamps(seeded: Runner) -> None:
+    rule_ok(seeded)
+    rule_ok(
+        seeded,
+        "SOC-LO",
+        **{"--metric": "soc", "--comparator": "below", "--threshold": "20", "--severity": "info"},
+    )
+    raise_alarm(seeded, "ALM-HOT", "70", T0)
+    raise_alarm(seeded, "ALM-SOC", "10", T0, "SOC-LO")
+    ok(seeded, "alarm ack ALM-SOC --at 2026-01-01T00:05:00Z")
+    by_status = ok(seeded, "alarm list --status acknowledged")["alarms"]
+    assert [a["code"] for a in by_status] == ["ALM-SOC"]
+    by_severity = ok(seeded, "alarm list --severity info --site SITE-01")["alarms"]
+    assert [a["code"] for a in by_severity] == ["ALM-SOC"]
+    assert ok(seeded, "alarm list --status cleared")["count"] == 0
+    # --at is optional on operator moves; it defaults to now.
+    acked = ok(seeded, "alarm ack ALM-HOT")["alarm"]
+    assert acked["status"] == "acknowledged"
+    assert acked["ack_at"] is not None
+    status, _, text = seeded("alarm", "list", as_json=False)
+    assert status == 0 and "ALM-HOT" in text and "ALM-SOC" in text
