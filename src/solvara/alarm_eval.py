@@ -18,10 +18,11 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from solvara import entity, validate
+from solvara import entity
 from solvara.alarm_state import (
     alarm_asset_id,
     alarm_row,
+    clean_raise_inputs,
     insert_alarm,
     next_alarm_code,
     open_alarm,
@@ -130,9 +131,7 @@ def evaluate(
     message: str = "",
 ) -> Payload:
     """Evaluate one reading; see the module docstring for the zones."""
-    if code is not None:
-        code = validate.require_code(code)
-    message = validate.optional_text(message, "message")
+    code, message = clean_raise_inputs(code, message)
     with store.transaction():
         rule = rule_row(store, rule_code)
         require_rule_active(rule)

@@ -8,8 +8,9 @@ event ledger write and the open-alarm dedupe lookup live here once.
 from __future__ import annotations
 
 from datetime import datetime
+from typing import overload
 
-from solvara import entity
+from solvara import entity, validate
 from solvara.assets import get_asset_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -55,6 +56,24 @@ alarm_row = entity.row_lookup(ALARM_SELECT, "alarms", "alarm")
 
 def present_alarm(row: Row) -> Payload:
     return entity.present(row, ALARM_SPEC)
+
+
+@overload
+def clean_raise_inputs(code: str, message: str) -> tuple[str, str]: ...
+
+
+@overload
+def clean_raise_inputs(code: None, message: str) -> tuple[None, str]: ...
+
+
+def clean_raise_inputs(code: str | None, message: str) -> tuple[str | None, str]:
+    """Validate the operator-named code and message shared by raises.
+
+    Manual raises always name their alarm; evaluation may leave the
+    code to the auto-generator, hence the optional code.
+    """
+    named = validate.require_code(code) if code is not None else None
+    return named, validate.optional_text(message, "message")
 
 
 def record_event(

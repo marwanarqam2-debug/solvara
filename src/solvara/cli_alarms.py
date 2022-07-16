@@ -81,22 +81,21 @@ def _evaluate(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str
     return {"evaluation": result}, [line], 0
 
 
-def _rule_action(name: str, help_text: str, action: object) -> cc.CommandSpec:
-    return (
-        name,
-        help_text,
-        _E("alarm_rule", _RULE, lambda a, s, u: action(s, u, a.code)),  # type: ignore[operator]
-        (_C,),
-    )
-
-
-def _alarm_at_action(name: str, help_text: str, action: object) -> cc.CommandSpec:
-    return (
-        name,
-        help_text,
-        _E("alarm", _ALARM, lambda a, s, u: action(s, u, a.code, at=_at(a))),  # type: ignore[operator]
-        (_C, _AT),
-    )
+def _code_action(
+    key: str,
+    columns: cc.Columns,
+    name: str,
+    help_text: str,
+    action: object,
+    *,
+    timed: bool = False,
+) -> cc.CommandSpec:
+    """One-code mutation command, optionally carrying an --at instant."""
+    if timed:
+        handler = _E(key, columns, lambda a, s, u: action(s, u, a.code, at=_at(a)))  # type: ignore[operator]
+        return name, help_text, handler, (_C, _AT)
+    handler = _E(key, columns, lambda a, s, u: action(s, u, a.code))  # type: ignore[operator]
+    return name, help_text, handler, (_C,)
 
 
 def register(sub: cc.SubParsers) -> None:
@@ -163,9 +162,15 @@ def register(sub: cc.SubParsers) -> None:
                 ),
             ),
             ("show", "show one alarm rule", _S("alarm_rule", _RULE, alarms.get_rule), (_C,)),
-            _rule_action("disable", "disable an alarm rule", alarms.disable_rule),
-            _rule_action("enable", "re-enable a disabled alarm rule", alarms.enable_rule),
-            _rule_action("retire", "retire an alarm rule for good", alarms.retire_rule),
+            _code_action(
+                "alarm_rule", _RULE, "disable", "disable an alarm rule", alarms.disable_rule
+            ),
+            _code_action(
+                "alarm_rule", _RULE, "enable", "re-enable a disabled alarm rule", alarms.enable_rule
+            ),
+            _code_action(
+                "alarm_rule", _RULE, "retire", "retire an alarm rule for good", alarms.retire_rule
+            ),
         ),
     )
     cc.command_group(
@@ -223,7 +228,14 @@ def register(sub: cc.SubParsers) -> None:
                 ),
             ),
             ("show", "show one alarm with its events", _show_alarm, (_C,)),
-            _alarm_at_action("ack", "acknowledge an active alarm", alarm_ops.ack_alarm),
+            _code_action(
+                "alarm",
+                _ALARM,
+                "ack",
+                "acknowledge an active alarm",
+                alarm_ops.ack_alarm,
+                timed=True,
+            ),
             (
                 "shelve",
                 "shelve an alarm until an instant, with a reason",
@@ -241,7 +253,14 @@ def register(sub: cc.SubParsers) -> None:
                 ),
                 (_C, _A("--until", **_REQ), _A("--reason", **_REQ), _AT),
             ),
-            _alarm_at_action("unshelve", "return a shelved alarm", alarm_ops.unshelve_alarm),
+            _code_action(
+                "alarm",
+                _ALARM,
+                "unshelve",
+                "return a shelved alarm",
+                alarm_ops.unshelve_alarm,
+                timed=True,
+            ),
             (
                 "clear",
                 "clear an open alarm with a note",

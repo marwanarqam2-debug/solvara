@@ -84,6 +84,27 @@ def get_asset_row(store: Store, code: str) -> Row:
     return require_row(row, "asset", code)
 
 
+def resolve_site_asset(
+    store: Store, site_code: str, asset_code: str | None
+) -> tuple[Row, int | None]:
+    """Site row plus optional asset id, refusing a foreign asset.
+
+    Shared by every domain that scopes a record to a site with an
+    optional asset inside it (incidents, alarm rules), so the
+    mismatch error is identical wherever it surfaces.
+    """
+    site = get_site_row(store, site_code)
+    if asset_code is None:
+        return site, None
+    asset = get_asset_row(store, asset_code)
+    if int(asset["site_id"]) != int(site["id"]):
+        raise ValidationError(
+            f"asset {asset_code} is not at site {site_code}",
+            code="asset_site_mismatch",
+        )
+    return site, int(asset["id"])
+
+
 def add_asset(
     store: Store,
     actor: str,

@@ -12,10 +12,9 @@ actions are reported rather than ageing silently in a list.
 from __future__ import annotations
 
 from solvara import entity, validate
-from solvara.assets import get_asset_row
+from solvara.assets import resolve_site_asset
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.sites import get_site_row
 from solvara.store import Store
 from solvara.timeutil import format_instant, now_utc, parse_day, parse_instant
 
@@ -71,16 +70,7 @@ def report_incident(
         raise ValidationError("an incident requires a description", code="note_required")
     stamp = format_instant(now_utc())
     with store.transaction():
-        site = get_site_row(store, site_code)
-        asset_id = None
-        if asset_code is not None:
-            asset = get_asset_row(store, asset_code)
-            if int(asset["site_id"]) != int(site["id"]):
-                raise ValidationError(
-                    f"asset {asset_code} is not at site {site_code}",
-                    code="asset_site_mismatch",
-                )
-            asset_id = int(asset["id"])
+        site, asset_id = resolve_site_asset(store, site_code, asset_code)
         fault_id = entity.optional_fault_id(store, fault_code)
         entity.require_unique_code(store, "safety_incidents", code, "safety incident")
         store.execute(

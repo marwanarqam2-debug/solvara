@@ -19,17 +19,17 @@ from datetime import datetime
 from solvara import entity, validate
 from solvara.alarm_state import (
     alarm_asset_id,
+    clean_raise_inputs,
     insert_alarm,
     open_alarm,
     present_alarm,
     re_raise,
     require_rule_active,
 )
-from solvara.assets import get_asset_row
+from solvara.assets import resolve_site_asset
 from solvara.errors import ValidationError
 from solvara.render import Payload
-from solvara.sites import get_site_row
-from solvara.store import Row, Store
+from solvara.store import Store
 from solvara.timeutil import format_instant, now_utc
 from solvara.units import format_milliunits, require_non_negative
 
@@ -81,22 +81,6 @@ _RULE_SPEC: entity.Spec = (
     "updated_at",
 )
 rule_row = entity.row_lookup(_RULE_SELECT, "alarm_rules", "alarm rule")
-
-
-def resolve_site_asset(
-    store: Store, site_code: str, asset_code: str | None
-) -> tuple[Row, int | None]:
-    """Site row plus optional asset id, refusing a foreign asset."""
-    site = get_site_row(store, site_code)
-    if asset_code is None:
-        return site, None
-    asset = get_asset_row(store, asset_code)
-    if int(asset["site_id"]) != int(site["id"]):
-        raise ValidationError(
-            f"asset {asset_code} is not at site {site_code}",
-            code="asset_site_mismatch",
-        )
-    return site, int(asset["id"])
 
 
 def add_rule(
@@ -247,8 +231,7 @@ def raise_alarm(
     something the reading did not say) but never the rule lifecycle:
     a disabled or retired rule raises nothing, by hand or otherwise.
     """
-    code = validate.require_code(code)
-    message = validate.optional_text(message, "message")
+    code, message = clean_raise_inputs(code, message)
     with store.transaction():
         rule = rule_row(store, rule_code)
         require_rule_active(rule)
