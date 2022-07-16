@@ -160,3 +160,117 @@ def test_stale_alarms_age_boundary(seeded: Runner) -> None:
         err(seeded, "alarm-report stale --at " + T0 + " --min-age-seconds=-1") == "negative_value"
     )
     assert err(seeded, "alarm-report stale --at " + T0 + " --site SITE-99") == "site_not_found"
+
+
+def test_kpis_exact_arithmetic(seeded: Runner) -> None:
+    rule_ok(seeded)  # TEMP-HI critical
+    rule_ok(seeded, "R-02", **{"--metric": "power", "--severity": "major"})
+    rule_ok(seeded, "R-03", **{"--metric": "voltage", "--severity": "info"})
+    rule_ok(seeded, "R-04", **{"--metric": "frequency", "--severity": "warning"})
+    rule_ok(seeded, "R-05", **{"--metric": "soc", "--severity": "warning"})
+    # Raised before the window, cleared inside it.
+    raise_alarm(seeded, "ALM-W", "70", "2025-12-31T23:00:00Z", "R-04")
+    ok(seeded, "alarm clear ALM-W --at 2026-01-01T00:30:00Z --note GridBack")
+    raise_alarm(seeded, "ALM-C", "70", T0, "TEMP-HI")
+    raise_alarm(seeded, "ALM-C", "71", "2026-01-01T00:05:00Z", "TEMP-HI")  # re-raise
+    ok(seeded, "alarm ack ALM-C --at 2026-01-01T00:10:00Z")
+    ok(seeded, "alarm clear ALM-C --at 2026-01-01T01:00:00Z --note Cooled")
+    raise_alarm(seeded, "ALM-M", "70", T0, "R-02")
+    ok(seeded, "alarm ack ALM-M --at 2026-01-01T02:00:00Z")
+    ok(seeded, "alarm clear ALM-M --at 2026-01-01T04:00:00Z --note Repaired")
+    raise_alarm(seeded, "ALM-I", "70", T0, "R-03")
+    ok(seeded, "alarm ack ALM-I --at 2026-01-01T00:30:00Z")
+    raise_alarm(seeded, "ALM-S", "70", "2026-01-02T12:00:00Z", "R-05")
+    ok(
+        seeded,
+        "alarm shelve ALM-S --at 2026-01-02T12:05:00Z"
+        " --until 2026-01-03T12:00:00Z --reason Window",
+    )
+    report = ok(
+        seeded,
+        "alarm-report kpis --site SITE-01 --from " + T0 + " --to 2026-01-03T00:00:00Z",
+    )["report"]
+    assert report["raised"] == 4
+    assert report["cleared"] == 3  # includes ALM-W, raised before the window
+    assert report["acked"] == 3
+    assert report["open"] == 2
+    # MTTA: (600 + 7200 + 1800) / 3; MTTR: (3600 + 14400) / 2.
+    assert (report["mtta_total_seconds"], report["mtta_count"]) == (9_600, 3)
+    assert report["mtta_seconds"] == 3_200
+    assert (report["mttr_total_seconds"], report["mttr_count"]) == (18_000, 2)
+    assert report["mttr_seconds"] == 9_000
+    # Critical acked inside 15m, major outside 60m, info has no target.
+    assert (report["ack_within_target"], report["ack_target_count"]) == (1, 2)
+    assert report["ack_within_target_bp"] == 5_000
+    assert report["ack_within_target_percent"] == "50.00%"
+    assert report["by_severity"] == {
+        "info": 1,
+        "warning": 1,
+        "major": 1,
+        "critical": 1,
+    }
+    assert report["by_status"] == {
+        "active": 0,
+        "acknowledged": 1,
+        "shelved": 1,
+        "cleared": 2,
+    }
+    assert report["top_rules"][0] == {"rule": "TEMP-HI", "raises": 2}
+    assert {item["rule"] for item in report["top_rules"]} == {
+        "TEMP-HI",
+        "R-02",
+        "R-03",
+        "R-05",
+    }
+    assert report["stale_active"] == [
+        {
+            "code": "ALM-I",
+            "rule": "R-03",
+            "severity": "info",
+            "status": "acknowledged",
+            "raised_at": T0,
+            "age_seconds": 172_800,
+        }
+    ]
+
+
+def test_kpis_empty_window_and_errors(seeded: Runner) -> None:
+    rule_ok(seeded)
+    report = ok(
+        seeded,
+        "alarm-report kpis --site SITE-01 --from 2025-12-01T00:00:00Z" " --to 2025-12-02T00:00:00Z",
+    )["report"]
+    assert report["raised"] == 0
+    assert report["cleared"] == 0
+    assert report["mtta_seconds"] is None
+    assert report["mttr_seconds"] is None
+    assert report["ack_within_target_bp"] is None
+    assert report["ack_within_target_percent"] is None
+    assert report["top_rules"] == []
+    assert report["stale_active"] == []
+    assert (
+        err(
+            seeded,
+            "alarm-report kpis --site SITE-01 --from 2026-01-02T00:00:00Z --to " + T0,
+        )
+        == "bad_period"
+    )
+    assert (
+        err(
+            seeded,
+            "alarm-report kpis --site SITE-99 --from " + T0 + " --to 2026-01-02T00:00:00Z",
+        )
+        == "site_not_found"
+    )
+    status, _, text = seeded(
+        "alarm-report",
+        "kpis",
+        "--site",
+        "SITE-01",
+        "--from",
+        T0,
+        "--to",
+        "2026-01-02T00:00:00Z",
+        as_json=False,
+    )
+    assert status == 0 and "raised 0" in text
