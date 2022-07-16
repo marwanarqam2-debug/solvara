@@ -513,3 +513,111 @@ def test_alarm_list_filters_and_default_timestamps(seeded: Runner) -> None:
     assert acked["ack_at"] is not None
     status, _, text = seeded("alarm", "list", as_json=False)
     assert status == 0 and "ALM-HOT" in text and "ALM-SOC" in text
+
+
+def test_alarm_mutations_require_authorized_actor(seeded: Runner) -> None:
+    from solvara.cli import MUTATING, build_parser, leaf_commands
+
+    rule_ok(seeded)
+    raise_alarm(seeded, "ALM-HOT", "70", T0)
+    ok(seeded, "user add ADMIN1 --name Ada --role admin", actor="ADMIN1")
+    ok(seeded, "user add VIEWER1 --name Vic --role viewer", actor="ADMIN1")
+    ok(seeded, "user add OP1 --name Ola --role operator", actor="ADMIN1")
+    # Hyphenated groups resolve through command_path into MUTATING,
+    # so a viewer is refused on every alarm mutation, reports that
+    # stamp escalations included.
+    for argv in (
+        "alarm-rule add R-99 --site SITE-01 --name X --metric power"
+        " --comparator above --threshold 1 --severity info",
+        "alarm-rule disable TEMP-HI",
+        "alarm evaluate --rule TEMP-HI --value 70 --at " + T0,
+        "alarm ack ALM-HOT --at 2026-01-01T00:05:00Z",
+        "alarm-report escalations --at 2026-01-01T01:00:00Z",
+    ):
+        status, payload, _ = seeded(*argv.split(), actor="VIEWER1")
+        assert (status, payload["error"]) == (1, "viewer_read_only"), argv  # type: ignore[index]
+    # Reads stay open to the viewer.
+    assert seeded("alarm", "list", actor="VIEWER1")[0] == 0
+    assert seeded("alarm-rule", "show", "TEMP-HI", actor="VIEWER1")[0] == 0
+    kpis = "alarm-report kpis --site SITE-01 --from " + T0 + " --to 2026-01-02T00:00:00Z"
+    assert seeded(*kpis.split(), actor="VIEWER1")[0] == 0
+    # The pre-user bootstrap actor is unknown once users exist.
+    status, payload, _ = seeded("alarm", "ack", "ALM-HOT")
+    assert (status, payload["error"]) == (1, "unknown_actor")  # type: ignore[index]
+    # An operator can work the alarm.
+    acked = ok(seeded, "alarm ack ALM-HOT --at 2026-01-01T00:06:00Z", actor="OP1")["alarm"]
+    assert acked["ack_by"] == "OP1"
+    leaves = leaf_commands(build_parser())
+    for leaf in (
+        "alarm-rule add",
+        "alarm-rule list",
+        "alarm-rule show",
+        "alarm-rule disable",
+        "alarm-rule enable",
+        "alarm-rule retire",
+        "alarm raise",
+        "alarm list",
+        "alarm show",
+        "alarm ack",
+        "alarm shelve",
+        "alarm unshelve",
+        "alarm clear",
+        "alarm evaluate",
+        "alarm-report kpis",
+        "alarm-report escalations",
+        "alarm-report flood",
+        "alarm-report stale",
+    ):
+        assert leaf in leaves, leaf
+    for leaf in ("alarm list", "alarm show", "alarm-report kpis", "alarm-report flood"):
+        assert leaf not in MUTATING, leaf
+
+
+def test_alarm_text_output(seeded: Runner) -> None:
+    rule_ok(seeded, **{"--delay-seconds": "60"})
+    status, _, text = seeded(
+        "alarm",
+        "evaluate",
+        "--rule",
+        "TEMP-HI",
+        "--value",
+        "70",
+        "--at",
+        T0,
+        as_json=False,
+    )
+    assert status == 0 and "pending" in text and "60s of delay" in text
+    status, _, text = seeded(
+        "alarm",
+        "evaluate",
+        "--rule",
+        "TEMP-HI",
+        "--value",
+        "70",
+        "--at",
+        "2026-01-01T00:01:00Z",
+        as_json=False,
+    )
+    assert status == 0 and "raised" in text and "ALM-0001" in text
+    status, _, text = seeded(
+        "alarm-report", "escalations", "--at", "2026-01-01T01:00:00Z", as_json=False
+    )
+    assert status == 1 and "newly escalated" in text
+    status, _, text = seeded(
+        "alarm-report",
+        "flood",
+        "--site",
+        "SITE-01",
+        "--from",
+        T0,
+        "--to",
+        "2026-01-01T02:00:00Z",
+        "--threshold",
+        "1",
+        as_json=False,
+    )
+    assert status == 1 and "FLOODING" in text
+    status, _, text = seeded("alarm-report", "stale", "--at", "2026-01-03T00:00:00Z", as_json=False)
+    assert status == 1 and "ALM-0001" in text
+    status, _, text = seeded("alarm-report", "escalations", "--at", T0, as_json=False)
+    assert status == 0 and "no escalated alarms" in text
