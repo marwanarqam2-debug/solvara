@@ -6,17 +6,19 @@ from tests.test_indexation import err, ok
 T0 = "2026-01-01T00:00:00Z"
 
 
+_RULE_DEFAULTS: dict[str, str | None] = {
+    "--site": "SITE-01",
+    "--name": "HotPanel",
+    "--metric": "temperature",
+    "--comparator": "above",
+    "--threshold": "60",
+    "--severity": "critical",
+    "--deadband": "2",
+}
+
+
 def add_rule(run: Runner, code: str = "TEMP-HI", **over: str | None) -> tuple[int, object, str]:
-    defaults: dict[str, str | None] = {
-        "--site": "SITE-01",
-        "--name": "HotPanel",
-        "--metric": "temperature",
-        "--comparator": "above",
-        "--threshold": "60",
-        "--severity": "critical",
-        "--deadband": "2",
-    }
-    return command(run, ("alarm-rule", "add"), defaults, code, **over)
+    return command(run, ("alarm-rule", "add"), dict(_RULE_DEFAULTS), code, **over)
 
 
 def rule_ok(run: Runner, code: str = "TEMP-HI", **over: str | None) -> dict:  # type: ignore[type-arg]
@@ -25,20 +27,22 @@ def rule_ok(run: Runner, code: str = "TEMP-HI", **over: str | None) -> dict:  # 
     return payload["alarm_rule"]  # type: ignore[index,return-value]
 
 
-def evaluate(run: Runner, value: str, at: str, rule: str = "TEMP-HI", *extra: str) -> dict:  # type: ignore[type-arg]
-    argv = ("alarm", "evaluate", "--rule", rule, "--value", value, "--at", at, *extra)
+def _alarm_call(run: Runner, key: str, argv: tuple[str, ...]) -> dict:  # type: ignore[type-arg]
     status, payload, text = run(*argv)
     assert status == 0, text
-    return payload["evaluation"]  # type: ignore[index,return-value]
+    return payload[key]  # type: ignore[index,return-value]
+
+
+def evaluate(run: Runner, value: str, at: str, rule: str = "TEMP-HI", *extra: str) -> dict:  # type: ignore[type-arg]
+    argv = ("alarm", "evaluate", "--rule", rule, "--value", value, "--at", at, *extra)
+    return _alarm_call(run, "evaluation", argv)
 
 
 def raise_alarm(
     run: Runner, code: str, value: str = "70", at: str = T0, rule: str = "TEMP-HI", *extra: str
 ) -> dict:  # type: ignore[type-arg]
     argv = ("alarm", "raise", code, "--rule", rule, "--value", value, "--at", at, *extra)
-    status, payload, text = run(*argv)
-    assert status == 0, text
-    return payload["alarm"]  # type: ignore[index,return-value]
+    return _alarm_call(run, "alarm", argv)
 
 
 def test_rule_add_show_list_and_filters(seeded: Runner) -> None:
@@ -174,49 +178,16 @@ def test_raise_errors(seeded: Runner) -> None:
     )
     # Asset-scoped rule refuses a different asset; site-wide rule
     # refuses an asset from another site.
-    wrong_asset = seeded(
-        "alarm",
-        "raise",
-        "ALM-Y",
-        "--rule",
-        "TEMP-HI",
-        "--value",
-        "70",
-        "--at",
-        T0,
-        "--asset",
-        "BAT-01",
-    )
-    assert wrong_asset[1]["error"] == "asset_rule_mismatch"  # type: ignore[index]
+    wrong = "alarm raise ALM-Y --rule TEMP-HI --value 70 --at " + T0 + " --asset BAT-01"
+    assert err(seeded, wrong) == "asset_rule_mismatch"
     ok(seeded, "site add SITE-02 --name South --kind solar --grid-limit-kw 100")
     ok(seeded, "asset add PV-02 --site SITE-02 --kind solar_array --name A2 --rated-kw 100")
     rule_ok(seeded, "SITE-WIDE")
-    foreign = seeded(
-        "alarm",
-        "evaluate",
-        "--rule",
-        "SITE-WIDE",
-        "--value",
-        "70",
-        "--at",
-        T0,
-        "--asset",
-        "PV-02",
-    )
-    assert foreign[1]["error"] == "asset_site_mismatch"  # type: ignore[index]
+    foreign = "alarm evaluate --rule SITE-WIDE --value 70 --at " + T0 + " --asset PV-02"
+    assert err(seeded, foreign) == "asset_site_mismatch"
     # A re-raise stamped before the original raise is refused.
-    early = seeded(
-        "alarm",
-        "raise",
-        "ALM-HOT",
-        "--rule",
-        "TEMP-HI",
-        "--value",
-        "70",
-        "--at",
-        "2025-12-31T23:59:00Z",
-    )
-    assert early[1]["error"] == "out_of_order"  # type: ignore[index]
+    early = "alarm raise ALM-HOT --rule TEMP-HI --value 70 --at 2025-12-31T23:59:00Z"
+    assert err(seeded, early) == "out_of_order"
 
 
 def test_evaluate_deadband_boundaries_above(seeded: Runner) -> None:
@@ -322,16 +293,7 @@ def test_evaluate_delay_pending_reset_and_raise(seeded: Runner) -> None:
 def test_evaluate_delay_out_of_order(seeded: Runner) -> None:
     rule_ok(seeded, **{"--delay-seconds": "60"})
     evaluate(seeded, "70", "2026-01-01T00:10:00Z")
-    early = seeded(
-        "alarm",
-        "evaluate",
-        "--rule",
-        "TEMP-HI",
-        "--value",
-        "70",
-        "--at",
-        "2026-01-01T00:09:00Z",
-    )
+    early = seeded(*"alarm evaluate --rule TEMP-HI --value 70 --at 2026-01-01T00:09:00Z".split())
     assert early[0] == 2 and early[1]["error"] == "out_of_order"  # type: ignore[index]
 
 
@@ -427,11 +389,7 @@ def test_operator_transition_errors(seeded: Runner) -> None:
     assert err(seeded, "alarm unshelve ALM-HOT --at 2026-01-01T01:05:00Z") == "bad_transition"
     # Shelve needs a future until and a non-blank reason.
     past = seeded(
-        "alarm",
-        "shelve",
-        "ALM-HOT",
-        "--at",
-        "2026-01-01T01:05:00Z",
+        *"alarm shelve ALM-HOT --at 2026-01-01T01:05:00Z".split(),
         "--until",
         "2026-01-01T01:05:00Z",
         "--reason",
@@ -575,29 +533,11 @@ def test_alarm_mutations_require_authorized_actor(seeded: Runner) -> None:
 
 def test_alarm_text_output(seeded: Runner) -> None:
     rule_ok(seeded, **{"--delay-seconds": "60"})
-    status, _, text = seeded(
-        "alarm",
-        "evaluate",
-        "--rule",
-        "TEMP-HI",
-        "--value",
-        "70",
-        "--at",
-        T0,
-        as_json=False,
-    )
+    pending = f"alarm evaluate --rule TEMP-HI --value 70 --at {T0}"
+    status, _, text = seeded(*pending.split(), as_json=False)
     assert status == 0 and "pending" in text and "60s of delay" in text
-    status, _, text = seeded(
-        "alarm",
-        "evaluate",
-        "--rule",
-        "TEMP-HI",
-        "--value",
-        "70",
-        "--at",
-        "2026-01-01T00:01:00Z",
-        as_json=False,
-    )
+    raised = "alarm evaluate --rule TEMP-HI --value 70 --at 2026-01-01T00:01:00Z"
+    status, _, text = seeded(*raised.split(), as_json=False)
     assert status == 0 and "raised" in text and "ALM-0001" in text
     status, _, text = seeded(
         "alarm-report", "escalations", "--at", "2026-01-01T01:00:00Z", as_json=False
