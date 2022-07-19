@@ -34,8 +34,8 @@ def _alarm_call(run: Runner, key: str, argv: tuple[str, ...]) -> dict:  # type: 
 
 
 def evaluate(run: Runner, value: str, at: str, rule: str = "TEMP-HI", *extra: str) -> dict:  # type: ignore[type-arg]
-    argv = ("alarm", "evaluate", "--rule", rule, "--value", value, "--at", at, *extra)
-    return _alarm_call(run, "evaluation", argv)
+    text = f"alarm evaluate --rule {rule} --value {value} --at {at}"
+    return _alarm_call(run, "evaluation", (*text.split(), *extra))
 
 
 def raise_alarm(
