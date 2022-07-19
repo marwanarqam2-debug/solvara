@@ -561,3 +561,32 @@ def test_alarm_text_output(seeded: Runner) -> None:
     assert status == 1 and "ALM-0001" in text
     status, _, text = seeded("alarm-report", "escalations", "--at", T0, as_json=False)
     assert status == 0 and "no escalated alarms" in text
+
+
+def test_auto_code_skips_taken_numbers_and_order_guards(seeded: Runner) -> None:
+    rule_ok(seeded)
+    rule_ok(seeded, "R-02", **{"--metric": "power", "--severity": "major"})
+    # ALM-0002 taken by hand, so the auto-generator steps over it.
+    raise_alarm(seeded, "ALM-0002", "70", "2026-01-01T01:00:00Z", "R-02")
+    raised = evaluate(seeded, "70", "2026-01-01T01:00:00Z")
+    assert raised["alarm"]["code"] == "ALM-0003"
+    # An auto-clear stamped before the raise is refused, alarm stays open.
+    early = "alarm evaluate --rule TEMP-HI --value 40 --at 2026-01-01T00:30:00Z"
+    assert err(seeded, early) == "out_of_order"
+    assert ok(seeded, "alarm show ALM-0003")["alarm"]["status"] == "active"
+    ok(
+        seeded,
+        "alarm shelve ALM-0003 --at 2026-01-01T01:10:00Z"
+        " --until 2026-01-01T03:00:00Z --reason Window",
+    )
+    assert err(seeded, "alarm unshelve ALM-0003 --at 2026-01-01T00:45:00Z") == "out_of_order"
+    # Negative report answers render as text too.
+    status, _, text = seeded("alarm-report", "stale", "--at", "2026-01-01T02:00:00Z", as_json=False)
+    assert status == 0 and "no stale alarms" in text
+    flood = (
+        "alarm-report flood --site SITE-01 --from "
+        + T0
+        + " --to 2026-01-01T02:00:00Z --threshold 10"
+    )
+    status, _, text = seeded(*flood.split(), as_json=False)
+    assert status == 0 and "not flooding" in text
