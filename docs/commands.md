@@ -408,6 +408,54 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `part report [--work-order WO]` — net consumption (consumed minus
   returned) per work order and part.
 
+## Alarms
+
+- `alarm-rule add CODE --site SITE --name NAME --metric power|temperature|soc|voltage|frequency|status --comparator above|below --threshold VALUE --severity info|warning|major|critical [--asset ASSET] [--deadband VALUE] [--delay-seconds N]`
+  — values are decimal milli-units (stored exactly as integers);
+  an asset-scoped rule's asset must belong to the site.
+- `alarm-rule list [--site SITE] [--asset ASSET] [--status active|disabled|retired] [--severity S] [--metric M]`,
+  `alarm-rule show CODE`
+- `alarm-rule disable CODE`, `alarm-rule enable CODE`,
+  `alarm-rule retire CODE` — disabled and retired rules raise
+  nothing; retiring is final.
+- `alarm raise CODE --rule RULE --value VALUE --at TIMESTAMP [--asset ASSET] [--message TEXT]`
+  — manual raise, bypassing threshold and delay; if an alarm is
+  already open for the rule and asset it counts as a re-raise on
+  that alarm (peak and raise count updated) instead of duplicating.
+- `alarm evaluate --rule RULE --value VALUE --at TIMESTAMP [--asset ASSET] [--code CODE] [--message TEXT]`
+  — one reading against a rule. Breach is strictly beyond
+  threshold plus deadband; back at or inside the threshold
+  auto-clears an active or acknowledged alarm; in between is the
+  hysteresis hold zone where nothing changes. With a delay, the
+  breach must persist for `--delay-seconds` before raising, and a
+  non-breaching reading resets that clock. Shelved alarms are
+  never auto-cleared.
+- `alarm list [--site SITE] [--asset ASSET] [--rule RULE] [--status active|acknowledged|shelved|cleared] [--severity S]`,
+  `alarm show CODE` — show includes the full event ledger.
+- `alarm ack CODE [--at TIMESTAMP]` — active alarms only.
+- `alarm shelve CODE --until TIMESTAMP --reason TEXT [--at TIMESTAMP]`
+  — park an active or acknowledged alarm; the reason is required
+  and `--until` must be after the shelving instant.
+- `alarm unshelve CODE [--at TIMESTAMP]` — back to active, or to
+  acknowledged if it had been acked before shelving.
+- `alarm clear CODE --note TEXT [--at TIMESTAMP]` — clear an open
+  alarm; the note is required.
+- `alarm-report kpis --site SITE --from TIMESTAMP --to TIMESTAMP`
+  — raised/cleared counts, MTTA/MTTR with exact totals,
+  ack-within-target percentage (target is the escalation limit),
+  severity/status breakdowns, top rules by raises, stale actives.
+- `alarm-report escalations --at TIMESTAMP [--site SITE]` — active
+  alarms unacknowledged beyond their severity limit (critical
+  15m, major 60m, warning 240m, info never); newly escalated
+  alarms are stamped once with an event, so re-running is safe.
+  Exits `1` when any alarm is escalated.
+- `alarm-report flood --site SITE --from TIMESTAMP --to TIMESTAMP [--threshold N]`
+  — raises plus re-raises in the window versus the threshold
+  (default 10); exits `1` when flooding.
+- `alarm-report stale --at TIMESTAMP [--site SITE] [--min-age-seconds N]`
+  — open alarms at least that old (default one day); exits `1`
+  when any are stale.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,

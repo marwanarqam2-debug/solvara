@@ -528,4 +528,82 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "CREATE INDEX emission_region_idx" " ON emission_factors(region, valid_from)",
         ),
     ),
+    (
+        18,
+        (
+            """
+            CREATE TABLE alarm_rules (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                asset_id INTEGER REFERENCES assets(id),
+                name TEXT NOT NULL,
+                metric TEXT NOT NULL CHECK (metric IN
+                    ('power','temperature','soc','voltage','frequency','status')),
+                comparator TEXT NOT NULL CHECK (comparator IN ('above','below')),
+                threshold_milli INTEGER NOT NULL,
+                severity TEXT NOT NULL CHECK (severity IN
+                    ('info','warning','major','critical')),
+                deadband_milli INTEGER NOT NULL DEFAULT 0
+                    CHECK (deadband_milli >= 0),
+                delay_seconds INTEGER NOT NULL DEFAULT 0
+                    CHECK (delay_seconds >= 0 AND delay_seconds <= 86400),
+                enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+                status TEXT NOT NULL
+                    CHECK (status IN ('active','disabled','retired')),
+                pending_since TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX alarm_rules_site_idx ON alarm_rules(site_id, status)",
+            "CREATE INDEX alarm_rules_asset_idx ON alarm_rules(asset_id, status)",
+            """
+            CREATE TABLE alarms (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                rule_id INTEGER NOT NULL REFERENCES alarm_rules(id),
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                asset_id INTEGER REFERENCES assets(id),
+                severity TEXT NOT NULL CHECK (severity IN
+                    ('info','warning','major','critical')),
+                status TEXT NOT NULL CHECK (status IN
+                    ('active','acknowledged','shelved','cleared')),
+                raised_at TEXT NOT NULL,
+                ack_at TEXT,
+                ack_by TEXT NOT NULL DEFAULT '',
+                shelved_until TEXT,
+                shelved_by TEXT NOT NULL DEFAULT '',
+                shelve_reason TEXT NOT NULL DEFAULT '',
+                cleared_at TEXT,
+                cleared_by TEXT NOT NULL DEFAULT '',
+                clear_note TEXT NOT NULL DEFAULT '',
+                escalated_at TEXT,
+                peak_value_milli INTEGER NOT NULL,
+                last_value_milli INTEGER NOT NULL,
+                raise_count INTEGER NOT NULL DEFAULT 1 CHECK (raise_count >= 1),
+                message TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX alarms_site_idx ON alarms(site_id, status, raised_at)",
+            "CREATE INDEX alarms_rule_idx ON alarms(rule_id, status)",
+            "CREATE INDEX alarms_asset_idx ON alarms(asset_id, status)",
+            """
+            CREATE TABLE alarm_events (
+                id INTEGER PRIMARY KEY,
+                alarm_id INTEGER NOT NULL REFERENCES alarms(id),
+                at TEXT NOT NULL,
+                actor TEXT NOT NULL,
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('raised','acknowledged','shelved','unshelved',
+                     'cleared','escalated','re_raised')),
+                detail TEXT NOT NULL DEFAULT ''
+            )
+            """,
+            "CREATE INDEX alarm_events_alarm_idx ON alarm_events(alarm_id, at)",
+            "CREATE INDEX alarm_events_at_idx ON alarm_events(at, kind)",
+        ),
+    ),
 )
