@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from solvara import crew as c
+from solvara import parts as c
 from solvara import stock
 from solvara.cli_common import (
     CODE_ARG,
