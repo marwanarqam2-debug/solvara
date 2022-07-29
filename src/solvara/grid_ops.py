@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from solvara import entity, grid, metering, validate
+from solvara import entity, grid, grid_limits, metering, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
@@ -266,7 +266,7 @@ def comply_instruction(store: Store, actor: str, code: str, *, at: str) -> Paylo
                     f"derived curtailment code {curtailment_code} exceeds 32 characters",
                     code="bad_code",
                 )
-            grid.add_curtailment(
+            grid_limits.add_curtailment(
                 store,
                 actor,
                 code=curtailment_code,
@@ -357,7 +357,7 @@ def compliance_report(store: Store, *, site_code: str, start: datetime, end: dat
         peak_w = max(peak_w, average_w)
         ceilings = [
             int(
-                grid.effective_limit_w(store, site_code, format_instant(moment))[
+                grid_limits.effective_limit_w(store, site_code, format_instant(moment))[
                     "effective_limit_w"
                 ]
             )
@@ -406,7 +406,7 @@ def compliance_report(store: Store, *, site_code: str, start: datetime, end: dat
 def _has_full_stop(store: Store, site_code: str, begin: datetime, finish: datetime) -> bool:
     """True when a 0 W source binds at either end (a real full stop)."""
     for moment in (begin, finish):
-        report = grid.effective_limit_w(store, site_code, format_instant(moment))
+        report = grid_limits.effective_limit_w(store, site_code, format_instant(moment))
         if any(int(source["limit_w"]) == 0 for source in report["sources"]):
             return True
     return False
@@ -414,7 +414,7 @@ def _has_full_stop(store: Store, site_code: str, begin: datetime, finish: dateti
 
 def headroom_report(store: Store, *, site_code: str, at: str) -> Payload:
     """Operating rated power against the effective ceiling at an instant."""
-    limit = grid.effective_limit_w(store, site_code, at)
+    limit = grid_limits.effective_limit_w(store, site_code, at)
     capacity = site_capacity(store, site_code)
     operating_w = int(capacity["operating_rated_w"])
     ceiling_w = int(limit["effective_limit_w"])

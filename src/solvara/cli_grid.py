@@ -6,7 +6,7 @@ import argparse
 from typing import Any
 
 from solvara import cli_common as cc
-from solvara import grid, grid_ops
+from solvara import grid, grid_limits, grid_ops
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 from solvara.timeutil import parse_instant
@@ -99,7 +99,7 @@ def _verify(args: argparse.Namespace, store: Store, actor: str) -> Payload:
 
 
 def _curtailment_estimate(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = grid.curtailment_estimate(store, args.code)
+    report = grid_limits.curtailment_estimate(store, args.code)
     lines = [
         f"{report['curtailment']} at {report['site']}: estimated curtailed"
         f" {report['estimated_curtailed_kwh']} kWh (upper bound)"
@@ -108,7 +108,7 @@ def _curtailment_estimate(args: argparse.Namespace, store: Store) -> tuple[Paylo
 
 
 def _limit(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = grid.effective_limit_w(store, args.site, args.at)
+    report = grid_limits.effective_limit_w(store, args.site, args.at)
     lines = [
         f"{report['site']} at {report['at']}: effective limit"
         f" {report['effective_limit_w']} W (binding {report['binding_source']},"
@@ -370,7 +370,7 @@ def register(sub: Any) -> None:
                 cc.entity_handler(
                     "curtailment",
                     [],
-                    lambda a, s, actor: grid.add_curtailment(
+                    lambda a, s, actor: grid_limits.add_curtailment(
                         s,
                         actor,
                         code=a.code,
@@ -396,7 +396,7 @@ def register(sub: Any) -> None:
                 cc.list_handler(
                     "curtailments",
                     _CURTAILMENT_COLUMNS,
-                    lambda a, s: grid.list_curtailments(s, site_code=a.site),
+                    lambda a, s: grid_limits.list_curtailments(s, site_code=a.site),
                 ),
                 (cc.arg("--site"),),
             ),
@@ -405,7 +405,7 @@ def register(sub: Any) -> None:
                 "cancel a curtailment",
                 cc.message_handler(
                     "curtailment",
-                    lambda a, s, actor: grid.cancel_curtailment(s, actor, a.code),
+                    lambda a, s, actor: grid_limits.cancel_curtailment(s, actor, a.code),
                     lambda item: f"{item['code']} cancelled",
                 ),
                 (cc.CODE_ARG,),
