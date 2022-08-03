@@ -5,7 +5,7 @@ the balance at a site is the sum of its deltas, so the ledger and the
 balance cannot disagree. Stock is tracked per part per site because
 a fuse at one plant does not help a crew at another. Consumption
 against a work order draws stock down when the part is tracked at
-the asset's site (see ``crew.consume_part``); untracked parts keep
+the asset's site (see ``parts.consume_part``); untracked parts keep
 the old consumption-only behaviour so existing records stay valid.
 Adjustments require a reason and may not drive a balance negative.
 """
