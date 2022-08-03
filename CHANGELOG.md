@@ -5,6 +5,22 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.25.0] - 2023-12-24
+
+### Added
+
+- SCADA alarm management (schema v18): alarm rules with severity,
+  deadband and delay; manual and threshold-evaluated raises with
+  re-raise dedupe and peak tracking; acknowledge/shelve/unshelve/
+  clear lifecycle with an event ledger; escalation, flood and stale
+  checks; KPI report with MTTA/MTTR and acknowledgement targets.
+
+### Changed
+
+- Split oversized modules at real seams: mid migrations (v8-13)
+  from late migrations, spare parts from crew scheduling, and
+  curtailments/effective-limit from grid agreements.
+
 ## [0.24.2] - 2023-12-23
 
 ### Changed
