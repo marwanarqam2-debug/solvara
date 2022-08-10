@@ -59,6 +59,18 @@ def row_lookup(
     return lookup
 
 
+def require_written(row: Row | None) -> Row:
+    """Return a row just written in this transaction, or raise.
+
+    The row was inserted or updated moments earlier under the same
+    lock, so a missing row means the write path is broken, not that
+    the operator named something unknown.
+    """
+    if row is None:  # pragma: no cover - row was just written in this transaction
+        raise NotFoundError("record vanished after write", code="not_found")
+    return row
+
+
 def require_row(row: Row | None, label: str, code: str, error_code: str | None = None) -> Row:
     """Return ``row`` or raise the entity's typed not-found error."""
     if row is None:
