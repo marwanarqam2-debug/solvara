@@ -19,6 +19,19 @@ from solvara.cli_common import (
     list_handler,
 )
 
+# Consume and return share one work-order/part/quantity shape.
+_WORK_PART_ARGS = (WORK_ORDER_ARG, PART_ARG, QUANTITY_ARG, NOTE_ARG)
+
+
+def _work_part_kwargs(a: Any) -> dict[str, Any]:
+    return {
+        "work_order_code": a.work_order,
+        "part_code": a.part,
+        "quantity": a.quantity,
+        "note": a.note or "",
+    }
+
+
 _part_add = entity_handler(
     "part",
     [],
@@ -47,15 +60,7 @@ _part_receive = entity_handler(
 _part_return = entity_handler(
     "movement",
     [],
-    lambda a, s, actor: stock.return_part(
-        s,
-        actor,
-        code=a.code,
-        work_order_code=a.work_order,
-        part_code=a.part,
-        quantity=a.quantity,
-        note=a.note or "",
-    ),
+    lambda a, s, actor: stock.return_part(s, actor, code=a.code, **_work_part_kwargs(a)),
 )
 _part_adjust = entity_handler(
     "movement",
@@ -104,14 +109,7 @@ _part_movements = list_handler(
 _part_consume = entity_handler(
     "consumption",
     [],
-    lambda a, s, actor: c.consume_part(
-        s,
-        actor,
-        work_order_code=a.work_order,
-        part_code=a.part,
-        quantity=a.quantity,
-        note=a.note or "",
-    ),
+    lambda a, s, actor: c.consume_part(s, actor, **_work_part_kwargs(a)),
 )
 _part_report = list_handler(
     "consumption",
@@ -148,12 +146,7 @@ def register(sub: Any) -> None:
                 "consume",
                 "record consumption on a work order",
                 _part_consume,
-                (
-                    WORK_ORDER_ARG,
-                    PART_ARG,
-                    QUANTITY_ARG,
-                    NOTE_ARG,
-                ),
+                _WORK_PART_ARGS,
             ),
             ("report", "net consumption by work order", _part_report, (arg("--work-order"),)),
             (
@@ -172,13 +165,7 @@ def register(sub: Any) -> None:
                 "return",
                 "return unused parts from a work order",
                 _part_return,
-                (
-                    CODE_ARG,
-                    WORK_ORDER_ARG,
-                    PART_ARG,
-                    QUANTITY_ARG,
-                    NOTE_ARG,
-                ),
+                (CODE_ARG, *_WORK_PART_ARGS),
             ),
             (
                 "adjust",

@@ -9,18 +9,11 @@ from crew.py, where parts had grown alongside crew scheduling.
 from __future__ import annotations
 
 from solvara import entity, stock, validate
-from solvara.errors import ConflictError, NotFoundError, ValidationError
+from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.store import Row, Store
+from solvara.store import Store
 from solvara.timeutil import format_instant, now_utc
 from solvara.units import require_positive
-
-
-def _must(row: Row | None) -> Row:
-    if row is None:  # pragma: no cover - row was just written in this transaction
-        raise NotFoundError("record vanished after write", code="not_found")
-    return row
-
 
 _PART_SPEC: entity.Spec = (
     "code",
@@ -53,7 +46,7 @@ def add_part(
         )
         store.audit(actor, "part.add", "part", code, name)
         row = store.fetch_one("SELECT * FROM spare_parts WHERE code = ?", (code,))
-        return entity.present(_must(row), _PART_SPEC)
+        return entity.present(entity.require_written(row), _PART_SPEC)
 
 
 def list_parts(store: Store) -> list[Payload]:

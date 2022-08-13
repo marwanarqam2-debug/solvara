@@ -12,10 +12,10 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from solvara import entity, validate
-from solvara.errors import ConflictError, NotFoundError, ValidationError
+from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
-from solvara.store import Row, Store
+from solvara.store import Store
 from solvara.timeutil import format_instant, now_utc, overlaps, parse_day, parse_instant
 from solvara.units import require_positive
 
@@ -39,12 +39,6 @@ MIN_REST = timedelta(hours=11)
 MAX_SHIFT = timedelta(hours=12)
 MAX_WEEKLY = timedelta(hours=60)
 WEEK = timedelta(days=7)
-
-
-def _must(row: Row | None) -> Row:
-    if row is None:  # pragma: no cover - row was just written in this transaction
-        raise NotFoundError("record vanished after write", code="not_found")
-    return row
 
 
 _CREW_SPEC: entity.Spec = (
@@ -168,7 +162,7 @@ def add_certification(
             " WHERE certifications.code = ?",
             (code,),
         )
-        return entity.present(_must(row), _CERT_SPEC)
+        return entity.present(entity.require_written(row), _CERT_SPEC)
 
 
 list_certifications = entity.lister(
@@ -306,7 +300,7 @@ def add_shift(
         )
         store.audit(actor, "shift.add", "shift", code, f"{crew_code} {duty}")
         created = store.fetch_one(f"{_SHIFT_SELECT} WHERE shifts.code = ?", (code,))
-        return entity.present(_must(created), _SHIFT_SPEC)
+        return entity.present(entity.require_written(created), _SHIFT_SPEC)
 
 
 def cancel_shift(store: Store, actor: str, code: str) -> Payload:
@@ -319,7 +313,7 @@ def cancel_shift(store: Store, actor: str, code: str) -> Payload:
         store.execute("UPDATE shifts SET status = 'cancelled' WHERE id = ?", (row["id"],))
         store.audit(actor, "shift.cancel", "shift", str(row["code"]))
         updated = store.fetch_one(f"{_SHIFT_SELECT} WHERE shifts.code = ?", (code,))
-        return entity.present(_must(updated), _SHIFT_SPEC)
+        return entity.present(entity.require_written(updated), _SHIFT_SPEC)
 
 
 list_shifts = entity.lister(
