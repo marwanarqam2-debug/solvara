@@ -5,6 +5,13 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.25.1] - 2023-12-24
+
+### Changed
+
+- Shared written-row guard and work-part CLI shape, restoring the
+  duplication gate after v0.25.0 (blocks ceiling ratcheted 46 to 45).
+
 ## [0.25.0] - 2023-12-24
 
 ### Added
