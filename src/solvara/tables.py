@@ -51,6 +51,11 @@ TABLE_ORDER = (
     "warranties",
     "warranty_claims",
     "emission_factors",
+    "land_leases",
+    "lease_payments",
+    "site_permits",
+    "insurance_policies",
+    "insurance_claims",
     "users",
     "audit_log",
 )

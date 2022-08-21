@@ -528,4 +528,143 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "CREATE INDEX emission_region_idx" " ON emission_factors(region, valid_from)",
         ),
     ),
+    (
+        19,
+        (
+            """
+            CREATE TABLE land_leases (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                landlord TEXT NOT NULL,
+                parcel_ref TEXT NOT NULL,
+                area_m2 INTEGER NOT NULL CHECK (area_m2 > 0),
+                starts_on TEXT NOT NULL,
+                ends_on TEXT NOT NULL,
+                annual_rent_cents INTEGER NOT NULL CHECK (annual_rent_cents >= 0),
+                rent_escalation_bp INTEGER NOT NULL DEFAULT 0
+                    CHECK (rent_escalation_bp >= 0 AND rent_escalation_bp <= 10000),
+                payment_frequency TEXT NOT NULL
+                    CHECK (payment_frequency IN ('monthly','quarterly','annual')),
+                status TEXT NOT NULL CHECK (status IN
+                    ('draft','active','suspended','expired','terminated')),
+                notice_period_days INTEGER NOT NULL DEFAULT 90
+                    CHECK (notice_period_days >= 0 AND notice_period_days <= 3650),
+                renewal_option INTEGER NOT NULL DEFAULT 0
+                    CHECK (renewal_option IN (0, 1)),
+                created_by TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (ends_on > starts_on)
+            )
+            """,
+            "CREATE INDEX land_leases_site_idx" " ON land_leases(site_id, parcel_ref, status)",
+            """
+            CREATE TABLE lease_payments (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                lease_id INTEGER NOT NULL REFERENCES land_leases(id),
+                period_start TEXT NOT NULL,
+                period_end TEXT NOT NULL,
+                due_on TEXT NOT NULL,
+                amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
+                paid_cents INTEGER NOT NULL DEFAULT 0 CHECK (paid_cents >= 0),
+                waived_cents INTEGER NOT NULL DEFAULT 0 CHECK (waived_cents >= 0),
+                status TEXT NOT NULL
+                    CHECK (status IN ('scheduled','paid','waived')),
+                paid_on TEXT,
+                reference TEXT NOT NULL DEFAULT '',
+                waive_reason TEXT NOT NULL DEFAULT '',
+                generated_by TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (period_end > period_start),
+                CHECK (paid_cents + waived_cents <= amount_cents),
+                UNIQUE (lease_id, due_on)
+            )
+            """,
+            "CREATE INDEX lease_payments_due_idx" " ON lease_payments(status, due_on)",
+            """
+            CREATE TABLE site_permits (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('planning','environmental','grid_connection','building',
+                     'operating','other')),
+                authority TEXT NOT NULL,
+                reference TEXT NOT NULL,
+                issued_on TEXT,
+                expires_on TEXT,
+                status TEXT NOT NULL CHECK (status IN
+                    ('applied','granted','refused','expired','revoked')),
+                conditions TEXT NOT NULL DEFAULT '',
+                created_by TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (expires_on IS NULL OR issued_on IS NULL
+                       OR expires_on > issued_on)
+            )
+            """,
+            "CREATE INDEX site_permits_site_idx" " ON site_permits(site_id, kind, status)",
+            """
+            CREATE TABLE insurance_policies (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER REFERENCES sites(id),
+                asset_id INTEGER REFERENCES assets(id),
+                insurer TEXT NOT NULL,
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('property','business_interruption','liability','cyber')),
+                starts_on TEXT NOT NULL,
+                ends_on TEXT NOT NULL,
+                premium_cents INTEGER NOT NULL CHECK (premium_cents >= 0),
+                deductible_cents INTEGER NOT NULL CHECK (deductible_cents >= 0),
+                cover_limit_cents INTEGER NOT NULL CHECK (cover_limit_cents > 0),
+                status TEXT NOT NULL
+                    CHECK (status IN ('active','void','expired')),
+                created_by TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (site_id IS NOT NULL OR asset_id IS NOT NULL),
+                CHECK (ends_on > starts_on),
+                CHECK (deductible_cents <= cover_limit_cents)
+            )
+            """,
+            "CREATE INDEX insurance_policies_site_idx"
+            " ON insurance_policies(site_id, kind, status)",
+            "CREATE INDEX insurance_policies_asset_idx"
+            " ON insurance_policies(asset_id, kind, status)",
+            """
+            CREATE TABLE insurance_claims (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                policy_id INTEGER NOT NULL REFERENCES insurance_policies(id),
+                incident_ref TEXT NOT NULL DEFAULT '',
+                title TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN
+                    ('draft','submitted','approved','rejected','settled',
+                     'withdrawn')),
+                claimed_cents INTEGER NOT NULL CHECK (claimed_cents > 0),
+                approved_cents INTEGER
+                    CHECK (approved_cents IS NULL OR approved_cents >= 0),
+                deductible_cents INTEGER
+                    CHECK (deductible_cents IS NULL OR deductible_cents >= 0),
+                net_payable_cents INTEGER
+                    CHECK (net_payable_cents IS NULL OR net_payable_cents >= 0),
+                created_by TEXT NOT NULL,
+                submitted_by TEXT NOT NULL DEFAULT '',
+                submitted_on TEXT,
+                decided_by TEXT NOT NULL DEFAULT '',
+                decided_on TEXT,
+                decision_note TEXT NOT NULL DEFAULT '',
+                settled_on TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX insurance_claims_policy_idx" " ON insurance_claims(policy_id, status)",
+        ),
+    ),
 )
