@@ -1,0 +1,94 @@
+"""Date-window arithmetic shared by tenure and cover registers.
+
+Land leases, site permits and insurance policies are all instruments
+that run over a half-open ``[starts_on, ends_on)`` window, escalate or
+expire on anniversaries, and are reported as-of a date. The window
+rules live here once so the three registers classify "in force",
+"lapsed" and "expiring soon" identically instead of drifting apart.
+"""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+from solvara.errors import ValidationError
+from solvara.timeutil import add_months
+from solvara.units import half_up_div
+
+
+def require_window(start: date, end: date, label: str) -> None:
+    """Refuse a window that ends on or before it starts."""
+    if end <= start:
+        raise ValidationError(f"{label} ends_on must be after starts_on", code="bad_period")
+
+
+def require_within_days(within_days: int) -> int:
+    if within_days < 0:
+        raise ValidationError("within_days must not be negative", code="negative_value")
+    return within_days
+
+
+def in_window(start: date, end: date | None, as_of: date) -> bool:
+    """Half-open membership; an open-ended window never lapses."""
+    return start <= as_of and (end is None or as_of < end)
+
+
+def expiry_class(end: date | None, as_of: date, within_days: int) -> str:
+    """Classify a window end relative to ``as_of`` for expiry reports.
+
+    ``lapsed`` means the end has been reached while the instrument is
+    still recorded live; ``expiring`` means it ends inside the report
+    horizon; ``open_ended`` instruments have no end to report.
+    """
+    if end is None:
+        return "open_ended"
+    if end <= as_of:
+        return "lapsed"
+    if end <= as_of + timedelta(days=within_days):
+        return "expiring"
+    return "current"
+
+
+def days_until(day: date | None, as_of: date) -> int | None:
+    return None if day is None else (day - as_of).days
+
+
+def completed_years(start: date, as_of: date) -> int:
+    """Whole anniversaries of ``start`` reached by ``as_of`` (0 before)."""
+    if as_of < start:
+        return 0
+    years = as_of.year - start.year
+    if add_months(start, 12 * years) > as_of:
+        years -= 1
+    return max(0, years)
+
+
+def escalated_annual_cents(base_cents: int, escalation_bp: int, years: int) -> int:
+    """Annual amount after ``years`` compound escalations, exact cents.
+
+    The compound factor is applied as one integer fraction
+    ``(10000 + bp) ** years / 10000 ** years`` and rounded half-up
+    once, so year three is not the product of three rounded years.
+    """
+    if years <= 0 or escalation_bp == 0:
+        return base_cents
+    return half_up_div(base_cents * (10_000 + escalation_bp) ** years, 10_000**years)
+
+
+def notice_deadline(ends_on: date, notice_period_days: int) -> date:
+    """Last day notice can be served for a window ending ``ends_on``."""
+    return ends_on - timedelta(days=notice_period_days)
+
+
+def age_bucket(age_days: int) -> str:
+    """Ageing bucket label for an open item, by whole days old."""
+    if age_days <= 30:
+        return "0-30"
+    if age_days <= 60:
+        return "31-60"
+    if age_days <= 90:
+        return "61-90"
+    return "91+"
+
+
+AGE_BUCKETS = ("0-30", "31-60", "61-90", "91+")
