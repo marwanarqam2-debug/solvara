@@ -194,3 +194,40 @@ def path_handler(
         return {key: result}, [message(result)], 0
 
     return handler
+
+
+BuildOne = Callable[[argparse.Namespace, Store], Payload]
+
+
+def read_handler(key: str, columns: Columns, build: BuildOne) -> HandlerFn:
+    """Show one record without requiring an actor; reads never mutate."""
+
+    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+        item = build(args, store)
+        return showing(key, item, columns or all_keys(item))
+
+    return handler
+
+
+def report_handler(
+    key: str,
+    build: Callable[[argparse.Namespace, Store], Payload],
+    negative: Callable[[Payload], bool],
+) -> HandlerFn:
+    """As-of report whose headline counts render as text lines.
+
+    Exit status is 1 when ``negative`` finds the report's bad news
+    (overdue money, lapsed consent, stale claims), else 0.
+    """
+
+    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+        report = build(args, store)
+        lines = [f"{key} as of {report['as_of']}"]
+        lines += [
+            f"{name}: {report[name]}"
+            for name in report
+            if name.endswith(("_count", "_cents")) and isinstance(report[name], int)
+        ]
+        return {key: report}, lines, 1 if negative(report) else 0
+
+    return handler
