@@ -1,0 +1,162 @@
+"""Land leases, rent schedules/payments, site permits and compliance."""
+
+from tests.conftest import Runner, command
+from tests.test_indexation import err, ok
+
+LEASE_DEFAULTS = {
+    "--site": "SITE-01",
+    "--landlord": "AcmeFarms",
+    "--parcel": "P-9",
+    "--area-m2": "50000",
+    "--starts-on": "2026-01-01",
+    "--ends-on": "2029-01-01",
+    "--annual-rent-usd": "12000",
+    "--escalation-percent": "2.5",
+    "--notice-days": "180",
+}
+
+
+def add_lease(run: Runner, code: str = "LSE-01", **over: str | None) -> dict:  # type: ignore[type-arg]
+    status, payload, _ = command(run, ("lease", "add"), LEASE_DEFAULTS, code, **over)
+    assert status == 0, payload
+    return payload["lease"]  # type: ignore[index,return-value]
+
+
+def active_lease(run: Runner, code: str = "LSE-01", **over: str | None) -> dict:  # type: ignore[type-arg]
+    add_lease(run, code, **over)
+    return ok(run, f"lease status {code} active")["lease"]
+
+
+def test_lease_preview_escalation_years_exact(seeded: Runner) -> None:
+    lease = add_lease(seeded, **{"--renewal-option": None})
+    assert lease["status"] == "draft"
+    assert lease["annual_rent_cents"] == 1_200_000
+    assert lease["rent_escalation_bp"] == 250
+    assert lease["notice_deadline"] == "2028-07-05"
+    assert lease["term_days"] == 1096
+    assert lease["renewal_option"] is True
+    preview = ok(seeded, "lease preview LSE-01")["preview"]
+    assert preview["period_count"] == 36
+    amounts = [period["amount_cents"] for period in preview["periods"]]
+    # Year 1: 12000/12. Year 2: +2.5%. Year 3: 12000*1.025^2/12,
+    # which is 105062.5 cents and rounds half-up per period.
+    assert amounts[:12] == [100_000] * 12
+    assert amounts[12:24] == [102_500] * 12
+    assert amounts[24:] == [105_063] * 12
+    assert preview["total_cents"] == 3_690_756
+    boundary = preview["periods"][12]
+    assert boundary["due_on"] == "2027-01-01"
+    assert boundary["lease_year"] == 2
+    assert boundary["annual_rent_cents"] == 1_230_000
+    assert preview["periods"][24]["annual_rent_cents"] == 1_260_750
+    # Preview writes nothing.
+    shown = ok(seeded, "lease show LSE-01 --as-of 2026-06-01")["lease"]
+    assert shown["payments_count"] == 0
+    assert shown["current_annual_rent_cents"] == 1_200_000
+    later = ok(seeded, "lease show LSE-01 --as-of 2028-06-01")["lease"]
+    assert later["current_annual_rent_cents"] == 1_260_750
+
+
+def test_quarterly_and_truncated_annual_schedules(seeded: Runner) -> None:
+    add_lease(
+        seeded,
+        "LSE-Q",
+        **{
+            "--parcel": "P-Q",
+            "--starts-on": "2026-01-15",
+            "--ends-on": "2027-04-15",
+            "--annual-rent-usd": "10000",
+            "--escalation-percent": "10",
+            "--frequency": "quarterly",
+        },
+    )
+    periods = ok(seeded, "lease preview LSE-Q")["preview"]["periods"]
+    assert [p["due_on"] for p in periods] == [
+        "2026-01-15",
+        "2026-04-15",
+        "2026-07-15",
+        "2026-10-15",
+        "2027-01-15",
+    ]
+    assert [p["amount_cents"] for p in periods] == [250_000] * 4 + [275_000]
+    add_lease(
+        seeded,
+        "LSE-A",
+        **{
+            "--parcel": "P-A",
+            "--ends-on": "2027-07-01",
+            "--annual-rent-usd": "36500",
+            "--escalation-percent": "0",
+            "--frequency": "annual",
+        },
+    )
+    annual = ok(seeded, "lease preview LSE-A")["preview"]
+    # Second period is truncated to 181 of 365 days: exactly half-ish
+    # pro-rata at 100 USD/day.
+    assert [p["amount_cents"] for p in annual["periods"]] == [3_650_000, 1_810_000]
+    assert annual["periods"][1]["period_end"] == "2027-07-01"
+    assert annual["total_cents"] == 5_460_000
+
+
+def test_monthly_anchor_and_non_divisible_rent(seeded: Runner) -> None:
+    add_lease(
+        seeded,
+        "LSE-M",
+        **{
+            "--parcel": "P-M",
+            "--starts-on": "2026-01-31",
+            "--ends-on": "2026-05-31",
+            "--annual-rent-usd": "1000",
+            "--escalation-percent": "0",
+        },
+    )
+    periods = ok(seeded, "lease preview LSE-M")["preview"]["periods"]
+    assert [p["due_on"] for p in periods] == [
+        "2026-01-31",
+        "2026-02-28",
+        "2026-03-31",
+        "2026-04-30",
+    ]
+    # 100000 cents / 12 = 8333.33, half-up per period.
+    assert [p["amount_cents"] for p in periods] == [8333] * 4
+
+
+def test_schedule_generation_idempotent_and_guards(seeded: Runner) -> None:
+    add_lease(seeded)
+    assert err(seeded, "lease schedule LSE-01") == "lease_not_active"
+    ok(seeded, "lease status LSE-01 active")
+    generated = ok(seeded, "lease schedule LSE-01")["schedule"]
+    assert generated["created_count"] == 36
+    assert generated["existing_count"] == 0
+    assert generated["created"][0] == "LSE-01-260101"
+    assert generated["payments"][0]["amount_cents"] == 100_000
+    again = ok(seeded, "lease schedule LSE-01")["schedule"]
+    assert again["created_count"] == 0
+    assert again["existing_count"] == 36
+    payments = ok(seeded, "lease payments --as-of 2026-01-01 --lease LSE-01")["payments"]
+    assert len(payments) == 36
+    assert payments[0]["status"] == "scheduled"  # due today is not overdue
+    shown = ok(seeded, "lease show LSE-01 --as-of 2026-01-01")["lease"]
+    assert shown["outstanding_cents"] == 3_690_756
+    assert shown["next_due_on"] == "2026-01-01"
+
+
+def test_schedule_prefix_and_zero_rent(seeded: Runner) -> None:
+    long_code = "LSE-VERY-LONG-CODE-00000001"
+    active_lease(seeded, long_code, **{"--parcel": "P-LONG", "--ends-on": "2026-04-01"})
+    assert err(seeded, f"lease schedule {long_code}") == "bad_code"
+    generated = ok(seeded, f"lease schedule {long_code} --prefix RENT")["schedule"]
+    assert generated["created"] == ["RENT-260101", "RENT-260201", "RENT-260301"]
+    active_lease(
+        seeded,
+        "LSE-FREE",
+        **{"--parcel": "P-FREE", "--ends-on": "2026-03-01", "--annual-rent-usd": "0"},
+    )
+    free = ok(seeded, "lease schedule LSE-FREE")["schedule"]
+    assert [p["status"] for p in free["payments"]] == ["paid", "paid"]
+    assert free["payments"][0]["paid_on"] == "2026-01-01"
+    status, payload, _ = seeded(
+        "lease", "rent-report", "--as-of", "2026-06-01", "--site", "SITE-01"
+    )
+    assert status == 1  # overdue rent is a negative answer
+    assert payload["rent_report"]["overdue_count"] == 3  # type: ignore[index]
