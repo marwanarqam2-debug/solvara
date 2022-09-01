@@ -214,7 +214,13 @@ def set_lease_status(
                         f" on or before {effective}; pay or waive it first",
                         code="unpaid_rent",
                     )
-                future = store.execute(
+                future_row = store.fetch_one(
+                    "SELECT COUNT(*) AS n FROM lease_payments WHERE lease_id = ?"
+                    " AND status = 'scheduled' AND due_on > ?",
+                    (row["id"], effective.isoformat()),
+                )
+                future = int(future_row["n"]) if future_row else 0
+                store.execute(
                     "UPDATE lease_payments SET status = 'waived',"
                     " waived_cents = amount_cents - paid_cents,"
                     " waive_reason = 'lease terminated', updated_at = ?"
