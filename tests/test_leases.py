@@ -420,3 +420,188 @@ def test_lease_list_filters_and_expiry_report(seeded: Runner) -> None:
     assert err(seeded, "lease expiry-report --as-of 2026-01-01 --within-days=-1") == (
         "negative_value"
     )
+
+
+PERMIT_DEFAULTS = {
+    "--site": "SITE-01",
+    "--kind": "operating",
+    "--authority": "EnergyRegulator",
+    "--reference": "OP-2026-001",
+}
+
+
+def add_permit(run: Runner, code: str = "SP-01", **over: str | None) -> dict:  # type: ignore[type-arg]
+    status, payload, _ = command(run, ("sitepermit", "add"), PERMIT_DEFAULTS, code, **over)
+    assert status == 0, payload
+    return payload["site_permit"]  # type: ignore[index,return-value]
+
+
+def test_site_permit_application_to_grant(seeded: Runner) -> None:
+    permit = add_permit(seeded)
+    assert permit["status"] == "applied"
+    assert permit["in_force"] is False
+    assert err(seeded, "sitepermit status SP-01 granted") == "issued_required"
+    granted = ok(
+        seeded,
+        "sitepermit status SP-01 granted --issued-on 2026-02-01"
+        " --expires-on 2031-02-01 --conditions NoiseLimitsApply",
+    )["site_permit"]
+    assert granted["status"] == "granted"
+    assert granted["in_force"] is True
+    assert granted["conditions"] == "NoiseLimitsApply"
+    shown = ok(seeded, "sitepermit show SP-01 --as-of 2026-06-01")["site_permit"]
+    assert shown["days_to_expiry"] == 1706
+    assert shown["expiry"] == "current"
+    assert err(seeded, "sitepermit status SP-01 applied") == "bad_transition"
+    assert err(seeded, "sitepermit status SP-01 granted") == "already_in_status"
+    assert err(seeded, "sitepermit status SP-01 expired --on 2030-01-01") == "not_ended"
+    expired = ok(seeded, "sitepermit status SP-01 expired --on 2031-02-01")["site_permit"]
+    assert expired["status"] == "expired"
+    assert err(seeded, "sitepermit status SP-01 revoked") == "bad_transition"
+
+
+def test_site_permit_refusal_revocation_and_duplicates(seeded: Runner) -> None:
+    add_permit(seeded, "SP-01", **{"--kind": "planning", "--reference": "PL-1"})
+    status, payload, _ = command(
+        seeded,
+        ("sitepermit", "add"),
+        PERMIT_DEFAULTS,
+        "SP-02",
+        **{"--kind": "planning", "--reference": "PL-1"},
+    )
+    assert status == 1
+    assert payload["error"] == "duplicate_permit_reference"  # type: ignore[index]
+    refused = ok(seeded, "sitepermit status SP-01 refused")["site_permit"]
+    assert refused["status"] == "refused"
+    # Once refused, the reference can be recorded again on a new application.
+    add_permit(seeded, "SP-02", **{"--kind": "planning", "--reference": "PL-1"})
+    granted = add_permit(
+        seeded,
+        "SP-03",
+        **{"--kind": "environmental", "--reference": "ENV-1", "--issued-on": "2026-01-01"},
+    )
+    assert granted["status"] == "granted"
+    assert granted["expires_on"] is None
+    assert granted["days_to_expiry"] is None
+    assert granted["expiry"] == "open_ended"
+    assert err(seeded, "sitepermit status SP-03 expired --on 2030-01-01") == "not_ended"
+    revoked = ok(seeded, "sitepermit status SP-03 revoked")["site_permit"]
+    assert revoked["status"] == "revoked"
+    listed = ok(seeded, "sitepermit list --as-of 2026-06-01 --kind planning")["site_permits"]
+    assert [p["code"] for p in listed] == ["SP-01", "SP-02"]
+    by_status = ok(seeded, "sitepermit list --as-of 2026-06-01 --status revoked")["site_permits"]
+    assert [p["code"] for p in by_status] == ["SP-03"]
+    assert err(seeded, "sitepermit show SP-99 --as-of 2026-01-01") == "site_permit_not_found"
+
+
+def test_site_permit_validation(seeded: Runner) -> None:
+    cases = [
+        ({"--expires-on": "2030-01-01"}, "issued_required"),
+        ({"--issued-on": "2026-01-01", "--expires-on": "2026-01-01"}, "bad_period"),
+        ({"--authority": " "}, "blank_value"),
+        ({"--site": "SITE-99"}, "site_not_found"),
+    ]
+    for index, (over, code) in enumerate(cases):
+        status, payload, _ = command(
+            seeded, ("sitepermit", "add"), PERMIT_DEFAULTS, f"SP-B{index}", **over
+        )
+        assert payload["error"] == code, over  # type: ignore[index]
+        assert status in (1, 2)
+
+
+def test_operating_permit_compliance_report(seeded: Runner) -> None:
+    # SITE-01 is operating with no permits at all.
+    status, payload, _ = seeded("sitepermit", "compliance", "--as-of", "2026-06-01")
+    assert status == 1
+    report = payload["compliance"]  # type: ignore[index]
+    assert report["operating_sites"] == 1
+    assert report["compliant_sites"] == 0
+    assert report["violations"] == [
+        {
+            "site": "SITE-01",
+            "reason": "no_operating_permit",
+            "permit": None,
+            "expires_on": None,
+            "recorded_permits": [],
+        }
+    ]
+    # An applied-for permit does not make the site compliant.
+    add_permit(seeded, "SP-01")
+    status, payload, _ = seeded("sitepermit", "compliance", "--as-of", "2026-06-01")
+    assert status == 1
+    assert payload["compliance"]["violations"][0]["recorded_permits"] == ["SP-01"]  # type: ignore[index]
+    ok(
+        seeded,
+        "sitepermit status SP-01 granted --issued-on 2026-01-01 --expires-on 2027-01-01",
+    )
+    status, payload, _ = seeded("sitepermit", "compliance", "--as-of", "2026-06-01")
+    assert status == 0
+    assert payload["compliance"]["compliant_sites"] == 1  # type: ignore[index]
+    # After expiry the same permit is a lapsed violation.
+    status, payload, _ = seeded("sitepermit", "compliance", "--as-of", "2027-06-01")
+    assert status == 1
+    violation = payload["compliance"]["violations"][0]  # type: ignore[index]
+    assert violation["reason"] == "operating_permit_lapsed"
+    assert violation["permit"] == "SP-01"
+    assert violation["expires_on"] == "2027-01-01"
+    # A planned site is not checked.
+    ok(seeded, "site add SITE-02 --name SouthField --kind solar --grid-limit-kw 500")
+    status, payload, _ = seeded("sitepermit", "compliance", "--as-of", "2026-06-01")
+    assert payload["compliance"]["operating_sites"] == 1  # type: ignore[index]
+
+
+def test_site_permit_expiring_report(seeded: Runner) -> None:
+    add_permit(
+        seeded,
+        "SP-SOON",
+        **{"--reference": "OP-SOON", "--issued-on": "2025-01-01", "--expires-on": "2026-08-01"},
+    )
+    add_permit(
+        seeded,
+        "SP-LATE",
+        **{
+            "--kind": "building",
+            "--reference": "BLD-1",
+            "--issued-on": "2025-01-01",
+            "--expires-on": "2026-05-01",
+        },
+    )
+    add_permit(
+        seeded,
+        "SP-FAR",
+        **{
+            "--kind": "planning",
+            "--reference": "PL-9",
+            "--issued-on": "2025-01-01",
+            "--expires-on": "2030-01-01",
+        },
+    )
+    status, payload, _ = seeded(
+        "sitepermit", "expiring", "--as-of", "2026-06-01", "--within-days", "90"
+    )
+    assert status == 1  # SP-LATE has lapsed while still granted
+    report = payload["expiring"]  # type: ignore[index]
+    assert report["lapsed_count"] == 1
+    assert [p["code"] for p in report["permits"]] == ["SP-LATE", "SP-SOON"]
+    assert report["permits"][0]["expiry"] == "lapsed"
+    assert report["permits"][1]["expiry"] == "expiring"
+    assert report["permits"][1]["days_to_expiry"] == 61
+    status, payload, _ = seeded(
+        "sitepermit", "expiring", "--as-of", "2026-01-01", "--within-days", "30"
+    )
+    assert status == 0
+    assert payload["expiring"]["count"] == 0  # type: ignore[index]
+
+
+def test_lease_and_permit_text_output(seeded: Runner) -> None:
+    _scheduled_lease(seeded, **{"--ends-on": "2026-03-01"})
+    status, _, text = seeded("lease", "list", "--as-of", "2026-01-15", as_json=False)
+    assert status == 0
+    assert "LSE-01" in text and "AcmeFarms" in text
+    status, _, text = seeded("lease", "rent-report", "--as-of", "2026-02-15", as_json=False)
+    assert status == 1
+    assert "overdue_cents: 200000" in text
+    add_permit(seeded, "SP-01", **{"--issued-on": "2026-01-01"})
+    status, _, text = seeded("sitepermit", "compliance", "--as-of", "2026-06-01", as_json=False)
+    assert status == 0
+    assert "violation_count: 0" in text
