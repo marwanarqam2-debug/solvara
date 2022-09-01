@@ -605,3 +605,28 @@ def test_lease_and_permit_text_output(seeded: Runner) -> None:
     status, _, text = seeded("sitepermit", "compliance", "--as-of", "2026-06-01", as_json=False)
     assert status == 0
     assert "violation_count: 0" in text
+
+
+def test_lease_current_rent_before_and_between_anniversaries(seeded: Runner) -> None:
+    add_lease(
+        seeded,
+        **{"--starts-on": "2026-06-01", "--ends-on": "2029-06-01", "--escalation-percent": "10"},
+    )
+    before = ok(seeded, "lease show LSE-01 --as-of 2026-01-01")["lease"]
+    assert before["current_annual_rent_cents"] == 1_200_000
+    between = ok(seeded, "lease show LSE-01 --as-of 2027-01-01")["lease"]
+    assert between["current_annual_rent_cents"] == 1_200_000  # anniversary not reached
+    after = ok(seeded, "lease show LSE-01 --as-of 2027-06-01")["lease"]
+    assert after["current_annual_rent_cents"] == 1_320_000
+
+
+def test_termination_waives_future_rent_with_audit(seeded: Runner) -> None:
+    _scheduled_lease(seeded, **{"--ends-on": "2026-05-01"})
+    ok(seeded, "lease pay LSE-01-260101 --amount-usd 1000 --on 2026-01-02")
+    ok(seeded, "lease status LSE-01 terminated --on 2026-01-15")
+    payments = ok(seeded, "lease payments --as-of 2026-06-01 --lease LSE-01")["payments"]
+    assert [p["status"] for p in payments] == ["paid", "waived", "waived", "waived"]
+    audit = ok(seeded, "audit --entity land_lease --code LSE-01")["audit"]
+    waived = [e for e in audit if e["action"] == "lease.future_rent_waived"]
+    assert len(waived) == 1
+    assert "3 payments" in waived[0]["detail"]
