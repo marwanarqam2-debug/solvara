@@ -212,3 +212,165 @@ def test_claim_rejection_withdrawal_and_date_order(seeded: Runner) -> None:
     shown = ok(seeded, "insclaim show ICL-R")["insclaim"]
     assert shown["decided_by"] == "finance.lead"
     assert err(seeded, "insclaim show ICL-99") == "insurance_claim_not_found"
+
+
+def test_claim_submit_outside_cover_and_closed_policy(seeded: Runner) -> None:
+    add_policy(seeded)
+    add_claim(seeded, "ICL-EARLY")
+    assert err(seeded, "insclaim submit ICL-EARLY --on 2025-12-31") == "outside_cover"
+    assert err(seeded, "insclaim submit ICL-EARLY --on 2027-01-01") == "outside_cover"
+    ok(seeded, "insclaim submit ICL-EARLY --on 2026-12-31")
+    # Voiding is refused while a claim is submitted or approved.
+    assert err(seeded, "policy status POL-01 void") == "open_claims"
+    ok(seeded, "insclaim withdraw ICL-EARLY")
+    voided = ok(seeded, "policy status POL-01 void")["policy"]
+    assert voided["status"] == "void"
+    assert voided["in_force"] is False
+    status, payload, _ = command(
+        seeded,
+        ("insclaim", "add"),
+        {"--policy": "POL-01", "--title": "Late", "--claimed-usd": "10"},
+        "ICL-LATE",
+    )
+    assert status == 1
+    assert payload["error"] == "policy_closed"  # type: ignore[index]
+    assert err(seeded, "policy status POL-01 active") == "bad_transition"
+    assert err(seeded, "policy status POL-01 void") == "already_in_status"
+
+
+def test_policy_expiry_guard_and_expiring_report(seeded: Runner) -> None:
+    add_policy(seeded, "POL-SOON", **{"--ends-on": "2026-08-01", "--premium-usd": "2000"})
+    add_policy(
+        seeded,
+        "POL-LAPSED",
+        **{
+            "--kind": "cyber",
+            "--starts-on": "2025-01-01",
+            "--ends-on": "2026-05-01",
+            "--premium-usd": "3000",
+        },
+    )
+    add_policy(seeded, "POL-FAR", **{"--kind": "liability", "--ends-on": "2030-01-01"})
+    assert err(seeded, "policy status POL-SOON expired --on 2026-07-01") == "not_ended"
+    assert err(seeded, "policy status POL-SOON expired") == "not_ended"
+    status, payload, _ = seeded(
+        "policy", "expiring", "--as-of", "2026-06-01", "--within-days", "90"
+    )
+    assert status == 1  # POL-LAPSED is active on paper past its end
+    report = payload["expiring"]  # type: ignore[index]
+    assert report["lapsed_count"] == 1
+    assert [p["code"] for p in report["policies"]] == ["POL-LAPSED", "POL-SOON"]
+    assert report["premium_at_risk_cents"] == 500_000
+    expired = ok(seeded, "policy status POL-LAPSED expired --on 2026-06-01")["policy"]
+    assert expired["status"] == "expired"
+    status, payload, _ = seeded(
+        "policy", "expiring", "--as-of", "2026-06-01", "--within-days", "90"
+    )
+    assert status == 0
+    assert [p["code"] for p in payload["expiring"]["policies"]] == ["POL-SOON"]  # type: ignore[index]
+    assert err(seeded, "policy expiring --as-of 2026-06-01 --within-days=-5") == ("negative_value")
+
+
+def test_coverage_report_uninsured_assets_and_liability(seeded: Runner) -> None:
+    # PV-01 and BAT-01 operate at SITE-01 with no cover at all.
+    status, payload, _ = seeded("policy", "coverage", "--as-of", "2026-06-01")
+    assert status == 1
+    report = payload["coverage"]  # type: ignore[index]
+    assert report["operating_assets"] == 2
+    assert report["insured_assets"] == 0
+    assert [a["asset"] for a in report["uninsured_assets"]] == ["BAT-01", "PV-01"]
+    assert report["sites_without_liability"] == ["SITE-01"]
+    # An asset-named property policy covers only that asset.
+    add_policy(seeded, "POL-PV", **{"--site": "", "--asset": "PV-01"})
+    status, payload, _ = seeded("policy", "coverage", "--as-of", "2026-06-01")
+    report = payload["coverage"]  # type: ignore[index]
+    assert [a["asset"] for a in report["uninsured_assets"]] == ["BAT-01"]
+    # A liability policy does not cover assets, but closes the site gap.
+    add_policy(seeded, "POL-LIAB", **{"--kind": "liability"})
+    status, payload, _ = seeded("policy", "coverage", "--as-of", "2026-06-01")
+    report = payload["coverage"]  # type: ignore[index]
+    assert report["sites_without_liability"] == []
+    assert report["uninsured_count"] == 1
+    # Site-wide property cover insures every operating asset at the site.
+    add_policy(seeded, "POL-SITE")
+    status, payload, _ = seeded("policy", "coverage", "--as-of", "2026-06-01")
+    assert status == 0
+    assert payload["coverage"]["insured_assets"] == 2  # type: ignore[index]
+    # After the policies end, the gaps reopen.
+    status, payload, _ = seeded("policy", "coverage", "--as-of", "2027-06-01")
+    assert status == 1
+    assert payload["coverage"]["uninsured_count"] == 2  # type: ignore[index]
+
+
+def test_claim_ageing_buckets_and_stale_flag(seeded: Runner) -> None:
+    add_policy(seeded)
+    add_claim(seeded, "ICL-OLD", **{"--claimed-usd": "5000"})
+    ok(seeded, "insclaim submit ICL-OLD --on 2026-01-10")
+    add_claim(seeded, "ICL-MID", **{"--claimed-usd": "6000"})
+    ok(seeded, "insclaim submit ICL-MID --on 2026-03-20")
+    add_claim(seeded, "ICL-NEW", **{"--claimed-usd": "7000"})
+    ok(seeded, "insclaim submit ICL-NEW --on 2026-05-25")
+    add_claim(seeded, "ICL-APPR", **{"--claimed-usd": "9000"})
+    ok(seeded, "insclaim submit ICL-APPR --on 2026-04-01")
+    ok(seeded, "insclaim approve ICL-APPR --on 2026-04-20", actor="finance.lead")
+    add_claim(seeded, "ICL-DRAFT", **{"--claimed-usd": "1000"})
+    status, payload, _ = seeded("insclaim", "ageing", "--as-of", "2026-06-01")
+    assert status == 1  # ICL-OLD has waited 142 days
+    report = payload["ageing"]  # type: ignore[index]
+    assert report["open_claims"] == 4
+    assert report["draft_claims"] == 1
+    assert report["stale_count"] == 1
+    buckets = {b["bucket"]: b for b in report["buckets"]}
+    assert buckets["0-30"]["claims"] == 1  # ICL-NEW, 7 days
+    assert buckets["31-60"]["claims"] == 1  # ICL-APPR, 42 days since decision
+    assert buckets["61-90"]["claims"] == 1  # ICL-MID, 73 days
+    assert buckets["91+"]["claims"] == 1  # ICL-OLD
+    assert buckets["91+"]["claimed_cents"] == 500_000
+    assert buckets["31-60"]["net_payable_cents"] == 800_000
+    assert [c["code"] for c in report["claims"]] == [
+        "ICL-OLD",
+        "ICL-MID",
+        "ICL-APPR",
+        "ICL-NEW",
+    ]
+    assert report["claims"][0]["age_days"] == 142
+    assert report["claims"][0]["stale"] is True
+    # Before any submission the report is clean but a future-dated
+    # as-of relative to activity is refused once claims exist.
+    assert err(seeded, "insclaim ageing --as-of 2026-01-01") == "bad_date_order"
+    ok(seeded, "insclaim withdraw ICL-OLD")
+    status, payload, _ = seeded("insclaim", "ageing", "--as-of", "2026-06-01")
+    assert status == 0
+    assert payload["ageing"]["stale_count"] == 0  # type: ignore[index]
+
+
+def test_insurance_text_output_and_claim_validation(seeded: Runner) -> None:
+    add_policy(seeded)
+    status, _, text = seeded("policy", "list", "--as-of", "2026-06-01", as_json=False)
+    assert status == 0
+    assert "POL-01" in text and "ShieldMutual" in text
+    status, _, text = seeded("policy", "coverage", "--as-of", "2026-06-01", as_json=False)
+    assert status == 1
+    assert "uninsured_count: 0" in text  # site-wide property cover
+    status, payload, _ = command(
+        seeded,
+        ("insclaim", "add"),
+        {"--policy": "POL-99", "--title": "X", "--claimed-usd": "10"},
+        "ICL-X",
+    )
+    assert payload["error"] == "insurance_policy_not_found"  # type: ignore[index]
+    status, payload, _ = command(
+        seeded,
+        ("insclaim", "add"),
+        {"--policy": "POL-01", "--title": "X", "--claimed-usd": "0"},
+        "ICL-X",
+    )
+    assert payload["error"] == "non_positive_value"  # type: ignore[index]
+    add_claim(seeded, "ICL-01")
+    status, payload, _ = command(
+        seeded,
+        ("insclaim", "add"),
+        {"--policy": "POL-01", "--title": "Again", "--claimed-usd": "10"},
+        "ICL-01",
+    )
+    assert payload["error"] == "duplicate_code"  # type: ignore[index]
