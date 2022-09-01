@@ -472,3 +472,45 @@ def test_viewer_cannot_mutate_new_registers(seeded: Runner) -> None:
         status, payload, _ = seeded(*argv, actor="VIEW-01")
         assert status == 1, argv
         assert payload["error"] == "viewer_read_only", argv  # type: ignore[index]
+
+
+def test_policy_closed_site_asset_and_claim_paths(seeded: Runner) -> None:
+    ok(seeded, "site add SITE-OLD --name OldField --kind solar --grid-limit-kw 10")
+    ok(seeded, "site status SITE-OLD decommissioned")
+    status, payload, _ = command(
+        seeded, ("policy", "add"), POLICY_DEFAULTS, "POL-OLD", **{"--site": "SITE-OLD"}
+    )
+    assert payload["error"] == "site_closed"  # type: ignore[index]
+    ok(
+        seeded,
+        "asset add PV-OLD --site SITE-01 --kind solar_array --name OldArray" " --rated-kw 10",
+    )
+    ok(seeded, "asset status PV-OLD decommissioned")
+    status, payload, _ = command(
+        seeded,
+        ("policy", "add"),
+        POLICY_DEFAULTS,
+        "POL-OLD2",
+        **{"--site": "", "--asset": "PV-OLD"},
+    )
+    assert payload["error"] == "asset_closed"  # type: ignore[index]
+    add_policy(seeded)
+    add_claim(seeded, "ICL-DRAFT")
+    assert err(seeded, "insclaim settle ICL-DRAFT") == "bad_transition"
+    # A draft claim does not block voiding, but then cannot be submitted.
+    ok(seeded, "policy status POL-01 void")
+    assert err(seeded, "insclaim submit ICL-DRAFT --on 2026-03-01") == "policy_closed"
+
+
+def test_settle_date_order_and_undated_settlement(seeded: Runner) -> None:
+    add_policy(seeded)
+    add_claim(seeded)
+    ok(seeded, "insclaim submit ICL-01 --on 2026-03-01")
+    ok(seeded, "insclaim approve ICL-01 --on 2026-03-10", actor="finance.lead")
+    assert (
+        err(seeded, "insclaim settle ICL-01 --on 2026-03-05", actor="finance.lead")
+        == "bad_date_order"
+    )
+    settled = ok(seeded, "insclaim settle ICL-01", actor="finance.lead")["insclaim"]
+    assert settled["status"] == "settled"
+    assert settled["settled_on"] is None
