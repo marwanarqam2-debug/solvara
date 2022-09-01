@@ -1,5 +1,8 @@
 """Insurance policies, claims, deductible/limit rules and reporting."""
 
+import json
+from pathlib import Path
+
 from tests.conftest import Runner, command
 from tests.test_indexation import err, ok
 
@@ -374,3 +377,98 @@ def test_insurance_text_output_and_claim_validation(seeded: Runner) -> None:
         "ICL-01",
     )
     assert payload["error"] == "duplicate_code"  # type: ignore[index]
+
+
+def test_new_registers_export_and_audit(seeded: Runner, tmp_path: Path) -> None:
+    from tests.test_leases import active_lease, add_permit
+
+    active_lease(seeded, "LSE-01", **{"--ends-on": "2026-03-01"})
+    ok(seeded, "lease schedule LSE-01")
+    add_permit(seeded, "SP-01", **{"--issued-on": "2026-01-01"})
+    add_policy(seeded)
+    add_claim(seeded)
+    export_path = tmp_path / "export.json"
+    assert seeded("export", str(export_path))[0] == 0
+    document = json.loads(export_path.read_text())
+    assert document["schema_version"] == 19
+    tables = document["tables"]
+    assert [row["code"] for row in tables["land_leases"]] == ["LSE-01"]
+    assert len(tables["lease_payments"]) == 2
+    assert [row["code"] for row in tables["site_permits"]] == ["SP-01"]
+    assert [row["code"] for row in tables["insurance_policies"]] == ["POL-01"]
+    assert [row["code"] for row in tables["insurance_claims"]] == ["ICL-01"]
+    assert seeded("verify", str(export_path))[0] == 0
+    audit = ok(seeded, "audit --entity land_lease --code LSE-01")["audit"]
+    assert [entry["action"] for entry in audit] == [
+        "lease.add",
+        "lease.status",
+        "lease.schedule",
+    ]
+    assert all(entry["actor"] == "ops.lead" for entry in audit)
+    claim_audit = ok(seeded, "audit --entity insurance_claim")["audit"]
+    assert [entry["action"] for entry in claim_audit] == ["insclaim.add"]
+
+
+def test_viewer_cannot_mutate_new_registers(seeded: Runner) -> None:
+    ok(seeded, "user add ADMIN-01 --name Admin --role admin")
+    ok(seeded, "user add VIEW-01 --name Viewer --role viewer", actor="ADMIN-01")
+    # Reads stay open to the viewer; every new mutation is refused.
+    status, _, _ = seeded("lease", "list", "--as-of", "2026-01-01", actor="VIEW-01")
+    assert status == 0
+    for argv in (
+        (
+            "lease",
+            "add",
+            "LSE-V",
+            "--site",
+            "SITE-01",
+            "--landlord",
+            "Acme",
+            "--parcel",
+            "P-V",
+            "--area-m2",
+            "100",
+            "--starts-on",
+            "2026-01-01",
+            "--ends-on",
+            "2027-01-01",
+            "--annual-rent-usd",
+            "100",
+        ),
+        (
+            "sitepermit",
+            "add",
+            "SP-V",
+            "--site",
+            "SITE-01",
+            "--kind",
+            "other",
+            "--authority",
+            "Council",
+            "--reference",
+            "R-V",
+        ),
+        (
+            "policy",
+            "add",
+            "POL-V",
+            "--site",
+            "SITE-01",
+            "--insurer",
+            "Shield",
+            "--kind",
+            "cyber",
+            "--starts-on",
+            "2026-01-01",
+            "--ends-on",
+            "2027-01-01",
+            "--premium-usd",
+            "10",
+            "--cover-limit-usd",
+            "100",
+        ),
+        ("insclaim", "add", "ICL-V", "--policy", "POL-01", "--title", "X", "--claimed-usd", "10"),
+    ):
+        status, payload, _ = seeded(*argv, actor="VIEW-01")
+        assert status == 1, argv
+        assert payload["error"] == "viewer_read_only", argv  # type: ignore[index]
