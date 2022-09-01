@@ -160,3 +160,128 @@ def test_schedule_prefix_and_zero_rent(seeded: Runner) -> None:
     )
     assert status == 1  # overdue rent is a negative answer
     assert payload["rent_report"]["overdue_count"] == 3  # type: ignore[index]
+
+
+def _scheduled_lease(run: Runner, code: str = "LSE-01", **over: str | None) -> None:
+    active_lease(run, code, **over)
+    ok(run, f"lease schedule {code}")
+
+
+def test_partial_payments_overpayment_and_references(seeded: Runner) -> None:
+    _scheduled_lease(seeded, **{"--ends-on": "2026-04-01"})
+    first = "LSE-01-260101"
+    partial = ok(seeded, f"lease pay {first} --amount-usd 400 --on 2026-01-05 --reference TXN-1")[
+        "payment"
+    ]
+    assert partial["stored_status"] == "scheduled"
+    assert partial["status"] == "overdue"  # paid late, balance still open
+    assert partial["paid_cents"] == 40_000
+    assert partial["outstanding_cents"] == 60_000
+    assert err(seeded, f"lease pay {first} --amount-usd 600.01 --on 2026-01-06") == "overpayment"
+    assert err(seeded, f"lease pay {first} --amount-usd 0 --on 2026-01-06") == (
+        "non_positive_value"
+    )
+    settled = ok(seeded, f"lease pay {first} --amount-usd 600 --on 2026-01-20 --reference TXN-2")[
+        "payment"
+    ]
+    assert settled["status"] == "paid"
+    assert settled["paid_on"] == "2026-01-20"
+    assert settled["reference"] == "TXN-1; TXN-2"
+    assert settled["outstanding_cents"] == 0
+    assert err(seeded, f"lease pay {first} --amount-usd 1 --on 2026-01-21") == "payment_closed"
+    shown = ok(seeded, f"lease payment {first} --as-of 2026-03-01")["payment"]
+    assert shown["status"] == "paid"
+    lease = ok(seeded, "lease show LSE-01 --as-of 2026-03-01")["lease"]
+    assert lease["paid_total_cents"] == 100_000
+    assert lease["outstanding_cents"] == 200_000
+    assert lease["next_due_on"] == "2026-02-01"
+
+
+def test_waive_segregation_and_closed_payments(seeded: Runner) -> None:
+    _scheduled_lease(seeded, **{"--ends-on": "2026-03-01"})
+    february = "LSE-01-260201"
+    ok(seeded, f"lease pay {february} --amount-usd 250 --on 2026-02-03")
+    # ops.lead generated the schedule, so ops.lead cannot waive it.
+    assert err(seeded, f"lease waive {february} --reason DroughtRelief") == (
+        "segregation_of_duties"
+    )
+    waived = ok(seeded, f"lease waive {february} --reason DroughtRelief", actor="finance.lead")[
+        "payment"
+    ]
+    assert waived["status"] == "waived"
+    assert waived["waived_cents"] == 75_000
+    assert waived["paid_cents"] == 25_000
+    assert waived["waive_reason"] == "DroughtRelief"
+    assert (
+        err(seeded, f"lease waive {february} --reason Again", actor="finance.lead")
+        == "payment_closed"
+    )
+    lease = ok(seeded, "lease show LSE-01 --as-of 2026-02-10")["lease"]
+    assert lease["waived_total_cents"] == 75_000
+    assert lease["outstanding_cents"] == 100_000
+
+
+def test_overdue_derivation_and_payment_filters(seeded: Runner) -> None:
+    _scheduled_lease(seeded, **{"--ends-on": "2026-05-01"})
+    ok(seeded, "lease pay LSE-01-260101 --amount-usd 1000 --on 2026-01-01")
+    payments = ok(seeded, "lease payments --as-of 2026-03-15 --lease LSE-01")["payments"]
+    assert [p["status"] for p in payments] == ["paid", "overdue", "overdue", "scheduled"]
+    assert payments[1]["days_overdue"] == 42
+    assert payments[2]["days_overdue"] == 14
+    overdue = ok(seeded, "lease payments --as-of 2026-03-15 --status overdue")["payments"]
+    assert [p["code"] for p in overdue] == ["LSE-01-260201", "LSE-01-260301"]
+    scheduled = ok(seeded, "lease payments --as-of 2026-03-15 --status scheduled")["payments"]
+    assert [p["code"] for p in scheduled] == ["LSE-01-260401"]
+    paid = ok(seeded, "lease payments --as-of 2026-03-15 --status paid")["payments"]
+    assert [p["code"] for p in paid] == ["LSE-01-260101"]
+    assert err(seeded, "lease payments --as-of 15-03-2026") == "bad_date"
+
+
+def test_rent_report_totals_by_site(seeded: Runner) -> None:
+    _scheduled_lease(seeded, **{"--ends-on": "2026-05-01", "--escalation-percent": "0"})
+    ok(seeded, "site add SITE-02 --name SouthField --kind solar --grid-limit-kw 500")
+    _scheduled_lease(
+        seeded,
+        "LSE-02",
+        **{
+            "--site": "SITE-02",
+            "--parcel": "P-2",
+            "--ends-on": "2026-03-01",
+            "--annual-rent-usd": "6000",
+            "--escalation-percent": "0",
+        },
+    )
+    ok(seeded, "lease pay LSE-02-260101 --amount-usd 500 --on 2026-01-02")
+    status, payload, _ = seeded("lease", "rent-report", "--as-of", "2026-02-15")
+    assert status == 1
+    report = payload["rent_report"]  # type: ignore[index]
+    # SITE-01: Jan+Feb overdue (2000), Mar+Apr upcoming (2000).
+    # SITE-02: Jan paid, Feb overdue (500), nothing upcoming.
+    assert report["due_cents"] == 250_000
+    assert report["overdue_cents"] == 250_000
+    assert report["upcoming_cents"] == 200_000
+    assert report["overdue_count"] == 3
+    assert report["by_site"] == [
+        {
+            "site": "SITE-01",
+            "due_cents": 200_000,
+            "overdue_cents": 200_000,
+            "upcoming_cents": 200_000,
+            "overdue_payments": 2,
+        },
+        {
+            "site": "SITE-02",
+            "due_cents": 50_000,
+            "overdue_cents": 50_000,
+            "upcoming_cents": 0,
+            "overdue_payments": 1,
+        },
+    ]
+    clean_status, clean, _ = seeded(
+        "lease", "rent-report", "--as-of", "2025-12-01", "--site", "SITE-02"
+    )
+    assert clean_status == 0
+    assert (
+        clean["rent_report"]["upcoming_cents"] == 50_000
+    )  # Jan already paid  # type: ignore[index]
+    assert clean["rent_report"]["due_cents"] == 0  # type: ignore[index]
