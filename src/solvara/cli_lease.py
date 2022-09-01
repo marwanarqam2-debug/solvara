@@ -6,7 +6,7 @@ import argparse
 from typing import cast
 
 from solvara import cli_common as cc
-from solvara import leases, rent_payments
+from solvara import lease_reports, leases, rent_payments
 from solvara.render import Payload, table
 from solvara.store import Store
 from solvara.units import parse_money_cents, parse_percent_bp
@@ -224,7 +224,7 @@ def _lease_group(sub: cc.SubParsers) -> None:
                 "rent due, overdue and upcoming by site",
                 cc.report_handler(
                     "rent_report",
-                    lambda a, s: rent_payments.rent_report(s, as_of=a.as_of, site_code=a.site),
+                    lambda a, s: lease_reports.rent_report(s, as_of=a.as_of, site_code=a.site),
                     lambda r: r["overdue_cents"] > 0,
                 ),
                 (_AS_OF, _A("--site")),
@@ -234,7 +234,7 @@ def _lease_group(sub: cc.SubParsers) -> None:
                 "leases at their notice deadline or end",
                 cc.report_handler(
                     "expiry_report",
-                    lambda a, s: rent_payments.expiry_report(
+                    lambda a, s: lease_reports.expiry_report(
                         s, as_of=a.as_of, within_days=a.within_days
                     ),
                     lambda r: r["notice_due_count"] + r["lapsed_count"] > 0,
