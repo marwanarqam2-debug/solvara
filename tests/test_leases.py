@@ -285,3 +285,138 @@ def test_rent_report_totals_by_site(seeded: Runner) -> None:
         clean["rent_report"]["upcoming_cents"] == 50_000
     )  # Jan already paid  # type: ignore[index]
     assert clean["rent_report"]["due_cents"] == 0  # type: ignore[index]
+
+
+def test_parcel_overlap_only_among_live_leases(seeded: Runner) -> None:
+    active_lease(seeded, "LSE-01")
+    add_lease(seeded, "LSE-02", **{"--starts-on": "2028-06-01", "--ends-on": "2031-06-01"})
+    assert err(seeded, "lease status LSE-02 active") == "lease_overlap"
+    # A different parcel at the same site, and the same parcel at a
+    # different site, both activate cleanly.
+    active_lease(seeded, "LSE-03", **{"--parcel": "P-10"})
+    ok(seeded, "site add SITE-02 --name SouthField --kind solar --grid-limit-kw 500")
+    active_lease(seeded, "LSE-04", **{"--site": "SITE-02"})
+    # Touching windows do not overlap: LSE-05 starts the day LSE-01 ends.
+    active_lease(seeded, "LSE-05", **{"--starts-on": "2029-01-01", "--ends-on": "2032-01-01"})
+    # Suspending LSE-01 does not free the parcel; terminating does.
+    ok(seeded, "lease status LSE-01 suspended")
+    assert err(seeded, "lease status LSE-02 active") == "lease_overlap"
+    ok(seeded, "lease status LSE-01 terminated --on 2026-06-01")
+    # LSE-05 (2029-2032, same parcel) still blocks LSE-02 until it too ends.
+    assert err(seeded, "lease status LSE-02 active") == "lease_overlap"
+    ok(seeded, "lease status LSE-05 terminated --on 2029-06-01")
+    assert ok(seeded, "lease status LSE-02 active")["lease"]["status"] == "active"
+
+
+def test_lease_lifecycle_guards(seeded: Runner) -> None:
+    add_lease(seeded, **{"--ends-on": "2026-04-01"})
+    assert err(seeded, "lease status LSE-01 suspended") == "bad_transition"
+    assert err(seeded, "lease status LSE-01 draft") == "already_in_status"
+    ok(seeded, "lease status LSE-01 active")
+    ok(seeded, "lease schedule LSE-01")
+    assert err(seeded, "lease status LSE-01 expired --on 2026-03-01") == "not_ended"
+    assert err(seeded, "lease status LSE-01 expired") == "not_ended"
+    assert err(seeded, "lease status LSE-01 terminated") == "date_required"
+    # Unpaid rent due by the termination date blocks termination.
+    assert err(seeded, "lease status LSE-01 terminated --on 2026-02-15") == "unpaid_rent"
+    ok(seeded, "lease pay LSE-01-260101 --amount-usd 1000 --on 2026-01-03")
+    ok(seeded, "lease pay LSE-01-260201 --amount-usd 1000 --on 2026-02-03")
+    terminated = ok(seeded, "lease status LSE-01 terminated --on 2026-02-15")["lease"]
+    assert terminated["status"] == "terminated"
+    # March rent, due after termination, was waived by the termination.
+    march = ok(seeded, "lease payment LSE-01-260301 --as-of 2026-03-02")["payment"]
+    assert march["status"] == "waived"
+    assert march["waive_reason"] == "lease terminated"
+    assert march["waived_cents"] == 100_000
+    assert err(seeded, "lease status LSE-01 active") == "bad_transition"
+    assert err(seeded, "lease schedule LSE-01") == "lease_not_active"
+
+
+def test_lease_expiry_and_suspend_resume(seeded: Runner) -> None:
+    _scheduled_lease(seeded, **{"--ends-on": "2026-03-01", "--parcel": "P-EXP"})
+    ok(seeded, "lease status LSE-01 suspended")
+    # Rent still generates and is payable while suspended.
+    assert ok(seeded, "lease schedule LSE-01")["schedule"]["existing_count"] == 2
+    ok(seeded, "lease status LSE-01 active")
+    expired = ok(seeded, "lease status LSE-01 expired --on 2026-03-01")["lease"]
+    assert expired["status"] == "expired"
+    # Outstanding rent remains payable after expiry.
+    paid = ok(seeded, "lease pay LSE-01-260101 --amount-usd 1000 --on 2026-03-05")["payment"]
+    assert paid["status"] == "paid"
+
+
+def test_lease_validation_errors(seeded: Runner) -> None:
+    cases = [
+        ({"--ends-on": "2026-01-01"}, "bad_period"),
+        ({"--area-m2": "0"}, "non_positive_value"),
+        ({"--annual-rent-usd": "-5"}, "negative_value"),
+        ({"--escalation-percent": "101"}, "escalation_out_of_range"),
+        ({"--escalation-percent": "-1"}, "escalation_out_of_range"),
+        ({"--notice-days": "4000"}, "notice_out_of_range"),
+        ({"--site": "SITE-99"}, "site_not_found"),
+        ({"--landlord": " "}, "blank_value"),
+        ({"--starts-on": "2026-13-01"}, "bad_date"),
+        ({"--annual-rent-usd": "10.001"}, "fractional_unit"),
+    ]
+    for index, (over, code) in enumerate(cases):
+        status, payload, _ = command(
+            seeded, ("lease", "add"), LEASE_DEFAULTS, f"LSE-B{index}", **over
+        )
+        assert status == (1 if code == "site_not_found" else 2), (over, payload)
+        assert payload["error"] == code, over  # type: ignore[index]
+    add_lease(seeded)
+    status, payload, _ = command(seeded, ("lease", "add"), LEASE_DEFAULTS, "LSE-01")
+    assert status == 1
+    assert payload["error"] == "duplicate_code"  # type: ignore[index]
+    assert err(seeded, "lease show LSE-99 --as-of 2026-01-01") == "land_lease_not_found"
+    assert err(seeded, "lease payment LSE-99-260101 --as-of 2026-01-01") == (
+        "lease_payment_not_found"
+    )
+    ok(seeded, "site add SITE-OLD --name OldField --kind solar --grid-limit-kw 10")
+    ok(seeded, "site status SITE-OLD decommissioned")
+    status, payload, _ = command(
+        seeded, ("lease", "add"), LEASE_DEFAULTS, "LSE-OLD", **{"--site": "SITE-OLD"}
+    )
+    assert status == 1
+    assert payload["error"] == "site_closed"  # type: ignore[index]
+
+
+def test_lease_list_filters_and_expiry_report(seeded: Runner) -> None:
+    active_lease(seeded, "LSE-01", **{"--ends-on": "2027-01-01", "--notice-days": "90"})
+    active_lease(
+        seeded,
+        "LSE-02",
+        **{"--parcel": "P-2", "--landlord": "BetaEstates", "--ends-on": "2030-01-01"},
+    )
+    add_lease(seeded, "LSE-03", **{"--parcel": "P-3"})
+    listed = ok(seeded, "lease list --as-of 2026-06-01 --status active")["leases"]
+    assert [lease["code"] for lease in listed] == ["LSE-01", "LSE-02"]
+    by_landlord = ok(seeded, "lease list --as-of 2026-06-01 --landlord BetaEstates")["leases"]
+    assert [lease["code"] for lease in by_landlord] == ["LSE-02"]
+    # Notice deadline for LSE-01 is 2026-10-03; inside a 180-day
+    # horizon from June, but not yet due.
+    status, payload, _ = seeded(
+        "lease", "expiry-report", "--as-of", "2026-06-01", "--within-days", "180"
+    )
+    assert status == 0
+    report = payload["expiry_report"]  # type: ignore[index]
+    assert [item["lease"] for item in report["leases"]] == ["LSE-01"]
+    assert report["leases"][0]["notice_deadline"] == "2026-10-03"
+    assert report["leases"][0]["notice_due"] is False
+    # Past the deadline the answer turns negative.
+    status, payload, _ = seeded("lease", "expiry-report", "--as-of", "2026-11-01")
+    assert status == 1
+    report = payload["expiry_report"]  # type: ignore[index]
+    assert report["notice_due_count"] == 1
+    assert report["leases"][0]["days_to_end"] == 61
+    shown = ok(seeded, "lease show LSE-01 --as-of 2026-11-01")["lease"]
+    assert shown["notice_due"] is True
+    # A lease still active past its end is lapsed.
+    status, payload, _ = seeded("lease", "expiry-report", "--as-of", "2027-02-01")
+    assert status == 1
+    report = payload["expiry_report"]  # type: ignore[index]
+    assert report["lapsed_count"] == 1
+    assert report["leases"][0]["lapsed"] is True
+    assert err(seeded, "lease expiry-report --as-of 2026-01-01 --within-days=-1") == (
+        "negative_value"
+    )
