@@ -1,30 +1,16 @@
 """Land leases, rent schedules/payments, site permits and compliance."""
 
-from tests.conftest import Runner, command
+from tests.conftest import (
+    LEASE_DEFAULTS,
+    PERMIT_DEFAULTS,
+    Runner,
+    active_lease,
+    add_lease,
+    add_permit,
+    command,
+    report_payload,
+)
 from tests.test_indexation import err, ok
-
-LEASE_DEFAULTS = {
-    "--site": "SITE-01",
-    "--landlord": "AcmeFarms",
-    "--parcel": "P-9",
-    "--area-m2": "50000",
-    "--starts-on": "2026-01-01",
-    "--ends-on": "2029-01-01",
-    "--annual-rent-usd": "12000",
-    "--escalation-percent": "2.5",
-    "--notice-days": "180",
-}
-
-
-def add_lease(run: Runner, code: str = "LSE-01", **over: str | None) -> dict:  # type: ignore[type-arg]
-    status, payload, _ = command(run, ("lease", "add"), LEASE_DEFAULTS, code, **over)
-    assert status == 0, payload
-    return payload["lease"]  # type: ignore[index,return-value]
-
-
-def active_lease(run: Runner, code: str = "LSE-01", **over: str | None) -> dict:  # type: ignore[type-arg]
-    add_lease(run, code, **over)
-    return ok(run, f"lease status {code} active")["lease"]
 
 
 def test_lease_preview_escalation_years_exact(seeded: Runner) -> None:
@@ -155,11 +141,18 @@ def test_schedule_prefix_and_zero_rent(seeded: Runner) -> None:
     free = ok(seeded, "lease schedule LSE-FREE")["schedule"]
     assert [p["status"] for p in free["payments"]] == ["paid", "paid"]
     assert free["payments"][0]["paid_on"] == "2026-01-01"
-    status, payload, _ = seeded(
-        "lease", "rent-report", "--as-of", "2026-06-01", "--site", "SITE-01"
+    rent = report_payload(
+        seeded,
+        "rent_report",
+        "lease",
+        "rent-report",
+        "--as-of",
+        "2026-06-01",
+        "--site",
+        "SITE-01",
+        expect=1,
     )
-    assert status == 1  # overdue rent is a negative answer
-    assert payload["rent_report"]["overdue_count"] == 3  # type: ignore[index]
+    assert rent["overdue_count"] == 3
 
 
 def _scheduled_lease(run: Runner, code: str = "LSE-01", **over: str | None) -> None:
@@ -252,9 +245,9 @@ def test_rent_report_totals_by_site(seeded: Runner) -> None:
         },
     )
     ok(seeded, "lease pay LSE-02-260101 --amount-usd 500 --on 2026-01-02")
-    status, payload, _ = seeded("lease", "rent-report", "--as-of", "2026-02-15")
-    assert status == 1
-    report = payload["rent_report"]  # type: ignore[index]
+    report = report_payload(
+        seeded, "rent_report", "lease", "rent-report", "--as-of", "2026-02-15", expect=1
+    )
     # SITE-01: Jan+Feb overdue (2000), Mar+Apr upcoming (2000).
     # SITE-02: Jan paid, Feb overdue (500), nothing upcoming.
     assert report["due_cents"] == 250_000
@@ -395,45 +388,37 @@ def test_lease_list_filters_and_expiry_report(seeded: Runner) -> None:
     assert [lease["code"] for lease in by_landlord] == ["LSE-02"]
     # Notice deadline for LSE-01 is 2026-10-03; inside a 180-day
     # horizon from June, but not yet due.
-    status, payload, _ = seeded(
-        "lease", "expiry-report", "--as-of", "2026-06-01", "--within-days", "180"
+    report = report_payload(
+        seeded,
+        "expiry_report",
+        "lease",
+        "expiry-report",
+        "--as-of",
+        "2026-06-01",
+        "--within-days",
+        "180",
+        expect=0,
     )
-    assert status == 0
-    report = payload["expiry_report"]  # type: ignore[index]
     assert [item["lease"] for item in report["leases"]] == ["LSE-01"]
     assert report["leases"][0]["notice_deadline"] == "2026-10-03"
     assert report["leases"][0]["notice_due"] is False
     # Past the deadline the answer turns negative.
-    status, payload, _ = seeded("lease", "expiry-report", "--as-of", "2026-11-01")
-    assert status == 1
-    report = payload["expiry_report"]  # type: ignore[index]
+    report = report_payload(
+        seeded, "expiry_report", "lease", "expiry-report", "--as-of", "2026-11-01", expect=1
+    )
     assert report["notice_due_count"] == 1
     assert report["leases"][0]["days_to_end"] == 61
     shown = ok(seeded, "lease show LSE-01 --as-of 2026-11-01")["lease"]
     assert shown["notice_due"] is True
     # A lease still active past its end is lapsed.
-    status, payload, _ = seeded("lease", "expiry-report", "--as-of", "2027-02-01")
-    assert status == 1
-    report = payload["expiry_report"]  # type: ignore[index]
+    report = report_payload(
+        seeded, "expiry_report", "lease", "expiry-report", "--as-of", "2027-02-01", expect=1
+    )
     assert report["lapsed_count"] == 1
     assert report["leases"][0]["lapsed"] is True
     assert err(seeded, "lease expiry-report --as-of 2026-01-01 --within-days=-1") == (
         "negative_value"
     )
-
-
-PERMIT_DEFAULTS = {
-    "--site": "SITE-01",
-    "--kind": "operating",
-    "--authority": "EnergyRegulator",
-    "--reference": "OP-2026-001",
-}
-
-
-def add_permit(run: Runner, code: str = "SP-01", **over: str | None) -> dict:  # type: ignore[type-arg]
-    status, payload, _ = command(run, ("sitepermit", "add"), PERMIT_DEFAULTS, code, **over)
-    assert status == 0, payload
-    return payload["site_permit"]  # type: ignore[index,return-value]
 
 
 def test_site_permit_application_to_grant(seeded: Runner) -> None:
@@ -511,9 +496,9 @@ def test_site_permit_validation(seeded: Runner) -> None:
 
 def test_operating_permit_compliance_report(seeded: Runner) -> None:
     # SITE-01 is operating with no permits at all.
-    status, payload, _ = seeded("sitepermit", "compliance", "--as-of", "2026-06-01")
-    assert status == 1
-    report = payload["compliance"]  # type: ignore[index]
+    report = report_payload(
+        seeded, "compliance", "sitepermit", "compliance", "--as-of", "2026-06-01", expect=1
+    )
     assert report["operating_sites"] == 1
     assert report["compliant_sites"] == 0
     assert report["violations"] == [
@@ -527,27 +512,44 @@ def test_operating_permit_compliance_report(seeded: Runner) -> None:
     ]
     # An applied-for permit does not make the site compliant.
     add_permit(seeded, "SP-01")
-    status, payload, _ = seeded("sitepermit", "compliance", "--as-of", "2026-06-01")
-    assert status == 1
-    assert payload["compliance"]["violations"][0]["recorded_permits"] == ["SP-01"]  # type: ignore[index]
+    applied_only = report_payload(
+        seeded,
+        "compliance",
+        "sitepermit",
+        "compliance",
+        "--as-of",
+        "2026-06-01",
+        expect=1,
+    )
+    assert applied_only["violations"][0]["recorded_permits"] == ["SP-01"]
     ok(
         seeded,
         "sitepermit status SP-01 granted --issued-on 2026-01-01 --expires-on 2027-01-01",
     )
-    status, payload, _ = seeded("sitepermit", "compliance", "--as-of", "2026-06-01")
-    assert status == 0
-    assert payload["compliance"]["compliant_sites"] == 1  # type: ignore[index]
+    compliant = report_payload(
+        seeded, "compliance", "sitepermit", "compliance", "--as-of", "2026-06-01"
+    )
+    assert compliant["compliant_sites"] == 1
     # After expiry the same permit is a lapsed violation.
-    status, payload, _ = seeded("sitepermit", "compliance", "--as-of", "2027-06-01")
-    assert status == 1
-    violation = payload["compliance"]["violations"][0]  # type: ignore[index]
+    lapsed = report_payload(
+        seeded,
+        "compliance",
+        "sitepermit",
+        "compliance",
+        "--as-of",
+        "2027-06-01",
+        expect=1,
+    )
+    violation = lapsed["violations"][0]
     assert violation["reason"] == "operating_permit_lapsed"
     assert violation["permit"] == "SP-01"
     assert violation["expires_on"] == "2027-01-01"
     # A planned site is not checked.
     ok(seeded, "site add SITE-02 --name SouthField --kind solar --grid-limit-kw 500")
-    status, payload, _ = seeded("sitepermit", "compliance", "--as-of", "2026-06-01")
-    assert payload["compliance"]["operating_sites"] == 1  # type: ignore[index]
+    checked = report_payload(
+        seeded, "compliance", "sitepermit", "compliance", "--as-of", "2026-06-01"
+    )
+    assert checked["operating_sites"] == 1
 
 
 def test_site_permit_expiring_report(seeded: Runner) -> None:
@@ -576,21 +578,33 @@ def test_site_permit_expiring_report(seeded: Runner) -> None:
             "--expires-on": "2030-01-01",
         },
     )
-    status, payload, _ = seeded(
-        "sitepermit", "expiring", "--as-of", "2026-06-01", "--within-days", "90"
+    report = report_payload(
+        seeded,
+        "expiring",
+        "sitepermit",
+        "expiring",
+        "--as-of",
+        "2026-06-01",
+        "--within-days",
+        "90",
+        expect=1,
     )
-    assert status == 1  # SP-LATE has lapsed while still granted
-    report = payload["expiring"]  # type: ignore[index]
     assert report["lapsed_count"] == 1
     assert [p["code"] for p in report["permits"]] == ["SP-LATE", "SP-SOON"]
     assert report["permits"][0]["expiry"] == "lapsed"
     assert report["permits"][1]["expiry"] == "expiring"
     assert report["permits"][1]["days_to_expiry"] == 61
-    status, payload, _ = seeded(
-        "sitepermit", "expiring", "--as-of", "2026-01-01", "--within-days", "30"
+    quiet = report_payload(
+        seeded,
+        "expiring",
+        "sitepermit",
+        "expiring",
+        "--as-of",
+        "2026-01-01",
+        "--within-days",
+        "30",
     )
-    assert status == 0
-    assert payload["expiring"]["count"] == 0  # type: ignore[index]
+    assert quiet["count"] == 0
 
 
 def test_lease_and_permit_text_output(seeded: Runner) -> None:

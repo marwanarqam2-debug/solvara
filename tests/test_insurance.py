@@ -3,36 +3,17 @@
 import json
 from pathlib import Path
 
-from tests.conftest import Runner, command
+from tests.conftest import (
+    POLICY_DEFAULTS,
+    Runner,
+    active_lease,
+    add_claim,
+    add_permit,
+    add_policy,
+    command,
+    report_payload,
+)
 from tests.test_indexation import err, ok
-
-POLICY_DEFAULTS = {
-    "--site": "SITE-01",
-    "--insurer": "ShieldMutual",
-    "--kind": "property",
-    "--starts-on": "2026-01-01",
-    "--ends-on": "2027-01-01",
-    "--premium-usd": "5000",
-    "--deductible-usd": "1000",
-    "--cover-limit-usd": "100000",
-}
-
-
-def add_policy(run: Runner, code: str = "POL-01", **over: str | None) -> dict:  # type: ignore[type-arg]
-    status, payload, _ = command(run, ("policy", "add"), POLICY_DEFAULTS, code, **over)
-    assert status == 0, payload
-    return payload["policy"]  # type: ignore[index,return-value]
-
-
-def add_claim(run: Runner, code: str = "ICL-01", **over: str) -> dict:  # type: ignore[type-arg]
-    defaults = {
-        "--policy": "POL-01",
-        "--title": "StormDamage",
-        "--claimed-usd": "20000",
-    }
-    status, payload, _ = command(run, ("insclaim", "add"), defaults, code, **over)
-    assert status == 0, payload
-    return payload["insclaim"]  # type: ignore[index,return-value]
 
 
 def test_policy_scopes_and_presentation(seeded: Runner) -> None:
@@ -256,53 +237,67 @@ def test_policy_expiry_guard_and_expiring_report(seeded: Runner) -> None:
     add_policy(seeded, "POL-FAR", **{"--kind": "liability", "--ends-on": "2030-01-01"})
     assert err(seeded, "policy status POL-SOON expired --on 2026-07-01") == "not_ended"
     assert err(seeded, "policy status POL-SOON expired") == "not_ended"
-    status, payload, _ = seeded(
-        "policy", "expiring", "--as-of", "2026-06-01", "--within-days", "90"
+    report = report_payload(
+        seeded,
+        "expiring",
+        "policy",
+        "expiring",
+        "--as-of",
+        "2026-06-01",
+        "--within-days",
+        "90",
+        expect=1,
     )
-    assert status == 1  # POL-LAPSED is active on paper past its end
-    report = payload["expiring"]  # type: ignore[index]
     assert report["lapsed_count"] == 1
     assert [p["code"] for p in report["policies"]] == ["POL-LAPSED", "POL-SOON"]
     assert report["premium_at_risk_cents"] == 500_000
     expired = ok(seeded, "policy status POL-LAPSED expired --on 2026-06-01")["policy"]
     assert expired["status"] == "expired"
-    status, payload, _ = seeded(
-        "policy", "expiring", "--as-of", "2026-06-01", "--within-days", "90"
+    remaining = report_payload(
+        seeded,
+        "expiring",
+        "policy",
+        "expiring",
+        "--as-of",
+        "2026-06-01",
+        "--within-days",
+        "90",
     )
-    assert status == 0
-    assert [p["code"] for p in payload["expiring"]["policies"]] == ["POL-SOON"]  # type: ignore[index]
+    assert [p["code"] for p in remaining["policies"]] == ["POL-SOON"]
     assert err(seeded, "policy expiring --as-of 2026-06-01 --within-days=-5") == ("negative_value")
 
 
 def test_coverage_report_uninsured_assets_and_liability(seeded: Runner) -> None:
     # PV-01 and BAT-01 operate at SITE-01 with no cover at all.
-    status, payload, _ = seeded("policy", "coverage", "--as-of", "2026-06-01")
-    assert status == 1
-    report = payload["coverage"]  # type: ignore[index]
+    report = report_payload(
+        seeded, "coverage", "policy", "coverage", "--as-of", "2026-06-01", expect=1
+    )
     assert report["operating_assets"] == 2
     assert report["insured_assets"] == 0
     assert [a["asset"] for a in report["uninsured_assets"]] == ["BAT-01", "PV-01"]
     assert report["sites_without_liability"] == ["SITE-01"]
     # An asset-named property policy covers only that asset.
     add_policy(seeded, "POL-PV", **{"--site": "", "--asset": "PV-01"})
-    status, payload, _ = seeded("policy", "coverage", "--as-of", "2026-06-01")
-    report = payload["coverage"]  # type: ignore[index]
+    report = report_payload(
+        seeded, "coverage", "policy", "coverage", "--as-of", "2026-06-01", expect=1
+    )
     assert [a["asset"] for a in report["uninsured_assets"]] == ["BAT-01"]
     # A liability policy does not cover assets, but closes the site gap.
     add_policy(seeded, "POL-LIAB", **{"--kind": "liability"})
-    status, payload, _ = seeded("policy", "coverage", "--as-of", "2026-06-01")
-    report = payload["coverage"]  # type: ignore[index]
+    report = report_payload(
+        seeded, "coverage", "policy", "coverage", "--as-of", "2026-06-01", expect=1
+    )
     assert report["sites_without_liability"] == []
     assert report["uninsured_count"] == 1
     # Site-wide property cover insures every operating asset at the site.
     add_policy(seeded, "POL-SITE")
-    status, payload, _ = seeded("policy", "coverage", "--as-of", "2026-06-01")
-    assert status == 0
-    assert payload["coverage"]["insured_assets"] == 2  # type: ignore[index]
+    covered = report_payload(seeded, "coverage", "policy", "coverage", "--as-of", "2026-06-01")
+    assert covered["insured_assets"] == 2
     # After the policies end, the gaps reopen.
-    status, payload, _ = seeded("policy", "coverage", "--as-of", "2027-06-01")
-    assert status == 1
-    assert payload["coverage"]["uninsured_count"] == 2  # type: ignore[index]
+    reopened = report_payload(
+        seeded, "coverage", "policy", "coverage", "--as-of", "2027-06-01", expect=1
+    )
+    assert reopened["uninsured_count"] == 2
 
 
 def test_claim_ageing_buckets_and_stale_flag(seeded: Runner) -> None:
@@ -317,9 +312,9 @@ def test_claim_ageing_buckets_and_stale_flag(seeded: Runner) -> None:
     ok(seeded, "insclaim submit ICL-APPR --on 2026-04-01")
     ok(seeded, "insclaim approve ICL-APPR --on 2026-04-20", actor="finance.lead")
     add_claim(seeded, "ICL-DRAFT", **{"--claimed-usd": "1000"})
-    status, payload, _ = seeded("insclaim", "ageing", "--as-of", "2026-06-01")
-    assert status == 1  # ICL-OLD has waited 142 days
-    report = payload["ageing"]  # type: ignore[index]
+    report = report_payload(
+        seeded, "ageing", "insclaim", "ageing", "--as-of", "2026-06-01", expect=1
+    )
     assert report["open_claims"] == 4
     assert report["draft_claims"] == 1
     assert report["stale_count"] == 1
@@ -342,9 +337,8 @@ def test_claim_ageing_buckets_and_stale_flag(seeded: Runner) -> None:
     # as-of relative to activity is refused once claims exist.
     assert err(seeded, "insclaim ageing --as-of 2026-01-01") == "bad_date_order"
     ok(seeded, "insclaim withdraw ICL-OLD")
-    status, payload, _ = seeded("insclaim", "ageing", "--as-of", "2026-06-01")
-    assert status == 0
-    assert payload["ageing"]["stale_count"] == 0  # type: ignore[index]
+    settled_ageing = report_payload(seeded, "ageing", "insclaim", "ageing", "--as-of", "2026-06-01")
+    assert settled_ageing["stale_count"] == 0
 
 
 def test_insurance_text_output_and_claim_validation(seeded: Runner) -> None:
@@ -380,8 +374,6 @@ def test_insurance_text_output_and_claim_validation(seeded: Runner) -> None:
 
 
 def test_new_registers_export_and_audit(seeded: Runner, tmp_path: Path) -> None:
-    from tests.test_leases import active_lease, add_permit
-
     active_lease(seeded, "LSE-01", **{"--ends-on": "2026-03-01"})
     ok(seeded, "lease schedule LSE-01")
     add_permit(seeded, "SP-01", **{"--issued-on": "2026-01-01"})
