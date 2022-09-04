@@ -88,9 +88,9 @@ def add_permit(
     kind: str,
     authority: str,
     reference: str,
+    conditions: str = "",
     issued_on: str | None = None,
     expires_on: str | None = None,
-    conditions: str = "",
 ) -> Payload:
     """Record a permit; with an issue date it starts granted, else applied."""
     code = validate.require_code(code)

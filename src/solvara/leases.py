@@ -112,6 +112,7 @@ def add_lease(
     code = validate.require_code(code)
     landlord = validate.require_name(landlord, "landlord", max_len=120)
     parcel_ref = validate.require_name(parcel_ref, "parcel_ref", max_len=80)
+    note = validate.optional_text(note, "note")
     require_positive(area_m2, "area_m2")
     require_non_negative(annual_rent_cents, "annual_rent")
     if not 0 <= rent_escalation_bp <= 10_000:
@@ -126,7 +127,6 @@ def add_lease(
     start = parse_day(starts_on, "starts_on")
     end = parse_day(ends_on, "ends_on")
     validity.require_window(start, end, "lease")
-    note = validate.optional_text(note, "note")
     stamp = format_instant(now_utc())
     with store.transaction():
         site = get_site_row(store, site_code)
@@ -162,22 +162,6 @@ def add_lease(
         return _present_lease(store, lease_row(store, code), start)
 
 
-def _require_no_parcel_overlap(store: Store, row: Row) -> None:
-    overlap = entity.overlapping_code(
-        store,
-        "land_leases",
-        equals={"site_id": row["site_id"], "parcel_ref": row["parcel_ref"]},
-        statuses=("active", "suspended"),
-        row=row,
-    )
-    if overlap is not None:
-        raise ConflictError(
-            f"parcel {row['parcel_ref']} at {row['site_code']} is already"
-            f" leased by {overlap} over an overlapping window",
-            code="lease_overlap",
-        )
-
-
 def set_lease_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
@@ -188,7 +172,19 @@ def set_lease_status(
 
         def guard() -> None:
             if status == "active":
-                _require_no_parcel_overlap(store, row)
+                clash = entity.overlapping_code(
+                    store,
+                    "land_leases",
+                    equals={"site_id": row["site_id"], "parcel_ref": row["parcel_ref"]},
+                    statuses=("active", "suspended"),
+                    row=row,
+                )
+                if clash is not None:
+                    raise ConflictError(
+                        f"parcel {row['parcel_ref']} at {row['site_code']} is"
+                        f" already leased by {clash} over an overlapping window",
+                        code="lease_overlap",
+                    )
             if status == "expired" and (
                 effective is None or effective < parse_day(str(row["ends_on"]))
             ):
