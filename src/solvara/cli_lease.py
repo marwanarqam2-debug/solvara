@@ -38,8 +38,7 @@ _PAYMENT: cc.Columns = [
 ]
 _REQ = {"required": True}
 _E, _L, _A, _C = cc.entity_handler, cc.list_handler, cc.arg, cc.CODE_ARG
-_AS_OF = _A("--as-of", **_REQ)
-_WITHIN = _A("--within-days", type=int, default=90)
+_AS_OF = cc.AS_OF_ARG
 
 
 def _schedule(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:

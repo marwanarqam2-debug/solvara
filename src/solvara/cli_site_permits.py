@@ -8,19 +8,19 @@ from solvara import site_permits
 _PERMIT: cc.Columns = [
     "code",
     "site",
-    "kind",
-    "authority",
     "reference",
+    "authority",
+    "kind",
+    "status",
     "issued_on",
     "expires_on",
-    "status",
     "in_force",
     "days_to_expiry",
 ]
 _REQ = {"required": True}
 _E, _L, _A, _C = cc.entity_handler, cc.list_handler, cc.arg, cc.CODE_ARG
-_AS_OF = _A("--as-of", **_REQ)
-_WITHIN = _A("--within-days", type=int, default=90)
+_AS_OF = cc.AS_OF_ARG
+_WITHIN = cc.WITHIN_DAYS_ARG
 
 
 def _permit_group(sub: cc.SubParsers) -> None:

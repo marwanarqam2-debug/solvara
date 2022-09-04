@@ -12,6 +12,7 @@ _POLICY: cc.Columns = [
     "asset",
     "insurer",
     "kind",
+    "status",
     "starts_on",
     "ends_on",
     "premium_usd",
@@ -19,7 +20,6 @@ _POLICY: cc.Columns = [
     "cover_limit_usd",
     "remaining_cents",
     "in_force",
-    "status",
 ]
 _CLAIM: cc.Columns = [
     "code",
@@ -35,7 +35,7 @@ _CLAIM: cc.Columns = [
 ]
 _REQ = {"required": True}
 _E, _L, _A, _C = cc.entity_handler, cc.list_handler, cc.arg, cc.CODE_ARG
-_AS_OF = _A("--as-of", **_REQ)
+_AS_OF = cc.AS_OF_ARG
 
 
 def _policy_group(sub: cc.SubParsers) -> None:
@@ -129,7 +129,7 @@ def _policy_group(sub: cc.SubParsers) -> None:
                     ),
                     lambda r: r["lapsed_count"] > 0,
                 ),
-                (_AS_OF, _A("--within-days", type=int, default=90)),
+                (_AS_OF, cc.WITHIN_DAYS_ARG),
             ),
             (
                 "coverage",
@@ -246,16 +246,6 @@ def _claim_group(sub: cc.SubParsers) -> None:
                 (_C, _A("--on")),
             ),
             (
-                "withdraw",
-                "withdraw a draft or submitted claim",
-                _E(
-                    "insclaim",
-                    _CLAIM,
-                    lambda a, s, u: insurance_claims.withdraw_claim(s, u, a.code),
-                ),
-                (_C,),
-            ),
-            (
                 "ageing",
                 "open claims by age bucket",
                 cc.report_handler(
@@ -264,6 +254,16 @@ def _claim_group(sub: cc.SubParsers) -> None:
                     lambda r: r["stale_count"] > 0,
                 ),
                 (_AS_OF,),
+            ),
+            (
+                "withdraw",
+                "withdraw a draft or submitted claim",
+                _E(
+                    "insclaim",
+                    _CLAIM,
+                    lambda a, s, u: insurance_claims.withdraw_claim(s, u, a.code),
+                ),
+                (_C,),
             ),
         ),
     )
