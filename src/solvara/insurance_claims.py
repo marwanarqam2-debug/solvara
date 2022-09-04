@@ -15,7 +15,7 @@ from solvara import entity, validate, validity
 from solvara.errors import ConflictError, ValidationError
 from solvara.insurance import net_committed_cents, policy_row
 from solvara.render import Payload
-from solvara.store import Store
+from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, parse_day
 from solvara.units import format_cents, require_positive
 
@@ -135,6 +135,37 @@ def submit_claim(store: Store, actor: str, code: str, *, on: str) -> Payload:
         return entity.present(claim_row(store, code), _SPEC)
 
 
+def _approval_terms(
+    store: Store,
+    row: Row,
+    approved_cents: int | None,
+) -> tuple[int, int, int]:
+    """Gross approval, deductible applied and net payable for a claim.
+
+    The gross amount defaults to the amount claimed and may not exceed
+    it; the net payable after the policy deductible must fit inside
+    the cover limit remaining after earlier approved/settled claims.
+    """
+    claimed = int(row["claimed_cents"])
+    granted = claimed if approved_cents is None else approved_cents
+    if not 0 <= granted <= claimed:
+        raise ValidationError(
+            "approved amount must be between zero and the claimed amount",
+            code="bad_amount",
+        )
+    policy = policy_row(store, str(row["policy_code"]))
+    deductible_applied = min(int(policy["deductible_cents"]), granted)
+    net_payable = granted - deductible_applied
+    remaining = _remaining_cents(store, int(policy["id"]), int(policy["cover_limit_cents"]))
+    if net_payable > remaining:
+        raise ConflictError(
+            f"net payable {net_payable} cents exceeds remaining cover"
+            f" {remaining} cents on {policy['code']}",
+            code="exceeds_cover_limit",
+        )
+    return granted, deductible_applied, net_payable
+
+
 def decide_claim(
     store: Store,
     actor: str,
@@ -164,93 +195,79 @@ def decide_claim(
             raise ValidationError(
                 "decision date cannot precede the submission date", code="bad_date_order"
             )
-        granted: int | None = None
-        deductible_applied: int | None = None
-        net_payable: int | None = None
-        if approve:
-            granted = int(row["claimed_cents"]) if approved_cents is None else approved_cents
-            if granted < 0 or granted > int(row["claimed_cents"]):
-                raise ValidationError(
-                    "approved amount must be between zero and the claimed amount",
-                    code="bad_amount",
-                )
-            policy = policy_row(store, str(row["policy_code"]))
-            deductible_applied = min(int(policy["deductible_cents"]), granted)
-            net_payable = granted - deductible_applied
-            remaining = _remaining_cents(store, int(policy["id"]), int(policy["cover_limit_cents"]))
-            if net_payable > remaining:
-                raise ConflictError(
-                    f"net payable {net_payable} cents exceeds remaining cover"
-                    f" {remaining} cents on {policy['code']}",
-                    code="exceeds_cover_limit",
-                )
+        terms: tuple[int | None, int | None, int | None] = (
+            _approval_terms(store, row, approved_cents) if approve else (None, None, None)
+        )
         store.execute(
-            "UPDATE insurance_claims SET status = ?, approved_cents = ?,"
-            " deductible_cents = ?, net_payable_cents = ?, decided_by = ?,"
-            " decided_on = ?, decision_note = ?, updated_at = ? WHERE id = ?",
+            "UPDATE insurance_claims SET decided_by = ?, decided_on = ?,"
+            " decision_note = ?, status = ?, approved_cents = ?,"
+            " deductible_cents = ?, net_payable_cents = ?, updated_at = ?"
+            " WHERE id = ?",
             (
-                "approved" if approve else "rejected",
-                granted,
-                deductible_applied,
-                net_payable,
                 actor,
                 day.isoformat(),
                 note,
+                "approved" if approve else "rejected",
+                *terms,
                 format_instant(now_utc()),
                 row["id"],
             ),
         )
-        store.audit(
-            actor,
-            "insclaim.decide",
-            "insurance_claim",
-            code,
-            f"approved net {net_payable} cents" if approve else "rejected",
+        detail = f"approved net {terms[2]} cents" if approve else "rejected"
+        store.audit(actor, "insclaim.decide", "insurance_claim", code, detail)
+        return entity.present(claim_row(store, code), _SPEC)
+
+
+def _close_claim(
+    store: Store,
+    actor: str,
+    code: str,
+    *,
+    target: str,
+    allowed_from: tuple[str, ...],
+    settled_on: str | None = None,
+) -> Payload:
+    """Settle or withdraw a claim, recording the settlement date if any."""
+    with store.transaction():
+        row = claim_row(store, code)
+        entity.require_status_change("insurance claim", code, str(row["status"]), target)
+        if row["status"] not in allowed_from:
+            raise ConflictError(
+                f"insurance claim {code} is {row['status']}, not" f" {' or '.join(allowed_from)}",
+                code="bad_transition",
+            )
+        if (
+            settled_on is not None
+            and row["decided_on"]
+            and parse_day(settled_on, "on") < parse_day(str(row["decided_on"]))
+        ):
+            raise ValidationError(
+                "settlement date cannot precede the decision date",
+                code="bad_date_order",
+            )
+        store.execute(
+            "UPDATE insurance_claims SET status = ?, settled_on = ?,"
+            " updated_at = ? WHERE id = ?",
+            (target, settled_on, format_instant(now_utc()), row["id"]),
         )
+        store.audit(actor, f"insclaim.{target}", "insurance_claim", code)
         return entity.present(claim_row(store, code), _SPEC)
 
 
 def settle_claim(store: Store, actor: str, code: str, *, on: str | None = None) -> Payload:
-    day = parse_day(on, "on") if on else None
-    with store.transaction():
-        row = claim_row(store, code)
-        entity.require_status_change("insurance claim", code, str(row["status"]), "settled")
-        if row["status"] != "approved":
-            raise ConflictError(
-                f"insurance claim {code} is {row['status']}, not approved",
-                code="bad_transition",
-            )
-        if day is not None and row["decided_on"] and day < parse_day(str(row["decided_on"])):
-            raise ValidationError(
-                "settlement date cannot precede the decision date", code="bad_date_order"
-            )
-        store.execute(
-            "UPDATE insurance_claims SET status = 'settled', settled_on = ?,"
-            " updated_at = ? WHERE id = ?",
-            (
-                day.isoformat() if day else None,
-                format_instant(now_utc()),
-                row["id"],
-            ),
-        )
-        store.audit(actor, "insclaim.settle", "insurance_claim", code)
-        return entity.present(claim_row(store, code), _SPEC)
+    settled_on = parse_day(on, "on").isoformat() if on else None
+    return _close_claim(
+        store,
+        actor,
+        code,
+        target="settled",
+        allowed_from=("approved",),
+        settled_on=settled_on,
+    )
 
 
 def withdraw_claim(store: Store, actor: str, code: str) -> Payload:
-    return entity.transitioned(
-        store,
-        actor,
-        lookup=claim_row,
-        code=code,
-        spec=_SPEC,
-        table="insurance_claims",
-        label="insurance claim",
-        allowed_from=("draft", "submitted"),
-        target="withdrawn",
-        entity="insurance_claim",
-        audit_action="insclaim.withdraw",
-    )
+    return _close_claim(store, actor, code, target="withdrawn", allowed_from=("draft", "submitted"))
 
 
 def get_claim(store: Store, code: str) -> Payload:
