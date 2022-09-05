@@ -16,7 +16,7 @@ from solvara.timeutil import parse_day
 
 def rent_report(store: Store, *, as_of: str, site_code: str | None = None) -> Payload:
     """Rent due, overdue and upcoming as-of a date, totalled by site."""
-    day = parse_day(as_of, "as_of")
+    rent_day = parse_day(as_of, "as_of")
     open_payments = [
         item
         for item in list_payments(store, as_of=as_of, site_code=site_code)
@@ -35,7 +35,7 @@ def rent_report(store: Store, *, as_of: str, site_code: str | None = None) -> Pa
             },
         )
         amount = int(item["outstanding_cents"])
-        if parse_day(str(item["due_on"])) > day:
+        if parse_day(str(item["due_on"])) > rent_day:
             bucket["upcoming_cents"] = int(bucket["upcoming_cents"]) + amount
         else:
             bucket["due_cents"] = int(bucket["due_cents"]) + amount
@@ -44,7 +44,7 @@ def rent_report(store: Store, *, as_of: str, site_code: str | None = None) -> Pa
                 bucket["overdue_payments"] = int(bucket["overdue_payments"]) + 1
     overdue_items = [item for item in open_payments if item["status"] == "overdue"]
     return {
-        "as_of": day.isoformat(),
+        "as_of": rent_day.isoformat(),
         "site": site_code,
         "due_cents": sum(int(b["due_cents"]) for b in by_site.values()),
         "overdue_cents": sum(int(b["overdue_cents"]) for b in by_site.values()),
@@ -63,8 +63,8 @@ def expiry_report(store: Store, *, as_of: str, within_days: int = 180) -> Payloa
     end while still recorded active or suspended.
     """
     validity.require_within_days(within_days)
-    day = parse_day(as_of, "as_of")
-    horizon = day.fromordinal(day.toordinal() + within_days)
+    notice_day = parse_day(as_of, "as_of")
+    horizon = notice_day.fromordinal(notice_day.toordinal() + within_days)
     items: list[Payload] = []
     rows = store.fetch_all(
         "SELECT land_leases.*, sites.code AS site_code FROM land_leases"
@@ -86,19 +86,21 @@ def expiry_report(store: Store, *, as_of: str, within_days: int = 180) -> Payloa
                 "status": row["status"],
                 "ends_on": row["ends_on"],
                 "notice_deadline": deadline.isoformat(),
-                "days_to_end": (end - day).days,
-                "notice_due": deadline <= day < end,
-                "lapsed": end <= day,
+                "days_to_end": (end - notice_day).days,
+                "notice_due": deadline <= notice_day < end,
+                "lapsed": end <= notice_day,
                 "renewal_option": bool(row["renewal_option"]),
                 "current_annual_rent_cents": validity.escalated_annual_cents(
                     int(row["annual_rent_cents"]),
                     int(row["rent_escalation_bp"]),
-                    validity.completed_years(parse_day(str(row["starts_on"])), min(day, end)),
+                    validity.completed_years(
+                        parse_day(str(row["starts_on"])), min(notice_day, end)
+                    ),
                 ),
             }
         )
     return {
-        "as_of": day.isoformat(),
+        "as_of": notice_day.isoformat(),
         "within_days": within_days,
         "count": len(items),
         "notice_due_count": sum(1 for item in items if item["notice_due"]),

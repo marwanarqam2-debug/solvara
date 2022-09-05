@@ -106,7 +106,6 @@ def add_policy(
         raise ValidationError(
             "deductible cannot exceed the cover limit", code="deductible_exceeds_limit"
         )
-    stamp = format_instant(now_utc())
     with store.transaction():
         site = get_site_row(store, site_code) if site_code else None
         asset = assets.get_asset_row(store, asset_code) if asset_code else None
@@ -119,29 +118,28 @@ def add_policy(
                 f"asset {asset_code} is not at site {site_code}", code="asset_site_mismatch"
             )
         entity.require_unique_code(store, "insurance_policies", code, "insurance policy")
-        store.execute(
-            "INSERT INTO insurance_policies(code, site_id, asset_id, insurer, kind,"
-            " starts_on, ends_on, premium_cents, deductible_cents,"
-            " cover_limit_cents, status, created_by, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)",
-            (
-                code,
-                site["id"] if site else None,
-                asset["id"] if asset else None,
-                insurer,
-                kind,
-                start.isoformat(),
-                end.isoformat(),
-                premium_cents,
-                deductible_cents,
-                cover_limit_cents,
-                actor,
-                stamp,
-                stamp,
-            ),
+        entity.insert_coded_row(
+            store,
+            actor,
+            table="insurance_policies",
+            values={
+                "code": code,
+                "site_id": site["id"] if site else None,
+                "asset_id": asset["id"] if asset else None,
+                "insurer": insurer,
+                "kind": kind,
+                "starts_on": start.isoformat(),
+                "ends_on": end.isoformat(),
+                "premium_cents": premium_cents,
+                "deductible_cents": deductible_cents,
+                "cover_limit_cents": cover_limit_cents,
+                "status": "active",
+                "created_by": actor,
+            },
+            audit_action="policy.add",
+            entity="insurance_policy",
+            detail=f"{kind} on {asset_code or site_code}",
         )
-        scope = asset_code or site_code
-        store.audit(actor, "policy.add", "insurance_policy", code, f"{kind} on {scope}")
         return _present(store, policy_row(store, code), start)
 
 
@@ -205,7 +203,7 @@ def list_policies(
     kind: str | None = None,
     status: str | None = None,
 ) -> list[Payload]:
-    day = parse_day(as_of, "as_of")
+    policy_day = parse_day(as_of, "as_of")
     filters = (
         validate.optional_code(site_code, "site"),
         validate.optional_code(asset_code, "asset"),
@@ -220,20 +218,22 @@ def list_policies(
         " ORDER BY insurance_policies.ends_on, insurance_policies.code",
         tuple(value for item in filters for value in (item, item)),
     )
-    return [_present(store, row, day) for row in rows]
+    return [_present(store, row, policy_day) for row in rows]
 
 
 def expiring_policies(store: Store, *, as_of: str, within_days: int = 90) -> Payload:
     """Active policies ending in the horizon, lapsed ones flagged."""
     validity.require_within_days(within_days)
-    day = parse_day(as_of, "as_of")
+    renewal_day = parse_day(as_of, "as_of")
     items = []
     for policy in list_policies(store, as_of=as_of, status="active"):
-        classification = validity.expiry_class(parse_day(str(policy["ends_on"])), day, within_days)
+        classification = validity.expiry_class(
+            parse_day(str(policy["ends_on"])), renewal_day, within_days
+        )
         if classification in ("lapsed", "expiring"):
             items.append({**policy, "expiry": classification})
     return {
-        "as_of": day.isoformat(),
+        "as_of": renewal_day.isoformat(),
         "within_days": within_days,
         "count": len(items),
         "lapsed_count": sum(1 for item in items if item["expiry"] == "lapsed"),
@@ -259,8 +259,8 @@ def coverage_report(store: Store, *, as_of: str) -> Payload:
     its site. Liability cover is checked site-wide for operating
     sites. Both gaps are reported; either makes the answer negative.
     """
-    day = parse_day(as_of, "as_of")
-    property_policies = _live_policies(store, "property", day)
+    cover_day = parse_day(as_of, "as_of")
+    property_policies = _live_policies(store, "property", cover_day)
     operating_assets = store.fetch_all(
         "SELECT assets.*, sites.code AS site_code FROM assets"
         " JOIN sites ON sites.id = assets.site_id"
@@ -279,7 +279,7 @@ def coverage_report(store: Store, *, as_of: str) -> Payload:
             )
     liability_sites = {
         int(policy["site_id"])
-        for policy in _live_policies(store, "liability", day)
+        for policy in _live_policies(store, "liability", cover_day)
         if policy["site_id"] is not None and policy["asset_id"] is None
     }
     operating_sites = store.fetch_all(
@@ -289,7 +289,7 @@ def coverage_report(store: Store, *, as_of: str) -> Payload:
         str(site["code"]) for site in operating_sites if site["id"] not in liability_sites
     ]
     return {
-        "as_of": day.isoformat(),
+        "as_of": cover_day.isoformat(),
         "operating_assets": len(operating_assets),
         "insured_assets": len(operating_assets) - len(uninsured),
         "uninsured_assets": uninsured,

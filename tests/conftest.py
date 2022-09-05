@@ -325,3 +325,31 @@ def report_payload(run: Runner, key: str, text: str, expect: int = 0) -> dict:  
     status, payload, _ = run(*text.split())
     assert status == expect, (text, payload)
     return payload[key]  # type: ignore[index,return-value]
+
+
+def command_error(
+    run: Runner,
+    prefix: tuple[str, ...],
+    defaults: dict[str, str | None],
+    code: str,
+    **over: str | None,
+) -> tuple[int, str]:
+    """Run a create command expected to fail; return (status, error code)."""
+    status, payload, _ = command(run, prefix, defaults, code, **over)
+    assert status in (1, 2), payload
+    return status, payload["error"]  # type: ignore[index,return-value]
+
+
+def add_second_site(run: Runner) -> None:
+    status, payload, _ = run(
+        "site",
+        "add",
+        "SITE-02",
+        "--name",
+        "SouthField",
+        "--kind",
+        "solar",
+        "--grid-limit-kw",
+        "500",
+    )
+    assert status == 0, payload

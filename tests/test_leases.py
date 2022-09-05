@@ -1,5 +1,7 @@
 """Land leases, rent schedules/payments, site permits and compliance."""
 
+from pathlib import Path
+
 from tests.conftest import (
     LEASE_DEFAULTS,
     PERMIT_DEFAULTS,
@@ -7,7 +9,8 @@ from tests.conftest import (
     active_lease,
     add_lease,
     add_permit,
-    command,
+    add_second_site,
+    command_error,
     report_payload,
 )
 from tests.test_indexation import err, ok
@@ -224,7 +227,7 @@ def test_overdue_derivation_and_payment_filters(seeded: Runner) -> None:
 
 def test_rent_report_totals_by_site(seeded: Runner) -> None:
     _scheduled_lease(seeded, **{"--ends-on": "2026-05-01", "--escalation-percent": "0"})
-    ok(seeded, "site add SITE-02 --name SouthField --kind solar --grid-limit-kw 500")
+    add_second_site(seeded)
     _scheduled_lease(
         seeded,
         "LSE-02",
@@ -237,14 +240,16 @@ def test_rent_report_totals_by_site(seeded: Runner) -> None:
         },
     )
     ok(seeded, "lease pay LSE-02-260101 --amount-usd 500 --on 2026-01-02")
-    report = report_payload(seeded, "rent_report", "lease rent-report --as-of 2026-02-15", expect=1)
+    rent_report = report_payload(
+        seeded, "rent_report", "lease rent-report --as-of 2026-02-15", expect=1
+    )
     # SITE-01: Jan+Feb overdue (2000), Mar+Apr upcoming (2000).
     # SITE-02: Jan paid, Feb overdue (500), nothing upcoming.
-    assert report["due_cents"] == 250_000
-    assert report["overdue_cents"] == 250_000
-    assert report["upcoming_cents"] == 200_000
-    assert report["overdue_count"] == 3
-    assert report["by_site"] == [
+    assert rent_report["due_cents"] == 250_000
+    assert rent_report["overdue_cents"] == 250_000
+    assert rent_report["upcoming_cents"] == 200_000
+    assert rent_report["overdue_count"] == 3
+    assert rent_report["by_site"] == [
         {
             "site": "SITE-01",
             "due_cents": 200_000,
@@ -277,7 +282,7 @@ def test_parcel_overlap_only_among_live_leases(seeded: Runner) -> None:
     # A different parcel at the same site, and the same parcel at a
     # different site, both activate cleanly.
     active_lease(seeded, "LSE-03", **{"--parcel": "P-10"})
-    ok(seeded, "site add SITE-02 --name SouthField --kind solar --grid-limit-kw 500")
+    add_second_site(seeded)
     active_lease(seeded, "LSE-04", **{"--site": "SITE-02"})
     # Touching windows do not overlap: LSE-05 starts the day LSE-01 ends.
     active_lease(seeded, "LSE-05", **{"--starts-on": "2029-01-01", "--ends-on": "2032-01-01"})
@@ -342,26 +347,26 @@ def test_lease_validation_errors(seeded: Runner) -> None:
         ({"--annual-rent-usd": "10.001"}, "fractional_unit"),
     ]
     for index, (over, code) in enumerate(cases):
-        status, payload, _ = command(
+        status, error = command_error(
             seeded, ("lease", "add"), LEASE_DEFAULTS, f"LSE-B{index}", **over
         )
-        assert status == (1 if code == "site_not_found" else 2), (over, payload)
-        assert payload["error"] == code, over  # type: ignore[index]
+        assert status == (1 if code == "site_not_found" else 2), over
+        assert error == code, over  # type: ignore[index]
     add_lease(seeded)
-    status, payload, _ = command(seeded, ("lease", "add"), LEASE_DEFAULTS, "LSE-01")
+    status, error = command_error(seeded, ("lease", "add"), LEASE_DEFAULTS, "LSE-01")
     assert status == 1
-    assert payload["error"] == "duplicate_code"  # type: ignore[index]
+    assert error == "duplicate_code"  # type: ignore[index]
     assert err(seeded, "lease show LSE-99 --as-of 2026-01-01") == "land_lease_not_found"
     assert err(seeded, "lease payment LSE-99-260101 --as-of 2026-01-01") == (
         "lease_payment_not_found"
     )
     ok(seeded, "site add SITE-OLD --name OldField --kind solar --grid-limit-kw 10")
     ok(seeded, "site status SITE-OLD decommissioned")
-    status, payload, _ = command(
+    status, error = command_error(
         seeded, ("lease", "add"), LEASE_DEFAULTS, "LSE-OLD", **{"--site": "SITE-OLD"}
     )
     assert status == 1
-    assert payload["error"] == "site_closed"  # type: ignore[index]
+    assert error == "site_closed"  # type: ignore[index]
 
 
 def test_lease_list_filters_and_expiry_report(seeded: Runner) -> None:
@@ -378,26 +383,26 @@ def test_lease_list_filters_and_expiry_report(seeded: Runner) -> None:
     assert [lease["code"] for lease in by_landlord] == ["LSE-02"]
     # Notice deadline for LSE-01 is 2026-10-03; inside a 180-day
     # horizon from June, but not yet due.
-    report = report_payload(
+    expiry_report = report_payload(
         seeded, "expiry_report", "lease expiry-report --as-of 2026-06-01 --within-days 180"
     )
-    assert [item["lease"] for item in report["leases"]] == ["LSE-01"]
-    assert report["leases"][0]["notice_deadline"] == "2026-10-03"
-    assert report["leases"][0]["notice_due"] is False
+    assert [item["lease"] for item in expiry_report["leases"]] == ["LSE-01"]
+    assert expiry_report["leases"][0]["notice_deadline"] == "2026-10-03"
+    assert expiry_report["leases"][0]["notice_due"] is False
     # Past the deadline the answer turns negative.
-    report = report_payload(
+    expiry_report = report_payload(
         seeded, "expiry_report", "lease expiry-report --as-of 2026-11-01", expect=1
     )
-    assert report["notice_due_count"] == 1
-    assert report["leases"][0]["days_to_end"] == 61
+    assert expiry_report["notice_due_count"] == 1
+    assert expiry_report["leases"][0]["days_to_end"] == 61
     shown = ok(seeded, "lease show LSE-01 --as-of 2026-11-01")["lease"]
     assert shown["notice_due"] is True
     # A lease still active past its end is lapsed.
-    report = report_payload(
+    expiry_report = report_payload(
         seeded, "expiry_report", "lease expiry-report --as-of 2027-02-01", expect=1
     )
-    assert report["lapsed_count"] == 1
-    assert report["leases"][0]["lapsed"] is True
+    assert expiry_report["lapsed_count"] == 1
+    assert expiry_report["leases"][0]["lapsed"] is True
     assert err(seeded, "lease expiry-report --as-of 2026-01-01 --within-days=-1") == (
         "negative_value"
     )
@@ -429,7 +434,7 @@ def test_site_permit_application_to_grant(seeded: Runner) -> None:
 
 def test_site_permit_refusal_revocation_and_duplicates(seeded: Runner) -> None:
     add_permit(seeded, "SP-01", **{"--kind": "planning", "--reference": "PL-1"})
-    status, payload, _ = command(
+    status, error = command_error(
         seeded,
         ("sitepermit", "add"),
         PERMIT_DEFAULTS,
@@ -437,7 +442,7 @@ def test_site_permit_refusal_revocation_and_duplicates(seeded: Runner) -> None:
         **{"--kind": "planning", "--reference": "PL-1"},
     )
     assert status == 1
-    assert payload["error"] == "duplicate_permit_reference"  # type: ignore[index]
+    assert error == "duplicate_permit_reference"  # type: ignore[index]
     refused = ok(seeded, "sitepermit status SP-01 refused")["site_permit"]
     assert refused["status"] == "refused"
     # Once refused, the reference can be recorded again on a new application.
@@ -469,21 +474,21 @@ def test_site_permit_validation(seeded: Runner) -> None:
         ({"--site": "SITE-99"}, "site_not_found"),
     ]
     for index, (over, code) in enumerate(cases):
-        status, payload, _ = command(
+        status, error = command_error(
             seeded, ("sitepermit", "add"), PERMIT_DEFAULTS, f"SP-B{index}", **over
         )
-        assert payload["error"] == code, over  # type: ignore[index]
+        assert error == code, over  # type: ignore[index]
         assert status in (1, 2)
 
 
 def test_operating_permit_compliance_report(seeded: Runner) -> None:
     # SITE-01 is operating with no permits at all.
-    report = report_payload(
+    compliance = report_payload(
         seeded, "compliance", "sitepermit compliance --as-of 2026-06-01", expect=1
     )
-    assert report["operating_sites"] == 1
-    assert report["compliant_sites"] == 0
-    assert report["violations"] == [
+    assert compliance["operating_sites"] == 1
+    assert compliance["compliant_sites"] == 0
+    assert compliance["violations"] == [
         {
             "site": "SITE-01",
             "reason": "no_operating_permit",
@@ -513,7 +518,7 @@ def test_operating_permit_compliance_report(seeded: Runner) -> None:
     assert violation["permit"] == "SP-01"
     assert violation["expires_on"] == "2027-01-01"
     # A planned site is not checked.
-    ok(seeded, "site add SITE-02 --name SouthField --kind solar --grid-limit-kw 500")
+    add_second_site(seeded)
     checked = report_payload(seeded, "compliance", "sitepermit compliance --as-of 2026-06-01")
     assert checked["operating_sites"] == 1
 
@@ -544,14 +549,14 @@ def test_site_permit_expiring_report(seeded: Runner) -> None:
             "--expires-on": "2030-01-01",
         },
     )
-    report = report_payload(
+    expiring = report_payload(
         seeded, "expiring", "sitepermit expiring --as-of 2026-06-01 --within-days 90", expect=1
     )
-    assert report["lapsed_count"] == 1
-    assert [p["code"] for p in report["permits"]] == ["SP-LATE", "SP-SOON"]
-    assert report["permits"][0]["expiry"] == "lapsed"
-    assert report["permits"][1]["expiry"] == "expiring"
-    assert report["permits"][1]["days_to_expiry"] == 61
+    assert expiring["lapsed_count"] == 1
+    assert [p["code"] for p in expiring["permits"]] == ["SP-LATE", "SP-SOON"]
+    assert expiring["permits"][0]["expiry"] == "lapsed"
+    assert expiring["permits"][1]["expiry"] == "expiring"
+    assert expiring["permits"][1]["days_to_expiry"] == 61
     quiet = report_payload(
         seeded, "expiring", "sitepermit expiring --as-of 2026-01-01 --within-days 30"
     )
@@ -595,3 +600,118 @@ def test_termination_waives_future_rent_with_audit(seeded: Runner) -> None:
     waived = [e for e in audit if e["action"] == "lease.future_rent_waived"]
     assert len(waived) == 1
     assert "3 payments" in waived[0]["detail"]
+
+
+def test_lease_renewal_option_successor(seeded: Runner) -> None:
+    active_lease(
+        seeded,
+        **{"--ends-on": "2028-01-01", "--renewal-option": None},
+    )
+    assert (
+        err(seeded, "lease renew LSE-01 LSE-02 --starts-on 2027-06-01 --ends-on 2030-06-01")
+        == "renewal_before_expiry"
+    )
+    successor = ok(seeded, "lease renew LSE-01 LSE-02 --starts-on 2028-01-01 --ends-on 2031-01-01")[
+        "lease"
+    ]
+    assert successor["status"] == "draft"
+    assert successor["parcel_ref"] == "P-9"
+    assert successor["landlord"] == "AcmeFarms"
+    # Default rent is the escalated rent reached at expiry:
+    # two anniversaries at 2.5% on 12000 USD.
+    assert successor["annual_rent_cents"] == 1_260_750
+    assert successor["note"] == "renewal of LSE-01"
+    assert successor["renewal_option"] is True
+    # Activation is refused while the old lease is still live on the
+    # parcel only if windows overlap; touching windows activate.
+    assert ok(seeded, "lease status LSE-02 active")["lease"]["status"] == "active"
+    audit = ok(seeded, "audit --entity land_lease --code LSE-02")["audit"]
+    assert audit[0]["action"] == "lease.renew"
+
+
+def test_lease_renewal_guards(seeded: Runner) -> None:
+    active_lease(seeded, "LSE-NOOPT", **{"--parcel": "P-NO"})
+    assert (
+        err(seeded, "lease renew LSE-NOOPT LSE-X --starts-on 2029-01-01 --ends-on 2032-01-01")
+        == "no_renewal_option"
+    )
+    add_lease(seeded, "LSE-DRAFT", **{"--parcel": "P-DR", "--renewal-option": None})
+    assert (
+        err(seeded, "lease renew LSE-DRAFT LSE-X --starts-on 2029-01-01 --ends-on 2032-01-01")
+        == "lease_not_renewable"
+    )
+    active_lease(seeded, "LSE-01", **{"--renewal-option": None})
+    renewed = ok(
+        seeded,
+        "lease renew LSE-01 LSE-02 --starts-on 2029-01-01 --ends-on 2032-01-01"
+        " --annual-rent-usd 15000",
+    )["lease"]
+    assert renewed["annual_rent_cents"] == 1_500_000
+    assert (
+        err(seeded, "lease renew LSE-01 LSE-02 --starts-on 2029-01-01 --ends-on 2032-01-01")
+        == "duplicate_code"
+    )
+    assert (
+        err(
+            seeded,
+            "lease renew LSE-01 LSE-03 --starts-on 2032-01-01 --ends-on 2029-01-01",
+        )
+        == "bad_period"
+    )
+
+
+def test_bulk_import_leases_permits_policies(seeded: Runner, tmp_path: Path) -> None:
+    leases_csv = tmp_path / "leases.csv"
+    leases_csv.write_text(
+        "code,site,landlord,parcel,area_m2,starts_on,ends_on,annual_rent_usd,"
+        "escalation_percent,frequency,notice_days,renewal_option\n"
+        "LSE-B1,SITE-01,AcmeFarms,P-B1,40000,2026-01-01,2031-01-01,9000,2,quarterly,120,yes\n"
+        "LSE-B2,SITE-99,GhostFarms,P-B2,1000,2026-01-01,2027-01-01,1000,,,,\n"
+        "LSE-B3,SITE-01,BetaEstates,P-B3,notanumber,2026-01-01,2027-01-01,1000,,,,\n"
+    )
+    status, payload, _ = seeded("bulk-import", "leases", str(leases_csv))
+    assert status == 1  # partial: two of three rows failed
+    result = payload["bulk_import"]  # type: ignore[index]
+    assert result["imported"] == 1
+    assert result["failed"] == 2
+    assert [f["line"] for f in result["failures"]] == [3, 4]
+    assert result["failures"][0]["error"] == "site_not_found"
+    assert result["failures"][1]["error"] == "not_a_number"
+    imported = ok(seeded, "lease show LSE-B1 --as-of 2026-06-01")["lease"]
+    assert imported["payment_frequency"] == "quarterly"
+    assert imported["rent_escalation_bp"] == 200
+    assert imported["notice_period_days"] == 120
+    assert imported["renewal_option"] is True
+
+    permits_csv = tmp_path / "permits.csv"
+    permits_csv.write_text(
+        "code,site,kind,authority,reference,issued_on,expires_on,conditions\n"
+        "SP-B1,SITE-01,operating,EnergyRegulator,OP-B1,2026-01-01,2031-01-01,NoiseLimits\n"
+        "SP-B2,SITE-01,planning,Council,PL-B2,,,\n"
+    )
+    status, payload, _ = seeded("bulk-import", "sitepermits", str(permits_csv))
+    assert status == 0
+    assert payload["bulk_import"]["imported"] == 2  # type: ignore[index]
+    granted = ok(seeded, "sitepermit show SP-B1 --as-of 2026-06-01")["site_permit"]
+    assert granted["status"] == "granted"
+    applied = ok(seeded, "sitepermit show SP-B2 --as-of 2026-06-01")["site_permit"]
+    assert applied["status"] == "applied"
+
+    policies_csv = tmp_path / "policies.csv"
+    policies_csv.write_text(
+        "code,site,asset,insurer,kind,starts_on,ends_on,premium_usd,"
+        "deductible_usd,cover_limit_usd\n"
+        "POL-B1,SITE-01,,ShieldMutual,property,2026-01-01,2027-01-01,4000,500,50000\n"
+        "POL-B2,,PV-01,ShieldMutual,cyber,2026-01-01,2027-01-01,900,,20000\n"
+        "POL-B3,,,ShieldMutual,liability,2026-01-01,2027-01-01,900,,20000\n"
+    )
+    status, payload, _ = seeded("bulk-import", "policies", str(policies_csv))
+    assert status == 1
+    result = payload["bulk_import"]  # type: ignore[index]
+    assert result["imported"] == 2
+    assert result["failures"][0]["error"] == "cover_scope_required"
+    site_policy = ok(seeded, "policy show POL-B1 --as-of 2026-06-01")["policy"]
+    assert site_policy["deductible_cents"] == 50_000
+    asset_policy = ok(seeded, "policy show POL-B2 --as-of 2026-06-01")["policy"]
+    assert asset_policy["asset"] == "PV-01"
+    assert asset_policy["deductible_cents"] == 0

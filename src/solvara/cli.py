@@ -185,6 +185,7 @@ MUTATING = frozenset(
         "lease add",
         "lease status",
         "lease schedule",
+        "lease renew",
         "lease pay",
         "lease waive",
         "sitepermit add",

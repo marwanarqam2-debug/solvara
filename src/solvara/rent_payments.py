@@ -138,7 +138,7 @@ def list_payments(
     site_code: str | None = None,
     status: str | None = None,
 ) -> list[Payload]:
-    day = parse_day(as_of, "as_of")
+    payment_day = parse_day(as_of, "as_of")
     lease_filter = validate.optional_code(lease_code, "lease")
     site_filter = validate.optional_code(site_code, "site")
     status_filter = validate.optional_choice(
@@ -157,7 +157,7 @@ def list_payments(
         " ORDER BY lease_payments.due_on, lease_payments.code",
         (lease_filter, lease_filter, site_filter, site_filter, stored, stored),
     )
-    presented = [_present_payment(row, day) for row in rows]
+    presented = [_present_payment(row, payment_day) for row in rows]
     if status_filter == "overdue":
         presented = [item for item in presented if item["status"] == "overdue"]
     elif status_filter == "scheduled":

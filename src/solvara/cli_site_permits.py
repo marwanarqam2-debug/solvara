@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from solvara import cli_common as cc
-from solvara import site_permits
+from solvara import site_permits as sp
 
 _PERMIT: cc.Columns = [
     "code",
@@ -17,9 +17,7 @@ _PERMIT: cc.Columns = [
     "in_force",
     "days_to_expiry",
 ]
-_REQ = {"required": True}
 _E, _L, _A, _C = cc.entity_handler, cc.list_handler, cc.arg, cc.CODE_ARG
-_AS_OF = cc.AS_OF_ARG
 _WITHIN = cc.WITHIN_DAYS_ARG
 
 
@@ -35,7 +33,7 @@ def _permit_group(sub: cc.SubParsers) -> None:
                 _E(
                     "site_permit",
                     _PERMIT,
-                    lambda a, s, u: site_permits.add_permit(
+                    lambda a, s, u: sp.add_permit(
                         s,
                         u,
                         code=a.code,
@@ -43,17 +41,17 @@ def _permit_group(sub: cc.SubParsers) -> None:
                         kind=a.kind,
                         authority=a.authority,
                         reference=a.reference,
+                        conditions=a.conditions or "",
                         issued_on=a.issued_on,
                         expires_on=a.expires_on,
-                        conditions=a.conditions or "",
                     ),
                 ),
                 (
                     _C,
                     cc.SITE_ARG,
-                    _A("--kind", choices=site_permits.PERMIT_KINDS, **_REQ),
-                    _A("--authority", **_REQ),
-                    _A("--reference", **_REQ),
+                    _A("--kind", choices=sp.PERMIT_KINDS, required=True),
+                    _A("--authority", required=True),
+                    _A("--reference", required=True),
                     _A("--issued-on"),
                     _A("--expires-on"),
                     _A("--conditions"),
@@ -65,26 +63,24 @@ def _permit_group(sub: cc.SubParsers) -> None:
                 _L(
                     "site_permits",
                     _PERMIT,
-                    lambda a, s: site_permits.list_permits(
+                    lambda a, s: sp.list_permits(
                         s, as_of=a.as_of, site_code=a.site, kind=a.kind, status=a.status
                     ),
                 ),
                 (
-                    _AS_OF,
+                    cc.AS_OF_ARG,
                     _A("--site"),
-                    _A("--kind", choices=site_permits.PERMIT_KINDS),
-                    _A("--status", choices=site_permits.PERMIT_STATUSES),
+                    _A("--kind", choices=sp.PERMIT_KINDS),
+                    _A("--status", choices=sp.PERMIT_STATUSES),
                 ),
             ),
             (
                 "show",
                 "show one site permit",
                 cc.read_handler(
-                    "site_permit",
-                    _PERMIT,
-                    lambda a, s: site_permits.get_permit(s, a.code, as_of=a.as_of),
+                    "site_permit", _PERMIT, lambda a, s: sp.get_permit(s, a.code, as_of=a.as_of)
                 ),
-                (_C, _AS_OF),
+                (_C, cc.AS_OF_ARG),
             ),
             (
                 "status",
@@ -92,7 +88,7 @@ def _permit_group(sub: cc.SubParsers) -> None:
                 _E(
                     "site_permit",
                     _PERMIT,
-                    lambda a, s, u: site_permits.set_permit_status(
+                    lambda a, s, u: sp.set_permit_status(
                         s,
                         u,
                         a.code,
@@ -105,7 +101,7 @@ def _permit_group(sub: cc.SubParsers) -> None:
                 ),
                 (
                     _C,
-                    _A("status", choices=site_permits.PERMIT_STATUSES),
+                    _A("status", choices=sp.PERMIT_STATUSES),
                     _A("--issued-on"),
                     _A("--expires-on"),
                     _A("--conditions"),
@@ -117,22 +113,20 @@ def _permit_group(sub: cc.SubParsers) -> None:
                 "granted permits lapsing soon or already lapsed",
                 cc.report_handler(
                     "expiring",
-                    lambda a, s: site_permits.expiring_permits(
-                        s, as_of=a.as_of, within_days=a.within_days
-                    ),
+                    lambda a, s: sp.expiring_permits(s, as_of=a.as_of, within_days=a.within_days),
                     lambda r: r["lapsed_count"] > 0,
                 ),
-                (_AS_OF, _WITHIN),
+                (cc.AS_OF_ARG, _WITHIN),
             ),
             (
                 "compliance",
                 "operating sites without a live operating permit",
                 cc.report_handler(
                     "compliance",
-                    lambda a, s: site_permits.compliance_report(s, as_of=a.as_of),
+                    lambda a, s: sp.compliance_report(s, as_of=a.as_of),
                     lambda r: r["violation_count"] > 0,
                 ),
-                (_AS_OF,),
+                (cc.AS_OF_ARG,),
             ),
         ),
     )

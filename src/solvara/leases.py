@@ -127,38 +127,36 @@ def add_lease(
     start = parse_day(starts_on, "starts_on")
     end = parse_day(ends_on, "ends_on")
     validity.require_window(start, end, "lease")
-    stamp = format_instant(now_utc())
     with store.transaction():
         site = get_site_row(store, site_code)
         if site["status"] == "decommissioned":
             raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
         entity.require_unique_code(store, "land_leases", code, "land lease")
-        store.execute(
-            "INSERT INTO land_leases(code, site_id, landlord, parcel_ref, area_m2,"
-            " starts_on, ends_on, annual_rent_cents, rent_escalation_bp,"
-            " payment_frequency, status, notice_period_days, renewal_option,"
-            " created_by, note, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                site["id"],
-                landlord,
-                parcel_ref,
-                area_m2,
-                start.isoformat(),
-                end.isoformat(),
-                annual_rent_cents,
-                rent_escalation_bp,
-                frequency,
-                notice_period_days,
-                int(renewal_option),
-                actor,
-                note,
-                stamp,
-                stamp,
-            ),
+        entity.insert_coded_row(
+            store,
+            actor,
+            table="land_leases",
+            values={
+                "code": code,
+                "site_id": site["id"],
+                "landlord": landlord,
+                "parcel_ref": parcel_ref,
+                "area_m2": area_m2,
+                "starts_on": start.isoformat(),
+                "ends_on": end.isoformat(),
+                "annual_rent_cents": annual_rent_cents,
+                "rent_escalation_bp": rent_escalation_bp,
+                "payment_frequency": frequency,
+                "status": "draft",
+                "notice_period_days": notice_period_days,
+                "renewal_option": int(renewal_option),
+                "created_by": actor,
+                "note": note,
+            },
+            audit_action="lease.add",
+            entity="land_lease",
+            detail=f"{parcel_ref} from {landlord}",
         )
-        store.audit(actor, "lease.add", "land_lease", code, f"{parcel_ref} from {landlord}")
         return _present_lease(store, lease_row(store, code), start)
 
 
@@ -261,7 +259,7 @@ def list_leases(
     status: str | None = None,
     landlord: str | None = None,
 ) -> list[Payload]:
-    day = parse_day(as_of, "as_of")
+    valuation_day = parse_day(as_of, "as_of")
     site_filter = validate.optional_code(site_code, "site")
     status_filter = validate.optional_choice(status, LEASE_STATUSES, "status")
     landlord_filter = validate.name_filter("landlord", max_len=120)(landlord)
@@ -272,7 +270,7 @@ def list_leases(
         " ORDER BY land_leases.ends_on, land_leases.code",
         (site_filter, site_filter, status_filter, status_filter, landlord_filter, landlord_filter),
     )
-    return [_present_lease(store, row, day) for row in rows]
+    return [_present_lease(store, row, valuation_day) for row in rows]
 
 
 def rent_schedule(row: Row) -> list[Payload]:

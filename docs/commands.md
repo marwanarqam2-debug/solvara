@@ -213,10 +213,16 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   certificates (1 per MWh) with the remainder stated; partial
   metering is flagged.
 - `environment fleet --region REGION --from TIMESTAMP --to TIMESTAMP [--kind K]`
-- `bulk-import readings|samples PATH` — CSV import in one
+- `bulk-import readings|samples|leases|sitepermits|policies PATH` — CSV import in one
   transaction with a savepoint per row. Readings columns:
   `meter,at,cumulative_kwh[,quality,is_reset,note]`; samples:
-  `channel,at,value[,quality,source]`. Good rows land, bad rows are
+  `channel,at,value[,quality,source]`; leases:
+  `code,site,landlord,parcel,area_m2,starts_on,ends_on,annual_rent_usd`
+  plus optional escalation/frequency/notice/renewal columns;
+  sitepermits: `code,site,kind,authority,reference` plus optional
+  issued/expires/conditions; policies:
+  `code,insurer,kind,starts_on,ends_on,premium_usd,cover_limit_usd`
+  plus optional site/asset/deductible. Good rows land, bad rows are
   reported by line with their error code, exit `1` when partial.
 
 ## Forecasts
@@ -421,6 +427,10 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   same parcel at the same site; expiry needs `--on` on or after the
   end date; termination needs `--on`, refuses unpaid rent due by
   then, and waives rent due after it.
+- `lease renew CODE NEWCODE --starts-on DATE --ends-on DATE [--annual-rent-usd USD]`
+  — exercise the renewal option: draft a successor lease on the same
+  parcel and terms, starting no earlier than the old lease ends and
+  defaulting rent to the escalated rent reached at expiry.
 - `lease preview CODE` — the full rent schedule without writing:
   periods charged in advance on their first day, a truncated final
   period pro-rated by days.

@@ -33,9 +33,7 @@ _CLAIM: cc.Columns = [
     "submitted_by",
     "decided_by",
 ]
-_REQ = {"required": True}
 _E, _L, _A, _C = cc.entity_handler, cc.list_handler, cc.arg, cc.CODE_ARG
-_AS_OF = cc.AS_OF_ARG
 
 
 def _policy_group(sub: cc.SubParsers) -> None:
@@ -69,13 +67,13 @@ def _policy_group(sub: cc.SubParsers) -> None:
                     _C,
                     _A("--site"),
                     _A("--asset"),
-                    _A("--insurer", **_REQ),
-                    _A("--kind", choices=insurance.POLICY_KINDS, **_REQ),
-                    _A("--starts-on", **_REQ),
-                    _A("--ends-on", **_REQ),
-                    _A("--premium-usd", **_REQ),
+                    _A("--insurer", required=True),
+                    _A("--kind", choices=insurance.POLICY_KINDS, required=True),
+                    _A("--starts-on", required=True),
+                    _A("--ends-on", required=True),
+                    _A("--premium-usd", required=True),
                     _A("--deductible-usd", default="0"),
-                    _A("--cover-limit-usd", **_REQ),
+                    _A("--cover-limit-usd", required=True),
                 ),
             ),
             (
@@ -94,7 +92,7 @@ def _policy_group(sub: cc.SubParsers) -> None:
                     ),
                 ),
                 (
-                    _AS_OF,
+                    cc.AS_OF_ARG,
                     _A("--site"),
                     _A("--asset"),
                     _A("--kind", choices=insurance.POLICY_KINDS),
@@ -107,7 +105,7 @@ def _policy_group(sub: cc.SubParsers) -> None:
                 cc.read_handler(
                     "policy", _POLICY, lambda a, s: insurance.get_policy(s, a.code, as_of=a.as_of)
                 ),
-                (_C, _AS_OF),
+                (_C, cc.AS_OF_ARG),
             ),
             (
                 "status",
@@ -129,7 +127,7 @@ def _policy_group(sub: cc.SubParsers) -> None:
                     ),
                     lambda r: r["lapsed_count"] > 0,
                 ),
-                (_AS_OF, cc.WITHIN_DAYS_ARG),
+                (cc.AS_OF_ARG, cc.WITHIN_DAYS_ARG),
             ),
             (
                 "coverage",
@@ -139,7 +137,7 @@ def _policy_group(sub: cc.SubParsers) -> None:
                     lambda a, s: insurance.coverage_report(s, as_of=a.as_of),
                     lambda r: r["uninsured_count"] > 0 or len(r["sites_without_liability"]) > 0,
                 ),
-                (_AS_OF,),
+                (cc.AS_OF_ARG,),
             ),
         ),
     )
@@ -169,9 +167,9 @@ def _claim_group(sub: cc.SubParsers) -> None:
                 ),
                 (
                     _C,
-                    _A("--policy", **_REQ),
-                    _A("--title", **_REQ),
-                    _A("--claimed-usd", **_REQ),
+                    _A("--policy", required=True),
+                    _A("--title", required=True),
+                    _A("--claimed-usd", required=True),
                     _A("--incident-ref"),
                 ),
             ),
@@ -203,7 +201,7 @@ def _claim_group(sub: cc.SubParsers) -> None:
                     _CLAIM,
                     lambda a, s, u: insurance_claims.submit_claim(s, u, a.code, on=a.on),
                 ),
-                (_C, _A("--on", **_REQ)),
+                (_C, _A("--on", required=True)),
             ),
             (
                 "approve",
@@ -221,7 +219,7 @@ def _claim_group(sub: cc.SubParsers) -> None:
                         note=a.note or "",
                     ),
                 ),
-                (_C, _A("--on", **_REQ), _A("--approved-usd"), cc.NOTE_ARG),
+                (_C, _A("--on", required=True), _A("--approved-usd"), cc.NOTE_ARG),
             ),
             (
                 "reject",
@@ -233,7 +231,7 @@ def _claim_group(sub: cc.SubParsers) -> None:
                         s, u, a.code, approve=False, decided_on=a.on, note=a.note or ""
                     ),
                 ),
-                (_C, _A("--on", **_REQ), cc.NOTE_ARG),
+                (_C, _A("--on", required=True), cc.NOTE_ARG),
             ),
             (
                 "settle",
@@ -253,7 +251,7 @@ def _claim_group(sub: cc.SubParsers) -> None:
                     lambda a, s: insurance_claims.ageing_report(s, as_of=a.as_of),
                     lambda r: r["stale_count"] > 0,
                 ),
-                (_AS_OF,),
+                (cc.AS_OF_ARG,),
             ),
             (
                 "withdraw",

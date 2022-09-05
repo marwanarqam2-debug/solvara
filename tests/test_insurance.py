@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from tests.conftest import (
     POLICY_DEFAULTS,
     Runner,
@@ -10,10 +12,18 @@ from tests.conftest import (
     add_claim,
     add_permit,
     add_policy,
-    command,
+    add_second_site,
+    command_error,
     report_payload,
 )
 from tests.test_indexation import err, ok
+
+
+@pytest.fixture()
+def insured(seeded: Runner) -> Runner:
+    """Seeded fleet with the default site-wide property policy POL-01."""
+    add_policy(seeded)
+    return seeded
 
 
 def test_policy_scopes_and_presentation(seeded: Runner) -> None:
@@ -57,13 +67,13 @@ def test_policy_validation_errors(seeded: Runner) -> None:
         ({"--asset": "PV-99"}, "asset_not_found"),
     ]
     for index, (over, code) in enumerate(cases):
-        status, payload, _ = command(
+        status, error = command_error(
             seeded, ("policy", "add"), POLICY_DEFAULTS, f"POL-B{index}", **over
         )
-        assert payload["error"] == code, over  # type: ignore[index]
+        assert error == code, over  # type: ignore[index]
         assert status in (1, 2)
-    ok(seeded, "site add SITE-02 --name SouthField --kind solar --grid-limit-kw 500")
-    status, payload, _ = command(
+    add_second_site(seeded)
+    status, error = command_error(
         seeded,
         ("policy", "add"),
         POLICY_DEFAULTS,
@@ -71,27 +81,26 @@ def test_policy_validation_errors(seeded: Runner) -> None:
         **{"--site": "SITE-02", "--asset": "PV-01"},
     )
     assert status == 2
-    assert payload["error"] == "asset_site_mismatch"  # type: ignore[index]
+    assert error == "asset_site_mismatch"  # type: ignore[index]
     add_policy(seeded)
-    status, payload, _ = command(seeded, ("policy", "add"), POLICY_DEFAULTS, "POL-01")
-    assert payload["error"] == "duplicate_code"  # type: ignore[index]
+    status, error = command_error(seeded, ("policy", "add"), POLICY_DEFAULTS, "POL-01")
+    assert error == "duplicate_code"  # type: ignore[index]
     assert err(seeded, "policy show POL-99 --as-of 2026-01-01") == "insurance_policy_not_found"
 
 
-def test_claim_lifecycle_deductible_and_remaining_cover(seeded: Runner) -> None:
-    add_policy(seeded)
-    claim = add_claim(seeded, **{"--incident-ref": "INC-2026-014"})
+def test_claim_lifecycle_deductible_and_remaining_cover(insured: Runner) -> None:
+    claim = add_claim(insured, **{"--incident-ref": "INC-2026-014"})
     assert claim["status"] == "draft"
     assert claim["incident_ref"] == "INC-2026-014"
     assert claim["net_payable_cents"] is None
-    submitted = ok(seeded, "insclaim submit ICL-01 --on 2026-03-01")["insclaim"]
+    submitted = ok(insured, "insclaim submit ICL-01 --on 2026-03-01")["insclaim"]
     assert submitted["submitted_by"] == "ops.lead"
     assert submitted["submitted_on"] == "2026-03-01"
-    assert err(seeded, "insclaim submit ICL-01 --on 2026-03-02") == "bad_transition"
+    assert err(insured, "insclaim submit ICL-01 --on 2026-03-02") == "bad_transition"
     # The submitter cannot decide their own claim.
-    assert err(seeded, "insclaim approve ICL-01 --on 2026-03-10") == "segregation_of_duties"
+    assert err(insured, "insclaim approve ICL-01 --on 2026-03-10") == "segregation_of_duties"
     approved = ok(
-        seeded,
+        insured,
         "insclaim approve ICL-01 --on 2026-03-10 --approved-usd 15000 --note Partial",
         actor="finance.lead",
     )["insclaim"]
@@ -99,23 +108,22 @@ def test_claim_lifecycle_deductible_and_remaining_cover(seeded: Runner) -> None:
     assert approved["deductible_cents"] == 100_000  # the 1000 USD deductible
     assert approved["net_payable_cents"] == 1_400_000
     assert approved["net_payable_usd"] == "14000.00"
-    policy = ok(seeded, "policy show POL-01 --as-of 2026-03-11")["policy"]
+    policy = ok(insured, "policy show POL-01 --as-of 2026-03-11")["policy"]
     assert policy["committed_cents"] == 1_400_000
     assert policy["remaining_cents"] == 8_600_000
-    settled = ok(seeded, "insclaim settle ICL-01 --on 2026-03-20", actor="finance.lead")
+    settled = ok(insured, "insclaim settle ICL-01 --on 2026-03-20", actor="finance.lead")
     assert settled["insclaim"]["status"] == "settled"
     assert settled["insclaim"]["settled_on"] == "2026-03-20"
-    assert err(seeded, "insclaim settle ICL-01", actor="finance.lead") == "already_in_status"
+    assert err(insured, "insclaim settle ICL-01", actor="finance.lead") == "already_in_status"
     # Settled money stays committed against the limit.
-    policy = ok(seeded, "policy show POL-01 --as-of 2026-04-01")["policy"]
+    policy = ok(insured, "policy show POL-01 --as-of 2026-04-01")["policy"]
     assert policy["remaining_cents"] == 8_600_000
 
 
-def test_claim_approval_defaults_and_small_claim_deductible(seeded: Runner) -> None:
-    add_policy(seeded)
-    add_claim(seeded, "ICL-SMALL", **{"--claimed-usd": "800"})
-    ok(seeded, "insclaim submit ICL-SMALL --on 2026-02-01")
-    approved = ok(seeded, "insclaim approve ICL-SMALL --on 2026-02-05", actor="finance.lead")[
+def test_claim_approval_defaults_and_small_claim_deductible(insured: Runner) -> None:
+    add_claim(insured, "ICL-SMALL", **{"--claimed-usd": "800"})
+    ok(insured, "insclaim submit ICL-SMALL --on 2026-02-01")
+    approved = ok(insured, "insclaim approve ICL-SMALL --on 2026-02-05", actor="finance.lead")[
         "insclaim"
     ]
     # Approval defaults to the claimed amount; the deductible swallows
@@ -123,7 +131,7 @@ def test_claim_approval_defaults_and_small_claim_deductible(seeded: Runner) -> N
     assert approved["approved_cents"] == 80_000
     assert approved["deductible_cents"] == 80_000
     assert approved["net_payable_cents"] == 0
-    policy = ok(seeded, "policy show POL-01 --as-of 2026-02-06")["policy"]
+    policy = ok(insured, "policy show POL-01 --as-of 2026-02-06")["policy"]
     assert policy["remaining_cents"] == 10_000_000
 
 
@@ -157,69 +165,67 @@ def test_claim_limit_enforced_at_submit_and_decision(seeded: Runner) -> None:
     assert policy["remaining_cents"] == 0
 
 
-def test_claim_rejection_withdrawal_and_date_order(seeded: Runner) -> None:
-    add_policy(seeded)
-    add_claim(seeded, "ICL-R")
+def test_claim_rejection_withdrawal_and_date_order(insured: Runner) -> None:
+    add_claim(insured, "ICL-R")
     assert (
-        err(seeded, "insclaim approve ICL-R --on 2026-03-01", actor="finance.lead")
+        err(insured, "insclaim approve ICL-R --on 2026-03-01", actor="finance.lead")
         == "bad_transition"
     )
-    ok(seeded, "insclaim submit ICL-R --on 2026-03-10")
+    ok(insured, "insclaim submit ICL-R --on 2026-03-10")
     assert (
-        err(seeded, "insclaim reject ICL-R --on 2026-03-01", actor="finance.lead")
+        err(insured, "insclaim reject ICL-R --on 2026-03-01", actor="finance.lead")
         == "bad_date_order"
     )
     assert (
         err(
-            seeded,
+            insured,
             "insclaim approve ICL-R --on 2026-03-11 --approved-usd 20001",
             actor="finance.lead",
         )
         == "bad_amount"
     )
     rejected = ok(
-        seeded,
+        insured,
         "insclaim reject ICL-R --on 2026-03-11 --note ExcludedPeril",
         actor="finance.lead",
     )["insclaim"]
     assert rejected["status"] == "rejected"
     assert rejected["approved_cents"] is None
     assert rejected["decision_note"] == "ExcludedPeril"
-    assert err(seeded, "insclaim withdraw ICL-R") == "bad_transition"
-    add_claim(seeded, "ICL-W")
-    withdrawn = ok(seeded, "insclaim withdraw ICL-W")["insclaim"]
+    assert err(insured, "insclaim withdraw ICL-R") == "bad_transition"
+    add_claim(insured, "ICL-W")
+    withdrawn = ok(insured, "insclaim withdraw ICL-W")["insclaim"]
     assert withdrawn["status"] == "withdrawn"
-    listed = ok(seeded, "insclaim list --policy POL-01")["insclaims"]
+    listed = ok(insured, "insclaim list --policy POL-01")["insclaims"]
     assert [c["code"] for c in listed] == ["ICL-R", "ICL-W"]  # submitted first
-    rejected_only = ok(seeded, "insclaim list --status rejected")["insclaims"]
+    rejected_only = ok(insured, "insclaim list --status rejected")["insclaims"]
     assert [c["code"] for c in rejected_only] == ["ICL-R"]
-    shown = ok(seeded, "insclaim show ICL-R")["insclaim"]
+    shown = ok(insured, "insclaim show ICL-R")["insclaim"]
     assert shown["decided_by"] == "finance.lead"
-    assert err(seeded, "insclaim show ICL-99") == "insurance_claim_not_found"
+    assert err(insured, "insclaim show ICL-99") == "insurance_claim_not_found"
 
 
-def test_claim_submit_outside_cover_and_closed_policy(seeded: Runner) -> None:
-    add_policy(seeded)
-    add_claim(seeded, "ICL-EARLY")
-    assert err(seeded, "insclaim submit ICL-EARLY --on 2025-12-31") == "outside_cover"
-    assert err(seeded, "insclaim submit ICL-EARLY --on 2027-01-01") == "outside_cover"
-    ok(seeded, "insclaim submit ICL-EARLY --on 2026-12-31")
+def test_claim_submit_outside_cover_and_closed_policy(insured: Runner) -> None:
+    add_claim(insured, "ICL-EARLY")
+    assert err(insured, "insclaim submit ICL-EARLY --on 2025-12-31") == "outside_cover"
+    assert err(insured, "insclaim submit ICL-EARLY --on 2027-01-01") == "outside_cover"
+    ok(insured, "insclaim submit ICL-EARLY --on 2026-12-31")
     # Voiding is refused while a claim is submitted or approved.
-    assert err(seeded, "policy status POL-01 void") == "open_claims"
-    ok(seeded, "insclaim withdraw ICL-EARLY")
-    voided = ok(seeded, "policy status POL-01 void")["policy"]
+    assert err(insured, "policy status POL-01 void") == "open_claims"
+    ok(insured, "insclaim withdraw ICL-EARLY")
+    voided = ok(insured, "policy status POL-01 void")["policy"]
     assert voided["status"] == "void"
     assert voided["in_force"] is False
-    status, payload, _ = command(
-        seeded,
+    status, error = command_error(
+        insured,
         ("insclaim", "add"),
         {"--policy": "POL-01", "--title": "Late", "--claimed-usd": "10"},
         "ICL-LATE",
     )
     assert status == 1
-    assert payload["error"] == "policy_closed"  # type: ignore[index]
-    assert err(seeded, "policy status POL-01 active") == "bad_transition"
-    assert err(seeded, "policy status POL-01 void") == "already_in_status"
+    assert error == "policy_closed"  # type: ignore[index]
+    assert err(insured, "policy status POL-01 active") == "bad_transition"
+    assert err(insured, "policy status POL-01 void") == "already_in_status"
 
 
 def test_policy_expiry_guard_and_expiring_report(seeded: Runner) -> None:
@@ -237,12 +243,12 @@ def test_policy_expiry_guard_and_expiring_report(seeded: Runner) -> None:
     add_policy(seeded, "POL-FAR", **{"--kind": "liability", "--ends-on": "2030-01-01"})
     assert err(seeded, "policy status POL-SOON expired --on 2026-07-01") == "not_ended"
     assert err(seeded, "policy status POL-SOON expired") == "not_ended"
-    report = report_payload(
+    expiring = report_payload(
         seeded, "expiring", "policy expiring --as-of 2026-06-01 --within-days 90", expect=1
     )
-    assert report["lapsed_count"] == 1
-    assert [p["code"] for p in report["policies"]] == ["POL-LAPSED", "POL-SOON"]
-    assert report["premium_at_risk_cents"] == 500_000
+    assert expiring["lapsed_count"] == 1
+    assert [p["code"] for p in expiring["policies"]] == ["POL-LAPSED", "POL-SOON"]
+    assert expiring["premium_at_risk_cents"] == 500_000
     expired = ok(seeded, "policy status POL-LAPSED expired --on 2026-06-01")["policy"]
     assert expired["status"] == "expired"
     remaining = report_payload(
@@ -254,20 +260,20 @@ def test_policy_expiry_guard_and_expiring_report(seeded: Runner) -> None:
 
 def test_coverage_report_uninsured_assets_and_liability(seeded: Runner) -> None:
     # PV-01 and BAT-01 operate at SITE-01 with no cover at all.
-    report = report_payload(seeded, "coverage", "policy coverage --as-of 2026-06-01", expect=1)
-    assert report["operating_assets"] == 2
-    assert report["insured_assets"] == 0
-    assert [a["asset"] for a in report["uninsured_assets"]] == ["BAT-01", "PV-01"]
-    assert report["sites_without_liability"] == ["SITE-01"]
+    coverage = report_payload(seeded, "coverage", "policy coverage --as-of 2026-06-01", expect=1)
+    assert coverage["operating_assets"] == 2
+    assert coverage["insured_assets"] == 0
+    assert [a["asset"] for a in coverage["uninsured_assets"]] == ["BAT-01", "PV-01"]
+    assert coverage["sites_without_liability"] == ["SITE-01"]
     # An asset-named property policy covers only that asset.
     add_policy(seeded, "POL-PV", **{"--site": "", "--asset": "PV-01"})
-    report = report_payload(seeded, "coverage", "policy coverage --as-of 2026-06-01", expect=1)
-    assert [a["asset"] for a in report["uninsured_assets"]] == ["BAT-01"]
+    coverage = report_payload(seeded, "coverage", "policy coverage --as-of 2026-06-01", expect=1)
+    assert [a["asset"] for a in coverage["uninsured_assets"]] == ["BAT-01"]
     # A liability policy does not cover assets, but closes the site gap.
     add_policy(seeded, "POL-LIAB", **{"--kind": "liability"})
-    report = report_payload(seeded, "coverage", "policy coverage --as-of 2026-06-01", expect=1)
-    assert report["sites_without_liability"] == []
-    assert report["uninsured_count"] == 1
+    coverage = report_payload(seeded, "coverage", "policy coverage --as-of 2026-06-01", expect=1)
+    assert coverage["sites_without_liability"] == []
+    assert coverage["uninsured_count"] == 1
     # Site-wide property cover insures every operating asset at the site.
     add_policy(seeded, "POL-SITE")
     covered = report_payload(seeded, "coverage", "policy coverage --as-of 2026-06-01")
@@ -277,19 +283,18 @@ def test_coverage_report_uninsured_assets_and_liability(seeded: Runner) -> None:
     assert reopened["uninsured_count"] == 2
 
 
-def test_claim_ageing_buckets_and_stale_flag(seeded: Runner) -> None:
-    add_policy(seeded)
-    add_claim(seeded, "ICL-OLD", **{"--claimed-usd": "5000"})
-    ok(seeded, "insclaim submit ICL-OLD --on 2026-01-10")
-    add_claim(seeded, "ICL-MID", **{"--claimed-usd": "6000"})
-    ok(seeded, "insclaim submit ICL-MID --on 2026-03-20")
-    add_claim(seeded, "ICL-NEW", **{"--claimed-usd": "7000"})
-    ok(seeded, "insclaim submit ICL-NEW --on 2026-05-25")
-    add_claim(seeded, "ICL-APPR", **{"--claimed-usd": "9000"})
-    ok(seeded, "insclaim submit ICL-APPR --on 2026-04-01")
-    ok(seeded, "insclaim approve ICL-APPR --on 2026-04-20", actor="finance.lead")
-    add_claim(seeded, "ICL-DRAFT", **{"--claimed-usd": "1000"})
-    report = report_payload(seeded, "ageing", "insclaim ageing --as-of 2026-06-01", expect=1)
+def test_claim_ageing_buckets_and_stale_flag(insured: Runner) -> None:
+    add_claim(insured, "ICL-OLD", **{"--claimed-usd": "5000"})
+    ok(insured, "insclaim submit ICL-OLD --on 2026-01-10")
+    add_claim(insured, "ICL-MID", **{"--claimed-usd": "6000"})
+    ok(insured, "insclaim submit ICL-MID --on 2026-03-20")
+    add_claim(insured, "ICL-NEW", **{"--claimed-usd": "7000"})
+    ok(insured, "insclaim submit ICL-NEW --on 2026-05-25")
+    add_claim(insured, "ICL-APPR", **{"--claimed-usd": "9000"})
+    ok(insured, "insclaim submit ICL-APPR --on 2026-04-01")
+    ok(insured, "insclaim approve ICL-APPR --on 2026-04-20", actor="finance.lead")
+    add_claim(insured, "ICL-DRAFT", **{"--claimed-usd": "1000"})
+    report = report_payload(insured, "ageing", "insclaim ageing --as-of 2026-06-01", expect=1)
     assert report["open_claims"] == 4
     assert report["draft_claims"] == 1
     assert report["stale_count"] == 1
@@ -310,42 +315,41 @@ def test_claim_ageing_buckets_and_stale_flag(seeded: Runner) -> None:
     assert report["claims"][0]["stale"] is True
     # Before any submission the report is clean but a future-dated
     # as-of relative to activity is refused once claims exist.
-    assert err(seeded, "insclaim ageing --as-of 2026-01-01") == "bad_date_order"
-    ok(seeded, "insclaim withdraw ICL-OLD")
-    settled_ageing = report_payload(seeded, "ageing", "insclaim ageing --as-of 2026-06-01")
+    assert err(insured, "insclaim ageing --as-of 2026-01-01") == "bad_date_order"
+    ok(insured, "insclaim withdraw ICL-OLD")
+    settled_ageing = report_payload(insured, "ageing", "insclaim ageing --as-of 2026-06-01")
     assert settled_ageing["stale_count"] == 0
 
 
-def test_insurance_text_output_and_claim_validation(seeded: Runner) -> None:
-    add_policy(seeded)
-    status, _, text = seeded("policy", "list", "--as-of", "2026-06-01", as_json=False)
+def test_insurance_text_output_and_claim_validation(insured: Runner) -> None:
+    status, _, text = insured("policy", "list", "--as-of", "2026-06-01", as_json=False)
     assert status == 0
     assert "POL-01" in text and "ShieldMutual" in text
-    status, _, text = seeded("policy", "coverage", "--as-of", "2026-06-01", as_json=False)
+    status, _, text = insured("policy", "coverage", "--as-of", "2026-06-01", as_json=False)
     assert status == 1
     assert "uninsured_count: 0" in text  # site-wide property cover
-    status, payload, _ = command(
-        seeded,
+    status, error = command_error(
+        insured,
         ("insclaim", "add"),
         {"--policy": "POL-99", "--title": "X", "--claimed-usd": "10"},
         "ICL-X",
     )
-    assert payload["error"] == "insurance_policy_not_found"  # type: ignore[index]
-    status, payload, _ = command(
-        seeded,
+    assert error == "insurance_policy_not_found"  # type: ignore[index]
+    status, error = command_error(
+        insured,
         ("insclaim", "add"),
         {"--policy": "POL-01", "--title": "X", "--claimed-usd": "0"},
         "ICL-X",
     )
-    assert payload["error"] == "non_positive_value"  # type: ignore[index]
-    add_claim(seeded, "ICL-01")
-    status, payload, _ = command(
-        seeded,
+    assert error == "non_positive_value"  # type: ignore[index]
+    add_claim(insured, "ICL-01")
+    status, error = command_error(
+        insured,
         ("insclaim", "add"),
         {"--policy": "POL-01", "--title": "Again", "--claimed-usd": "10"},
         "ICL-01",
     )
-    assert payload["error"] == "duplicate_code"  # type: ignore[index]
+    assert error == "duplicate_code"  # type: ignore[index]
 
 
 def test_new_registers_export_and_audit(seeded: Runner, tmp_path: Path) -> None:
@@ -444,23 +448,23 @@ def test_viewer_cannot_mutate_new_registers(seeded: Runner) -> None:
 def test_policy_closed_site_asset_and_claim_paths(seeded: Runner) -> None:
     ok(seeded, "site add SITE-OLD --name OldField --kind solar --grid-limit-kw 10")
     ok(seeded, "site status SITE-OLD decommissioned")
-    status, payload, _ = command(
+    status, error = command_error(
         seeded, ("policy", "add"), POLICY_DEFAULTS, "POL-OLD", **{"--site": "SITE-OLD"}
     )
-    assert payload["error"] == "site_closed"  # type: ignore[index]
+    assert error == "site_closed"  # type: ignore[index]
     ok(
         seeded,
         "asset add PV-OLD --site SITE-01 --kind solar_array --name OldArray" " --rated-kw 10",
     )
     ok(seeded, "asset status PV-OLD decommissioned")
-    status, payload, _ = command(
+    status, error = command_error(
         seeded,
         ("policy", "add"),
         POLICY_DEFAULTS,
         "POL-OLD2",
         **{"--site": "", "--asset": "PV-OLD"},
     )
-    assert payload["error"] == "asset_closed"  # type: ignore[index]
+    assert error == "asset_closed"  # type: ignore[index]
     add_policy(seeded)
     add_claim(seeded, "ICL-DRAFT")
     assert err(seeded, "insclaim settle ICL-DRAFT") == "bad_transition"
@@ -469,15 +473,14 @@ def test_policy_closed_site_asset_and_claim_paths(seeded: Runner) -> None:
     assert err(seeded, "insclaim submit ICL-DRAFT --on 2026-03-01") == "policy_closed"
 
 
-def test_settle_date_order_and_undated_settlement(seeded: Runner) -> None:
-    add_policy(seeded)
-    add_claim(seeded)
-    ok(seeded, "insclaim submit ICL-01 --on 2026-03-01")
-    ok(seeded, "insclaim approve ICL-01 --on 2026-03-10", actor="finance.lead")
+def test_settle_date_order_and_undated_settlement(insured: Runner) -> None:
+    add_claim(insured)
+    ok(insured, "insclaim submit ICL-01 --on 2026-03-01")
+    ok(insured, "insclaim approve ICL-01 --on 2026-03-10", actor="finance.lead")
     assert (
-        err(seeded, "insclaim settle ICL-01 --on 2026-03-05", actor="finance.lead")
+        err(insured, "insclaim settle ICL-01 --on 2026-03-05", actor="finance.lead")
         == "bad_date_order"
     )
-    settled = ok(seeded, "insclaim settle ICL-01", actor="finance.lead")["insclaim"]
+    settled = ok(insured, "insclaim settle ICL-01", actor="finance.lead")["insclaim"]
     assert settled["status"] == "settled"
     assert settled["settled_on"] is None

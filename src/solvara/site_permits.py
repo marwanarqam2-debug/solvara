@@ -94,7 +94,6 @@ def add_permit(
     expires = parse_day(expires_on, "expires_on") if expires_on else None
     _check_dates(issued, expires)
     conditions = validate.optional_text(conditions, "conditions", max_len=1000)
-    stamp = format_instant(now_utc())
     with store.transaction():
         site = get_site_row(store, site_code)
         duplicate = store.fetch_one(
@@ -109,26 +108,26 @@ def add_permit(
                 code="duplicate_permit_reference",
             )
         entity.require_unique_code(store, "site_permits", code, "site permit")
-        store.execute(
-            "INSERT INTO site_permits(code, site_id, kind, authority, reference,"
-            " issued_on, expires_on, status, conditions, created_by,"
-            " created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                site["id"],
-                kind,
-                authority,
-                reference,
-                issued.isoformat() if issued else None,
-                expires.isoformat() if expires else None,
-                "granted" if issued else "applied",
-                conditions,
-                actor,
-                stamp,
-                stamp,
-            ),
+        entity.insert_coded_row(
+            store,
+            actor,
+            table="site_permits",
+            values={
+                "code": code,
+                "site_id": site["id"],
+                "kind": kind,
+                "authority": authority,
+                "reference": reference,
+                "issued_on": issued.isoformat() if issued else None,
+                "expires_on": expires.isoformat() if expires else None,
+                "status": "granted" if issued else "applied",
+                "conditions": conditions,
+                "created_by": actor,
+            },
+            audit_action="sitepermit.add",
+            entity="site_permit",
+            detail=f"{kind} {reference}",
         )
-        store.audit(actor, "sitepermit.add", "site_permit", code, f"{kind} {reference}")
         return _present(permit_row(store, code), issued or date(1970, 1, 1))
 
 
@@ -203,7 +202,7 @@ def list_permits(
     kind: str | None = None,
     status: str | None = None,
 ) -> list[Payload]:
-    day = parse_day(as_of, "as_of")
+    permit_day = parse_day(as_of, "as_of")
     site_filter = validate.optional_code(site_code, "site")
     kind_filter = validate.optional_choice(kind, PERMIT_KINDS, "kind")
     status_filter = validate.optional_choice(status, PERMIT_STATUSES, "status")
@@ -215,23 +214,25 @@ def list_permits(
         " site_permits.code",
         (site_filter, site_filter, kind_filter, kind_filter, status_filter, status_filter),
     )
-    return [_present(row, day) for row in rows]
+    return [_present(row, permit_day) for row in rows]
 
 
 def expiring_permits(store: Store, *, as_of: str, within_days: int = 90) -> Payload:
     """Granted permits lapsing soon, plus any already lapsed on paper."""
     validity.require_within_days(within_days)
-    day = parse_day(as_of, "as_of")
+    horizon_day = parse_day(as_of, "as_of")
     items = [
         permit
         for permit in list_permits(store, as_of=as_of, status="granted")
         if validity.expiry_class(
-            parse_day(str(permit["expires_on"])) if permit["expires_on"] else None, day, within_days
+            parse_day(str(permit["expires_on"])) if permit["expires_on"] else None,
+            horizon_day,
+            within_days,
         )
         in ("lapsed", "expiring")
     ]
     return {
-        "as_of": day.isoformat(),
+        "as_of": horizon_day.isoformat(),
         "within_days": within_days,
         "count": len(items),
         "lapsed_count": sum(1 for item in items if item["expiry"] == "lapsed"),
@@ -247,7 +248,7 @@ def compliance_report(store: Store, *, as_of: str) -> Payload:
     no granted operating permit at all (never consented, refused, or
     still only applied for).
     """
-    day = parse_day(as_of, "as_of")
+    compliance_day = parse_day(as_of, "as_of")
     sites = store.fetch_all("SELECT * FROM sites WHERE status = 'operating' ORDER BY code")
     violations: list[Payload] = []
     for site in sites:
@@ -264,7 +265,7 @@ def compliance_report(store: Store, *, as_of: str) -> Payload:
             and validity.in_window(
                 parse_day(str(permit["issued_on"])),
                 parse_day(str(permit["expires_on"])) if permit["expires_on"] else None,
-                day,
+                compliance_day,
             )
         ]
         if live:
@@ -274,7 +275,7 @@ def compliance_report(store: Store, *, as_of: str) -> Payload:
             for permit in permits
             if permit["status"] == "granted"
             and permit["expires_on"]
-            and parse_day(str(permit["expires_on"])) <= day
+            and parse_day(str(permit["expires_on"])) <= compliance_day
         ]
         violations.append(
             {
@@ -286,7 +287,7 @@ def compliance_report(store: Store, *, as_of: str) -> Payload:
             }
         )
     return {
-        "as_of": day.isoformat(),
+        "as_of": compliance_day.isoformat(),
         "operating_sites": len(sites),
         "compliant_sites": len(sites) - len(violations),
         "violation_count": len(violations),

@@ -6,10 +6,14 @@ import argparse
 from typing import cast
 
 from solvara import cli_common as cc
-from solvara import lease_reports, leases, rent_payments
+from solvara import lease_renewal, lease_reports, leases, rent_payments
 from solvara.render import Payload, table
 from solvara.store import Store
-from solvara.units import parse_money_cents, parse_percent_bp
+from solvara.units import (
+    parse_money_cents,
+    parse_optional_money_cents,
+    parse_percent_bp,
+)
 
 _LEASE: cc.Columns = [
     "code",
@@ -36,9 +40,7 @@ _PAYMENT: cc.Columns = [
     "paid_on",
     "reference",
 ]
-_REQ = {"required": True}
 _E, _L, _A, _C = cc.entity_handler, cc.list_handler, cc.arg, cc.CODE_ARG
-_AS_OF = cc.AS_OF_ARG
 
 
 def _schedule(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
@@ -101,12 +103,12 @@ def _lease_group(sub: cc.SubParsers) -> None:
                 (
                     _C,
                     cc.SITE_ARG,
-                    _A("--landlord", **_REQ),
-                    _A("--parcel", **_REQ),
-                    _A("--area-m2", type=int, **_REQ),
-                    _A("--starts-on", **_REQ),
-                    _A("--ends-on", **_REQ),
-                    _A("--annual-rent-usd", **_REQ),
+                    _A("--landlord", required=True),
+                    _A("--parcel", required=True),
+                    _A("--area-m2", type=int, required=True),
+                    _A("--starts-on", required=True),
+                    _A("--ends-on", required=True),
+                    _A("--annual-rent-usd", required=True),
                     _A("--escalation-percent", default="0"),
                     _A("--frequency", choices=leases.PAYMENT_FREQUENCIES, default="monthly"),
                     _A("--notice-days", type=int, default=90),
@@ -125,7 +127,7 @@ def _lease_group(sub: cc.SubParsers) -> None:
                     ),
                 ),
                 (
-                    _AS_OF,
+                    cc.AS_OF_ARG,
                     _A("--site"),
                     _A("--status", choices=leases.LEASE_STATUSES),
                     _A("--landlord"),
@@ -137,7 +139,7 @@ def _lease_group(sub: cc.SubParsers) -> None:
                 cc.read_handler(
                     "lease", _LEASE, lambda a, s: leases.get_lease(s, a.code, as_of=a.as_of)
                 ),
-                (_C, _AS_OF),
+                (_C, cc.AS_OF_ARG),
             ),
             (
                 "status",
@@ -148,6 +150,32 @@ def _lease_group(sub: cc.SubParsers) -> None:
                     lambda a, s, u: leases.set_lease_status(s, u, a.code, a.status, on=a.on),
                 ),
                 (_C, _A("status", choices=leases.LEASE_STATUSES), _A("--on")),
+            ),
+            (
+                "renew",
+                "exercise the renewal option into a successor lease",
+                _E(
+                    "lease",
+                    _LEASE,
+                    lambda a, s, u: lease_renewal.renew_lease(
+                        s,
+                        u,
+                        a.code,
+                        new_code=a.new_code,
+                        starts_on=a.starts_on,
+                        ends_on=a.ends_on,
+                        annual_rent_cents=parse_optional_money_cents(
+                            a.annual_rent_usd, "annual_rent"
+                        ),
+                    ),
+                ),
+                (
+                    _C,
+                    _A("new_code"),
+                    _A("--starts-on", required=True),
+                    _A("--ends-on", required=True),
+                    _A("--annual-rent-usd"),
+                ),
             ),
             ("preview", "preview the rent schedule without writing", _preview, (_C,)),
             ("schedule", "generate missing rent payments", _schedule, (_C, _A("--prefix"))),
@@ -162,7 +190,7 @@ def _lease_group(sub: cc.SubParsers) -> None:
                     ),
                 ),
                 (
-                    _AS_OF,
+                    cc.AS_OF_ARG,
                     _A("--lease"),
                     _A("--site"),
                     _A("--status", choices=leases.PAYMENT_STATUSES),
@@ -176,7 +204,7 @@ def _lease_group(sub: cc.SubParsers) -> None:
                     _PAYMENT,
                     lambda a, s: rent_payments.get_payment(s, a.code, as_of=a.as_of),
                 ),
-                (_C, _AS_OF),
+                (_C, cc.AS_OF_ARG),
             ),
             (
                 "pay",
@@ -193,7 +221,12 @@ def _lease_group(sub: cc.SubParsers) -> None:
                         reference=a.reference or "",
                     ),
                 ),
-                (_C, _A("--amount-usd", **_REQ), _A("--on", **_REQ), _A("--reference")),
+                (
+                    _C,
+                    _A("--amount-usd", required=True),
+                    _A("--on", required=True),
+                    _A("--reference"),
+                ),
             ),
             (
                 "waive",
@@ -203,7 +236,7 @@ def _lease_group(sub: cc.SubParsers) -> None:
                     _PAYMENT,
                     lambda a, s, u: rent_payments.waive_payment(s, u, a.code, reason=a.reason),
                 ),
-                (_C, _A("--reason", **_REQ)),
+                (_C, _A("--reason", required=True)),
             ),
             (
                 "rent-report",
@@ -213,7 +246,7 @@ def _lease_group(sub: cc.SubParsers) -> None:
                     lambda a, s: lease_reports.rent_report(s, as_of=a.as_of, site_code=a.site),
                     lambda r: r["overdue_cents"] > 0,
                 ),
-                (_AS_OF, _A("--site")),
+                (cc.AS_OF_ARG, _A("--site")),
             ),
             (
                 "expiry-report",
@@ -225,7 +258,7 @@ def _lease_group(sub: cc.SubParsers) -> None:
                     ),
                     lambda r: r["notice_due_count"] + r["lapsed_count"] > 0,
                 ),
-                (_AS_OF, _A("--within-days", type=int, default=180)),
+                (cc.AS_OF_ARG, _A("--within-days", type=int, default=180)),
             ),
         ),
     )

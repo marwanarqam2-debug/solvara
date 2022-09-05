@@ -72,7 +72,6 @@ def add_claim(
     title = validate.require_name(title, "title")
     require_positive(claimed_cents, "claimed")
     incident_ref = validate.optional_text(incident_ref, "incident_ref", max_len=80)
-    stamp = format_instant(now_utc())
     with store.transaction():
         policy = policy_row(store, policy_code)
         if policy["status"] != "active":
@@ -80,13 +79,23 @@ def add_claim(
                 f"policy {policy_code} is {policy['status']}; no new claims", code="policy_closed"
             )
         entity.require_unique_code(store, "insurance_claims", code, "insurance claim")
-        store.execute(
-            "INSERT INTO insurance_claims(code, policy_id, incident_ref, title,"
-            " status, claimed_cents, created_by, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, 'draft', ?, ?, ?, ?)",
-            (code, policy["id"], incident_ref, title, claimed_cents, actor, stamp, stamp),
+        entity.insert_coded_row(
+            store,
+            actor,
+            table="insurance_claims",
+            values={
+                "code": code,
+                "policy_id": policy["id"],
+                "incident_ref": incident_ref,
+                "title": title,
+                "status": "draft",
+                "claimed_cents": claimed_cents,
+                "created_by": actor,
+            },
+            audit_action="insclaim.add",
+            entity="insurance_claim",
+            detail=f"on {policy_code}",
         )
-        store.audit(actor, "insclaim.add", "insurance_claim", code, f"on {policy_code}")
         return entity.present(claim_row(store, code), _SPEC)
 
 
@@ -280,7 +289,7 @@ def ageing_report(store: Store, *, as_of: str) -> Payload:
     approved claims from decision (awaiting settlement). Drafts are
     counted separately; they are not yet the insurer's problem.
     """
-    day = parse_day(as_of, "as_of")
+    ageing_day = parse_day(as_of, "as_of")
     rows = store.fetch_all(
         f"{_SELECT} WHERE insurance_claims.status IN ('draft', 'submitted', 'approved')"
         " ORDER BY insurance_claims.code"
@@ -298,10 +307,10 @@ def ageing_report(store: Store, *, as_of: str) -> Payload:
         since = parse_day(
             str(row["submitted_on"] if row["status"] == "submitted" else row["decided_on"])
         )
-        age = (day - since).days
+        age = (ageing_day - since).days
         if age < 0:
             raise ValidationError(
-                f"as_of {day} precedes claim {row['code']} activity on {since}",
+                f"as_of {ageing_day} precedes claim {row['code']} activity on {since}",
                 code="bad_date_order",
             )
         bucket = buckets[validity.age_bucket(age)]
@@ -320,7 +329,7 @@ def ageing_report(store: Store, *, as_of: str) -> Payload:
         )
     items.sort(key=lambda item: (-int(item["age_days"]), str(item["code"])))
     return {
-        "as_of": day.isoformat(),
+        "as_of": ageing_day.isoformat(),
         "open_claims": len(items),
         "draft_claims": drafts,
         "stale_count": sum(1 for item in items if item["stale"]),
