@@ -320,8 +320,8 @@ def add_claim(run: Runner, code: str = "ICL-01", **over: str | None) -> dict:  #
     return created_entity(run, ("insclaim", "add"), CLAIM_DEFAULTS, code, "insclaim", **over)
 
 
-def report_payload(run: Runner, key: str, *argv: str, expect: int = 0) -> dict:  # type: ignore[type-arg]
+def report_payload(run: Runner, key: str, text: str, expect: int = 0) -> dict:  # type: ignore[type-arg]
     """Run a report command, assert its exit status, return the report."""
-    status, payload, _ = run(*argv)
-    assert status == expect, (argv, payload)
+    status, payload, _ = run(*text.split())
+    assert status == expect, (text, payload)
     return payload[key]  # type: ignore[index,return-value]

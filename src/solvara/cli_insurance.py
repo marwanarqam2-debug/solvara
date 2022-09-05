@@ -216,7 +216,7 @@ def _claim_group(sub: cc.SubParsers) -> None:
                         u,
                         a.code,
                         approve=True,
-                        on=a.on,
+                        decided_on=a.on,
                         approved_cents=parse_optional_money_cents(a.approved_usd, "approved"),
                         note=a.note or "",
                     ),
@@ -230,7 +230,7 @@ def _claim_group(sub: cc.SubParsers) -> None:
                     "insclaim",
                     _CLAIM,
                     lambda a, s, u: insurance_claims.decide_claim(
-                        s, u, a.code, approve=False, on=a.on, note=a.note or ""
+                        s, u, a.code, approve=False, decided_on=a.on, note=a.note or ""
                     ),
                 ),
                 (_C, _A("--on", **_REQ), cc.NOTE_ARG),

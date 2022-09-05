@@ -121,11 +121,7 @@ def _lease_group(sub: cc.SubParsers) -> None:
                     "leases",
                     _LEASE,
                     lambda a, s: leases.list_leases(
-                        s,
-                        as_of=a.as_of,
-                        site_code=a.site,
-                        status=a.status,
-                        landlord=a.landlord,
+                        s, as_of=a.as_of, site_code=a.site, status=a.status, landlord=a.landlord
                     ),
                 ),
                 (
@@ -154,12 +150,7 @@ def _lease_group(sub: cc.SubParsers) -> None:
                 (_C, _A("status", choices=leases.LEASE_STATUSES), _A("--on")),
             ),
             ("preview", "preview the rent schedule without writing", _preview, (_C,)),
-            (
-                "schedule",
-                "generate missing rent payments",
-                _schedule,
-                (_C, _A("--prefix")),
-            ),
+            ("schedule", "generate missing rent payments", _schedule, (_C, _A("--prefix"))),
             (
                 "payments",
                 "list rent payments",
@@ -167,11 +158,7 @@ def _lease_group(sub: cc.SubParsers) -> None:
                     "payments",
                     _PAYMENT,
                     lambda a, s: rent_payments.list_payments(
-                        s,
-                        as_of=a.as_of,
-                        lease_code=a.lease,
-                        site_code=a.site,
-                        status=a.status,
+                        s, as_of=a.as_of, lease_code=a.lease, site_code=a.site, status=a.status
                     ),
                 ),
                 (

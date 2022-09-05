@@ -66,11 +66,7 @@ def _permit_group(sub: cc.SubParsers) -> None:
                     "site_permits",
                     _PERMIT,
                     lambda a, s: site_permits.list_permits(
-                        s,
-                        as_of=a.as_of,
-                        site_code=a.site,
-                        kind=a.kind,
-                        status=a.status,
+                        s, as_of=a.as_of, site_code=a.site, kind=a.kind, status=a.status
                     ),
                 ),
                 (

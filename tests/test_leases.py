@@ -142,15 +142,7 @@ def test_schedule_prefix_and_zero_rent(seeded: Runner) -> None:
     assert [p["status"] for p in free["payments"]] == ["paid", "paid"]
     assert free["payments"][0]["paid_on"] == "2026-01-01"
     rent = report_payload(
-        seeded,
-        "rent_report",
-        "lease",
-        "rent-report",
-        "--as-of",
-        "2026-06-01",
-        "--site",
-        "SITE-01",
-        expect=1,
+        seeded, "rent_report", "lease rent-report --as-of 2026-06-01 --site SITE-01", expect=1
     )
     assert rent["overdue_count"] == 3
 
@@ -245,9 +237,7 @@ def test_rent_report_totals_by_site(seeded: Runner) -> None:
         },
     )
     ok(seeded, "lease pay LSE-02-260101 --amount-usd 500 --on 2026-01-02")
-    report = report_payload(
-        seeded, "rent_report", "lease", "rent-report", "--as-of", "2026-02-15", expect=1
-    )
+    report = report_payload(seeded, "rent_report", "lease rent-report --as-of 2026-02-15", expect=1)
     # SITE-01: Jan+Feb overdue (2000), Mar+Apr upcoming (2000).
     # SITE-02: Jan paid, Feb overdue (500), nothing upcoming.
     assert report["due_cents"] == 250_000
@@ -389,22 +379,14 @@ def test_lease_list_filters_and_expiry_report(seeded: Runner) -> None:
     # Notice deadline for LSE-01 is 2026-10-03; inside a 180-day
     # horizon from June, but not yet due.
     report = report_payload(
-        seeded,
-        "expiry_report",
-        "lease",
-        "expiry-report",
-        "--as-of",
-        "2026-06-01",
-        "--within-days",
-        "180",
-        expect=0,
+        seeded, "expiry_report", "lease expiry-report --as-of 2026-06-01 --within-days 180"
     )
     assert [item["lease"] for item in report["leases"]] == ["LSE-01"]
     assert report["leases"][0]["notice_deadline"] == "2026-10-03"
     assert report["leases"][0]["notice_due"] is False
     # Past the deadline the answer turns negative.
     report = report_payload(
-        seeded, "expiry_report", "lease", "expiry-report", "--as-of", "2026-11-01", expect=1
+        seeded, "expiry_report", "lease expiry-report --as-of 2026-11-01", expect=1
     )
     assert report["notice_due_count"] == 1
     assert report["leases"][0]["days_to_end"] == 61
@@ -412,7 +394,7 @@ def test_lease_list_filters_and_expiry_report(seeded: Runner) -> None:
     assert shown["notice_due"] is True
     # A lease still active past its end is lapsed.
     report = report_payload(
-        seeded, "expiry_report", "lease", "expiry-report", "--as-of", "2027-02-01", expect=1
+        seeded, "expiry_report", "lease expiry-report --as-of 2027-02-01", expect=1
     )
     assert report["lapsed_count"] == 1
     assert report["leases"][0]["lapsed"] is True
@@ -497,7 +479,7 @@ def test_site_permit_validation(seeded: Runner) -> None:
 def test_operating_permit_compliance_report(seeded: Runner) -> None:
     # SITE-01 is operating with no permits at all.
     report = report_payload(
-        seeded, "compliance", "sitepermit", "compliance", "--as-of", "2026-06-01", expect=1
+        seeded, "compliance", "sitepermit compliance --as-of 2026-06-01", expect=1
     )
     assert report["operating_sites"] == 1
     assert report["compliant_sites"] == 0
@@ -513,32 +495,18 @@ def test_operating_permit_compliance_report(seeded: Runner) -> None:
     # An applied-for permit does not make the site compliant.
     add_permit(seeded, "SP-01")
     applied_only = report_payload(
-        seeded,
-        "compliance",
-        "sitepermit",
-        "compliance",
-        "--as-of",
-        "2026-06-01",
-        expect=1,
+        seeded, "compliance", "sitepermit compliance --as-of 2026-06-01", expect=1
     )
     assert applied_only["violations"][0]["recorded_permits"] == ["SP-01"]
     ok(
         seeded,
         "sitepermit status SP-01 granted --issued-on 2026-01-01 --expires-on 2027-01-01",
     )
-    compliant = report_payload(
-        seeded, "compliance", "sitepermit", "compliance", "--as-of", "2026-06-01"
-    )
+    compliant = report_payload(seeded, "compliance", "sitepermit compliance --as-of 2026-06-01")
     assert compliant["compliant_sites"] == 1
     # After expiry the same permit is a lapsed violation.
     lapsed = report_payload(
-        seeded,
-        "compliance",
-        "sitepermit",
-        "compliance",
-        "--as-of",
-        "2027-06-01",
-        expect=1,
+        seeded, "compliance", "sitepermit compliance --as-of 2027-06-01", expect=1
     )
     violation = lapsed["violations"][0]
     assert violation["reason"] == "operating_permit_lapsed"
@@ -546,9 +514,7 @@ def test_operating_permit_compliance_report(seeded: Runner) -> None:
     assert violation["expires_on"] == "2027-01-01"
     # A planned site is not checked.
     ok(seeded, "site add SITE-02 --name SouthField --kind solar --grid-limit-kw 500")
-    checked = report_payload(
-        seeded, "compliance", "sitepermit", "compliance", "--as-of", "2026-06-01"
-    )
+    checked = report_payload(seeded, "compliance", "sitepermit compliance --as-of 2026-06-01")
     assert checked["operating_sites"] == 1
 
 
@@ -579,15 +545,7 @@ def test_site_permit_expiring_report(seeded: Runner) -> None:
         },
     )
     report = report_payload(
-        seeded,
-        "expiring",
-        "sitepermit",
-        "expiring",
-        "--as-of",
-        "2026-06-01",
-        "--within-days",
-        "90",
-        expect=1,
+        seeded, "expiring", "sitepermit expiring --as-of 2026-06-01 --within-days 90", expect=1
     )
     assert report["lapsed_count"] == 1
     assert [p["code"] for p in report["permits"]] == ["SP-LATE", "SP-SOON"]
@@ -595,14 +553,7 @@ def test_site_permit_expiring_report(seeded: Runner) -> None:
     assert report["permits"][1]["expiry"] == "expiring"
     assert report["permits"][1]["days_to_expiry"] == 61
     quiet = report_payload(
-        seeded,
-        "expiring",
-        "sitepermit",
-        "expiring",
-        "--as-of",
-        "2026-01-01",
-        "--within-days",
-        "30",
+        seeded, "expiring", "sitepermit expiring --as-of 2026-01-01 --within-days 30"
     )
     assert quiet["count"] == 0
 

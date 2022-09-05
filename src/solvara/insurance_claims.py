@@ -77,8 +77,7 @@ def add_claim(
         policy = policy_row(store, policy_code)
         if policy["status"] != "active":
             raise ConflictError(
-                f"policy {policy_code} is {policy['status']}; no new claims",
-                code="policy_closed",
+                f"policy {policy_code} is {policy['status']}; no new claims", code="policy_closed"
             )
         entity.require_unique_code(store, "insurance_claims", code, "insurance claim")
         store.execute(
@@ -102,8 +101,7 @@ def submit_claim(store: Store, actor: str, code: str, *, on: str) -> Payload:
         row = claim_row(store, code)
         if row["status"] != "draft":
             raise ConflictError(
-                f"insurance claim {code} is {row['status']}, not draft",
-                code="bad_transition",
+                f"insurance claim {code} is {row['status']}, not draft", code="bad_transition"
             )
         policy = policy_row(store, str(row["policy_code"]))
         if policy["status"] != "active":
@@ -135,11 +133,7 @@ def submit_claim(store: Store, actor: str, code: str, *, on: str) -> Payload:
         return entity.present(claim_row(store, code), _SPEC)
 
 
-def _approval_terms(
-    store: Store,
-    row: Row,
-    approved_cents: int | None,
-) -> tuple[int, int, int]:
+def _approval_terms(store: Store, row: Row, approved_cents: int | None) -> tuple[int, int, int]:
     """Gross approval, deductible applied and net payable for a claim.
 
     The gross amount defaults to the amount claimed and may not exceed
@@ -150,8 +144,7 @@ def _approval_terms(
     granted = claimed if approved_cents is None else approved_cents
     if not 0 <= granted <= claimed:
         raise ValidationError(
-            "approved amount must be between zero and the claimed amount",
-            code="bad_amount",
+            "approved amount must be between zero and the claimed amount", code="bad_amount"
         )
     policy = policy_row(store, str(row["policy_code"]))
     deductible_applied = min(int(policy["deductible_cents"]), granted)
@@ -171,20 +164,19 @@ def decide_claim(
     actor: str,
     code: str,
     *,
+    decided_on: str,
     approve: bool,
-    on: str,
     approved_cents: int | None = None,
     note: str = "",
 ) -> Payload:
     """Approve (gross, deductible applied) or reject a submitted claim."""
-    day = parse_day(on, "on")
+    day = parse_day(decided_on, "on")
     note = validate.optional_text(note, "note")
     with store.transaction():
         row = claim_row(store, code)
         if row["status"] != "submitted":
             raise ConflictError(
-                f"insurance claim {code} is {row['status']}, not submitted",
-                code="bad_transition",
+                f"insurance claim {code} is {row['status']}, not submitted", code="bad_transition"
             )
         if row["submitted_by"] == actor:
             raise ConflictError(
@@ -242,8 +234,7 @@ def _close_claim(
             and parse_day(settled_on, "on") < parse_day(str(row["decided_on"]))
         ):
             raise ValidationError(
-                "settlement date cannot precede the decision date",
-                code="bad_date_order",
+                "settlement date cannot precede the decision date", code="bad_date_order"
             )
         store.execute(
             "UPDATE insurance_claims SET status = ?, settled_on = ?,"
@@ -257,12 +248,7 @@ def _close_claim(
 def settle_claim(store: Store, actor: str, code: str, *, on: str | None = None) -> Payload:
     settled_on = parse_day(on, "on").isoformat() if on else None
     return _close_claim(
-        store,
-        actor,
-        code,
-        target="settled",
-        allowed_from=("approved",),
-        settled_on=settled_on,
+        store, actor, code, target="settled", allowed_from=("approved",), settled_on=settled_on
     )
 
 

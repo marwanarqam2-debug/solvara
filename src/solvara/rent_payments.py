@@ -170,13 +170,7 @@ def get_payment(store: Store, code: str, *, as_of: str) -> Payload:
 
 
 def pay_payment(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    amount_cents: int,
-    on: str,
-    reference: str = "",
+    store: Store, actor: str, code: str, *, amount_cents: int, on: str, reference: str = ""
 ) -> Payload:
     """Record money against a scheduled rent payment; partials add up."""
     require_positive(amount_cents, "amount")
@@ -186,8 +180,7 @@ def pay_payment(
         row = payment_row(store, code)
         if row["status"] != "scheduled":
             raise ConflictError(
-                f"rent payment {code} is {row['status']} and takes no money",
-                code="payment_closed",
+                f"rent payment {code} is {row['status']} and takes no money", code="payment_closed"
             )
         outstanding = int(row["amount_cents"]) - int(row["paid_cents"])
         if amount_cents > outstanding:
@@ -199,24 +192,21 @@ def pay_payment(
         settled = amount_cents == outstanding
         references = [part for part in (str(row["reference"]), reference) if part]
         store.execute(
-            "UPDATE lease_payments SET paid_cents = paid_cents + ?,"
-            " status = ?, paid_on = ?, reference = ?, updated_at = ? WHERE id = ?",
+            "UPDATE lease_payments SET reference = ?, paid_on = ?, status = ?,"
+            " paid_cents = paid_cents + ?, updated_at = ? WHERE id = ?",
             (
-                amount_cents,
-                "paid" if settled else "scheduled",
-                paid_on.isoformat(),
                 "; ".join(references),
+                paid_on.isoformat(),
+                "paid" if settled else "scheduled",
+                amount_cents,
                 format_instant(now_utc()),
                 row["id"],
             ),
         )
-        store.audit(
-            actor,
-            "lease.pay",
-            "lease_payment",
-            code,
-            f"{amount_cents} cents on {paid_on}" + (f" ref {reference}" if reference else ""),
-        )
+        detail = f"{amount_cents} cents on {paid_on}"
+        if reference:
+            detail += f" ref {reference}"
+        store.audit(actor, "lease.pay", "lease_payment", code, detail)
         return _present_payment(payment_row(store, code), paid_on)
 
 

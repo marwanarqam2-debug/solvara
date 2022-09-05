@@ -20,14 +20,7 @@ from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, parse_day
 
-PERMIT_KINDS = (
-    "planning",
-    "environmental",
-    "grid_connection",
-    "building",
-    "operating",
-    "other",
-)
+PERMIT_KINDS = ("planning", "environmental", "grid_connection", "building", "operating", "other")
 PERMIT_STATUSES = ("applied", "granted", "refused", "expired", "revoked")
 _TRANSITIONS: dict[str, tuple[str, ...]] = {
     "applied": ("granted", "refused"),
@@ -233,9 +226,7 @@ def expiring_permits(store: Store, *, as_of: str, within_days: int = 90) -> Payl
         permit
         for permit in list_permits(store, as_of=as_of, status="granted")
         if validity.expiry_class(
-            parse_day(str(permit["expires_on"])) if permit["expires_on"] else None,
-            day,
-            within_days,
+            parse_day(str(permit["expires_on"])) if permit["expires_on"] else None, day, within_days
         )
         in ("lapsed", "expiring")
     ]
