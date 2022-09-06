@@ -5,6 +5,21 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.26.0] - 2023-12-24
+
+### Added
+
+- Land leases and rent (schema v19): lifecycle with same-parcel
+  overlap guard, exact escalating rent schedules with pro-rated
+  final periods, partial payments, waivers, termination and renewal
+  successors, overdue and notice-deadline reporting.
+- Site permits register with grant/expiry guards, expiring report
+  and operating-permit compliance checking per site.
+- Insurance policies and claims: site/asset scope, deductible and
+  remaining-cover accounting, second-person claim decisions, ageing
+  buckets, expiring and uninsured-coverage reporting.
+- Bulk CSV import kinds for leases, site permits and policies.
+
 ## [0.25.1] - 2023-12-24
 
 ### Changed
