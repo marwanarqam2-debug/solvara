@@ -121,7 +121,7 @@ def check_transition(
         )
 
 
-_COLUMN_RE = re.compile(r"^[a-z_]+(\.[a-z_]+)?$")
+_COLUMN_RE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$")
 
 
 def list_filtered(
@@ -364,3 +364,34 @@ def overlapping_code(
         params,
     )
     return str(found["code"]) if found is not None else None
+
+
+def insert_coded_row(
+    store: Store,
+    actor: str,
+    *,
+    table: str,
+    values: dict[str, object],
+    audit_action: str,
+    entity: str,
+    detail: str = "",
+) -> None:
+    """Insert one coded register row and audit it, inside the caller's tx.
+
+    Column names are literal identifiers from call sites, checked
+    against the coded-table allowlist and the column pattern; values
+    are bound parameters. ``created_at``/``updated_at`` stamps are
+    supplied here so every register row is stamped identically.
+    """
+    if table not in CODED_TABLES:
+        raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
+    if not all(_COLUMN_RE.match(column) for column in values):
+        raise ValidationError("unknown insert column", code="unknown_column")
+    stamp = format_instant(now_utc())
+    columns = [*values, "created_at", "updated_at"]
+    placeholders = ", ".join("?" for _ in columns)
+    store.execute(
+        f"INSERT INTO {table}({', '.join(columns)}) VALUES ({placeholders})",  # noqa: S608
+        (*values.values(), stamp, stamp),
+    )
+    store.audit(actor, audit_action, entity, str(values["code"]), detail)

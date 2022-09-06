@@ -6,8 +6,10 @@ rows land, bad rows roll back to their savepoint and are reported
 with their line number and the domain error code, and the answer is
 partial (exit 1 at the CLI) whenever any row failed. Nothing is
 silently skipped and a bad row never poisons its neighbours.
-Supported kinds: meter readings and telemetry samples, the two
-high-volume feeds.
+Supported kinds: meter readings and telemetry samples (the two
+high-volume feeds), plus the land-lease, site-permit and insurance
+policy registers, which arrive as spreadsheet extracts when a site
+changes hands.
 """
 
 from __future__ import annotations
@@ -17,17 +19,44 @@ import io
 from collections.abc import Callable
 from pathlib import Path
 
+from solvara import insurance, leases, site_permits
 from solvara.errors import SolvaraError, ValidationError
 from solvara.metering import add_reading
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.telemetry import record_sample
-from solvara.units import parse_energy_wh, parse_milliunits
+from solvara.units import (
+    parse_energy_wh,
+    parse_milliunits,
+    parse_money_cents,
+    parse_optional_money_cents,
+    parse_percent_bp,
+)
 
-BULK_KINDS = ("readings", "samples")
+BULK_KINDS = ("readings", "samples", "leases", "sitepermits", "policies")
 _COLUMNS: dict[str, tuple[str, ...]] = {
     "readings": ("meter", "at", "cumulative_kwh"),
     "samples": ("channel", "at", "value"),
+    "leases": (
+        "code",
+        "site",
+        "landlord",
+        "parcel",
+        "area_m2",
+        "starts_on",
+        "ends_on",
+        "annual_rent_usd",
+    ),
+    "sitepermits": ("code", "site", "kind", "authority", "reference"),
+    "policies": (
+        "code",
+        "insurer",
+        "kind",
+        "starts_on",
+        "ends_on",
+        "premium_usd",
+        "cover_limit_usd",
+    ),
 }
 _MAX_ROWS = 10_000
 
@@ -57,9 +86,78 @@ def _import_sample(store: Store, actor: str, row: dict[str, str]) -> None:
     )
 
 
+def _int_field(row: dict[str, str], field: str, default: int) -> int:
+    text = row.get(field) or ""
+    if not text:
+        return default
+    try:
+        return int(text)
+    except ValueError:
+        raise ValidationError(f"{field} is not an integer: {text!r}", code="not_a_number") from None
+
+
+def _bool_field(row: dict[str, str], field: str) -> bool:
+    return (row.get(field) or "").lower() in ("1", "true", "yes")
+
+
+def _import_lease(store: Store, actor: str, row: dict[str, str]) -> None:
+    leases.add_lease(
+        store,
+        actor,
+        code=row["code"],
+        site_code=row["site"],
+        landlord=row["landlord"],
+        parcel_ref=row["parcel"],
+        area_m2=_int_field(row, "area_m2", 0),
+        starts_on=row["starts_on"],
+        ends_on=row["ends_on"],
+        annual_rent_cents=parse_money_cents(row["annual_rent_usd"], "annual_rent_usd"),
+        rent_escalation_bp=parse_percent_bp(row.get("escalation_percent") or "0", "escalation"),
+        payment_frequency=row.get("frequency") or "monthly",
+        notice_period_days=_int_field(row, "notice_days", 90),
+        renewal_option=_bool_field(row, "renewal_option"),
+        note=row.get("note") or "",
+    )
+
+
+def _import_site_permit(store: Store, actor: str, row: dict[str, str]) -> None:
+    site_permits.add_permit(
+        store,
+        actor,
+        code=row["code"],
+        site_code=row["site"],
+        kind=row["kind"],
+        authority=row["authority"],
+        reference=row["reference"],
+        conditions=row.get("conditions") or "",
+        issued_on=row.get("issued_on") or None,
+        expires_on=row.get("expires_on") or None,
+    )
+
+
+def _import_policy(store: Store, actor: str, row: dict[str, str]) -> None:
+    insurance.add_policy(
+        store,
+        actor,
+        code=row["code"],
+        site_code=row.get("site") or None,
+        asset_code=row.get("asset") or None,
+        insurer=row["insurer"],
+        kind=row["kind"],
+        starts_on=row["starts_on"],
+        ends_on=row["ends_on"],
+        premium_cents=parse_money_cents(row["premium_usd"], "premium_usd"),
+        deductible_cents=parse_optional_money_cents(row.get("deductible_usd"), "deductible") or 0,
+        cover_limit_cents=parse_money_cents(row["cover_limit_usd"], "cover_limit_usd"),
+    )
+
+
 _IMPORTERS: dict[str, Callable[[Store, str, dict[str, str]], None]] = {
     "readings": _import_reading,
     "samples": _import_sample,
+    "leases": _import_lease,
+    "sitepermits": _import_site_permit,
+    "policies": _import_policy,
 }
 
 

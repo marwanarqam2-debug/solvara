@@ -213,10 +213,16 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   certificates (1 per MWh) with the remainder stated; partial
   metering is flagged.
 - `environment fleet --region REGION --from TIMESTAMP --to TIMESTAMP [--kind K]`
-- `bulk-import readings|samples PATH` — CSV import in one
+- `bulk-import readings|samples|leases|sitepermits|policies PATH` — CSV import in one
   transaction with a savepoint per row. Readings columns:
   `meter,at,cumulative_kwh[,quality,is_reset,note]`; samples:
-  `channel,at,value[,quality,source]`. Good rows land, bad rows are
+  `channel,at,value[,quality,source]`; leases:
+  `code,site,landlord,parcel,area_m2,starts_on,ends_on,annual_rent_usd`
+  plus optional escalation/frequency/notice/renewal columns;
+  sitepermits: `code,site,kind,authority,reference` plus optional
+  issued/expires/conditions; policies:
+  `code,insurer,kind,starts_on,ends_on,premium_usd,cover_limit_usd`
+  plus optional site/asset/deductible. Good rows land, bad rows are
   reported by line with their error code, exit `1` when partial.
 
 ## Forecasts
@@ -455,6 +461,83 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `alarm-report stale --at TIMESTAMP [--site SITE] [--min-age-seconds N]`
   — open alarms at least that old (default one day); exits `1`
   when any are stale.
+## Land leases, site permits, insurance
+
+- `lease add CODE --site SITE --landlord NAME --parcel REF --area-m2 N --starts-on DATE --ends-on DATE --annual-rent-usd USD [--escalation-percent PCT] [--frequency monthly|quarterly|annual] [--notice-days N] [--renewal-option] [--note TEXT]`
+  — a draft lease; rent escalates by the fixed percentage on each
+  anniversary, compounded exactly and rounded half-up to cents.
+- `lease list --as-of DATE [--site SITE] [--status S] [--landlord NAME]`,
+  `lease show CODE --as-of DATE` — notice deadline, current escalated
+  annual rent, outstanding rent and next due date are derived as-of.
+- `lease status CODE draft|active|suspended|expired|terminated [--on DATE]`
+  — activation refuses an overlapping active/suspended lease of the
+  same parcel at the same site; expiry needs `--on` on or after the
+  end date; termination needs `--on`, refuses unpaid rent due by
+  then, and waives rent due after it.
+- `lease renew CODE NEWCODE --starts-on DATE --ends-on DATE [--annual-rent-usd USD]`
+  — exercise the renewal option: draft a successor lease on the same
+  parcel and terms, starting no earlier than the old lease ends and
+  defaulting rent to the escalated rent reached at expiry.
+- `lease preview CODE` — the full rent schedule without writing:
+  periods charged in advance on their first day, a truncated final
+  period pro-rated by days.
+- `lease schedule CODE [--prefix PREFIX]` — generate missing rent
+  payments for an active/suspended lease; idempotent per due date.
+- `lease payments --as-of DATE [--lease LEASE] [--site SITE] [--status scheduled|paid|waived|overdue]`,
+  `lease payment CODE --as-of DATE` — overdue is derived as-of, never
+  stored.
+- `lease pay CODE --amount-usd USD --on DATE [--reference TEXT]` —
+  partial payments accumulate; overpayment is refused.
+- `lease waive CODE --reason TEXT` — forgive the outstanding balance;
+  whoever generated the schedule cannot waive its payments.
+- `lease rent-report --as-of DATE [--site SITE]` — rent due, overdue
+  and upcoming with totals by site; exits `1` when rent is overdue.
+- `lease expiry-report --as-of DATE [--within-days N]` — live leases
+  whose notice deadline or end falls in the horizon; exits `1` when a
+  notice deadline has passed or a lease has lapsed still active.
+- `sitepermit add CODE --site SITE --kind planning|environmental|grid_connection|building|operating|other --authority NAME --reference REF [--issued-on DATE] [--expires-on DATE] [--conditions TEXT]`
+  — starts `applied`, or `granted` when an issue date is given; the
+  same kind and reference cannot be recorded twice live at a site.
+- `sitepermit list --as-of DATE [--site SITE] [--kind K] [--status S]`,
+  `sitepermit show CODE --as-of DATE`
+- `sitepermit status CODE applied|granted|refused|expired|revoked [--issued-on DATE] [--expires-on DATE] [--conditions TEXT] [--on DATE]`
+  — granting requires an issue date; expiring requires `--on` on or
+  after the expiry date.
+- `sitepermit expiring --as-of DATE [--within-days N]` — granted
+  permits lapsing soon, already-lapsed ones flagged; exits `1` when
+  any granted permit has lapsed.
+- `sitepermit compliance --as-of DATE` — operating sites without a
+  granted, unexpired operating permit, distinguishing lapsed from
+  never granted; exits `1` on any violation.
+- `policy add CODE [--site SITE] [--asset ASSET] --insurer NAME --kind property|business_interruption|liability|cyber --starts-on DATE --ends-on DATE --premium-usd USD [--deductible-usd USD] --cover-limit-usd USD`
+  — at least one of site/asset is required, and a named asset must
+  belong to a named site; the deductible cannot exceed the limit.
+- `policy list --as-of DATE [--site SITE] [--asset ASSET] [--kind K] [--status active|void|expired]`,
+  `policy show CODE --as-of DATE` — remaining cover is the limit less
+  net payable committed to approved/settled claims.
+- `policy status CODE active|void|expired [--on DATE]` — voiding is
+  refused while claims are submitted or approved; expiry needs
+  `--on` on or after the end date.
+- `policy expiring --as-of DATE [--within-days N]` — active policies
+  ending in the horizon with premium at risk; exits `1` when an
+  active policy has already lapsed.
+- `policy coverage --as-of DATE` — operating assets with no live
+  property cover (asset-named or site-wide) and operating sites with
+  no live site-wide liability cover; exits `1` on either gap.
+- `insclaim add CODE --policy POLICY --title TITLE --claimed-usd USD [--incident-ref TEXT]`
+  — a draft claim; the incident reference is free text.
+- `insclaim list [--policy POLICY] [--status S]`, `insclaim show CODE`
+- `insclaim submit CODE --on DATE` — inside the policy window, with
+  claimed-minus-deductible exposure inside the remaining limit.
+- `insclaim approve CODE --on DATE [--approved-usd USD] [--note TEXT]`
+  — a second person decides; approval defaults to the claimed
+  amount, the deductible is applied to it, and the net payable must
+  fit the remaining cover limit.
+- `insclaim reject CODE --on DATE [--note TEXT]`,
+  `insclaim settle CODE [--on DATE]`, `insclaim withdraw CODE`
+- `insclaim ageing --as-of DATE` — submitted and approved claims in
+  0-30/31-60/61-90/91+ day buckets; exits `1` when a submitted claim
+  has waited over ninety days.
 
 ## Reports, transfer, health, users
 

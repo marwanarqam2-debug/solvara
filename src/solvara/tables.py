@@ -54,6 +54,11 @@ TABLE_ORDER = (
     "alarm_rules",
     "alarms",
     "alarm_events",
+    "land_leases",
+    "lease_payments",
+    "site_permits",
+    "insurance_policies",
+    "insurance_claims",
     "users",
     "audit_log",
 )

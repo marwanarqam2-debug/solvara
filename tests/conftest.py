@@ -244,3 +244,112 @@ def january_contract(run: Runner, *, invoice_february: bool = False) -> None:
     assert run("billing", "invoice", "CON-01-260101")[0] == 0
     if invoice_february:
         assert run("billing", "invoice", "CON-01-260201", "--accept-partial")[0] == 0
+
+
+def created_entity(
+    run: Runner,
+    prefix: tuple[str, ...],
+    defaults: dict[str, str | None],
+    code: str,
+    key: str,
+    **over: str | None,
+) -> dict:  # type: ignore[type-arg]
+    """Run a create command and return the created entity payload."""
+    status, payload, _ = command(run, prefix, defaults, code, **over)
+    assert status == 0, payload
+    return payload[key]  # type: ignore[index,return-value]
+
+
+LEASE_DEFAULTS: dict[str, str | None] = {
+    "--site": "SITE-01",
+    "--landlord": "AcmeFarms",
+    "--parcel": "P-9",
+    "--area-m2": "50000",
+    "--starts-on": "2026-01-01",
+    "--ends-on": "2029-01-01",
+    "--annual-rent-usd": "12000",
+    "--escalation-percent": "2.5",
+    "--notice-days": "180",
+}
+
+PERMIT_DEFAULTS: dict[str, str | None] = {
+    "--site": "SITE-01",
+    "--kind": "operating",
+    "--authority": "EnergyRegulator",
+    "--reference": "OP-2026-001",
+}
+
+POLICY_DEFAULTS: dict[str, str | None] = {
+    "--site": "SITE-01",
+    "--insurer": "ShieldMutual",
+    "--kind": "property",
+    "--starts-on": "2026-01-01",
+    "--ends-on": "2027-01-01",
+    "--premium-usd": "5000",
+    "--deductible-usd": "1000",
+    "--cover-limit-usd": "100000",
+}
+
+CLAIM_DEFAULTS: dict[str, str | None] = {
+    "--policy": "POL-01",
+    "--title": "StormDamage",
+    "--claimed-usd": "20000",
+}
+
+
+def add_lease(run: Runner, code: str = "LSE-01", **over: str | None) -> dict:  # type: ignore[type-arg]
+    return created_entity(run, ("lease", "add"), LEASE_DEFAULTS, code, "lease", **over)
+
+
+def active_lease(run: Runner, code: str = "LSE-01", **over: str | None) -> dict:  # type: ignore[type-arg]
+    add_lease(run, code, **over)
+    status, payload, _ = run("lease", "status", code, "active")
+    assert status == 0, payload
+    return payload["lease"]  # type: ignore[index,return-value]
+
+
+def add_permit(run: Runner, code: str = "SP-01", **over: str | None) -> dict:  # type: ignore[type-arg]
+    return created_entity(run, ("sitepermit", "add"), PERMIT_DEFAULTS, code, "site_permit", **over)
+
+
+def add_policy(run: Runner, code: str = "POL-01", **over: str | None) -> dict:  # type: ignore[type-arg]
+    return created_entity(run, ("policy", "add"), POLICY_DEFAULTS, code, "policy", **over)
+
+
+def add_claim(run: Runner, code: str = "ICL-01", **over: str | None) -> dict:  # type: ignore[type-arg]
+    return created_entity(run, ("insclaim", "add"), CLAIM_DEFAULTS, code, "insclaim", **over)
+
+
+def report_payload(run: Runner, key: str, text: str, expect: int = 0) -> dict:  # type: ignore[type-arg]
+    """Run a report command, assert its exit status, return the report."""
+    status, payload, _ = run(*text.split())
+    assert status == expect, (text, payload)
+    return payload[key]  # type: ignore[index,return-value]
+
+
+def command_error(
+    run: Runner,
+    prefix: tuple[str, ...],
+    defaults: dict[str, str | None],
+    code: str,
+    **over: str | None,
+) -> tuple[int, str]:
+    """Run a create command expected to fail; return (status, error code)."""
+    status, payload, _ = command(run, prefix, defaults, code, **over)
+    assert status in (1, 2), payload
+    return status, payload["error"]  # type: ignore[index,return-value]
+
+
+def add_second_site(run: Runner) -> None:
+    status, payload, _ = run(
+        "site",
+        "add",
+        "SITE-02",
+        "--name",
+        "SouthField",
+        "--kind",
+        "solar",
+        "--grid-limit-kw",
+        "500",
+    )
+    assert status == 0, payload
