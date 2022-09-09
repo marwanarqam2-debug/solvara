@@ -51,6 +51,11 @@ TABLE_ORDER = (
     "warranties",
     "warranty_claims",
     "emission_factors",
+    "contractors",
+    "work_assignments",
+    "cost_entries",
+    "budgets",
+    "budget_allocations",
     "users",
     "audit_log",
 )
@@ -66,6 +71,7 @@ UNCODED_TABLES = frozenset(
         "telemetry_samples",
         "index_values",
         "plan_occurrences",
+        "budget_allocations",
         "audit_log",
     }
 )
