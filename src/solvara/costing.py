@@ -22,6 +22,7 @@ from solvara.units import (
     MAX_STORED_INT,
     format_cents,
     format_milliunits,
+    ratio_bp,
     require_non_negative,
     require_positive,
 )
@@ -240,3 +241,57 @@ def void_cost(store: Store, actor: str, code: str) -> Payload:
             audit_action="cost.void",
         )
         return entity.present(cost_row(store, code), _SPEC)
+
+
+def work_order_costs(store: Store, work_order_code: str) -> Payload:
+    """Estimated vs actual vs approved rollup for one work order.
+
+    Actual means actual plus approved (approved entries were actuals
+    first); void entries count only in ``void_count``. Variance is
+    actual minus estimated, in cents and basis points of estimate.
+    """
+    work = entity.asset_entity_row(store, "work_orders", work_order_code, "work_order")
+    rows = store.fetch_all(
+        "SELECT kind, status, amount_cents, contractor_id FROM cost_entries"
+        " WHERE work_order_id = ? ORDER BY id",
+        (work["id"],),
+    )
+    totals = {status: 0 for status in COST_STATUSES}
+    kinds = {
+        kind: {"kind": kind, "estimated_cents": 0, "actual_cents": 0, "approved_cents": 0}
+        for kind in COST_KINDS
+    }
+    contractor_cents = 0
+    for row in rows:
+        amount = int(row["amount_cents"])
+        status = str(row["status"])
+        totals[status] += amount
+        bucket = kinds[str(row["kind"])]
+        if status == "estimated":
+            bucket["estimated_cents"] += amount
+        elif status in ("actual", "approved"):
+            bucket["actual_cents"] += amount
+            if status == "approved":
+                bucket["approved_cents"] += amount
+            if row["contractor_id"] is not None:
+                contractor_cents += amount
+    actual_total = totals["actual"] + totals["approved"]
+    variance = actual_total - totals["estimated"]
+    return {
+        "work_order": work["code"],
+        "asset": work["asset_code"],
+        "work_status": work["status"],
+        "estimated_cents": totals["estimated"],
+        "actual_cents": actual_total,
+        "approved_cents": totals["approved"],
+        "unapproved_cents": totals["actual"],
+        "void_cents": totals["void"],
+        "variance_cents": variance,
+        "variance_bp": ratio_bp(variance, totals["estimated"]),
+        "contractor_cents": contractor_cents,
+        "internal_cents": actual_total - contractor_cents,
+        "contractor_share_bp": ratio_bp(contractor_cents, actual_total),
+        "entries": sum(1 for row in rows if row["status"] != "void"),
+        "void_count": sum(1 for row in rows if row["status"] == "void"),
+        "by_kind": [kinds[kind] for kind in COST_KINDS],
+    }
