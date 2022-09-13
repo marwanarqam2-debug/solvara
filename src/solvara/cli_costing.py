@@ -128,7 +128,7 @@ def register(sub: cc.SubParsers) -> None:
                 "period costs by kind, status and contractor",
                 cc.report_handler(
                     "report",
-                    lambda a, s: cost_reports.costcc.report_handler(
+                    lambda a, s: cost_reports.cost_report(
                         s, from_on=a.from_on, to_on=a.to_on, site_code=a.site
                     ),
                 ),

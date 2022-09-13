@@ -415,3 +415,96 @@ def test_work_order_cost_summary_rollup(seeded: Runner) -> None:
     assert err(seeded, "cost summary WO-99") == "work_order_not_found"
     status, _, text = seeded("cost", "summary", "WO-01", as_json=False)
     assert status == 0 and "variance_bp" in text
+
+
+def test_contractor_performance_and_period_report(seeded: Runner) -> None:
+    add_contractor(seeded, extra="--rating-percent 80 --insurance-expiry-on 2026-06-30")
+    add_work(
+        seeded,
+        "WO-01",
+        "--scheduled-start 2027-05-01T00:00:00Z --scheduled-end 2027-06-01T00:00:00Z",
+    )
+    add_work(
+        seeded,
+        "WO-02",
+        "--scheduled-start 2020-01-01T00:00:00Z --scheduled-end 2020-02-01T00:00:00Z",
+    )
+    add_work(seeded, "WO-03")
+    for code, work_order in (("ASG-01", "WO-01"), ("ASG-02", "WO-02"), ("ASG-03", "WO-03")):
+        ok(
+            seeded,
+            f"assignment add {code} --work-order {work_order} --contractor CON-01"
+            " --starts-on 2026-01-05",
+        )
+    for work_order in ("WO-01", "WO-02"):
+        ok(seeded, f"work status {work_order} in_progress")
+        ok(seeded, f"work status {work_order} completed --note Done")
+    ok(seeded, "assignment status ASG-01 completed")
+    ok(seeded, "assignment status ASG-02 completed")
+    add_entry(seeded, "CST-E1", quantity="10", rate="50", extra="--contractor CON-01")
+    add_entry(
+        seeded,
+        "CST-A1",
+        quantity="12",
+        rate="50",
+        extra="--contractor CON-01 --status actual",
+    )
+    ok(seeded, "cost approve CST-A1", actor="finance.lead")
+    add_entry(seeded, "CST-I1", kind="parts", quantity="1", rate="40", extra="--status actual")
+    add_entry(
+        seeded,
+        "CST-LATE",
+        work_order="WO-03",
+        kind="travel",
+        quantity="1",
+        rate="25",
+        on="2026-05-01",
+        extra="--status actual",
+    )
+    performance = ok(seeded, "contractor performance CON-01 --as-of 2026-07-01")["performance"]
+    assert performance["assignments"] == 3
+    assert performance["open_assignments"] == 1
+    assert performance["completed_assignments"] == 2
+    assert performance["completed_work_orders"] == 2
+    assert performance["on_time_assessed"] == 2 and performance["on_time"] == 1
+    assert performance["on_time_bp"] == 5000
+    assert performance["estimated_cents"] == 50_000
+    assert performance["actual_cents"] == 60_000
+    assert performance["approved_cents"] == 60_000
+    assert performance["cost_variance_cents"] == 10_000
+    assert performance["cost_variance_bp"] == 2000
+    assert performance["rating_bp"] == 8000
+    assert performance["insurance_expired"] is True
+    assert err(seeded, "contractor performance CON-99 --as-of 2026-07-01") == (
+        "contractor_not_found"
+    )
+    report = ok(seeded, "cost report --from 2026-02-01 --to 2026-02-28 --site SITE-01")["report"]
+    assert report["entries"] == 3
+    assert report["estimated_cents"] == 50_000
+    assert report["actual_cents"] == 64_000
+    assert report["internal_cents"] == 4_000
+    assert report["contractor_cents"] == 60_000
+    assert report["contractors"] == [
+        {"contractor": "CON-01", "actual_cents": 60_000, "share_bp": 9375}
+    ]
+    by_kind = {item["kind"]: item["actual_cents"] for item in report["by_kind"]}
+    assert by_kind["labour"] == 60_000 and by_kind["parts"] == 4_000
+    fleet = ok(seeded, "cost report --from 2026-01-01 --to 2026-12-31")["report"]
+    assert fleet["site"] is None and fleet["actual_cents"] == 66_500
+    assert err(seeded, "cost report --from 2026-03-01 --to 2026-02-01") == "bad_period"
+    assert err(seeded, "cost report --from 2026-01-01 --to 2026-02-01 --site SITE-99") == (
+        "site_not_found"
+    )
+    status, _, text = seeded(
+        "contractor", "performance", "CON-01", "--as-of", "2026-07-01", as_json=False
+    )
+    assert status == 0 and "on_time_bp" in text
+
+
+def test_performance_without_assessed_work(seeded: Runner) -> None:
+    add_contractor(seeded, "CON-NEW")
+    performance = ok(seeded, "contractor performance CON-NEW --as-of 2026-01-01")["performance"]
+    assert performance["on_time_bp"] is None
+    assert performance["cost_variance_bp"] is None
+    assert performance["insurance_expired"] is False
+    assert performance["completed_work_orders"] == 0
