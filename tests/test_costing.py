@@ -1,0 +1,249 @@
+"""Contractors, assignments, cost entries, rollups and performance."""
+
+import pytest
+
+from solvara import assignments, contractors, costing
+from solvara.errors import ValidationError
+from solvara.store import Store
+from tests.conftest import Runner
+from tests.test_indexation import err, ok
+
+
+def add_work(run: Runner, code: str = "WO-01", extra: str = "") -> dict:  # type: ignore[type-arg]
+    return ok(
+        run,
+        f"work add {code} --asset PV-01 --title InspectArray {extra}".strip(),
+    )["work_order"]
+
+
+def add_contractor(run: Runner, code: str = "CON-01", extra: str = "") -> dict:  # type: ignore[type-arg]
+    return ok(
+        run,
+        f"contractor add {code} --name AcmeEnergy --kind om_provider {extra}".strip(),
+    )["contractor"]
+
+
+def add_entry(
+    run: Runner,
+    code: str,
+    *,
+    work_order: str = "WO-01",
+    kind: str = "labour",
+    quantity: str = "10",
+    rate: str = "50",
+    on: str = "2026-02-01",
+    extra: str = "",
+    actor: str = "ops.lead",
+) -> dict:  # type: ignore[type-arg]
+    return ok(
+        run,
+        f"cost add {code} --work-order {work_order} --kind {kind}"
+        f" --description CrewDay --quantity {quantity} --unit-rate-usd {rate}"
+        f" --incurred-on {on} {extra}".strip(),
+        actor=actor,
+    )["cost_entry"]
+
+
+def test_contractor_registry_update_and_lifecycle(seeded: Runner) -> None:
+    created = add_contractor(
+        seeded,
+        extra="--contact-email ops@acme.example --day-rate-usd 800"
+        " --hourly-rate-usd 120.50 --insurance-expiry-on 2027-06-30"
+        " --rating-percent 87.5",
+    )
+    assert created["day_rate_cents"] == 80_000
+    assert created["hourly_rate_usd"] == "120.50"
+    assert created["rating_bp"] == 8750
+    assert created["open_assignments"] == 0
+    assert err(seeded, "contractor add CON-01 --name Again --kind general") == "duplicate_code"
+    assert (
+        err(seeded, "contractor add CON-02 --name Bad --kind general --contact-email nope")
+        == "bad_email"
+    )
+    assert (
+        err(
+            seeded,
+            "contractor add CON-02 --name Bad --kind general" " --contact-email a@localhost",
+        )
+        == "bad_email"
+    )
+    status, payload, _ = seeded(
+        "contractor",
+        "add",
+        "CON-02",
+        "--name",
+        "Bad",
+        "--kind",
+        "general",
+        "--contact-email",
+        "a b@acme.example",
+    )
+    assert status == 2 and payload["error"] == "bad_email"  # type: ignore[index]
+    assert (
+        err(seeded, "contractor add CON-02 --name Bad --kind general --rating-percent 101")
+        == "bad_rating"
+    )
+    assert (
+        err(seeded, "contractor add CON-02 --name Bad --kind general --day-rate-usd=-1")
+        == "negative_value"
+    )
+    add_contractor(seeded, "CON-02", "--insurance-expiry-on 2026-01-15")
+    listed = ok(seeded, "contractor list --kind om_provider --status active")["contractors"]
+    assert [item["code"] for item in listed] == ["CON-01", "CON-02"]
+    assert ok(seeded, "contractor list --kind oem")["count"] == 0
+    assert err(seeded, "contractor show CON-99") == "contractor_not_found"
+    updated = ok(
+        seeded,
+        "contractor update CON-01 --day-rate-usd 850 --rating-percent 90"
+        " --contact-email desk@acme.example",
+    )["contractor"]
+    assert updated["day_rate_cents"] == 85_000 and updated["rating_bp"] == 9000
+    cleared = ok(seeded, "contractor update CON-01 --clear-insurance --clear-rating")["contractor"]
+    assert cleared["insurance_expiry_on"] is None and cleared["rating_bp"] is None
+    assert err(seeded, "contractor update CON-01") == "no_changes"
+    assert err(seeded, "contractor update CON-01 --rating-percent=-5") == "bad_rating"
+    assert err(seeded, "contractor update CON-99 --day-rate-usd 1") == "contractor_not_found"
+    suspended = ok(seeded, "contractor status CON-01 suspended")["contractor"]
+    assert suspended["status"] == "suspended"
+    assert err(seeded, "contractor status CON-01 suspended") == "already_in_status"
+    assert ok(seeded, "contractor status CON-01 active")["contractor"]["status"] == "active"
+    assert ok(seeded, "contractor status CON-01 terminated")["contractor"]["status"] == "terminated"
+    assert err(seeded, "contractor status CON-01 active") == "bad_transition"
+    assert err(seeded, "contractor update CON-01 --day-rate-usd 900") == "contractor_terminated"
+    shown = ok(seeded, "contractor show CON-02")["contractor"]
+    assert shown["insurance_expiry_on"] == "2026-01-15"
+    status, _, text = seeded("contractor", "list", as_json=False)
+    assert status == 0 and "CON-02" in text
+
+
+def test_contractor_insurance_expiring_report(seeded: Runner) -> None:
+    add_contractor(seeded, "CON-OLD", "--insurance-expiry-on 2026-01-10")
+    add_contractor(seeded, "CON-SOON", "--insurance-expiry-on 2026-03-01")
+    add_contractor(seeded, "CON-FAR", "--insurance-expiry-on 2028-01-01")
+    add_contractor(seeded, "CON-NONE")
+    status, payload, _ = seeded(
+        "contractor", "expiring", "--as-of", "2026-02-01", "--within-days", "60"
+    )
+    assert status == 1  # one live contractor is already uninsured
+    report = payload["expiring"]  # type: ignore[index]
+    assert [item["code"] for item in report["contractors"]] == ["CON-OLD", "CON-SOON"]
+    assert report["expired_count"] == 1
+    assert report["contractors"][0]["expired"] is True
+    assert report["contractors"][0]["days_remaining"] == -22
+    assert report["contractors"][1]["days_remaining"] == 28
+    ok(seeded, "contractor status CON-OLD terminated")
+    status, payload, _ = seeded("contractor", "expiring", "--as-of", "2026-02-01")
+    assert status == 0
+    assert payload["expiring"]["count"] == 1  # type: ignore[index]
+    assert err(seeded, "contractor expiring --as-of 2026-02-01 --within-days=-1") == (
+        "negative_value"
+    )
+
+
+def test_assignment_guards_and_lifecycle(seeded: Runner) -> None:
+    add_work(seeded)
+    add_contractor(seeded, extra="--insurance-expiry-on 2026-12-31")
+    assigned = ok(
+        seeded,
+        "assignment add ASG-01 --work-order WO-01 --contractor CON-01"
+        " --role lead --starts-on 2026-02-01 --ends-on 2026-03-01",
+    )["assignment"]
+    assert assigned["site"] == "SITE-01" and assigned["asset"] == "PV-01"
+    assert (
+        err(
+            seeded,
+            "assignment add ASG-02 --work-order WO-01 --contractor CON-01"
+            " --starts-on 2026-02-15",
+        )
+        == "assignment_overlap"
+    )
+    follow_on = ok(
+        seeded,
+        "assignment add ASG-02 --work-order WO-01 --contractor CON-01"
+        " --role support --starts-on 2026-03-01 --ends-on 2026-04-01",
+    )["assignment"]
+    assert follow_on["role"] == "support"
+    assert err(seeded, "contractor status CON-01 terminated") == "open_assignments"
+    listed = ok(seeded, "assignment list --contractor CON-01 --status active")["assignments"]
+    assert [item["code"] for item in listed] == ["ASG-01", "ASG-02"]
+    assert ok(seeded, "assignment list --work-order WO-01")["count"] == 2
+    assert ok(seeded, "assignment show ASG-01")["assignment"]["contractor"] == "CON-01"
+    assert err(seeded, "assignment show ASG-99") == "assignment_not_found"
+    completed = ok(seeded, "assignment status ASG-01 completed")["assignment"]
+    assert completed["status"] == "completed"
+    assert err(seeded, "assignment status ASG-01 cancelled") == "bad_transition"
+    assert ok(seeded, "assignment status ASG-02 cancelled")["assignment"]["status"] == "cancelled"
+    # Insurance must cover the start date; starting on expiry day is fine.
+    assert (
+        err(
+            seeded,
+            "assignment add ASG-03 --work-order WO-01 --contractor CON-01"
+            " --starts-on 2027-01-01",
+        )
+        == "insurance_expired"
+    )
+    ok(
+        seeded,
+        "assignment add ASG-03 --work-order WO-01 --contractor CON-01"
+        " --starts-on 2026-12-31 --ends-on 2027-02-01",
+    )
+    ok(seeded, "assignment status ASG-03 completed")
+    assert (
+        err(
+            seeded,
+            "assignment add ASG-04 --work-order WO-01 --contractor CON-01"
+            " --starts-on 2026-05-01 --ends-on 2026-05-01",
+        )
+        == "bad_period"
+    )
+    assert (
+        err(
+            seeded,
+            "assignment add ASG-04 --work-order WO-99 --contractor CON-01"
+            " --starts-on 2026-05-01",
+        )
+        == "work_order_not_found"
+    )
+    assert (
+        err(
+            seeded,
+            "assignment add ASG-04 --work-order WO-01 --contractor CON-99"
+            " --starts-on 2026-05-01",
+        )
+        == "contractor_not_found"
+    )
+    ok(seeded, "contractor status CON-01 suspended")
+    assert (
+        err(
+            seeded,
+            "assignment add ASG-04 --work-order WO-01 --contractor CON-01"
+            " --starts-on 2026-05-01",
+        )
+        == "contractor_not_active"
+    )
+    ok(seeded, "contractor status CON-01 terminated")
+    add_work(seeded, "WO-02")
+    ok(seeded, "work status WO-02 cancelled")
+    add_contractor(seeded, "CON-02")
+    assert (
+        err(
+            seeded,
+            "assignment add ASG-05 --work-order WO-02 --contractor CON-02"
+            " --starts-on 2026-05-01",
+        )
+        == "work_closed"
+    )
+
+
+def test_domain_level_filter_validation(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    with Store(tmp_path / "x.db") as store:
+        store.migrate()
+        with pytest.raises(ValidationError):
+            contractors.list_contractors(store, kind="bogus")
+        with pytest.raises(ValidationError):
+            assignments.list_assignments(store, status="bogus")
+        with pytest.raises(ValidationError):
+            costing.list_costs(store, kind="bogus")
+        with pytest.raises(ValidationError) as raised:
+            costing.exact_amount_cents(10**12, 10**12)
+        assert raised.value.code == "out_of_range"
