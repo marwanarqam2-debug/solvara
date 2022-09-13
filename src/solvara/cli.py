@@ -15,6 +15,7 @@ from solvara import (
     __version__,
     cli_assets,
     cli_battery,
+    cli_budget,
     cli_contractors,
     cli_contracts,
     cli_core,
@@ -66,6 +67,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_warranty_env.register,
     cli_costing.register,
     cli_contractors.register,
+    cli_budget.register,
 )
 
 
@@ -216,6 +218,11 @@ MUTATING = frozenset(
         "cost actualize",
         "cost approve",
         "cost void",
+        "budget add",
+        "budget allocate",
+        "budget phase",
+        "budget approve",
+        "budget lock",
         "user add",
         "user status",
         "import",
