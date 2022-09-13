@@ -50,13 +50,13 @@ def category_for(kind: str, contractor_id: object) -> str:
     return _KIND_CATEGORY.get(kind, "other")
 
 
-def _year(year: int) -> int:
+def require_year(year: int) -> int:
     if not 2000 <= year <= 2100:
         raise ValidationError(f"year must be between 2000 and 2100: {year}", code="bad_year")
     return year
 
 
-def _allocations(store: Store, budget_id: int) -> list[Row]:
+def allocations_for(store: Store, budget_id: int) -> list[Row]:
     return store.fetch_all(
         "SELECT category, month, amount_cents FROM budget_allocations"
         " WHERE budget_id = ? ORDER BY category, month",
@@ -66,7 +66,7 @@ def _allocations(store: Store, budget_id: int) -> list[Row]:
 
 def _present(store: Store, row: Row, *, detail: bool = False) -> Payload:
     result = entity.present(row, _SPEC)
-    allocations = _allocations(store, int(row["id"]))
+    allocations = allocations_for(store, int(row["id"]))
     allocated = sum(int(item["amount_cents"]) for item in allocations)
     result["allocated_cents"] = allocated
     result["unallocated_cents"] = int(row["amount_cents"]) - allocated
@@ -96,7 +96,7 @@ def add_budget(
     site_code: str | None = None,
 ) -> Payload:
     code = validate.require_code(code)
-    year = _year(year)
+    year = require_year(year)
     require_non_negative(amount_cents, "amount")
     stamp = format_instant(now_utc())
     with store.transaction():
@@ -136,7 +136,7 @@ def list_budgets(
 ) -> list[Payload]:
     site_filter = validate.optional_code(site_code, "site")
     status_filter = validate.optional_choice(status, BUDGET_STATUSES, "status")
-    year_filter = _year(year) if year is not None else None
+    year_filter = require_year(year) if year is not None else None
     rows = store.fetch_all(
         f"{_SELECT} WHERE (? IS NULL OR sites.code = ?)"
         " AND (? IS NULL OR budgets.status = ?)"
@@ -225,7 +225,9 @@ def approve_budget(store: Store, actor: str, code: str) -> Payload:
                 "the creator cannot approve their own budget",
                 code="segregation_of_duties",
             )
-        allocated = sum(int(item["amount_cents"]) for item in _allocations(store, int(row["id"])))
+        allocated = sum(
+            int(item["amount_cents"]) for item in allocations_for(store, int(row["id"]))
+        )
         difference = allocated - int(row["amount_cents"])
         if difference:
             raise ConflictError(
