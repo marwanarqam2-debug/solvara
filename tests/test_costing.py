@@ -247,3 +247,171 @@ def test_domain_level_filter_validation(tmp_path) -> None:  # type: ignore[no-un
         with pytest.raises(ValidationError) as raised:
             costing.exact_amount_cents(10**12, 10**12)
         assert raised.value.code == "out_of_range"
+
+
+def test_cost_entry_exact_arithmetic_and_lifecycle(seeded: Runner) -> None:
+    add_work(seeded)
+    add_contractor(seeded)
+    estimate = add_entry(seeded, "CST-01", quantity="2.5", rate="40", extra="--contractor CON-01")
+    assert estimate["amount_cents"] == 10_000
+    assert estimate["quantity"] == "2.500" and estimate["amount_usd"] == "100.00"
+    assert estimate["status"] == "estimated"
+    # 1.5 units at one cent is 1.5 cents: refused, never rounded.
+    assert (
+        err(
+            seeded,
+            "cost add CST-X --work-order WO-01 --kind parts --description Fuse"
+            " --quantity 1.5 --unit-rate-usd 0.01 --incurred-on 2026-02-01",
+        )
+        == "inexact_amount"
+    )
+    assert (
+        err(
+            seeded,
+            "cost add CST-X --work-order WO-01 --kind parts --description Fuse"
+            " --quantity 0 --unit-rate-usd 1 --incurred-on 2026-02-01",
+        )
+        == "non_positive_value"
+    )
+    assert (
+        err(
+            seeded,
+            "cost add CST-X --work-order WO-01 --kind parts --description Fuse"
+            " --quantity 1.2345 --unit-rate-usd 1 --incurred-on 2026-02-01",
+        )
+        == "fractional_unit"
+    )
+    assert (
+        err(
+            seeded,
+            "cost add CST-X --work-order WO-01 --kind parts --description Fuse"
+            " --quantity 1 --unit-rate-usd=-1 --incurred-on 2026-02-01",
+        )
+        == "negative_value"
+    )
+    assert (
+        err(
+            seeded,
+            "cost add CST-01 --work-order WO-01 --kind parts --description Fuse"
+            " --quantity 1 --unit-rate-usd 1 --incurred-on 2026-02-01",
+        )
+        == "duplicate_code"
+    )
+    assert (
+        err(
+            seeded,
+            "cost add CST-X --work-order WO-99 --kind parts --description Fuse"
+            " --quantity 1 --unit-rate-usd 1 --incurred-on 2026-02-01",
+        )
+        == "work_order_not_found"
+    )
+    # Actualize with a repriced quantity: 3 x 40.00 = 120.00 exactly.
+    actual = ok(seeded, "cost actualize CST-01 --quantity 3 --incurred-on 2026-02-03")["cost_entry"]
+    assert actual["amount_cents"] == 12_000 and actual["status"] == "actual"
+    assert err(seeded, "cost actualize CST-01") == "bad_transition"
+    assert err(seeded, "cost approve CST-01") == "segregation_of_duties"
+    approved = ok(seeded, "cost approve CST-01", actor="finance.lead")["cost_entry"]
+    assert approved["approved_by"] == "finance.lead"
+    assert err(seeded, "cost approve CST-01", actor="finance.lead") == "bad_transition"
+    assert err(seeded, "cost void CST-01") == "cost_approved_immutable"
+    add_entry(seeded, "CST-02", kind="parts", quantity="4", rate="25.25")
+    assert ok(seeded, "cost void CST-02")["cost_entry"]["status"] == "void"
+    assert err(seeded, "cost void CST-02") == "already_in_status"
+    add_entry(seeded, "CST-03", kind="travel", quantity="1", rate="80", extra="--status actual")
+    listed = ok(seeded, "cost list --work-order WO-01 --status actual")["cost_entries"]
+    assert [item["code"] for item in listed] == ["CST-03"]
+    by_contractor = ok(seeded, "cost list --contractor CON-01 --kind labour")["cost_entries"]
+    assert [item["code"] for item in by_contractor] == ["CST-01"]
+    assert ok(seeded, "cost show CST-01")["cost_entry"]["site"] == "SITE-01"
+    assert err(seeded, "cost show CST-99") == "cost_entry_not_found"
+    status, _, text = seeded("cost", "list", as_json=False)
+    assert status == 0 and "CST-01" in text
+
+
+def test_cost_contractor_status_and_closed_work_guards(seeded: Runner) -> None:
+    add_work(seeded)
+    add_contractor(seeded)
+    ok(seeded, "contractor status CON-01 suspended")
+    assert (
+        err(
+            seeded,
+            "cost add CST-01 --work-order WO-01 --kind labour --description Crew"
+            " --quantity 1 --unit-rate-usd 10 --incurred-on 2026-02-01"
+            " --contractor CON-01 --status actual",
+        )
+        == "contractor_suspended"
+    )
+    # Estimates may still be planned against a suspended contractor.
+    add_entry(seeded, "CST-01", extra="--contractor CON-01")
+    assert err(seeded, "cost actualize CST-01") == "contractor_suspended"
+    ok(seeded, "contractor status CON-01 active")
+    assert ok(seeded, "cost actualize CST-01")["cost_entry"]["status"] == "actual"
+    ok(seeded, "contractor status CON-01 terminated")
+    assert (
+        err(
+            seeded,
+            "cost add CST-02 --work-order WO-01 --kind labour --description Crew"
+            " --quantity 1 --unit-rate-usd 10 --incurred-on 2026-02-01"
+            " --contractor CON-01",
+        )
+        == "contractor_terminated"
+    )
+    add_work(seeded, "WO-02")
+    ok(seeded, "work status WO-02 cancelled")
+    assert (
+        err(
+            seeded,
+            "cost add CST-03 --work-order WO-02 --kind labour --description Crew"
+            " --quantity 1 --unit-rate-usd 10 --incurred-on 2026-02-01",
+        )
+        == "work_closed"
+    )
+    assert (
+        err(
+            seeded,
+            "cost add CST-03 --work-order WO-01 --kind labour --description Crew"
+            " --quantity 1 --unit-rate-usd 10 --incurred-on 2026-02-01"
+            " --contractor CON-99",
+        )
+        == "contractor_not_found"
+    )
+
+
+def test_work_order_cost_summary_rollup(seeded: Runner) -> None:
+    add_work(seeded)
+    add_contractor(seeded)
+    empty = ok(seeded, "cost summary WO-01")["summary"]
+    assert empty["estimated_cents"] == 0 and empty["variance_bp"] is None
+    assert empty["contractor_share_bp"] is None and empty["entries"] == 0
+    add_entry(seeded, "CST-E1", quantity="10", rate="50", extra="--contractor CON-01")
+    add_entry(seeded, "CST-E2", kind="parts", quantity="2", rate="100")
+    add_entry(
+        seeded,
+        "CST-A1",
+        quantity="11",
+        rate="50",
+        extra="--contractor CON-01 --status actual",
+    )
+    ok(seeded, "cost approve CST-A1", actor="finance.lead")
+    add_entry(seeded, "CST-A2", kind="parts", quantity="1", rate="90", extra="--status actual")
+    add_entry(seeded, "CST-V1", kind="travel", quantity="1", rate="30")
+    ok(seeded, "cost void CST-V1")
+    summary = ok(seeded, "cost summary WO-01")["summary"]
+    assert summary["estimated_cents"] == 70_000
+    assert summary["actual_cents"] == 64_000
+    assert summary["approved_cents"] == 55_000
+    assert summary["unapproved_cents"] == 9_000
+    assert summary["variance_cents"] == -6_000
+    assert summary["variance_bp"] == -857  # -6000/70000 half-up
+    assert summary["contractor_cents"] == 55_000
+    assert summary["internal_cents"] == 9_000
+    assert summary["contractor_share_bp"] == 8594  # 55000/64000
+    assert summary["entries"] == 4 and summary["void_count"] == 1
+    by_kind = {item["kind"]: item for item in summary["by_kind"]}
+    assert by_kind["labour"]["estimated_cents"] == 50_000
+    assert by_kind["labour"]["actual_cents"] == 55_000
+    assert by_kind["parts"]["approved_cents"] == 0
+    assert by_kind["travel"]["actual_cents"] == 0
+    assert err(seeded, "cost summary WO-99") == "work_order_not_found"
+    status, _, text = seeded("cost", "summary", "WO-01", as_json=False)
+    assert status == 0 and "variance_bp" in text
