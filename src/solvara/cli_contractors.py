@@ -185,7 +185,7 @@ def register(sub: cc.SubParsers) -> None:
                     _C,
                     cc.WORK_ORDER_ARG,
                     _A("--contractor", **_REQ),
-                    _A("--role", choices=assignments.ASSIGNMENT_ROLES, default="lead"),
+                    _A("--role", choices=contractors.ASSIGNMENT_ROLES, default="lead"),
                     _A("--starts-on", **_REQ),
                     _A("--ends-on"),
                 ),
@@ -206,7 +206,7 @@ def register(sub: cc.SubParsers) -> None:
                 (
                     _A("--contractor"),
                     _A("--work-order"),
-                    _A("--status", choices=assignments.ASSIGNMENT_STATUSES),
+                    _A("--status", choices=contractors.ASSIGNMENT_STATUSES),
                 ),
             ),
             (

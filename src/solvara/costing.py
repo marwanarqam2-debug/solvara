@@ -257,9 +257,8 @@ def work_order_costs(store: Store, work_order_code: str) -> Payload:
         (work["id"],),
     )
     totals = {status: 0 for status in COST_STATUSES}
-    kinds = {
-        kind: {"kind": kind, "estimated_cents": 0, "actual_cents": 0, "approved_cents": 0}
-        for kind in COST_KINDS
+    kinds: dict[str, dict[str, int]] = {
+        kind: {"estimated_cents": 0, "actual_cents": 0, "approved_cents": 0} for kind in COST_KINDS
     }
     contractor_cents = 0
     for row in rows:
@@ -293,5 +292,5 @@ def work_order_costs(store: Store, work_order_code: str) -> Payload:
         "contractor_share_bp": ratio_bp(contractor_cents, actual_total),
         "entries": sum(1 for row in rows if row["status"] != "void"),
         "void_count": sum(1 for row in rows if row["status"] == "void"),
-        "by_kind": [kinds[kind] for kind in COST_KINDS],
+        "by_kind": [{"kind": kind, **kinds[kind]} for kind in COST_KINDS],
     }
