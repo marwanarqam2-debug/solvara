@@ -2,7 +2,7 @@
 
 import pytest
 
-from solvara import assignments, contractors, costing
+from solvara import assignments, contractors, costing, entity
 from solvara.errors import ValidationError
 from solvara.store import Store
 from tests.conftest import Runner
@@ -252,6 +252,16 @@ def test_domain_level_filter_validation(tmp_path) -> None:  # type: ignore[no-un
         with pytest.raises(ValidationError) as raised:
             costing.exact_amount_cents(10**12, 10**12)
         assert raised.value.code == "out_of_range"
+        with pytest.raises(ValidationError):
+            entity.approve_row(
+                store,
+                "ops.lead",
+                table="secrets",
+                row={"code": "X-01", "created_by": "other"},
+                entity="cost_entry",
+                audit_action="cost.approve",
+                segregation_message="no",
+            )
 
 
 def test_cost_entry_exact_arithmetic_and_lifecycle(seeded: Runner) -> None:
