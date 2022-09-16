@@ -39,9 +39,9 @@ _CLAIM: cc.Columns = [
     "decided_by",
 ]
 _FACTOR: cc.Columns = ["code", "region", "kg_co2e_per_mwh", "valid_from", "source"]
-_REQ = {"required": True}
+_REQ = cc.REQUIRED
 _E, _L, _S, _A, _C = (cc.entity_handler, cc.list_handler, cc.show_handler, cc.arg, cc.CODE_ARG)
-_AS_OF = _A("--as-of", **_REQ)
+_AS_OF = cc.AS_OF_ARG
 _WINDOW = (_A("--region", **_REQ), cc.FROM_ARG, cc.TO_ARG, _A("--kind", default="export"))
 
 
@@ -144,7 +144,7 @@ def register(sub: cc.SubParsers) -> None:
                         s, as_of=a.as_of, within_days=a.within_days
                     ),
                 ),
-                (_AS_OF, _A("--within-days", type=int, default=90)),
+                (_AS_OF, cc.WITHIN_DAYS_ARG),
             ),
         ),
     )

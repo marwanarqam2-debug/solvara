@@ -31,9 +31,9 @@ _ASSIGNMENT: cc.Columns = [
     "status",
 ]
 
-_REQ = {"required": True}
+_REQ = cc.REQUIRED
 _E, _L, _S, _A, _C = (cc.entity_handler, cc.list_handler, cc.show_handler, cc.arg, cc.CODE_ARG)
-_AS_OF = _A("--as-of", **_REQ)
+_AS_OF = cc.AS_OF_ARG
 
 
 def _rating(text: str | None) -> int | None:
@@ -155,7 +155,7 @@ def register(sub: cc.SubParsers) -> None:
                     ),
                     negative="expired_count",
                 ),
-                (_AS_OF, _A("--within-days", type=int, default=90)),
+                (cc.AS_OF_ARG, cc.WITHIN_DAYS_ARG),
             ),
         ),
     )

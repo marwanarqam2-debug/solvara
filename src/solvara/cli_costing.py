@@ -19,7 +19,7 @@ _COST: cc.Columns = [
     "incurred_on",
 ]
 
-_REQ = {"required": True}
+_REQ = cc.REQUIRED
 _E, _L, _S, _A, _C = (cc.entity_handler, cc.list_handler, cc.show_handler, cc.arg, cc.CODE_ARG)
 
 

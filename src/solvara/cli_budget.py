@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import argparse
+from collections.abc import Callable
+
 from solvara import budget_reports, budgets
 from solvara import cli_common as cc
+from solvara.render import Payload
+from solvara.store import Store
 from solvara.units import parse_money_cents
 
 _BUDGET: cc.Columns = [
@@ -17,8 +22,22 @@ _BUDGET: cc.Columns = [
     "created_by",
     "approved_by",
 ]
-_REQ = {"required": True}
+_REQ = cc.REQUIRED
 _E, _L, _S, _A, _C = (cc.entity_handler, cc.list_handler, cc.show_handler, cc.arg, cc.CODE_ARG)
+
+_AmountBuild = Callable[[argparse.Namespace, Store, str, int], Payload]
+
+
+def _amount_command(
+    name: str, help_text: str, build: _AmountBuild, specs: tuple[cc.ArgSpec, ...]
+) -> cc.CommandSpec:
+    """Budget mutation carrying a required --amount-usd, parsed once."""
+    handler = _E(
+        "budget",
+        _BUDGET,
+        lambda a, s, u: build(a, s, u, parse_money_cents(a.amount_usd, "amount")),
+    )
+    return name, help_text, handler, (*specs, _A("--amount-usd", **_REQ))
 
 
 def register(sub: cc.SubParsers) -> None:
@@ -27,27 +46,13 @@ def register(sub: cc.SubParsers) -> None:
         "budget",
         "annual O&M budgets versus actuals",
         (
-            (
+            _amount_command(
                 "add",
                 "add a draft annual budget (fleet when no site)",
-                _E(
-                    "budget",
-                    _BUDGET,
-                    lambda a, s, u: budgets.add_budget(
-                        s,
-                        u,
-                        code=a.code,
-                        year=a.year,
-                        amount_cents=parse_money_cents(a.amount_usd, "amount"),
-                        site_code=a.site,
-                    ),
+                lambda a, s, u, cents: budgets.add_budget(
+                    s, u, code=a.code, year=a.year, amount_cents=cents, site_code=a.site
                 ),
-                (
-                    _C,
-                    _A("--year", type=int, **_REQ),
-                    _A("--amount-usd", **_REQ),
-                    _A("--site"),
-                ),
+                (_C, _A("--year", type=int, **_REQ), _A("--site")),
             ),
             (
                 "list",
@@ -71,47 +76,25 @@ def register(sub: cc.SubParsers) -> None:
                 _S("budget", _BUDGET, budgets.get_budget),
                 (_C,),
             ),
-            (
+            _amount_command(
                 "allocate",
                 "set one category/month allocation",
-                _E(
-                    "budget",
-                    _BUDGET,
-                    lambda a, s, u: budgets.allocate_budget(
-                        s,
-                        u,
-                        a.code,
-                        category=a.category,
-                        month=a.month,
-                        amount_cents=parse_money_cents(a.amount_usd, "amount"),
-                    ),
+                lambda a, s, u, cents: budgets.allocate_budget(
+                    s, u, a.code, category=a.category, month=a.month, amount_cents=cents
                 ),
                 (
                     _C,
                     _A("--category", choices=budgets.BUDGET_CATEGORIES, **_REQ),
                     _A("--month", type=int, **_REQ),
-                    _A("--amount-usd", **_REQ),
                 ),
             ),
-            (
+            _amount_command(
                 "phase",
                 "phase a category total evenly over twelve months",
-                _E(
-                    "budget",
-                    _BUDGET,
-                    lambda a, s, u: budgets.phase_budget(
-                        s,
-                        u,
-                        a.code,
-                        category=a.category,
-                        amount_cents=parse_money_cents(a.amount_usd, "amount"),
-                    ),
+                lambda a, s, u, cents: budgets.phase_budget(
+                    s, u, a.code, category=a.category, amount_cents=cents
                 ),
-                (
-                    _C,
-                    _A("--category", choices=budgets.BUDGET_CATEGORIES, **_REQ),
-                    _A("--amount-usd", **_REQ),
-                ),
+                (_C, _A("--category", choices=budgets.BUDGET_CATEGORIES, **_REQ)),
             ),
             (
                 "approve",
@@ -133,7 +116,7 @@ def register(sub: cc.SubParsers) -> None:
                     lambda a, s: budget_reports.budget_variance(s, a.code, as_of=a.as_of),
                     negative="overspent",
                 ),
-                (_C, _A("--as-of", **_REQ)),
+                (_C, cc.AS_OF_ARG),
             ),
             (
                 "overspend",
@@ -143,7 +126,7 @@ def register(sub: cc.SubParsers) -> None:
                     lambda a, s: budget_reports.overspend_report(s, year=a.year, as_of=a.as_of),
                     negative="overspent",
                 ),
-                (_A("--year", type=int, **_REQ), _A("--as-of", **_REQ)),
+                (_A("--year", type=int, **_REQ), cc.AS_OF_ARG),
             ),
         ),
     )

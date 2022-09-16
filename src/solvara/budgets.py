@@ -14,10 +14,9 @@ rather than pretending lease or premium records were included.
 
 from __future__ import annotations
 
-from solvara import entity, validate
+from solvara import entity, sites, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc
 from solvara.units import format_cents, require_non_negative
@@ -100,7 +99,7 @@ def add_budget(
     require_non_negative(amount_cents, "amount")
     stamp = format_instant(now_utc())
     with store.transaction():
-        site = get_site_row(store, site_code) if site_code else None
+        site = sites.get_site_row(store, site_code) if site_code else None
         site_id = site["id"] if site else None
         duplicate = store.fetch_one(
             "SELECT code FROM budgets WHERE year = ? AND site_id IS ? LIMIT 1",
