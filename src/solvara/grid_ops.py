@@ -304,11 +304,9 @@ def verify_instruction(
                 " instructions can be verified",
                 code="bad_transition",
             )
-        if row["complied_by"] == actor:
-            raise ConflictError(
-                "the person who complied cannot verify their own compliance",
-                code="segregation_of_duties",
-            )
+        entity.require_second_person(
+            row["complied_by"], actor, "the person who complied cannot verify their own compliance"
+        )
         if moment < parse_instant(str(row["ends_at"])):
             raise ValidationError(
                 "verification measures the whole window; it cannot precede its end",

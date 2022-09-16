@@ -18,13 +18,12 @@ from solvara.store import Store
 from solvara.timeutil import format_instant, now_utc, parse_day
 
 _SELECT = (
-    "SELECT work_assignments.*, work_orders.code AS work_order_code,"
+    "SELECT work_assignments.*, work_orders.code AS work_order_code,"  # noqa: S608 - constant fragment
     " contractors.code AS contractor_code, assets.code AS asset_code,"
     " sites.code AS site_code FROM work_assignments"
     " JOIN work_orders ON work_orders.id = work_assignments.work_order_id"
     " JOIN contractors ON contractors.id = work_assignments.contractor_id"
-    " JOIN assets ON assets.id = work_orders.asset_id"
-    " JOIN sites ON sites.id = assets.site_id"
+    + entity.WORK_ASSET_SITE_JOINS
 )
 _SPEC: entity.Spec = (
     "code",

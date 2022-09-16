@@ -31,13 +31,12 @@ COST_KINDS = ("labour", "parts", "equipment", "travel", "other")
 COST_STATUSES = ("estimated", "actual", "approved", "void")
 
 _SELECT = (
-    "SELECT cost_entries.*, work_orders.code AS work_order_code,"
+    "SELECT cost_entries.*, work_orders.code AS work_order_code,"  # noqa: S608 - constant fragment
     " contractors.code AS contractor_code, assets.code AS asset_code,"
     " sites.code AS site_code FROM cost_entries"
     " JOIN work_orders ON work_orders.id = cost_entries.work_order_id"
     " LEFT JOIN contractors ON contractors.id = cost_entries.contractor_id"
-    " JOIN assets ON assets.id = work_orders.asset_id"
-    " JOIN sites ON sites.id = assets.site_id"
+    + entity.WORK_ASSET_SITE_JOINS
 )
 _SPEC: entity.Spec = (
     "code",
@@ -206,11 +205,9 @@ def approve_cost(store: Store, actor: str, code: str) -> Payload:
             raise ConflictError(
                 f"cost entry {code} is {row['status']}, not actual", code="bad_transition"
             )
-        if row["created_by"] == actor:
-            raise ConflictError(
-                "the creator cannot approve their own cost entry",
-                code="segregation_of_duties",
-            )
+        entity.require_second_person(
+            row["created_by"], actor, "the creator cannot approve their own cost entry"
+        )
         store.execute(
             "UPDATE cost_entries SET status = 'approved', approved_by = ?,"
             " updated_at = ? WHERE id = ?",

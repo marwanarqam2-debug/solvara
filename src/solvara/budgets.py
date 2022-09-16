@@ -220,11 +220,9 @@ def approve_budget(store: Store, actor: str, code: str) -> Payload:
     """Approve a fully allocated draft; creator cannot approve their own."""
     with store.transaction():
         row = _draft_budget(store, code)
-        if row["created_by"] == actor:
-            raise ConflictError(
-                "the creator cannot approve their own budget",
-                code="segregation_of_duties",
-            )
+        entity.require_second_person(
+            row["created_by"], actor, "the creator cannot approve their own budget"
+        )
         allocated = sum(
             int(item["amount_cents"]) for item in allocations_for(store, int(row["id"]))
         )

@@ -87,6 +87,19 @@ def require_unique_code(store: Store, table: str, code: str, label: str) -> None
         raise ConflictError(f"{label} code already exists: {code}", code="duplicate_code")
 
 
+def require_second_person(owner: object, actor: str, message: str) -> None:
+    """Segregation of duties: the originator cannot decide their own item."""
+    if owner == actor:
+        raise ConflictError(message, code="segregation_of_duties")
+
+
+# Join tail from a work order to its asset and site, shared by every
+# select that presents work with its asset/site codes.
+WORK_ASSET_SITE_JOINS = (
+    " JOIN assets ON assets.id = work_orders.asset_id" " JOIN sites ON sites.id = assets.site_id"
+)
+
+
 def require_status_change(label: str, code: str, current: str, target: str) -> None:
     """Refuse a no-op status change; it is a conflict, not a success."""
     if target == current:

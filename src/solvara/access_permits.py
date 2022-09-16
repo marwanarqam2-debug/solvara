@@ -114,11 +114,9 @@ def approve_access(store: Store, actor: str, code: str) -> Payload:
                 f"access permit {code} is {row['status']}, not requested",
                 code="bad_transition",
             )
-        if row["requested_by"] == actor:
-            raise ConflictError(
-                "the requester cannot approve their own access permit",
-                code="segregation_of_duties",
-            )
+        entity.require_second_person(
+            row["requested_by"], actor, "the requester cannot approve their own access permit"
+        )
         if row["kind"] == "contractor" and not row["induction_completed"]:
             raise ConflictError(
                 "contractors must complete site induction before approval",

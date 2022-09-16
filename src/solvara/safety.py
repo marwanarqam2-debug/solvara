@@ -76,10 +76,9 @@ def issue_permit(
             raise ConflictError(
                 f"permit {code} is {row['status']}, not requested", code="bad_transition"
             )
-        if row["requested_by"] == actor:
-            raise ConflictError(
-                "the requester cannot issue their own permit", code="segregation_of_duties"
-            )
+        entity.require_second_person(
+            row["requested_by"], actor, "the requester cannot issue their own permit"
+        )
         store.execute(
             "UPDATE permits SET status = 'issued', issued_by = ?, lock_holder = ?,"
             " issued_at = ?, expires_at = ?, updated_at = ? WHERE id = ?",

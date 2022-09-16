@@ -273,11 +273,9 @@ def decide_claim(
                 f"claim {code} is {row['status']}, not submitted",
                 code="bad_transition",
             )
-        if row["submitted_by"] == actor:
-            raise ConflictError(
-                "the submitter cannot decide their own claim",
-                code="segregation_of_duties",
-            )
+        entity.require_second_person(
+            row["submitted_by"], actor, "the submitter cannot decide their own claim"
+        )
         granted: int | None = None
         if approve:
             granted = int(row["claimed_cents"]) if approved_cents is None else approved_cents

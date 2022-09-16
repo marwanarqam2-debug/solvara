@@ -146,11 +146,9 @@ def _dispute_transition(
 
 def review_dispute(store: Store, actor: str, code: str) -> Payload:
     row = dispute_row(store, code)
-    if row["raised_by"] == actor:
-        raise ConflictError(
-            "the person who raised a dispute cannot review it",
-            code="segregation_of_duties",
-        )
+    entity.require_second_person(
+        row["raised_by"], actor, "the person who raised a dispute cannot review it"
+    )
     return _dispute_transition(
         store,
         actor,
@@ -308,11 +306,9 @@ def add_adjustment(
 def approve_adjustment(store: Store, actor: str, code: str) -> Payload:
     with store.transaction():
         row = adjustment_row(store, code)
-        if row["created_by"] == actor:
-            raise ConflictError(
-                "the creator cannot approve their own adjustment",
-                code="segregation_of_duties",
-            )
+        entity.require_second_person(
+            row["created_by"], actor, "the creator cannot approve their own adjustment"
+        )
         entity.require_status_change("billing adjustment", code, str(row["status"]), "approved")
         if row["status"] != "draft":
             raise ConflictError(
