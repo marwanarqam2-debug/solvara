@@ -1,5 +1,8 @@
 """O&M budgets: phasing, approval, variance, forecast and overspend."""
 
+import json
+from pathlib import Path
+
 from solvara.budgets import category_for
 from tests.conftest import Runner
 from tests.test_costing import add_contractor, add_entry, add_work
@@ -260,3 +263,63 @@ def test_category_mapping_rules() -> None:
     assert category_for("other", None) == "other"
     assert category_for("labour", 7) == "contractors"
     assert category_for("parts", 7) == "contractors"
+
+
+def test_costing_tables_export_audit_and_viewer_access(seeded: Runner, tmp_path: Path) -> None:
+    _variance_seed(seeded)
+    export_path = tmp_path / "export.json"
+    assert seeded("export", str(export_path))[0] == 0
+    tables = json.loads(export_path.read_text())["tables"]
+    assert tables["contractors"][0]["code"] == "CON-01"
+    assert tables["cost_entries"]
+    assert tables["budgets"][0]["code"] == "BUD-01"
+    assert len(tables["budget_allocations"]) == 37
+    status, payload, _ = seeded("audit", "--entity", "budget", "--code", "BUD-01")
+    assert status == 0
+    actions = [entry["action"] for entry in payload["audit"]]  # type: ignore[index]
+    assert actions == [
+        "budget.add",
+        "budget.phase",
+        "budget.phase",
+        "budget.phase",
+        "budget.allocate",
+        "budget.approve",
+        "budget.lock",
+    ]
+    seeded("user", "add", "ADMIN1", "--name", "Ada", "--role", "admin", actor="ADMIN1")
+    seeded("user", "add", "VIEW1", "--name", "Vic", "--role", "viewer", actor="ADMIN1")
+    status, payload, _ = seeded(
+        "budget",
+        "add",
+        "BUD-VIEW",
+        "--year",
+        "2028",
+        "--amount-usd",
+        "10",
+        actor="VIEW1",
+    )
+    assert status == 1
+    assert payload["error"] == "viewer_read_only"  # type: ignore[index]
+    status, payload, _ = seeded(
+        "cost",
+        "add",
+        "CST-VIEW",
+        "--work-order",
+        "WO-01",
+        "--kind",
+        "labour",
+        "--description",
+        "Crew",
+        "--quantity",
+        "1",
+        "--unit-rate-usd",
+        "10",
+        "--incurred-on",
+        "2026-02-01",
+        actor="VIEW1",
+    )
+    assert status == 1
+    assert payload["error"] == "viewer_read_only"  # type: ignore[index]
+    # Reads stay open to viewers.
+    status, _, _ = seeded("budget", "variance", "BUD-01", "--as-of", "2025-12-31", actor="VIEW1")
+    assert status == 0
