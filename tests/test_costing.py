@@ -23,13 +23,18 @@ def add_contractor(run: Runner, code: str = "CON-01", extra: str = "") -> dict: 
     )["contractor"]
 
 
+def work_and_contractor(run: Runner) -> None:
+    add_work(run)
+    add_contractor(run)
+
+
 def add_entry(
     run: Runner,
     code: str,
     *,
     work_order: str = "WO-01",
     kind: str = "labour",
-    quantity: str = "10",
+    quantity: str = "1",
     rate: str = "50",
     on: str = "2026-02-01",
     extra: str = "",
@@ -250,8 +255,7 @@ def test_domain_level_filter_validation(tmp_path) -> None:  # type: ignore[no-un
 
 
 def test_cost_entry_exact_arithmetic_and_lifecycle(seeded: Runner) -> None:
-    add_work(seeded)
-    add_contractor(seeded)
+    work_and_contractor(seeded)
     estimate = add_entry(seeded, "CST-01", quantity="2.5", rate="40", extra="--contractor CON-01")
     assert estimate["amount_cents"] == 10_000
     assert estimate["quantity"] == "2.500" and estimate["amount_usd"] == "100.00"
@@ -317,7 +321,7 @@ def test_cost_entry_exact_arithmetic_and_lifecycle(seeded: Runner) -> None:
     add_entry(seeded, "CST-02", kind="parts", quantity="4", rate="25.25")
     assert ok(seeded, "cost void CST-02")["cost_entry"]["status"] == "void"
     assert err(seeded, "cost void CST-02") == "already_in_status"
-    add_entry(seeded, "CST-03", kind="travel", quantity="1", rate="80", extra="--status actual")
+    add_entry(seeded, "CST-03", kind="travel", rate="80", extra="--status actual")
     listed = ok(seeded, "cost list --work-order WO-01 --status actual")["cost_entries"]
     assert [item["code"] for item in listed] == ["CST-03"]
     by_contractor = ok(seeded, "cost list --contractor CON-01 --kind labour")["cost_entries"]
@@ -329,8 +333,7 @@ def test_cost_entry_exact_arithmetic_and_lifecycle(seeded: Runner) -> None:
 
 
 def test_cost_contractor_status_and_closed_work_guards(seeded: Runner) -> None:
-    add_work(seeded)
-    add_contractor(seeded)
+    work_and_contractor(seeded)
     ok(seeded, "contractor status CON-01 suspended")
     assert (
         err(
@@ -378,8 +381,7 @@ def test_cost_contractor_status_and_closed_work_guards(seeded: Runner) -> None:
 
 
 def test_work_order_cost_summary_rollup(seeded: Runner) -> None:
-    add_work(seeded)
-    add_contractor(seeded)
+    work_and_contractor(seeded)
     empty = ok(seeded, "cost summary WO-01")["summary"]
     assert empty["estimated_cents"] == 0 and empty["variance_bp"] is None
     assert empty["contractor_share_bp"] is None and empty["entries"] == 0
@@ -393,8 +395,8 @@ def test_work_order_cost_summary_rollup(seeded: Runner) -> None:
         extra="--contractor CON-01 --status actual",
     )
     ok(seeded, "cost approve CST-A1", actor="finance.lead")
-    add_entry(seeded, "CST-A2", kind="parts", quantity="1", rate="90", extra="--status actual")
-    add_entry(seeded, "CST-V1", kind="travel", quantity="1", rate="30")
+    add_entry(seeded, "CST-A2", kind="parts", rate="90", extra="--status actual")
+    add_entry(seeded, "CST-V1", kind="travel", rate="30")
     ok(seeded, "cost void CST-V1")
     summary = ok(seeded, "cost summary WO-01")["summary"]
     assert summary["estimated_cents"] == 70_000
@@ -450,13 +452,12 @@ def test_contractor_performance_and_period_report(seeded: Runner) -> None:
         extra="--contractor CON-01 --status actual",
     )
     ok(seeded, "cost approve CST-A1", actor="finance.lead")
-    add_entry(seeded, "CST-I1", kind="parts", quantity="1", rate="40", extra="--status actual")
+    add_entry(seeded, "CST-I1", kind="parts", rate="40", extra="--status actual")
     add_entry(
         seeded,
         "CST-LATE",
         work_order="WO-03",
         kind="travel",
-        quantity="1",
         rate="25",
         on="2026-05-01",
         extra="--status actual",

@@ -134,12 +134,11 @@ def _variance_seed(run: Runner) -> None:
     ok(run, "budget lock BUD-01", actor="finance.lead")
     add_work(run)
     add_contractor(run)
-    add_entry(run, "CST-L1", quantity="1", rate="150", on="2026-02-01", extra="--status actual")
+    add_entry(run, "CST-L1", rate="150", on="2026-02-01", extra="--status actual")
     add_entry(
         run,
         "CST-P1",
         kind="parts",
-        quantity="1",
         rate="120",
         on="2026-01-15",
         extra="--status actual",
@@ -148,7 +147,6 @@ def _variance_seed(run: Runner) -> None:
     add_entry(
         run,
         "CST-C1",
-        quantity="1",
         rate="250",
         on="2026-02-10",
         extra="--contractor CON-01 --status actual",
@@ -157,24 +155,22 @@ def _variance_seed(run: Runner) -> None:
         run,
         "CST-EQ",
         kind="equipment",
-        quantity="1",
         rate="30",
         on="2026-01-20",
         extra="--status actual",
     )
-    add_entry(run, "CST-EST", quantity="1", rate="999", on="2026-02-05")
+    add_entry(run, "CST-EST", rate="999", on="2026-02-05")
     add_entry(
         run,
         "CST-VOID",
         kind="parts",
-        quantity="1",
         rate="500",
         on="2026-01-25",
         extra="--status actual",
     )
     ok(run, "cost void CST-VOID")
-    add_entry(run, "CST-MAR", quantity="1", rate="500", on="2026-03-15", extra="--status actual")
-    add_entry(run, "CST-OLD", quantity="1", rate="700", on="2025-12-15", extra="--status actual")
+    add_entry(run, "CST-MAR", rate="500", on="2026-03-15", extra="--status actual")
+    add_entry(run, "CST-OLD", rate="700", on="2025-12-15", extra="--status actual")
     ok(run, "site add SITE-02 --name SouthField --kind solar --grid-limit-kw 500")
     ok(run, "asset add PV-02 --site SITE-02 --kind solar_array --name Array2 --rated-kw 100")
     ok(run, "work add WO-02 --asset PV-02 --title InspectSouth")
@@ -183,7 +179,6 @@ def _variance_seed(run: Runner) -> None:
         "CST-S2",
         work_order="WO-02",
         kind="parts",
-        quantity="1",
         rate="70",
         on="2026-01-18",
         extra="--status actual",

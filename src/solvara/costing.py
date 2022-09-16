@@ -39,11 +39,7 @@ _SELECT = (
     + entity.WORK_ASSET_SITE_JOINS
 )
 _SPEC: entity.Spec = (
-    "code",
-    ("work_order", "work_order_code"),
-    ("contractor", "contractor_code"),
-    ("asset", "asset_code"),
-    ("site", "site_code"),
+    *entity.WORK_CONTRACTOR_SPEC_HEAD,
     "kind",
     "description",
     "quantity_milli",
@@ -205,15 +201,15 @@ def approve_cost(store: Store, actor: str, code: str) -> Payload:
             raise ConflictError(
                 f"cost entry {code} is {row['status']}, not actual", code="bad_transition"
             )
-        entity.require_second_person(
-            row["created_by"], actor, "the creator cannot approve their own cost entry"
+        entity.approve_row(
+            store,
+            actor,
+            table="cost_entries",
+            row=row,
+            entity="cost_entry",
+            audit_action="cost.approve",
+            segregation_message="the creator cannot approve their own cost entry",
         )
-        store.execute(
-            "UPDATE cost_entries SET status = 'approved', approved_by = ?,"
-            " updated_at = ? WHERE id = ?",
-            (actor, format_instant(now_utc()), row["id"]),
-        )
-        store.audit(actor, "cost.approve", "cost_entry", code)
         return entity.present(cost_row(store, code), _SPEC)
 
 

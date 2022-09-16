@@ -603,11 +603,11 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 code TEXT NOT NULL UNIQUE,
                 site_id INTEGER REFERENCES sites(id),
                 year INTEGER NOT NULL CHECK (year >= 2000 AND year <= 2100),
+                created_by TEXT NOT NULL,
+                approved_by TEXT NOT NULL DEFAULT '',
                 amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
                 status TEXT NOT NULL
                     CHECK (status IN ('draft','approved','locked')),
-                created_by TEXT NOT NULL,
-                approved_by TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             )

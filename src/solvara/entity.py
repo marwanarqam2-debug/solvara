@@ -95,6 +95,15 @@ def require_second_person(owner: object, actor: str, message: str) -> None:
 
 # Join tail from a work order to its asset and site, shared by every
 # select that presents work with its asset/site codes.
+# Presentation head for rows presented with their work order,
+# contractor, asset and site codes (assignments, cost entries).
+WORK_CONTRACTOR_SPEC_HEAD: Spec = (
+    "code",
+    ("work_order", "work_order_code"),
+    ("contractor", "contractor_code"),
+    ("asset", "asset_code"),
+    ("site", "site_code"),
+)
 WORK_ASSET_SITE_JOINS = (
     " JOIN assets ON assets.id = work_orders.asset_id" " JOIN sites ON sites.id = assets.site_id"
 )
@@ -295,6 +304,33 @@ def set_status(
             code="bad_transition",
         )
     _update_status(store, actor, table, current_row, current, target, audit_action, entity)
+
+
+def approve_row(
+    store: Store,
+    actor: str,
+    *,
+    table: str,
+    row: Row,
+    entity: str,
+    audit_action: str,
+    segregation_message: str,
+) -> None:
+    """Approve one row: second person, status, approver and audit together.
+
+    The caller checks the source status (and any domain guard) first;
+    this owns the shared approval write for cost entries and budgets,
+    whose tables both carry ``approved_by``.
+    """
+    if table not in CODED_TABLES:
+        raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
+    require_second_person(row["created_by"], actor, segregation_message)
+    store.execute(
+        f"UPDATE {table} SET status = 'approved', approved_by = ?,"  # noqa: S608
+        " updated_at = ? WHERE id = ?",
+        (actor, format_instant(now_utc()), row["id"]),
+    )
+    store.audit(actor, audit_action, entity, str(row["code"]))
 
 
 def transitioned(

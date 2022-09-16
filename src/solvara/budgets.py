@@ -232,12 +232,15 @@ def approve_budget(store: Store, actor: str, code: str) -> Payload:
                 f" {row['amount_cents']} cents (difference {difference:+d})",
                 code="allocation_mismatch",
             )
-        store.execute(
-            "UPDATE budgets SET status = 'approved', approved_by = ?,"
-            " updated_at = ? WHERE id = ?",
-            (actor, format_instant(now_utc()), row["id"]),
+        entity.approve_row(
+            store,
+            actor,
+            table="budgets",
+            row=row,
+            entity="budget",
+            audit_action="budget.approve",
+            segregation_message="the creator cannot approve their own budget",
         )
-        store.audit(actor, "budget.approve", "budget", code)
         return _present(store, budget_row(store, code), detail=True)
 
 

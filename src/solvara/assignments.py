@@ -26,11 +26,7 @@ _SELECT = (
     + entity.WORK_ASSET_SITE_JOINS
 )
 _SPEC: entity.Spec = (
-    "code",
-    ("work_order", "work_order_code"),
-    ("contractor", "contractor_code"),
-    ("asset", "asset_code"),
-    ("site", "site_code"),
+    *entity.WORK_CONTRACTOR_SPEC_HEAD,
     "role",
     "starts_on",
     "ends_on",
