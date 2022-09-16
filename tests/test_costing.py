@@ -508,3 +508,17 @@ def test_performance_without_assessed_work(seeded: Runner) -> None:
     assert performance["cost_variance_bp"] is None
     assert performance["insurance_expired"] is False
     assert performance["completed_work_orders"] == 0
+
+
+def test_contractor_insurance_update_and_internal_actualize(seeded: Runner) -> None:
+    add_contractor(seeded)
+    updated = ok(
+        seeded, "contractor update CON-01 --insurance-expiry-on 2028-03-31" " --hourly-rate-usd 99"
+    )["contractor"]
+    assert updated["insurance_expiry_on"] == "2028-03-31"
+    assert updated["hourly_rate_cents"] == 9_900
+    add_work(seeded)
+    add_entry(seeded, "CST-INT", kind="equipment", quantity="2", rate="15")
+    actualized = ok(seeded, "cost actualize CST-INT --unit-rate-usd 16")["cost_entry"]
+    assert actualized["amount_cents"] == 3_200
+    assert actualized["contractor"] is None
