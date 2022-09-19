@@ -199,16 +199,17 @@ def path_handler(
     return handler
 
 
+def _report_result(
+    key: str, result: Payload, negative: str | None
+) -> tuple[Payload, list[str], int]:
+    status = 1 if negative and result.get(negative) else 0
+    return {key: result}, kv(result, all_keys(result)), status
+
+
 def report_handler(
     key: str,
     build: Callable[[argparse.Namespace, Store], Payload],
     negative: str | None = None,
 ) -> HandlerFn:
     """Read-only report handler; exit 1 when the negative flag is set."""
-
-    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-        result = build(args, store)
-        status = 1 if negative and result.get(negative) else 0
-        return {key: result}, kv(result, all_keys(result)), status
-
-    return handler
+    return lambda args, store: _report_result(key, build(args, store), negative)
