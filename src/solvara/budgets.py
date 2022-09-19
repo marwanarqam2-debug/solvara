@@ -147,12 +147,12 @@ def list_budgets(
 
 def _draft_budget(store: Store, code: str) -> Row:
     row = budget_row(store, code)
-    if row["status"] != "draft":
-        raise ConflictError(
-            f"budget {code} is {row['status']}; allocations are frozen",
-            code="budget_not_draft",
-        )
-    return row
+    return entity.require_row_status(
+        row,
+        "draft",
+        f"budget {code} is {row['status']}; allocations are frozen",
+        error_code="budget_not_draft",
+    )
 
 
 def allocate_budget(

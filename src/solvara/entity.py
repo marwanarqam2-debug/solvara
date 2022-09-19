@@ -87,6 +87,15 @@ def require_unique_code(store: Store, table: str, code: str, label: str) -> None
         raise ConflictError(f"{label} code already exists: {code}", code="duplicate_code")
 
 
+def require_row_status(
+    row: Row, expected: str, message: str, *, error_code: str = "bad_transition"
+) -> Row:
+    """Return ``row`` when it is in ``expected`` status, else conflict."""
+    if row["status"] != expected:
+        raise ConflictError(message, code=error_code)
+    return row
+
+
 def require_second_person(owner: object, actor: str, message: str) -> None:
     """Segregation of duties: the originator cannot decide their own item."""
     if owner == actor:

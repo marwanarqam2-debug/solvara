@@ -193,19 +193,13 @@ def actualize_cost(
         return entity.present(cost_row(store, code), _SPEC)
 
 
-def _actual_cost_row(store: Store, code: str) -> Row:
-    row = cost_row(store, code)
-    if row["status"] != "actual":
-        raise ConflictError(
-            f"cost entry {code} is {row['status']}, not actual", code="bad_transition"
-        )
-    return row
-
-
 def approve_cost(store: Store, actor: str, code: str) -> Payload:
     """Approve an actual; the creator cannot approve their own entry."""
     with store.transaction():
-        row = _actual_cost_row(store, code)
+        row = cost_row(store, code)
+        entity.require_row_status(
+            row, "actual", f"cost entry {code} is {row['status']}, not actual"
+        )
         entity.approve_row(
             store,
             actor,
