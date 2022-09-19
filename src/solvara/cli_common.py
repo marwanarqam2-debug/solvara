@@ -63,6 +63,9 @@ WITHIN_DAYS_ARG = arg("--within-days", type=int, default=90)
 STARTS_ARG = arg("--starts-at", required=True)
 ENDS_ARG = arg("--ends-at", required=True)
 FROM_ARG = arg("--from", dest="from_at", required=True)
+REQUIRED = {"required": True}
+AS_OF_ARG = arg("--as-of", required=True)
+WITHIN_DAYS_ARG = arg("--within-days", type=int, default=90)
 TO_ARG = arg("--to", dest="to_at", required=True)
 
 
@@ -214,22 +217,33 @@ def read_handler(key: str, columns: Columns, build: BuildOne) -> HandlerFn:
 def report_handler(
     key: str,
     build: Callable[[argparse.Namespace, Store], Payload],
-    negative: Callable[[Payload], bool],
+    negative: Callable[[Payload], bool] | str | None = None,
 ) -> HandlerFn:
-    """As-of report whose headline counts render as text lines.
+    """Read-only report handler; exit 1 when the report has bad news.
 
-    Exit status is 1 when ``negative`` finds the report's bad news
-    (overdue money, lapsed consent, stale claims), else 0.
+    ``negative`` is either a predicate over the report or the name
+    of a truthy report field (overdue money, lapsed consent, stale
+    claims, overspend). Reports carrying ``as_of`` render their
+    headline counts as text lines; others render key/value pairs.
     """
 
     def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
         report = build(args, store)
-        lines = [f"{key} as of {report['as_of']}"]
-        lines += [
-            f"{name}: {report[name]}"
-            for name in report
-            if name.endswith(("_count", "_cents")) and isinstance(report[name], int)
-        ]
-        return {key: report}, lines, 1 if negative(report) else 0
+        if callable(negative):
+            bad = negative(report)
+        elif negative:
+            bad = bool(report.get(negative))
+        else:
+            bad = False
+        if "as_of" in report:
+            lines = [f"{key} as of {report['as_of']}"]
+            lines += [
+                f"{name}: {report[name]}"
+                for name in report
+                if name.endswith(("_count", "_cents")) and isinstance(report[name], int)
+            ]
+        else:
+            lines = kv(report, all_keys(report))
+        return {key: report}, lines, 1 if bad else 0
 
     return handler

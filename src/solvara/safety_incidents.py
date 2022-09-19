@@ -104,10 +104,11 @@ def investigate_incident(store: Store, actor: str, code: str) -> Payload:
                 f"incident {code} is {row['status']}, not reported",
                 code="bad_transition",
             )
-        if row["severity"] in ("major", "critical") and row["reported_by"] == actor:
-            raise ConflictError(
+        if row["severity"] in ("major", "critical"):
+            entity.require_second_person(
+                row["reported_by"],
+                actor,
                 "the reporter cannot investigate their own major incident",
-                code="segregation_of_duties",
             )
         store.execute(
             "UPDATE safety_incidents SET status = 'investigating', investigator = ?,"
@@ -278,11 +279,9 @@ def verify_action(store: Store, actor: str, code: str) -> Payload:
             raise ConflictError(
                 f"action {code} is {row['status']}, not done", code="bad_transition"
             )
-        if row["completed_by"] == actor:
-            raise ConflictError(
-                "the completer cannot verify their own action",
-                code="segregation_of_duties",
-            )
+        entity.require_second_person(
+            row["completed_by"], actor, "the completer cannot verify their own action"
+        )
         store.execute(
             "UPDATE corrective_actions SET status = 'verified', verified_by = ?,"
             " updated_at = ? WHERE id = ?",

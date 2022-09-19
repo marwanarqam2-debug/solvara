@@ -538,6 +538,72 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `insclaim ageing --as-of DATE` — submitted and approved claims in
   0-30/31-60/61-90/91+ day buckets; exits `1` when a submitted claim
   has waited over ninety days.
+## Contractors, assignments, costing, budgets
+
+- `contractor add CODE --name NAME --kind oem|epc|om_provider|specialist|general [--contact-email EMAIL] [--day-rate-usd USD] [--hourly-rate-usd USD] [--insurance-expiry-on DATE] [--rating-percent PCT]`
+  — rates are USD; the rating is stored in basis points.
+- `contractor list [--kind K] [--status active|suspended|terminated]`,
+  `contractor show CODE` — with open assignments and approved cost.
+- `contractor status CODE active|suspended|terminated` — termination
+  is refused while assignments are open and is final.
+- `contractor update CODE [--contact-email EMAIL] [--day-rate-usd USD] [--hourly-rate-usd USD] [--insurance-expiry-on DATE] [--rating-percent PCT] [--clear-insurance] [--clear-rating]`
+  — at least one field; terminated contractors are frozen.
+- `contractor performance CODE --as-of DATE` — assignments, completed
+  work orders, on-time share against scheduled ends, and attributed
+  estimated versus actual/approved cost variance.
+- `contractor expiring --as-of DATE [--within-days N]` — insurance
+  expiring in the window or already expired; exits `1` when any live
+  contractor's insurance has expired.
+- `assignment add CODE --work-order WO --contractor CON [--role lead|support|specialist|supervisor] --starts-on DATE [--ends-on DATE]`
+  — active contractors only, insurance must cover the start, closed
+  work orders refuse, and a contractor cannot overlap themselves on
+  one work order.
+- `assignment list [--contractor CON] [--work-order WO] [--status active|completed|cancelled]`,
+  `assignment show CODE`
+- `assignment status CODE completed|cancelled`
+- `cost add CODE --work-order WO --kind labour|parts|equipment|travel|other --description TEXT --quantity QTY --unit-rate-usd USD --incurred-on DATE [--contractor CON] [--status estimated|actual]`
+  — quantity is decimal milli-units; quantity times rate must be a
+  whole number of cents exactly or the entry is refused. Suspended
+  contractors cannot incur actuals; terminated contractors take no
+  new entries; cancelled work orders refuse costs.
+- `cost list [--work-order WO] [--contractor CON] [--status estimated|actual|approved|void] [--kind K]`,
+  `cost show CODE`
+- `cost actualize CODE [--quantity QTY] [--unit-rate-usd USD] [--incurred-on DATE]`
+  — estimate to actual, optionally repriced exactly.
+- `cost approve CODE` — actuals only, and the creator cannot approve
+  their own entry. Approved entries are immutable.
+- `cost void CODE` — estimated or actual entries only.
+- `cost summary WO` — estimated versus actual (actual plus approved)
+  versus approved, variance cents/basis points, contractor share and
+  per-kind totals for one work order.
+- `cost report --from DATE --to DATE [--site SITE]` — entries incurred
+  in the window by status, kind and contractor.
+- `budget add CODE --year YYYY --amount-usd USD [--site SITE]` — a
+  draft annual O&M budget; no site means fleet-wide. One budget per
+  site (or fleet) per year.
+- `budget list [--site SITE] [--status draft|approved|locked] [--year YYYY]`,
+  `budget show CODE` — with allocations and category totals.
+- `budget allocate CODE --category labour|parts|contractors|insurance|land|other --month M --amount-usd USD`
+  — set one category/month cell of a draft, replacing any previous
+  figure.
+- `budget phase CODE --category C --amount-usd USD` — phase a category
+  total evenly over twelve months; remainder cents go to the earliest
+  months so the twelve cells sum exactly.
+- `budget approve CODE` — allocations must sum to the budget amount
+  exactly (the difference is reported otherwise) and the creator
+  cannot approve their own budget.
+- `budget lock CODE` — freeze an approved budget's phasing;
+  allocations cannot change once approved or locked.
+- `budget variance CODE --as-of DATE` — allocated to date versus
+  actuals (actual/approved cost entries incurred in the year up to
+  the date; estimates excluded) by category and month, with variance,
+  remaining, year-end forecast (actuals plus allocations still to
+  come) and overspent flags; exits `1` when any category is over its
+  allocated-to-date. Contractor-attributed entries count under
+  `contractors`; equipment/travel fold into `other`; insurance and
+  land have no cost-entry source yet and read zero actuals.
+- `budget overspend --year YYYY --as-of DATE` — approved/locked
+  budgets with an overspent category; exits `1` when any exist.
 
 ## Reports, transfer, health, users
 

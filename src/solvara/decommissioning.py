@@ -172,11 +172,9 @@ def approve_plan(store: Store, actor: str, code: str) -> Payload:
             raise ConflictError(
                 f"decommission plan {code} is {plan['status']}", code="already_in_status"
             )
-        if actor == plan["started_by"]:
-            raise ConflictError(
-                "the person who started decommissioning cannot approve it",
-                code="segregation_of_duties",
-            )
+        entity.require_second_person(
+            plan["started_by"], actor, "the person who started decommissioning cannot approve it"
+        )
         pending = store.fetch_all(
             "SELECT step FROM decommission_steps WHERE plan_id = ? AND status = 'pending'"
             " ORDER BY position",

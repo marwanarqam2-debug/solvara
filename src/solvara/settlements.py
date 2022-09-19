@@ -20,6 +20,7 @@ from solvara.entity import (
     lister,
     present,
     require_row,
+    require_second_person,
     require_status_change,
     require_unique_code,
 )
@@ -277,11 +278,9 @@ def finalize_settlement(
             raise ConflictError(
                 f"settlement {code} is {row['status']}, not draft", code="bad_transition"
             )
-        if row["created_by"] == actor:
-            raise ConflictError(
-                "the creator cannot finalize their own settlement",
-                code="segregation_of_duties",
-            )
+        require_second_person(
+            row["created_by"], actor, "the creator cannot finalize their own settlement"
+        )
         if row["partial"] and not accept_partial:
             raise ConflictError(
                 "settlement is based on partial metering data; pass --accept-partial"

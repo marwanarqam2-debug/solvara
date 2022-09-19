@@ -59,6 +59,11 @@ TABLE_ORDER = (
     "site_permits",
     "insurance_policies",
     "insurance_claims",
+    "contractors",
+    "work_assignments",
+    "cost_entries",
+    "budgets",
+    "budget_allocations",
     "users",
     "audit_log",
 )
@@ -75,6 +80,7 @@ UNCODED_TABLES = frozenset(
         "index_values",
         "plan_occurrences",
         "alarm_events",
+        "budget_allocations",
         "audit_log",
     }
 )
