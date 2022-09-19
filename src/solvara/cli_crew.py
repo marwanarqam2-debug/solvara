@@ -110,6 +110,15 @@ _shift_list = list_handler(
 )
 
 
+# Shift add/eligible share the site/duty/window argument shape.
+_SHIFT_WINDOW_ARGS = (
+    SITE_ARG,
+    arg("--duty", required=True, choices=c.DUTIES),
+    STARTS_ARG,
+    ENDS_ARG,
+)
+
+
 def register(sub: Any) -> None:
     command_group(
         sub,
@@ -177,14 +186,7 @@ def register(sub: Any) -> None:
                 "add",
                 "schedule a shift",
                 _shift_add,
-                (
-                    CODE_ARG,
-                    arg("--crew", required=True),
-                    SITE_ARG,
-                    arg("--duty", required=True, choices=c.DUTIES),
-                    STARTS_ARG,
-                    ENDS_ARG,
-                ),
+                (CODE_ARG, arg("--crew", required=True), *_SHIFT_WINDOW_ARGS),
             ),
             ("cancel", "cancel a shift", _shift_cancel, (CODE_ARG,)),
             ("list", "list shifts", _shift_list, (arg("--crew"), arg("--site"))),
@@ -192,12 +194,7 @@ def register(sub: Any) -> None:
                 "eligible",
                 "crew eligible for a proposed shift",
                 _shift_eligible,
-                (
-                    SITE_ARG,
-                    arg("--duty", required=True, choices=c.DUTIES),
-                    STARTS_ARG,
-                    ENDS_ARG,
-                ),
+                _SHIFT_WINDOW_ARGS,
             ),
             (
                 "roster",
