@@ -15,7 +15,7 @@ from solvara.contractors import ASSIGNMENT_ROLES, ASSIGNMENT_STATUSES, contracto
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.timeutil import parse_day
 
 _SELECT = (
     "SELECT work_assignments.*, work_orders.code AS work_order_code,"  # noqa: S608 - constant fragment
@@ -53,7 +53,6 @@ def add_assignment(
     end = parse_day(ends_on, "ends_on") if ends_on else None
     if end is not None and end <= start:
         raise ValidationError("ends_on must be after starts_on", code="bad_period")
-    stamp = format_instant(now_utc())
     with store.transaction():
         contractor = contractor_row(store, contractor_code)
         if contractor["status"] != "active":
@@ -86,28 +85,23 @@ def add_assignment(
                 code="assignment_overlap",
             )
         entity.require_unique_code(store, "work_assignments", code, "assignment")
-        store.execute(
-            "INSERT INTO work_assignments(code, work_order_id, contractor_id, role,"
-            " starts_on, ends_on, status, assigned_by, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)",
-            (
-                code,
-                work["id"],
-                contractor["id"],
-                role,
-                start.isoformat(),
-                end.isoformat() if end else None,
-                actor,
-                stamp,
-                stamp,
-            ),
-        )
-        store.audit(
+        entity.insert_coded_row(
+            store,
             actor,
-            "assignment.add",
-            "work_assignment",
-            code,
-            f"{contractor_code} on {work_order_code}",
+            table="work_assignments",
+            values={
+                "code": code,
+                "work_order_id": work["id"],
+                "contractor_id": contractor["id"],
+                "role": role,
+                "starts_on": start.isoformat(),
+                "ends_on": end.isoformat() if end else None,
+                "status": "active",
+                "assigned_by": actor,
+            },
+            audit_action="assignment.add",
+            entity="work_assignment",
+            detail=f"{contractor_code} on {work_order_code}",
         )
         return entity.present(assignment_row(store, code), _SPEC)
 

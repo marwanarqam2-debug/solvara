@@ -109,38 +109,34 @@ def add_rule(
             f"delay_seconds must be between 0 and {MAX_DELAY_SECONDS}",
             code="out_of_range",
         )
-    stamp = format_instant(now_utc())
     with store.transaction():
         site, asset_id = resolve_site_asset(store, site_code, asset_code)
         entity.require_unique_code(store, "alarm_rules", code, "alarm rule")
-        store.execute(
-            "INSERT INTO alarm_rules(code, site_id, asset_id, name, metric,"
-            " comparator, threshold_milli, severity, deadband_milli,"
-            " delay_seconds, enabled, status, pending_since, created_at,"
-            " updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'active',"
-            " NULL, ?, ?)",
-            (
-                code,
-                site["id"],
-                asset_id,
-                name,
-                metric,
-                comparator,
-                threshold_milli,
-                severity,
-                deadband_milli,
-                delay_seconds,
-                stamp,
-                stamp,
-            ),
-        )
-        store.audit(
+        entity.insert_coded_row(
+            store,
             actor,
-            "alarm_rule.add",
-            "alarm_rule",
-            code,
-            f"{metric} {comparator} {format_milliunits(threshold_milli)}"
-            f" at {site_code} severity={severity}",
+            table="alarm_rules",
+            values={
+                "code": code,
+                "site_id": site["id"],
+                "asset_id": asset_id,
+                "name": name,
+                "metric": metric,
+                "comparator": comparator,
+                "threshold_milli": threshold_milli,
+                "severity": severity,
+                "deadband_milli": deadband_milli,
+                "delay_seconds": delay_seconds,
+                "enabled": 1,
+                "status": "active",
+                "pending_since": None,
+            },
+            audit_action="alarm_rule.add",
+            entity="alarm_rule",
+            detail=(
+                f"{metric} {comparator} {format_milliunits(threshold_milli)}"
+                f" at {site_code} severity={severity}"
+            ),
         )
         return entity.present(rule_row(store, code), _RULE_SPEC)
 

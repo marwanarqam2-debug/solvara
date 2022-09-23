@@ -214,6 +214,23 @@ def read_handler(key: str, columns: Columns, build: BuildOne) -> HandlerFn:
     return handler
 
 
+def _report_bad_news(report: Payload, negative: Callable[[Payload], bool] | str | None) -> bool:
+    if callable(negative):
+        return negative(report)
+    return bool(report.get(negative)) if negative else False
+
+
+def _report_lines(key: str, report: Payload) -> list[str]:
+    if "as_of" not in report:
+        return kv(report, all_keys(report))
+    headlines = [
+        f"{name}: {report[name]}"
+        for name in report
+        if name.endswith(("_count", "_cents")) and isinstance(report[name], int)
+    ]
+    return [f"{key} as of {report['as_of']}", *headlines]
+
+
 def report_handler(
     key: str,
     build: Callable[[argparse.Namespace, Store], Payload],
@@ -229,21 +246,7 @@ def report_handler(
 
     def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
         report = build(args, store)
-        if callable(negative):
-            bad = negative(report)
-        elif negative:
-            bad = bool(report.get(negative))
-        else:
-            bad = False
-        if "as_of" in report:
-            lines = [f"{key} as of {report['as_of']}"]
-            lines += [
-                f"{name}: {report[name]}"
-                for name in report
-                if name.endswith(("_count", "_cents")) and isinstance(report[name], int)
-            ]
-        else:
-            lines = kv(report, all_keys(report))
-        return {key: report}, lines, 1 if bad else 0
+        status = 1 if _report_bad_news(report, negative) else 0
+        return {key: report}, _report_lines(key, report), status
 
     return handler

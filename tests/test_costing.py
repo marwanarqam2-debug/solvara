@@ -179,14 +179,11 @@ def test_assignment_guards_and_lifecycle(seeded: Runner) -> None:
     assert err(seeded, "assignment status ASG-01 cancelled") == "bad_transition"
     assert ok(seeded, "assignment status ASG-02 cancelled")["assignment"]["status"] == "cancelled"
     # Insurance must cover the start date; starting on expiry day is fine.
-    assert (
-        err(
-            seeded,
-            "assignment add ASG-03 --work-order WO-01 --contractor CON-01"
-            " --starts-on 2027-01-01",
-        )
-        == "insurance_expired"
+    expired = err(
+        seeded,
+        "assignment add ASG-03 --work-order WO-01 --contractor CON-01 --starts-on 2027-01-01",
     )
+    assert expired == "insurance_expired"
     ok(
         seeded,
         "assignment add ASG-03 --work-order WO-01 --contractor CON-01"
