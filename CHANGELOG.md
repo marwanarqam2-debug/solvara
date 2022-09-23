@@ -5,6 +5,21 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.27.0] - 2023-12-24
+
+### Added
+
+- Contractors and work assignments (schema v20): rates, rating,
+  insurance expiry, lifecycle guards, assignment overlap and
+  insurance-cover rules, contractor performance reporting.
+- Work-order costing: exact-cent cost entries, estimated to actual
+  to second-person-approved flow, immutable approved entries,
+  rollups with variance and contractor share, period reporting.
+- O&M budgets: per site/fleet year budgets, category-by-month
+  allocations with exact even-split phasing, second-person approval
+  requiring allocations to sum exactly, locking, variance and
+  overspend reporting with year-end forecast.
+
 ## [0.26.0] - 2023-12-24
 
 ### Added
