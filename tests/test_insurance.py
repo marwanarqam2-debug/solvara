@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from solvara.schema import SCHEMA_VERSION
 from tests.conftest import (
     POLICY_DEFAULTS,
     Runner,
@@ -361,7 +362,7 @@ def test_new_registers_export_and_audit(seeded: Runner, tmp_path: Path) -> None:
     export_path = tmp_path / "export.json"
     assert seeded("export", str(export_path))[0] == 0
     document = json.loads(export_path.read_text())
-    assert document["schema_version"] == 19
+    assert document["schema_version"] == SCHEMA_VERSION
     tables = document["tables"]
     assert [row["code"] for row in tables["land_leases"]] == ["LSE-01"]
     assert len(tables["lease_payments"]) == 2

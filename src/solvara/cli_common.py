@@ -226,7 +226,12 @@ def _report_lines(key: str, report: Payload) -> list[str]:
     headlines = [
         f"{name}: {report[name]}"
         for name in report
-        if name.endswith(("_count", "_cents")) and isinstance(report[name], int)
+        if name.endswith(("_count", "_cents", "_bp")) and isinstance(report[name], int)
+    ]
+    headlines += [
+        f"{name}: {', '.join(str(item) for item in report[name])}"
+        for name in report
+        if name.endswith("_categories") and isinstance(report[name], list)
     ]
     return [f"{key} as of {report['as_of']}", *headlines]
 
