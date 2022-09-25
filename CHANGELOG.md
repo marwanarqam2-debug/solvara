@@ -5,6 +5,13 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.27.1] - 2023-12-24
+
+### Fixed
+
+- Report text headlines include basis-point fields and overspent
+  categories; export schema-version test tracks the live schema.
+
 ## [0.27.0] - 2023-12-24
 
 ### Added
