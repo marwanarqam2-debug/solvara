@@ -64,6 +64,8 @@ TABLE_ORDER = (
     "cost_entries",
     "budgets",
     "budget_allocations",
+    "asset_links",
+    "availability_guarantees",
     "users",
     "audit_log",
 )

@@ -582,4 +582,70 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             " ON budget_allocations(budget_id, category, month)",
         ),
     ),
+    (
+        21,
+        (
+            """
+            CREATE TABLE asset_links (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                parent_asset_id INTEGER NOT NULL REFERENCES assets(id),
+                child_asset_id INTEGER NOT NULL REFERENCES assets(id),
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('string_of','inverter_of','combiner_of',
+                     'transformer_of','aux_of')),
+                valid_from TEXT NOT NULL,
+                valid_to TEXT,
+                status TEXT NOT NULL CHECK (status IN ('active','ended')),
+                created_by TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (parent_asset_id != child_asset_id),
+                CHECK (valid_to IS NULL OR valid_to > valid_from)
+            )
+            """,
+            "CREATE INDEX asset_links_child_idx"
+            " ON asset_links(child_asset_id, kind, status)",
+            "CREATE INDEX asset_links_parent_idx"
+            " ON asset_links(parent_asset_id, status)",
+            """
+            CREATE TABLE availability_guarantees (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                contractor_id INTEGER NOT NULL REFERENCES contractors(id),
+                period_start TEXT NOT NULL,
+                period_end TEXT NOT NULL,
+                guaranteed_bp INTEGER NOT NULL
+                    CHECK (guaranteed_bp >= 0 AND guaranteed_bp <= 10000),
+                ld_rate_cents_per_bp INTEGER NOT NULL
+                    CHECK (ld_rate_cents_per_bp >= 0),
+                ld_cap_cents INTEGER
+                    CHECK (ld_cap_cents IS NULL OR ld_cap_cents > 0),
+                status TEXT NOT NULL CHECK (status IN
+                    ('draft','active','settled','void')),
+                measured_bp INTEGER CHECK (measured_bp IS NULL
+                    OR (measured_bp >= 0 AND measured_bp <= 10000)),
+                shortfall_bp INTEGER CHECK (shortfall_bp IS NULL
+                    OR (shortfall_bp >= 0 AND shortfall_bp <= 10000)),
+                ld_cents INTEGER
+                    CHECK (ld_cents IS NULL OR ld_cents >= 0),
+                created_by TEXT NOT NULL,
+                measured_by TEXT NOT NULL DEFAULT '',
+                measured_on TEXT,
+                settled_by TEXT NOT NULL DEFAULT '',
+                settled_on TEXT,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (period_end > period_start)
+            )
+            """,
+            "CREATE INDEX guarantees_site_idx"
+            " ON availability_guarantees(site_id, status)",
+            "CREATE INDEX guarantees_contractor_idx"
+            " ON availability_guarantees(contractor_id, status)",
+        ),
+    ),
 )
