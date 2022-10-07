@@ -605,6 +605,33 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `budget overspend --year YYYY --as-of DATE` — approved/locked
   budgets with an overspent category; exits `1` when any exist.
 
+## Asset topology
+
+- `topology link CODE --parent ASSET --child ASSET --kind string_of|inverter_of|combiner_of|transformer_of|aux_of --valid-from DATE [--note TEXT]`
+  — record that the child feeds or hangs off the parent at the same
+  site. Kinds are checked against both asset kinds (`string_of`:
+  solar array under inverter or solar array; `inverter_of`: inverter
+  under inverter or battery; `combiner_of`: solar array or inverter
+  under inverter; `transformer_of`: inverter or wind turbine under
+  inverter; `aux_of`: any asset under any host). Self-links, cycles,
+  cross-site links, decommissioned assets, a second active parent of
+  the same kind, and validity overlapping an ended link of the same
+  kind are all refused.
+- `topology unlink CODE --valid-to DATE` — end an active link from
+  that date (after its `valid_from`); the child may then be
+  re-linked, from no earlier than the end date.
+- `topology list [--site SITE] [--parent ASSET] [--child ASSET] [--kind K] [--status active|ended]`,
+  `topology show CODE`
+- `topology tree --site SITE` — the site hierarchy: roots, depth,
+  per-node subtree asset counts and rated-watt rollups (shared
+  children counted once per subtree), totals; exits `1` while orphan
+  operating assets exist.
+- `topology path ASSET` — the asset's chain to its root following
+  primary parents (electrical kinds before `aux_of`), with depth and
+  all immediate parents; exits `1` when the asset is an orphan.
+- `topology orphans --site SITE` — operating assets with no active
+  link in either direction; exits `1` when any exist.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,

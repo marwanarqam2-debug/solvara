@@ -38,6 +38,7 @@ from solvara import (
     cli_site_permits,
     cli_sites,
     cli_telemetry,
+    cli_topology,
     cli_warranty_env,
 )
 from solvara.access import authorize
@@ -76,6 +77,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_costing.register,
     cli_contractors.register,
     cli_budget.register,
+    cli_topology.register,
 )
 
 
@@ -258,6 +260,8 @@ MUTATING = frozenset(
         "budget phase",
         "budget approve",
         "budget lock",
+        "topology link",
+        "topology unlink",
         "user add",
         "user status",
         "import",

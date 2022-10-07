@@ -157,9 +157,7 @@ def add_link(
     starts = parse_day(valid_from, "valid_from")
     note = validate.optional_text(note, "note")
     if parent_code.strip() == child_code.strip():
-        raise ValidationError(
-            f"asset {parent_code} cannot be its own parent", code="self_link"
-        )
+        raise ValidationError(f"asset {parent_code} cannot be its own parent", code="self_link")
     with store.transaction():
         parent = get_asset_row(store, parent_code)
         child = get_asset_row(store, child_code)
@@ -219,8 +217,7 @@ def end_link(store: Store, actor: str, code: str, *, valid_to: str) -> Payload:
                 code="bad_period",
             )
         store.execute(
-            "UPDATE asset_links SET status = 'ended', valid_to = ?,"
-            " updated_at = ? WHERE id = ?",
+            "UPDATE asset_links SET status = 'ended', valid_to = ?," " updated_at = ? WHERE id = ?",
             (ends.isoformat(), format_instant(now_utc()), row["id"]),
         )
         store.audit(
