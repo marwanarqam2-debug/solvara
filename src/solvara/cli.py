@@ -25,6 +25,7 @@ from solvara import (
     cli_decommissioning,
     cli_forecasting,
     cli_grid,
+    cli_guarantee,
     cli_indexation,
     cli_insurance,
     cli_lease,
@@ -78,6 +79,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_contractors.register,
     cli_budget.register,
     cli_topology.register,
+    cli_guarantee.register,
 )
 
 
@@ -262,6 +264,11 @@ MUTATING = frozenset(
         "budget lock",
         "topology link",
         "topology unlink",
+        "guarantee add",
+        "guarantee activate",
+        "guarantee measure",
+        "guarantee settle",
+        "guarantee void",
         "user add",
         "user status",
         "import",
