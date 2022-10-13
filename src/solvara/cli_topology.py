@@ -134,6 +134,7 @@ def register(sub: cc.SubParsers) -> None:
                         child_code=a.child,
                         kind=a.kind,
                         status=a.status,
+                        as_of=a.as_of,
                     ),
                 ),
                 (
@@ -142,6 +143,7 @@ def register(sub: cc.SubParsers) -> None:
                     _A("--child"),
                     _A("--kind", choices=topology.LINK_KINDS),
                     _A("--status", choices=topology.LINK_STATUSES),
+                    _A("--as-of"),
                 ),
             ),
             (

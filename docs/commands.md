@@ -620,7 +620,9 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `topology unlink CODE --valid-to DATE` — end an active link from
   that date (after its `valid_from`); the child may then be
   re-linked, from no earlier than the end date.
-- `topology list [--site SITE] [--parent ASSET] [--child ASSET] [--kind K] [--status active|ended]`,
+- `topology list [--site SITE] [--parent ASSET] [--child ASSET] [--kind K] [--status active|ended] [--as-of DATE]`
+  — `--as-of` keeps only links whose validity window covered that
+  date, active or since ended: the wiring as it stood that day.
   `topology show CODE`
 - `topology tree --site SITE` — the site hierarchy: roots, depth,
   per-node subtree asset counts and rated-watt rollups (shared

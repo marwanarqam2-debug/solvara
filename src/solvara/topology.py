@@ -234,7 +234,7 @@ def get_link(store: Store, code: str) -> Payload:
     return entity.present(link_row(store, code), _SPEC)
 
 
-list_links = entity.lister(
+_list_links = entity.lister(
     "list_links",
     _SELECT,
     _SPEC,
@@ -247,3 +247,37 @@ list_links = entity.lister(
         ("status", "asset_links.status", validate.choice_filter(LINK_STATUSES, "status")),
     ),
 )
+
+
+def list_links(
+    store: Store,
+    *,
+    site_code: str | None = None,
+    parent_code: str | None = None,
+    child_code: str | None = None,
+    kind: str | None = None,
+    status: str | None = None,
+    as_of: str | None = None,
+) -> list[Payload]:
+    """List links, optionally only those in force on a date.
+
+    A link is in force on ``as_of`` when its half-open validity
+    window covers the date, whether it is still active or has since
+    ended: the historical wiring on that day, exactly as recorded.
+    """
+    rows = _list_links(
+        store,
+        site_code=site_code,
+        parent_code=parent_code,
+        child_code=child_code,
+        kind=kind,
+        status=status,
+    )
+    if as_of is None:
+        return rows
+    day = parse_day(as_of, "as_of").isoformat()
+    return [
+        row
+        for row in rows
+        if str(row["valid_from"]) <= day and (row["valid_to"] is None or day < str(row["valid_to"]))
+    ]
