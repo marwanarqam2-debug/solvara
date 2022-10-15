@@ -301,3 +301,20 @@ def test_empty_site_tree(seeded: Runner) -> None:
     assert tree["max_depth"] == 0 and tree["total_rated_w"] == 0
     status, payload, _ = seeded("topology", "orphans", "--site", "SITE-02")
     assert status == 0 and payload["report"]["orphan_count"] == 0  # type: ignore[index]
+
+
+def test_list_as_of_shows_historical_wiring(seeded: Runner) -> None:
+    fleet(seeded)
+    linked(seeded)  # PV-01 under INV-01 from 2026-01-01
+    assert seeded("topology", "unlink", "LNK-01", "--valid-to", "2026-03-01")[0] == 0
+    linked(seeded, "LNK-02", **{"--parent": "INV-02", "--valid-from": "2026-03-01"})
+    for day, expected in (
+        ("2025-12-31", []),
+        ("2026-01-01", ["LNK-01"]),
+        ("2026-02-28", ["LNK-01"]),
+        ("2026-03-01", ["LNK-02"]),
+        ("2027-01-01", ["LNK-02"]),
+    ):
+        rows = seeded("topology", "list", "--as-of", day)[1]["links"]  # type: ignore[index]
+        assert [row["code"] for row in rows] == expected, day
+    assert error_of(seeded("topology", "list", "--as-of", "soon")) == (2, "bad_date")
