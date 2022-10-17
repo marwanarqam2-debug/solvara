@@ -104,6 +104,24 @@ def measure_availability(store: Store, *, site_id: int, start_day: date, end_day
         )
     denominator = total_rated_w * period_seconds
     measured_bp = ratio_bp(denominator - weighted_unavailable, denominator)
+    by_kind: list[Payload] = []
+    for kind in sorted({str(row["kind"]) for row in rows}):
+        members = [row for row in rows if row["kind"] == kind]
+        kind_rated_w = sum(int(row["rated_w"]) for row in members)
+        kind_weighted = sum(int(row["rated_w"]) * int(row["outage_seconds"]) for row in members)
+        kind_bp = ratio_bp(
+            kind_rated_w * period_seconds - kind_weighted, kind_rated_w * period_seconds
+        )
+        by_kind.append(
+            {
+                "kind": kind,
+                "assets": len(members),
+                "rated_w": kind_rated_w,
+                "outage_seconds": sum(int(row["outage_seconds"]) for row in members),
+                "availability_bp": kind_bp,
+                "availability_percent": format_bp(kind_bp),
+            }
+        )
     return {
         "period_start": start_day.isoformat(),
         "period_end": end_day.isoformat(),
@@ -117,6 +135,7 @@ def measure_availability(store: Store, *, site_id: int, start_day: date, end_day
         "measured_bp": measured_bp,
         "measured_percent": format_bp(measured_bp),
         "assets": rows,
+        "by_kind": by_kind,
     }
 
 

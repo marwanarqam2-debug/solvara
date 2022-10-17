@@ -657,7 +657,8 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   are unioned so simultaneous records never double-charge; measured
   basis points are `1 - sum(rated_w * union_seconds) / (total_rated_w * period_seconds)`,
   rounded half-up once. Planned outage seconds are reported per
-  asset but never charged. Shortfall is
+  asset but never charged, and the measurement breaks availability
+  down per asset and per asset kind. Shortfall is
   `max(0, guaranteed - measured)` and LDs follow the rate and cap.
 - `guarantee settle CODE --on DATE` — settle a measured guarantee;
   neither its creator nor its measurer may settle it, and the date
