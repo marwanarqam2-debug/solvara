@@ -378,3 +378,22 @@ def test_report_capacity_missing_flagged_not_at_risk(seeded: Runner) -> None:
     entry = report["guarantees"][0]
     assert status == 0 and entry["capacity_missing"] is True
     assert entry["at_risk"] is False and entry["measured_to_date_bp"] is None
+
+
+def test_measurement_by_kind_breakdown(seeded: Runner) -> None:
+    contractor(seeded)
+    add_asset(seeded, "PV-02", "solar_array", "500", operating=True)
+    active(seeded)
+    # PV-01 down 24h, PV-02 clean, BAT-01 down 24h of ten days.
+    outage(seeded, "OUT-01", "PV-01", "2026-02-02T00:00:00Z", "2026-02-03T00:00:00Z")
+    outage(seeded, "OUT-02", "BAT-01", "2026-02-02T00:00:00Z", "2026-02-03T00:00:00Z")
+    result = seeded("guarantee", "measure", "GUA-01", "--as-of", "2026-02-11")[1]["guarantee"]  # type: ignore[index]
+    by_kind = {row["kind"]: row for row in result["measurement"]["by_kind"]}
+    assert by_kind["solar_array"]["assets"] == 2
+    assert by_kind["solar_array"]["rated_w"] == 1_000_000
+    # Solar: 1 - (500k*24h)/(1000k*240h) = 95.00%; battery 90.00%.
+    assert by_kind["solar_array"]["availability_bp"] == 9500
+    assert by_kind["battery"]["availability_bp"] == 9000
+    assert by_kind["battery"]["outage_seconds"] == 86_400
+    # Overall: 1 - (500k*24 + 250k*24)/(1250k*240) = 94.00%.
+    assert result["measured_bp"] == 9400
