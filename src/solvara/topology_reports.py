@@ -138,21 +138,33 @@ def site_tree(store: Store, *, site_code: str) -> Payload:
     }
 
 
-def site_orphans(store: Store, *, site_code: str) -> Payload:
-    site = get_site_row(store, site_code)
-    graph = _Graph(store, int(site["id"]))
-    rows = [
-        {
-            "asset": graph.assets[a]["code"],
-            "kind": graph.assets[a]["kind"],
-            "status": graph.assets[a]["status"],
-            "rated_w": int(graph.assets[a]["rated_power_w"]),
-            "site": site["code"],
-        }
-        for a in sorted(graph.assets, key=lambda i: str(graph.assets[i]["code"]))
-        if graph.is_orphan(a)
-    ]
-    return {"site": site["code"], "orphans": rows, "orphan_count": len(rows)}
+def site_orphans(store: Store, *, site_code: str | None = None) -> Payload:
+    """Orphan operating assets at one site, or fleet-wide when omitted."""
+    if site_code is not None:
+        sites = [get_site_row(store, site_code)]
+    else:
+        sites = store.fetch_all("SELECT * FROM sites ORDER BY code")
+    rows: list[Payload] = []
+    for site in sites:
+        graph = _Graph(store, int(site["id"]))
+        rows.extend(
+            {
+                "asset": graph.assets[a]["code"],
+                "kind": graph.assets[a]["kind"],
+                "status": graph.assets[a]["status"],
+                "rated_w": int(graph.assets[a]["rated_power_w"]),
+                "site": site["code"],
+            }
+            for a in sorted(graph.assets, key=lambda i: str(graph.assets[i]["code"]))
+            if graph.is_orphan(a)
+        )
+    return {
+        "site": site_code,
+        "sites_checked": len(sites),
+        "orphans": rows,
+        "orphan_count": len(rows),
+        "orphan_rated_w": sum(int(row["rated_w"]) for row in rows),
+    }
 
 
 def asset_path(store: Store, *, asset_code: str) -> Payload:

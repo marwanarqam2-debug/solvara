@@ -58,7 +58,11 @@ def _tree(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], i
 def _orphans(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     report = topology_reports.site_orphans(store, site_code=args.site)
     rows = cast("list[Payload]", report["orphans"])
-    lines = [f"site {report['site']}: {report['orphan_count']} orphan operating assets"]
+    scope = f"site {report['site']}" if report["site"] else "fleet"
+    lines = [
+        f"{scope}: {report['orphan_count']} orphan operating assets"
+        f" ({report['orphan_rated_w']} W) across {report['sites_checked']} sites"
+    ]
     lines += table(rows, ["asset", "kind", "status", "rated_w", "site"])
     return {"report": report}, lines, 1 if report["orphan_count"] else 0
 
@@ -161,9 +165,9 @@ def register(sub: cc.SubParsers) -> None:
             ),
             (
                 "orphans",
-                "operating assets wired into nothing at a site",
+                "operating assets wired into nothing (one site or fleet)",
                 _orphans,
-                (cc.SITE_ARG,),
+                (_A("--site"),),
             ),
         ),
     )

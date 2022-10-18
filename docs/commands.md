@@ -631,8 +631,9 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `topology path ASSET` — the asset's chain to its root following
   primary parents (electrical kinds before `aux_of`), with depth and
   all immediate parents; exits `1` when the asset is an orphan.
-- `topology orphans --site SITE` — operating assets with no active
-  link in either direction; exits `1` when any exist.
+- `topology orphans [--site SITE]` — operating assets with no active
+  link in either direction, at one site or fleet-wide; exits `1`
+  when any exist.
 
 ## Availability guarantees
 
