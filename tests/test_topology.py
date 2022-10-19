@@ -318,3 +318,23 @@ def test_list_as_of_shows_historical_wiring(seeded: Runner) -> None:
         rows = seeded("topology", "list", "--as-of", day)[1]["links"]  # type: ignore[index]
         assert [row["code"] for row in rows] == expected, day
     assert error_of(seeded("topology", "list", "--as-of", "soon")) == (2, "bad_date")
+
+
+def test_orphans_fleet_wide_across_sites(seeded: Runner) -> None:
+    add_second_site(seeded)
+    add_asset(seeded, "PV-09", "solar_array", "100", site="SITE-02", operating=True)
+    status, payload, text = seeded("topology", "orphans", as_json=False)
+    assert status == 1 and "fleet: 3 orphan" in text
+    status, payload, _ = seeded("topology", "orphans")
+    report = payload["report"]  # type: ignore[index]
+    assert status == 1 and report["site"] is None and report["sites_checked"] == 2
+    assert report["orphan_count"] == 3
+    assert report["orphan_rated_w"] == 500_000 + 250_000 + 100_000
+    assert {(row["site"], row["asset"]) for row in report["orphans"]} == {
+        ("SITE-01", "PV-01"),
+        ("SITE-01", "BAT-01"),
+        ("SITE-02", "PV-09"),
+    }
+    # Scoping to the second site sees only its own orphan.
+    status, payload, _ = seeded("topology", "orphans", "--site", "SITE-02")
+    assert status == 1 and payload["report"]["orphan_count"] == 1  # type: ignore[index]
