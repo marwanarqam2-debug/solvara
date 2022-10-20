@@ -397,3 +397,27 @@ def test_measurement_by_kind_breakdown(seeded: Runner) -> None:
     assert by_kind["battery"]["outage_seconds"] == 86_400
     # Overall: 1 - (500k*24 + 250k*24)/(1250k*240) = 94.00%.
     assert result["measured_bp"] == 9400
+
+
+def test_report_contractor_filter(seeded: Runner) -> None:
+    contractor(seeded)
+    contractor(seeded, "CON-02")
+    active(seeded)
+    active(seeded, "GUA-02", **{"--contractor": "CON-02", "--guaranteed-percent": "80"})
+    outage(seeded, "OUT-01", "PV-01", "2026-02-02T00:00:00Z", "2026-02-03T00:00:00Z")
+    # CON-01 guarantees 95% (at risk at 86.67% to date); CON-02's 80%
+    # is comfortably met, so filtering changes the exit status.
+    status, payload, _ = seeded("guarantee", "report", "--as-of", "2026-02-06")
+    assert status == 1 and payload["report"]["active_count"] == 2  # type: ignore[index]
+    status, payload, _ = seeded(
+        "guarantee", "report", "--as-of", "2026-02-06", "--contractor", "CON-02"
+    )
+    report = payload["report"]  # type: ignore[index]
+    assert status == 0 and report["contractor"] == "CON-02"
+    assert [entry["code"] for entry in report["guarantees"]] == ["GUA-02"]
+    status, payload, _ = seeded(
+        "guarantee", "report", "--as-of", "2026-02-06", "--contractor", "CON-01"
+    )
+    assert status == 1 and payload["report"]["at_risk_count"] == 1  # type: ignore[index]
+    result = seeded("guarantee", "report", "--as-of", "2026-02-06", "--contractor", "NOPE-01")
+    assert error_of(result) == (1, "contractor_not_found")
