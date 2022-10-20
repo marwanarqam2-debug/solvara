@@ -421,3 +421,23 @@ def test_report_contractor_filter(seeded: Runner) -> None:
     assert status == 1 and payload["report"]["at_risk_count"] == 1  # type: ignore[index]
     result = seeded("guarantee", "report", "--as-of", "2026-02-06", "--contractor", "NOPE-01")
     assert error_of(result) == (1, "contractor_not_found")
+
+
+def test_show_as_of_period_progress(seeded: Runner) -> None:
+    contractor(seeded)
+    drafted(seeded)
+    plain = seeded("guarantee", "show", "GUA-01")[1]["guarantee"]  # type: ignore[index]
+    assert "phase" not in plain
+    for day, phase, elapsed, remaining in (
+        ("2026-01-15", "before", 0, 10),
+        ("2026-02-01", "during", 0, 10),
+        ("2026-02-06", "during", 5, 5),
+        ("2026-02-11", "after", 10, 0),
+        ("2026-03-01", "after", 10, 0),
+    ):
+        shown = seeded("guarantee", "show", "GUA-01", "--as-of", day)[1]["guarantee"]  # type: ignore[index]
+        assert shown["phase"] == phase, day
+        assert shown["elapsed_days"] == elapsed and shown["remaining_days"] == remaining
+    status, _, text = seeded("guarantee", "show", "GUA-01", "--as-of", "2026-02-06", as_json=False)
+    assert status == 0 and "during" in text
+    assert error_of(seeded("guarantee", "show", "GUA-01", "--as-of", "soon")) == (2, "bad_date")
