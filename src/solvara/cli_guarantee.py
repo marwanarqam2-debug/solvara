@@ -56,7 +56,9 @@ def _measure(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str]
 
 
 def _report(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = guarantee_reports.guarantee_report(store, as_of=args.as_of, site_code=args.site)
+    report = guarantee_reports.guarantee_report(
+        store, as_of=args.as_of, site_code=args.site, contractor_code=args.contractor
+    )
     lines = [
         f"guarantees as of {report['as_of']}: {report['active_count']} active,"
         f" {report['at_risk_count']} at risk,"
@@ -181,7 +183,7 @@ def register(sub: cc.SubParsers) -> None:
                 "report",
                 "active guarantees measured to date; at-risk exposure",
                 _report,
-                (cc.AS_OF_ARG, _A("--site")),
+                (cc.AS_OF_ARG, _A("--site"), _A("--contractor")),
             ),
         ),
     )

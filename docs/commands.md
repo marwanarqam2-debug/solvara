@@ -666,7 +666,7 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   must not precede the measurement. Settlement is final.
 - `guarantee void CODE` — void a draft or active guarantee; settled
   guarantees cannot be voided.
-- `guarantee report --as-of DATE [--site SITE]` — every active
+- `guarantee report --as-of DATE [--site SITE] [--contractor CON]` — every active
   guarantee measured over the elapsed slice of its period with the
   same method, shortfall so far, LD exposure at today's figures, and
   settled LD totals; exits `1` while any active guarantee is below

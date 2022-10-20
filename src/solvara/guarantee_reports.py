@@ -13,6 +13,7 @@ a forecast. Settled guarantees contribute their final LD total.
 from __future__ import annotations
 
 from solvara import availability, guarantees, validate
+from solvara.contractors import contractor_row
 from solvara.errors import ConflictError
 from solvara.render import Payload
 from solvara.sites import get_site_row
@@ -21,18 +22,29 @@ from solvara.timeutil import parse_day
 from solvara.units import format_bp, format_cents
 
 
-def guarantee_report(store: Store, *, as_of: str, site_code: str | None = None) -> Payload:
+def guarantee_report(
+    store: Store,
+    *,
+    as_of: str,
+    site_code: str | None = None,
+    contractor_code: str | None = None,
+) -> Payload:
     report_day = parse_day(as_of, "as_of")
     site_filter = validate.optional_code(site_code, "site")
     site_id = int(get_site_row(store, site_filter)["id"]) if site_filter else None
+    contractor_filter = validate.optional_code(contractor_code, "contractor")
+    contractor_id = (
+        int(contractor_row(store, contractor_filter)["id"]) if contractor_filter else None
+    )
     rows = store.fetch_all(
         "SELECT availability_guarantees.*, sites.code AS site_code,"
         " contractors.code AS contractor_code FROM availability_guarantees"
         " JOIN sites ON sites.id = availability_guarantees.site_id"
         " JOIN contractors ON contractors.id = availability_guarantees.contractor_id"
         " WHERE (? IS NULL OR availability_guarantees.site_id = ?)"
+        " AND (? IS NULL OR availability_guarantees.contractor_id = ?)"
         " ORDER BY availability_guarantees.period_start, availability_guarantees.code",
-        (site_id, site_id),
+        (site_id, site_id, contractor_id, contractor_id),
     )
     entries: list[Payload] = []
     settled_ld_cents = 0
@@ -92,6 +104,7 @@ def guarantee_report(store: Store, *, as_of: str, site_code: str | None = None) 
     return {
         "as_of": report_day.isoformat(),
         "site": site_filter,
+        "contractor": contractor_filter,
         "draft_count": counts["draft"],
         "active_count": counts["active"],
         "settled_count": counts["settled"],
