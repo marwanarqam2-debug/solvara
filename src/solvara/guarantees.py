@@ -216,8 +216,26 @@ def void_guarantee(store: Store, actor: str, code: str) -> Payload:
         return present_guarantee(guarantee_row(store, code))
 
 
-def get_guarantee(store: Store, code: str) -> Payload:
-    return present_guarantee(guarantee_row(store, code))
+def get_guarantee(store: Store, code: str, *, as_of: str | None = None) -> Payload:
+    """One guarantee, with period progress when ``as_of`` is given.
+
+    Progress is clamped to the period: before it starts nothing has
+    elapsed, after it ends nothing remains, and ``phase`` names which
+    side of the window the date falls on.
+    """
+    row = guarantee_row(store, code)
+    result = present_guarantee(row)
+    if as_of is None:
+        return result
+    day = parse_day(as_of, "as_of")
+    start = parse_day(str(row["period_start"]))
+    end = parse_day(str(row["period_end"]))
+    elapsed = min(max((day - start).days, 0), (end - start).days)
+    result["as_of"] = day.isoformat()
+    result["elapsed_days"] = elapsed
+    result["remaining_days"] = (end - start).days - elapsed
+    result["phase"] = "before" if day < start else "after" if day >= end else "during"
+    return result
 
 
 def list_guarantees(

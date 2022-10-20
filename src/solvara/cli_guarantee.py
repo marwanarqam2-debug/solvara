@@ -30,6 +30,9 @@ _GUARANTEE: cc.Columns = [
     "created_by",
     "measured_by",
     "settled_by",
+    "phase",
+    "elapsed_days",
+    "remaining_days",
 ]
 _E, _L, _A, _C = cc.entity_handler, cc.list_handler, cc.arg, cc.CODE_ARG
 
@@ -139,9 +142,11 @@ def register(sub: cc.SubParsers) -> None:
                 "show",
                 "show one availability guarantee",
                 cc.read_handler(
-                    "guarantee", _GUARANTEE, lambda a, s: guarantees.get_guarantee(s, a.code)
+                    "guarantee",
+                    _GUARANTEE,
+                    lambda a, s: guarantees.get_guarantee(s, a.code, as_of=a.as_of),
                 ),
-                (_C,),
+                (_C, _A("--as-of")),
             ),
             (
                 "activate",

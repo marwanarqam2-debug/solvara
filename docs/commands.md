@@ -644,9 +644,9 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   per-basis-point rate, capped when a cap is given. Terminated
   contractors and decommissioned sites are refused.
 - `guarantee list [--site SITE] [--contractor CON] [--status draft|active|settled|void]`,
-  `guarantee show CODE` — with measured/shortfall/LD figures once
-  measured, capped and met flags, and who created, measured and
-  settled it.
+  `guarantee show CODE [--as-of DATE]` — with measured/shortfall/LD
+  figures once measured, capped and met flags, who created, measured
+  and settled it, and elapsed/remaining period days as of a date.
 - `guarantee activate CODE` — activation refuses an overlapping
   active guarantee for the same site and contractor.
 - `guarantee measure CODE --as-of DATE` — measure a finished period
