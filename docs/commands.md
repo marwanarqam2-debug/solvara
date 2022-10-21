@@ -625,7 +625,6 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   date, active or since ended: the wiring as it stood that day.
   `topology show CODE` adds the child's subtree rollup and the
   parent's child count.
-  `topology show CODE`
 - `topology tree --site SITE` — the site hierarchy: roots, depth,
   per-node subtree asset counts and rated-watt rollups (shared
   children counted once per subtree), totals; exits `1` while orphan
