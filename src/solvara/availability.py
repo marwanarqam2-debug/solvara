@@ -28,7 +28,6 @@ from datetime import date, datetime, time
 from solvara import reporting
 from solvara.errors import ConflictError
 from solvara.render import Payload
-from solvara.sites import get_site_row
 from solvara.store import Store
 from solvara.timeutil import UTC, parse_instant
 from solvara.units import format_bp, ratio_bp
@@ -137,16 +136,6 @@ def measure_availability(store: Store, *, site_id: int, start_day: date, end_day
         "assets": rows,
         "by_kind": by_kind,
     }
-
-
-def measure_site_window(store: Store, *, site_code: str, start_day: date, end_day: date) -> Payload:
-    """``measure_availability`` addressed by site code, for reports."""
-    site = get_site_row(store, site_code)
-    result = measure_availability(
-        store, site_id=int(site["id"]), start_day=start_day, end_day=end_day
-    )
-    result["site"] = site["code"]
-    return result
 
 
 def partial_window(start_day: date, end_day: date, as_of: date) -> tuple[date, date] | None:

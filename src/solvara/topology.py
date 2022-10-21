@@ -205,12 +205,9 @@ def end_link(store: Store, actor: str, code: str, *, valid_to: str) -> Payload:
     ends = parse_day(valid_to, "valid_to")
     with store.transaction():
         row = link_row(store, code)
+        # Links are only ever active or ended, so the no-op check is
+        # the whole transition rule for unlinking.
         entity.require_status_change("asset link", code, str(row["status"]), "ended")
-        if row["status"] != "active":
-            raise ConflictError(
-                f"asset link {code} cannot move from {row['status']} to ended",
-                code="bad_transition",
-            )
         if ends <= parse_day(str(row["valid_from"])):
             raise ValidationError(
                 f"valid_to {ends} must be after valid_from {row['valid_from']}",
