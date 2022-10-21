@@ -21,6 +21,9 @@ _LINK: cc.Columns = [
     "valid_from",
     "valid_to",
     "status",
+    "child_subtree_assets",
+    "child_subtree_rated_w",
+    "parent_children_count",
 ]
 _E, _L, _A, _C = cc.entity_handler, cc.list_handler, cc.arg, cc.CODE_ARG
 

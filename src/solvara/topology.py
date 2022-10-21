@@ -231,7 +231,18 @@ def end_link(store: Store, actor: str, code: str, *, valid_to: str) -> Payload:
 
 
 def get_link(store: Store, code: str) -> Payload:
-    return entity.present(link_row(store, code), _SPEC)
+    """One link with the child's subtree rollup and parent fan-out."""
+    from solvara import topology_reports
+
+    row = link_row(store, code)
+    result = entity.present(row, _SPEC)
+    child = topology_reports.asset_subtree(store, asset_code=str(row["child_code"]))
+    parent = topology_reports.asset_subtree(store, asset_code=str(row["parent_code"]))
+    result["child_subtree_assets"] = child["subtree_assets"]
+    result["child_subtree_rated_w"] = child["subtree_rated_w"]
+    result["parent_children_count"] = parent["children_count"]
+    result["child_parents_count"] = child["parents_count"]
+    return result
 
 
 _list_links = entity.lister(

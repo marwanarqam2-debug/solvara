@@ -113,6 +113,20 @@ class _Graph:
         }
 
 
+def asset_subtree(store: Store, *, asset_code: str) -> Payload:
+    """Subtree size and rated rollup under one asset, itself included."""
+    asset = get_asset_row(store, asset_code)
+    graph = _Graph(store, int(asset["site_id"]))
+    members = graph.subtree_ids(int(asset["id"]))
+    return {
+        "asset": asset["code"],
+        "subtree_assets": len(members),
+        "subtree_rated_w": sum(int(graph.assets[m]["rated_power_w"]) for m in members),
+        "children_count": len(graph.children.get(int(asset["id"]), ())),
+        "parents_count": len(graph.parents.get(int(asset["id"]), ())),
+    }
+
+
 def site_tree(store: Store, *, site_code: str) -> Payload:
     site = get_site_row(store, site_code)
     graph = _Graph(store, int(site["id"]))

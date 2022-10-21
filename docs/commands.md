@@ -623,6 +623,8 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `topology list [--site SITE] [--parent ASSET] [--child ASSET] [--kind K] [--status active|ended] [--as-of DATE]`
   — `--as-of` keeps only links whose validity window covered that
   date, active or since ended: the wiring as it stood that day.
+  `topology show CODE` adds the child's subtree rollup and the
+  parent's child count.
   `topology show CODE`
 - `topology tree --site SITE` — the site hierarchy: roots, depth,
   per-node subtree asset counts and rated-watt rollups (shared
