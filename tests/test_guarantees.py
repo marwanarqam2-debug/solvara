@@ -441,3 +441,97 @@ def test_show_as_of_period_progress(seeded: Runner) -> None:
     status, _, text = seeded("guarantee", "show", "GUA-01", "--as-of", "2026-02-06", as_json=False)
     assert status == 0 and "during" in text
     assert error_of(seeded("guarantee", "show", "GUA-01", "--as-of", "soon")) == (2, "bad_date")
+
+
+def test_new_tables_export_and_schema_version(seeded: Runner, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import json
+
+    contractor(seeded)
+    active(seeded)
+    add_asset(seeded, "INV-01", "inverter", "1000")
+    status, payload, _ = seeded(
+        "topology",
+        "link",
+        "LNK-01",
+        "--parent",
+        "INV-01",
+        "--child",
+        "PV-01",
+        "--kind",
+        "string_of",
+        "--valid-from",
+        "2026-01-01",
+    )
+    assert status == 0, payload
+    status, payload, _ = seeded("status")
+    assert status == 0 and payload["schema_version"] == 21  # type: ignore[index]
+    assert payload["tables"]["asset_links"] == 1  # type: ignore[index]
+    assert payload["tables"]["availability_guarantees"] == 1  # type: ignore[index]
+    export_path = tmp_path / "export.json"
+    assert seeded("export", str(export_path))[0] == 0
+    document = json.loads(export_path.read_text())
+    assert document["schema_version"] == 21
+    assert document["tables"]["asset_links"][0]["code"] == "LNK-01"
+    assert document["tables"]["availability_guarantees"][0]["code"] == "GUA-01"
+    assert seeded("verify", str(export_path))[0] == 0
+
+
+def test_new_mutations_require_authorized_actor(seeded: Runner) -> None:
+    from solvara.cli import MUTATING, build_parser, leaf_commands
+
+    contractor(seeded)
+    active(seeded)
+    add_asset(seeded, "INV-01", "inverter", "1000")
+    assert (
+        seeded("user", "add", "ADMIN1", "--name", "Ada", "--role", "admin", actor="ADMIN1")[0] == 0
+    )
+    assert (
+        seeded("user", "add", "VIEWER1", "--name", "Vic", "--role", "viewer", actor="ADMIN1")[0]
+        == 0
+    )
+    for argv in (
+        "topology link LNK-01 --parent INV-01 --child PV-01"
+        " --kind string_of --valid-from 2026-01-01",
+        "topology unlink LNK-01 --valid-to 2026-03-01",
+        "guarantee add GUA-02 --site SITE-01 --contractor CON-01 --period-start 2026-03-01"
+        " --period-end 2026-04-01 --guaranteed-percent 95 --ld-rate-usd-per-bp 2",
+        "guarantee activate GUA-01",
+        "guarantee measure GUA-01 --as-of 2026-02-11",
+        "guarantee settle GUA-01 --on 2026-02-12",
+        "guarantee void GUA-01",
+    ):
+        status, payload, _ = seeded(*argv.split(), actor="VIEWER1")
+        assert (status, payload["error"]) == (1, "viewer_read_only"), argv  # type: ignore[index]
+    for argv in (
+        "topology list",
+        "topology tree --site SITE-01",
+        "topology orphans",
+        "topology path PV-01",
+        "guarantee list",
+        "guarantee show GUA-01",
+        "guarantee report --as-of 2026-02-06",
+    ):
+        assert seeded(*argv.split(), actor="VIEWER1")[0] in (0, 1), argv
+    leaves = leaf_commands(build_parser())
+    for leaf in (
+        "topology link",
+        "topology unlink",
+        "topology list",
+        "topology show",
+        "topology tree",
+        "topology path",
+        "topology orphans",
+        "guarantee add",
+        "guarantee list",
+        "guarantee show",
+        "guarantee activate",
+        "guarantee measure",
+        "guarantee settle",
+        "guarantee void",
+        "guarantee report",
+    ):
+        assert leaf in leaves, leaf
+    for leaf in ("topology link", "topology unlink", "guarantee add", "guarantee measure"):
+        assert leaf in MUTATING, leaf
+    for leaf in ("topology tree", "topology orphans", "guarantee report", "guarantee list"):
+        assert leaf not in MUTATING, leaf
