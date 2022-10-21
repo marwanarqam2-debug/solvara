@@ -338,3 +338,18 @@ def test_orphans_fleet_wide_across_sites(seeded: Runner) -> None:
     # Scoping to the second site sees only its own orphan.
     status, payload, _ = seeded("topology", "orphans", "--site", "SITE-02")
     assert status == 1 and payload["report"]["orphan_count"] == 1  # type: ignore[index]
+
+
+def test_show_link_subtree_summary(seeded: Runner) -> None:
+    build_tree(seeded)
+    shown = seeded("topology", "show", "LNK-03")[1]["link"]  # type: ignore[index]
+    # INV-02 (400k) carries PV-03 (200k); INV-01 has four children.
+    assert shown["child"] == "INV-02"
+    assert shown["child_subtree_assets"] == 2
+    assert shown["child_subtree_rated_w"] == 600_000
+    assert shown["parent_children_count"] == 4
+    assert shown["child_parents_count"] == 1
+    shared = seeded("topology", "show", "LNK-06")[1]["link"]  # type: ignore[index]
+    assert shared["child"] == "PV-02" and shared["child_parents_count"] == 2
+    status, _, text = seeded("topology", "show", "LNK-03", as_json=False)
+    assert status == 0 and "600000" in text
