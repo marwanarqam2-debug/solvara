@@ -465,8 +465,8 @@ def test_new_tables_export_and_schema_version(seeded: Runner, tmp_path) -> None:
     assert status == 0, payload
     status, payload, _ = seeded("status")
     assert status == 0 and payload["schema_version"] == 21  # type: ignore[index]
-    assert payload["tables"]["asset_links"] == 1  # type: ignore[index]
-    assert payload["tables"]["availability_guarantees"] == 1  # type: ignore[index]
+    assert payload["counts"]["asset_links"] == 1  # type: ignore[index]
+    assert payload["counts"]["availability_guarantees"] == 1  # type: ignore[index]
     export_path = tmp_path / "export.json"
     assert seeded("export", str(export_path))[0] == 0
     document = json.loads(export_path.read_text())
