@@ -65,13 +65,8 @@ def measure_guarantee(store: Store, actor: str, code: str, *, as_of: str) -> Pay
                 row["id"],
             ),
         )
-        store.audit(
-            actor,
-            "guarantee.measure",
-            "availability_guarantee",
-            code,
-            f"measured {measured_bp}bp shortfall {shortfall_bp}bp ld {ld_cents}c",
-        )
+        detail = f"measured {measured_bp}bp shortfall {shortfall_bp}bp ld {ld_cents}c"
+        store.audit(actor, "guarantee.measure", "availability_guarantee", code, detail)
         presented = present_guarantee(guarantee_row(store, code))
         presented["measurement"] = result
         return presented

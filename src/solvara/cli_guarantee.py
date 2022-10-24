@@ -84,6 +84,19 @@ def _report(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str],
     return {"report": report}, lines, 1 if report["at_risk_count"] else 0
 
 
+_ADD_ARGS: tuple[cc.ArgSpec, ...] = (
+    _C,
+    cc.SITE_ARG,
+    _A("--contractor", required=True),
+    _A("--period-start", required=True),
+    _A("--period-end", required=True),
+    _A("--guaranteed-percent", required=True),
+    _A("--ld-rate-usd-per-bp", required=True),
+    _A("--ld-cap-usd"),
+    cc.NOTE_ARG,
+)
+
+
 def register(sub: cc.SubParsers) -> None:
     cc.command_group(
         sub,
@@ -110,17 +123,7 @@ def register(sub: cc.SubParsers) -> None:
                         note=a.note or "",
                     ),
                 ),
-                (
-                    _C,
-                    cc.SITE_ARG,
-                    _A("--contractor", required=True),
-                    _A("--period-start", required=True),
-                    _A("--period-end", required=True),
-                    _A("--guaranteed-percent", required=True),
-                    _A("--ld-rate-usd-per-bp", required=True),
-                    _A("--ld-cap-usd"),
-                    cc.NOTE_ARG,
-                ),
+                _ADD_ARGS,
             ),
             (
                 "list",

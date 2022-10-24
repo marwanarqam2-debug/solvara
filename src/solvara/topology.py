@@ -25,8 +25,7 @@ Hierarchy rules, all checked inside the write transaction:
 
 from __future__ import annotations
 
-from solvara import entity, validate
-from solvara.assets import get_asset_row
+from solvara import assets, entity, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -159,8 +158,8 @@ def add_link(
     if parent_code.strip() == child_code.strip():
         raise ValidationError(f"asset {parent_code} cannot be its own parent", code="self_link")
     with store.transaction():
-        parent = get_asset_row(store, parent_code)
-        child = get_asset_row(store, child_code)
+        parent = assets.get_asset_row(store, parent_code)
+        child = assets.get_asset_row(store, child_code)
         if int(parent["site_id"]) != int(child["site_id"]):
             raise ValidationError(
                 f"parent {parent_code} and child {child_code} are at"
