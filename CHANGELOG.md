@@ -5,6 +5,24 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.28.0] - 2023-12-24
+
+### Added
+
+- Asset topology (schema v21): typed parent/child links between
+  strings, inverters, combiners and auxiliaries with cycle,
+  single-parent, same-site and kind-compatibility rules, validity
+  windows, site trees with subtree rated-power rollups, path-to-root
+  and orphan operating-asset reporting.
+- Availability guarantees with liquidated damages: capacity-weighted
+  availability measured from unioned unplanned outage windows,
+  shortfall in basis points, capped LD computation, second-person
+  settlement and at-risk exposure reporting.
+
+### Fixed
+
+- Duplicate shared CLI argument definitions removed.
+
 ## [0.27.1] - 2023-12-24
 
 ### Fixed
