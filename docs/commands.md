@@ -605,6 +605,74 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `budget overspend --year YYYY --as-of DATE` — approved/locked
   budgets with an overspent category; exits `1` when any exist.
 
+## Asset topology
+
+- `topology link CODE --parent ASSET --child ASSET --kind string_of|inverter_of|combiner_of|transformer_of|aux_of --valid-from DATE [--note TEXT]`
+  — record that the child feeds or hangs off the parent at the same
+  site. Kinds are checked against both asset kinds (`string_of`:
+  solar array under inverter or solar array; `inverter_of`: inverter
+  under inverter or battery; `combiner_of`: solar array or inverter
+  under inverter; `transformer_of`: inverter or wind turbine under
+  inverter; `aux_of`: any asset under any host). Self-links, cycles,
+  cross-site links, decommissioned assets, a second active parent of
+  the same kind, and validity overlapping an ended link of the same
+  kind are all refused.
+- `topology unlink CODE --valid-to DATE` — end an active link from
+  that date (after its `valid_from`); the child may then be
+  re-linked, from no earlier than the end date.
+- `topology list [--site SITE] [--parent ASSET] [--child ASSET] [--kind K] [--status active|ended] [--as-of DATE]`
+  — `--as-of` keeps only links whose validity window covered that
+  date, active or since ended: the wiring as it stood that day.
+  `topology show CODE` adds the child's subtree rollup and the
+  parent's child count.
+- `topology tree --site SITE` — the site hierarchy: roots, depth,
+  per-node subtree asset counts and rated-watt rollups (shared
+  children counted once per subtree), totals; exits `1` while orphan
+  operating assets exist.
+- `topology path ASSET` — the asset's chain to its root following
+  primary parents (electrical kinds before `aux_of`), with depth and
+  all immediate parents; exits `1` when the asset is an orphan.
+- `topology orphans [--site SITE]` — operating assets with no active
+  link in either direction, at one site or fleet-wide; exits `1`
+  when any exist.
+
+## Availability guarantees
+
+- `guarantee add CODE --site SITE --contractor CON --period-start DATE --period-end DATE --guaranteed-percent PCT --ld-rate-usd-per-bp USD [--ld-cap-usd USD] [--note TEXT]`
+  — draft a guarantee that the contractor holds the site at or above
+  the guaranteed availability over the half-open period. Liquidated
+  damages (LDs) are the shortfall in basis points times the
+  per-basis-point rate, capped when a cap is given. Terminated
+  contractors and decommissioned sites are refused.
+- `guarantee list [--site SITE] [--contractor CON] [--status draft|active|settled|void]`,
+  `guarantee show CODE [--as-of DATE]` — with measured/shortfall/LD
+  figures once measured, capped and met flags, who created, measured
+  and settled it, and elapsed/remaining period days as of a date.
+- `guarantee activate CODE` — activation refuses an overlapping
+  active guarantee for the same site and contractor.
+- `guarantee measure CODE --as-of DATE` — measure a finished period
+  (`--as-of` on or after the period end; re-measurement while active
+  overwrites and is audited). Method: scope is the site's installed
+  base (assets neither planned nor decommissioned) weighted by rated
+  watts; only unplanned outages count, clipped to the period with
+  open outages clipped at its end; overlapping outages on one asset
+  are unioned so simultaneous records never double-charge; measured
+  basis points are `1 - sum(rated_w * union_seconds) / (total_rated_w * period_seconds)`,
+  rounded half-up once. Planned outage seconds are reported per
+  asset but never charged, and the measurement breaks availability
+  down per asset and per asset kind. Shortfall is
+  `max(0, guaranteed - measured)` and LDs follow the rate and cap.
+- `guarantee settle CODE --on DATE` — settle a measured guarantee;
+  neither its creator nor its measurer may settle it, and the date
+  must not precede the measurement. Settlement is final.
+- `guarantee void CODE` — void a draft or active guarantee; settled
+  guarantees cannot be voided.
+- `guarantee report --as-of DATE [--site SITE] [--contractor CON]` — every active
+  guarantee measured over the elapsed slice of its period with the
+  same method, shortfall so far, LD exposure at today's figures, and
+  settled LD totals; exits `1` while any active guarantee is below
+  its guaranteed availability to date.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,
