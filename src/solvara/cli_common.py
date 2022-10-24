@@ -64,8 +64,6 @@ STARTS_ARG = arg("--starts-at", required=True)
 ENDS_ARG = arg("--ends-at", required=True)
 FROM_ARG = arg("--from", dest="from_at", required=True)
 REQUIRED = {"required": True}
-AS_OF_ARG = arg("--as-of", required=True)
-WITHIN_DAYS_ARG = arg("--within-days", type=int, default=90)
 TO_ARG = arg("--to", dest="to_at", required=True)
 
 
