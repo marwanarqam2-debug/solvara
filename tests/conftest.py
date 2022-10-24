@@ -36,6 +36,37 @@ def command(
     return run(*argv, actor=actor, as_json=as_json)
 
 
+def command_factory(
+    prefix: tuple[str, ...],
+    defaults: dict[str, str | None],
+    default_code: str,
+    actor: str = "ops.lead",
+) -> Callable[..., tuple[int, object, str]]:
+    """Bind a create command's prefix/defaults into a per-entity helper."""
+
+    def run_command(
+        run: Runner, code: str = default_code, actor: str = actor, **over: str | None
+    ) -> tuple[int, object, str]:
+        return command(run, prefix, defaults, code, actor=actor, **over)
+
+    return run_command
+
+
+def entity_factory(
+    prefix: tuple[str, ...],
+    defaults: dict[str, str | None],
+    key: str,
+    default_code: str,
+    actor: str = "ops.lead",
+) -> Callable[..., dict]:  # type: ignore[type-arg]
+    """Bind a create command into a helper returning the created entity."""
+
+    def create(run: Runner, code: str = default_code, **over: str | None) -> dict:  # type: ignore[type-arg]
+        return created_entity(run, prefix, defaults, code, key, actor=actor, **over)
+
+    return create
+
+
 def add_inspection(run: Runner, code: str = "INS-01", **over: str) -> tuple[int, object, str]:
     defaults = {
         "--asset": "PV-01",
@@ -252,10 +283,11 @@ def created_entity(
     defaults: dict[str, str | None],
     code: str,
     key: str,
+    actor: str = "ops.lead",
     **over: str | None,
 ) -> dict:  # type: ignore[type-arg]
     """Run a create command and return the created entity payload."""
-    status, payload, _ = command(run, prefix, defaults, code, **over)
+    status, payload, _ = command(run, prefix, defaults, code, actor=actor, **over)
     assert status == 0, payload
     return payload[key]  # type: ignore[index,return-value]
 

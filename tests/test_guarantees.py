@@ -7,7 +7,7 @@ The standard period is ten days, 2026-02-01 to 2026-02-11.
 
 from __future__ import annotations
 
-from tests.conftest import Runner, add_second_site, command
+from tests.conftest import Runner, add_second_site, command_factory, entity_factory
 from tests.test_topology import add_asset, error_of
 
 GUARANTEE_DEFAULTS: dict[str, str | None] = {
@@ -25,16 +25,10 @@ def contractor(run: Runner, code: str = "CON-01") -> None:
     assert status == 0, payload
 
 
-def guarantee(
-    run: Runner, code: str = "GUA-01", actor: str = "creator", **over: str | None
-) -> tuple[int, object, str]:
-    return command(run, ("guarantee", "add"), GUARANTEE_DEFAULTS, code, actor=actor, **over)
-
-
-def drafted(run: Runner, code: str = "GUA-01", **over: str | None) -> dict:  # type: ignore[type-arg]
-    status, payload, _ = guarantee(run, code, **over)
-    assert status == 0, payload
-    return payload["guarantee"]  # type: ignore[index,return-value]
+guarantee = command_factory(("guarantee", "add"), GUARANTEE_DEFAULTS, "GUA-01", actor="creator")
+drafted = entity_factory(
+    ("guarantee", "add"), GUARANTEE_DEFAULTS, "guarantee", "GUA-01", actor="creator"
+)
 
 
 def active(run: Runner, code: str = "GUA-01", **over: str | None) -> dict:  # type: ignore[type-arg]

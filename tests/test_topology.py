@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.conftest import Runner, add_second_site, command
+from tests.conftest import Runner, add_second_site, command_factory, entity_factory
 
 LINK_DEFAULTS: dict[str, str | None] = {
     "--parent": "INV-01",
@@ -25,14 +25,8 @@ def add_asset(
         assert run("asset", "status", code, "operating")[0] == 0
 
 
-def link(run: Runner, code: str = "LNK-01", **over: str | None) -> tuple[int, object, str]:
-    return command(run, ("topology", "link"), LINK_DEFAULTS, code, **over)
-
-
-def linked(run: Runner, code: str = "LNK-01", **over: str | None) -> dict:  # type: ignore[type-arg]
-    status, payload, _ = link(run, code, **over)
-    assert status == 0, payload
-    return payload["link"]  # type: ignore[index,return-value]
+link = command_factory(("topology", "link"), LINK_DEFAULTS, "LNK-01")
+linked = entity_factory(("topology", "link"), LINK_DEFAULTS, "link", "LNK-01")
 
 
 def error_of(result: tuple[int, object, str]) -> tuple[int, str]:
