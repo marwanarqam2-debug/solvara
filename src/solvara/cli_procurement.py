@@ -35,6 +35,11 @@ _supplier_list = list_handler(
 _supplier_show = entity_handler(
     "supplier", [], lambda a, s, actor: suppliers.get_supplier(s, a.code)
 )
+_supplier_status = entity_handler(
+    "supplier",
+    _SUPPLIER_COLUMNS,
+    lambda a, s, actor: suppliers.set_supplier_status(s, actor, a.code, a.status),
+)
 
 
 def _supplier_commands() -> tuple[Any, ...]:
@@ -63,6 +68,12 @@ def _supplier_commands() -> tuple[Any, ...]:
             ),
         ),
         ("show", "show one supplier", _supplier_show, (CODE_ARG,)),
+        (
+            "status",
+            "move a supplier through its lifecycle",
+            _supplier_status,
+            (CODE_ARG, arg("status", choices=suppliers.SUPPLIER_STATUSES)),
+        ),
     )
 
 

@@ -69,3 +69,13 @@ def test_supplier_validation_errors(seeded: Runner) -> None:
     ]
     for text, want_status, want_error in cases:
         assert err(seeded, text) == (want_status, want_error), text
+
+
+def test_supplier_status_lifecycle(seeded: Runner) -> None:
+    add_supplier(seeded)
+    assert ok(seeded, "supplier status SUP-01 suspended")["supplier"]["status"] == "suspended"
+    assert err(seeded, "supplier status SUP-01 suspended") == (1, "already_in_status")
+    assert ok(seeded, "supplier status SUP-01 active")["supplier"]["status"] == "active"
+    assert ok(seeded, "supplier status SUP-01 terminated")["supplier"]["status"] == "terminated"
+    assert err(seeded, "supplier status SUP-01 active") == (1, "bad_transition")
+    assert err(seeded, "supplier status SUP-99 active") == (1, "supplier_not_found")

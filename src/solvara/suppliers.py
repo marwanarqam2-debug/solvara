@@ -132,3 +132,37 @@ def require_active_supplier(row: Row) -> Row:
             code="supplier_not_active",
         )
     return row
+
+
+def set_supplier_status(store: Store, actor: str, code: str, status: str) -> Payload:
+    status = validate.require_choice(status, SUPPLIER_STATUSES, "status")
+    with store.transaction():
+        row = supplier_row(store, code)
+
+        def guard() -> None:
+            if status == "terminated":
+                open_row = store.fetch_one(
+                    "SELECT code FROM purchase_orders WHERE supplier_id = ?"
+                    " AND status IN ('placed','partially_received') ORDER BY code LIMIT 1",
+                    (row["id"],),
+                )
+                if open_row is not None:
+                    raise ConflictError(
+                        f"supplier {code} has open order {open_row['code']};"
+                        " receive or cancel it before terminating",
+                        code="supplier_has_open_orders",
+                    )
+
+        entity.apply_status_change(
+            store,
+            actor,
+            table="suppliers",
+            label="supplier",
+            row=row,
+            target=status,
+            transitions=SUPPLIER_TRANSITIONS,
+            audit_action="supplier.status",
+            entity="supplier",
+            guard=guard,
+        )
+        return _present(store, supplier_row(store, code))

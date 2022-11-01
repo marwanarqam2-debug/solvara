@@ -261,6 +261,7 @@ MUTATING = frozenset(
         "budget approve",
         "budget lock",
         "supplier add",
+        "supplier status",
         "user add",
         "user status",
         "import",

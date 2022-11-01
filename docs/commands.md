@@ -609,6 +609,8 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 
 - `supplier add CODE --name NAME --kind oem|distributor|manufacturer --lead-time-days N [--rating-percent PCT] [--contact-email EMAIL] [--note TEXT]`
   — register a spare-part supplier with a default lead time.
+- `supplier status CODE active|suspended|terminated` — terminated is
+  final and refused while placed orders are still open.
 - `supplier list [--status active|suspended|terminated] [--kind K]`,
   `supplier show CODE` — with catalogue and open-order counts.
 
