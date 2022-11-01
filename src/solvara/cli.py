@@ -32,6 +32,7 @@ from solvara import (
     cli_metering,
     cli_parts,
     cli_planning,
+    cli_procurement,
     cli_reporting,
     cli_safety_access,
     cli_settlements,
@@ -76,6 +77,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_costing.register,
     cli_contractors.register,
     cli_budget.register,
+    cli_procurement.register,
 )
 
 
@@ -258,6 +260,7 @@ MUTATING = frozenset(
         "budget phase",
         "budget approve",
         "budget lock",
+        "supplier add",
         "user add",
         "user status",
         "import",
