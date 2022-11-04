@@ -190,3 +190,57 @@ def test_purchase_add_errors(seeded: Runner) -> None:
     assert err(
         seeded, "purchase add PO-02 --supplier SUP-01 --site SITE-01 --ordered-on 2026-01-02"
     ) == (1, "supplier_not_active")
+
+
+def line_add(run: Runner, part: str, quantity: int, extra: str = "",
+             code: str = "PO-01") -> dict:  # type: ignore[type-arg]
+    text = f"purchase line-add {code} --part {part} --quantity {quantity} {extra}"
+    return ok(run, text)["purchase_order"]
+
+
+def test_purchase_lines_totals_and_expected_date(seeded: Runner) -> None:
+    stocked_supplier(seeded)
+    add_purchase(seeded)
+    order = line_add(seeded, "FUSE-01", 10)
+    assert order["total_cents"] == 10 * 1250
+    assert order["expected_on"] == "2026-01-06"  # 5-day catalogue lead
+    order = line_add(seeded, "CABLE-01", 7)
+    # Exact total: 10 x 12.50 + 7 x 3.00; longest lead is the 14-day default.
+    assert order["total_cents"] == 12500 + 2100
+    assert order["total_usd"] == "146.00"
+    assert order["expected_on"] == "2026-01-15"
+    assert order["line_count"] == 2
+    assert order["ordered_quantity"] == 17
+    by_part = {line["part"]: line for line in order["lines"]}
+    assert by_part["FUSE-01"]["line_total_cents"] == 12500
+    assert by_part["CABLE-01"]["lead_time_days"] == 14
+    # Topping up a line keeps the snapshotted price.
+    order = line_add(seeded, "FUSE-01", 2)
+    assert order["total_cents"] == 12 * 1250 + 2100
+    # A later catalogue reprice does not rewrite the agreed order.
+    catalog(seeded, price="99.00")
+    assert ok(seeded, "purchase show PO-01")["purchase_order"]["total_cents"] == 17100
+    order = ok(seeded, "purchase line-remove PO-01 --part CABLE-01")["purchase_order"]
+    assert order["total_cents"] == 15000
+    assert order["expected_on"] == "2026-01-06"
+
+
+def test_purchase_line_errors(seeded: Runner) -> None:
+    stocked_supplier(seeded)
+    add_part(seeded, "MOTOR-01", reorder=1)
+    add_purchase(seeded)
+    cases = [
+        ("purchase line-add PO-01 --part FUSE-01 --quantity 2", 1, "below_minimum_order"),
+        ("purchase line-add PO-01 --part MOTOR-01 --quantity 1", 2, "not_catalogued"),
+        ("purchase line-add PO-01 --part FUSE-01 --quantity 0", 2, "non_positive_value"),
+        ("purchase line-add PO-01 --part NOPE-01 --quantity 1", 1, "part_not_found"),
+        ("purchase line-add PO-99 --part FUSE-01 --quantity 4", 1, "purchase_order_not_found"),
+        ("purchase line-remove PO-01 --part FUSE-01", 1, "line_not_found"),
+    ]
+    for text, want_status, want_error in cases:
+        assert err(seeded, text) == (want_status, want_error), text
+    off_catalog = line_add(seeded, "MOTOR-01", 2, "--unit-price-usd 400")
+    assert off_catalog["total_cents"] == 80000
+    assert err(
+        seeded, "purchase line-add PO-01 --part MOTOR-01 --quantity 1 --unit-price-usd 401"
+    ) == (1, "line_price_conflict")

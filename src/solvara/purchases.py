@@ -18,9 +18,10 @@ from solvara import entity, suppliers, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
+from solvara.stock import part_row
 from solvara.store import Row, Store
-from solvara.timeutil import parse_day
-from solvara.units import format_cents
+from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.units import format_cents, require_non_negative, require_positive
 
 PO_STATUSES = (
     "draft",
@@ -179,3 +180,104 @@ def list_purchases(
         (status, status, supplier_filter, supplier_filter, site_filter, site_filter),
     )
     return [present_purchase(store, row, with_lines=False) for row in rows]
+
+
+def _require_draft(row: Row, action: str) -> None:
+    if row["status"] != "draft":
+        raise ConflictError(
+            f"purchase order {row['code']} is {row['status']}; {action} needs a draft",
+            code="purchase_not_draft",
+        )
+
+
+def add_line(
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    part_code: str,
+    quantity: int,
+    unit_price_cents: int | None = None,
+) -> Payload:
+    """Add (or top up) a draft line, snapshotting catalogue terms."""
+    require_positive(quantity, "quantity")
+    if unit_price_cents is not None:
+        require_non_negative(unit_price_cents, "unit_price")
+    with store.transaction():
+        row = purchase_row(store, code)
+        _require_draft(row, "adding lines")
+        part = part_row(store, part_code)
+        catalog = suppliers.catalog_row(store, int(row["supplier_id"]), int(part["id"]))
+        if catalog is None and unit_price_cents is None:
+            raise ValidationError(
+                f"supplier {row['supplier_code']} does not catalogue {part_code};"
+                " pass --unit-price-usd to order it off-catalogue",
+                code="not_catalogued",
+            )
+        price = (
+            unit_price_cents
+            if unit_price_cents is not None
+            else int(catalog["unit_price_cents"])  # type: ignore[index]
+        )
+        minimum = int(catalog["min_order_quantity"]) if catalog is not None else 1
+        existing = store.fetch_one(
+            "SELECT * FROM purchase_lines WHERE po_id = ? AND part_id = ?",
+            (row["id"], part["id"]),
+        )
+        combined = quantity + (int(existing["quantity"]) if existing else 0)
+        if combined < minimum:
+            raise ConflictError(
+                f"{part_code} has a minimum order quantity of {minimum}"
+                f" from {row['supplier_code']}",
+                code="below_minimum_order",
+            )
+        stamp = format_instant(now_utc())
+        if existing is None:
+            store.execute(
+                "INSERT INTO purchase_lines(po_id, part_id, quantity, unit_price_cents,"
+                " received_quantity, lead_time_days, created_at, updated_at)"
+                " VALUES (?, ?, ?, ?, 0, ?, ?, ?)",
+                (
+                    row["id"],
+                    part["id"],
+                    quantity,
+                    price,
+                    suppliers.effective_lead_days(
+                        catalog, {"lead_time_days": row["supplier_lead_days"]}
+                    ),
+                    stamp,
+                    stamp,
+                ),
+            )
+        else:
+            if int(existing["unit_price_cents"]) != price:
+                raise ConflictError(
+                    f"{part_code} is already on {code} at"
+                    f" {format_cents(int(existing['unit_price_cents']))} USD;"
+                    " remove the line before repricing it",
+                    code="line_price_conflict",
+                )
+            store.execute(
+                "UPDATE purchase_lines SET quantity = ?, updated_at = ? WHERE id = ?",
+                (combined, stamp, existing["id"]),
+            )
+        store.audit(actor, "purchase.line_add", "purchase_order", code, f"{quantity} x {part_code}")
+        return present_purchase(store, purchase_row(store, code))
+
+
+def remove_line(store: Store, actor: str, *, code: str, part_code: str) -> Payload:
+    with store.transaction():
+        row = purchase_row(store, code)
+        _require_draft(row, "removing lines")
+        part = part_row(store, part_code)
+        existing = store.fetch_one(
+            "SELECT id FROM purchase_lines WHERE po_id = ? AND part_id = ?",
+            (row["id"], part["id"]),
+        )
+        if existing is None:
+            raise ConflictError(
+                f"purchase order {code} has no line for {part_code}", code="line_not_found"
+            )
+        store.execute("DELETE FROM purchase_lines WHERE id = ?", (existing["id"],))
+        store.audit(actor, "purchase.line_remove", "purchase_order", code, part_code)
+        return present_purchase(store, purchase_row(store, code))

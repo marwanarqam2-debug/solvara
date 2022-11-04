@@ -6,7 +6,7 @@ from typing import Any
 
 from solvara import purchases, suppliers
 from solvara.cli_common import CODE_ARG, NOTE_ARG, arg, command_group, entity_handler, list_handler
-from solvara.units import parse_money_cents, parse_percent_bp
+from solvara.units import parse_money_cents, parse_optional_money_cents, parse_percent_bp
 
 _SUPPLIER_COLUMNS = ["code", "name", "kind", "lead_time_days", "status", "rating", "open_orders"]
 
@@ -154,6 +154,25 @@ _purchase_show = entity_handler(
 )
 
 
+_purchase_line_add = entity_handler(
+    "purchase_order",
+    _PO_COLUMNS,
+    lambda a, s, actor: purchases.add_line(
+        s,
+        actor,
+        code=a.code,
+        part_code=a.part,
+        quantity=a.quantity,
+        unit_price_cents=parse_optional_money_cents(a.unit_price_usd, "unit_price_usd"),
+    ),
+)
+_purchase_line_remove = entity_handler(
+    "purchase_order",
+    _PO_COLUMNS,
+    lambda a, s, actor: purchases.remove_line(s, actor, code=a.code, part_code=a.part),
+)
+
+
 def _purchase_commands() -> tuple[Any, ...]:
     return (
         (
@@ -179,6 +198,23 @@ def _purchase_commands() -> tuple[Any, ...]:
             ),
         ),
         ("show", "show one purchase order with its lines", _purchase_show, (CODE_ARG,)),
+        (
+            "line-add",
+            "add a part line to a draft order",
+            _purchase_line_add,
+            (
+                CODE_ARG,
+                arg("--part", required=True),
+                arg("--quantity", type=int, required=True),
+                arg("--unit-price-usd"),
+            ),
+        ),
+        (
+            "line-remove",
+            "remove a part line from a draft order",
+            _purchase_line_remove,
+            (CODE_ARG, arg("--part", required=True)),
+        ),
     )
 
 

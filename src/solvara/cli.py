@@ -265,6 +265,8 @@ MUTATING = frozenset(
         "supplier catalog-add",
         "supplier catalog-remove",
         "purchase add",
+        "purchase line-add",
+        "purchase line-remove",
         "user add",
         "user status",
         "import",

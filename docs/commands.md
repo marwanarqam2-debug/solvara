@@ -621,6 +621,12 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 
 - `purchase add CODE --supplier SUP --site SITE --ordered-on DATE [--note TEXT]`
   — draft an order for delivery to a site; the supplier must be active.
+- `purchase line-add CODE --part PART --quantity N [--unit-price-usd USD]`
+  — draft only; price and lead time snapshot from the supplier
+  catalogue (minimum order quantity enforced), or pass a price to
+  order off-catalogue at the supplier's default lead time. Adding a
+  part already on the order tops its quantity up at the same price.
+- `purchase line-remove CODE --part PART` — draft only.
 - `purchase list [--status S] [--supplier SUP] [--site SITE]`,
   `purchase show CODE` — totals and the expected date (ordered date
   plus the longest line lead time) are computed from the lines.
