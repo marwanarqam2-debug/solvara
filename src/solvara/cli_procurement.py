@@ -6,7 +6,7 @@ from typing import Any
 
 from solvara import suppliers
 from solvara.cli_common import CODE_ARG, NOTE_ARG, arg, command_group, entity_handler, list_handler
-from solvara.units import parse_percent_bp
+from solvara.units import parse_money_cents, parse_percent_bp
 
 _SUPPLIER_COLUMNS = ["code", "name", "kind", "lead_time_days", "status", "rating", "open_orders"]
 
@@ -42,6 +42,33 @@ _supplier_status = entity_handler(
 )
 
 
+_catalog_add = entity_handler(
+    "catalog_part",
+    [],
+    lambda a, s, actor: suppliers.set_catalog_part(
+        s,
+        actor,
+        supplier_code=a.code,
+        part_code=a.part,
+        unit_price_cents=parse_money_cents(a.unit_price_usd, "unit_price_usd"),
+        lead_time_days=a.lead_time_days,
+        min_order_quantity=a.min_order_quantity,
+    ),
+)
+_catalog_list = list_handler(
+    "catalog",
+    ["supplier", "part", "effective_lead_time_days", "unit_price_usd", "min_order_quantity"],
+    lambda a, s: suppliers.list_catalog(s, supplier_code=a.supplier, part_code=a.part),
+)
+_catalog_remove = entity_handler(
+    "catalog_part",
+    [],
+    lambda a, s, actor: suppliers.remove_catalog_part(
+        s, actor, supplier_code=a.code, part_code=a.part
+    ),
+)
+
+
 def _supplier_commands() -> tuple[Any, ...]:
     return (
         (
@@ -73,6 +100,30 @@ def _supplier_commands() -> tuple[Any, ...]:
             "move a supplier through its lifecycle",
             _supplier_status,
             (CODE_ARG, arg("status", choices=suppliers.SUPPLIER_STATUSES)),
+        ),
+        (
+            "catalog-add",
+            "catalogue a part for a supplier, or reprice it",
+            _catalog_add,
+            (
+                CODE_ARG,
+                arg("--part", required=True),
+                arg("--unit-price-usd", required=True),
+                arg("--lead-time-days", type=int),
+                arg("--min-order-quantity", type=int, default=1),
+            ),
+        ),
+        (
+            "catalog-list",
+            "list supplier part catalogues",
+            _catalog_list,
+            (arg("--supplier"), arg("--part")),
+        ),
+        (
+            "catalog-remove",
+            "remove a part from a supplier catalogue",
+            _catalog_remove,
+            (CODE_ARG, arg("--part", required=True)),
         ),
     )
 

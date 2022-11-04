@@ -611,6 +611,11 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   — register a spare-part supplier with a default lead time.
 - `supplier status CODE active|suspended|terminated` — terminated is
   final and refused while placed orders are still open.
+- `supplier catalog-add CODE --part PART --unit-price-usd USD [--lead-time-days N] [--min-order-quantity N]`
+  — catalogue a part (or reprice it); a per-part lead time overrides
+  the supplier default. Suspended/terminated suppliers refuse.
+- `supplier catalog-list [--supplier SUP] [--part PART]`,
+  `supplier catalog-remove CODE --part PART`
 - `supplier list [--status active|suspended|terminated] [--kind K]`,
   `supplier show CODE` — with catalogue and open-order counts.
 

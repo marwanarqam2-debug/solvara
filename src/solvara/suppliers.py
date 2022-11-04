@@ -12,8 +12,10 @@ from __future__ import annotations
 from solvara import entity, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
+from solvara.stock import part_row
 from solvara.store import Row, Store
-from solvara.units import format_bp, require_non_negative
+from solvara.timeutil import format_instant, now_utc
+from solvara.units import format_bp, format_cents, require_non_negative, require_positive
 
 SUPPLIER_KINDS = ("oem", "distributor", "manufacturer")
 SUPPLIER_STATUSES = ("active", "suspended", "terminated")
@@ -166,3 +168,131 @@ def set_supplier_status(store: Store, actor: str, code: str, status: str) -> Pay
             guard=guard,
         )
         return _present(store, supplier_row(store, code))
+
+
+_CATALOG_SELECT = (
+    "SELECT supplier_parts.*, suppliers.code AS supplier_code,"
+    " suppliers.lead_time_days AS supplier_lead_days,"
+    " suppliers.status AS supplier_status, spare_parts.code AS part_code,"
+    " spare_parts.unit AS unit FROM supplier_parts"
+    " JOIN suppliers ON suppliers.id = supplier_parts.supplier_id"
+    " JOIN spare_parts ON spare_parts.id = supplier_parts.part_id"
+)
+_CATALOG_SPEC: entity.Spec = (
+    ("supplier", "supplier_code"),
+    ("part", "part_code"),
+    "unit",
+    "lead_time_days",
+    (
+        "effective_lead_time_days",
+        lambda r: r["lead_time_days"]
+        if r["lead_time_days"] is not None
+        else r["supplier_lead_days"],
+    ),
+    "unit_price_cents",
+    ("unit_price_usd", lambda r: format_cents(int(r["unit_price_cents"]))),
+    "min_order_quantity",
+    "supplier_status",
+)
+
+
+def catalog_row(store: Store, supplier_id: int, part_id: int) -> Row | None:
+    return store.fetch_one(
+        f"{_CATALOG_SELECT} WHERE supplier_parts.supplier_id = ?"
+        " AND supplier_parts.part_id = ?",
+        (supplier_id, part_id),
+    )
+
+
+def effective_lead_days(catalog: Row | None, supplier: Row) -> int:
+    """Catalogue override when present, else the supplier default."""
+    if catalog is not None and catalog["lead_time_days"] is not None:
+        return int(catalog["lead_time_days"])
+    return int(supplier["lead_time_days"])
+
+
+def set_catalog_part(
+    store: Store,
+    actor: str,
+    *,
+    supplier_code: str,
+    part_code: str,
+    unit_price_cents: int,
+    lead_time_days: int | None = None,
+    min_order_quantity: int = 1,
+) -> Payload:
+    """Insert or reprice one catalogue row; repricing is audited."""
+    require_non_negative(unit_price_cents, "unit_price")
+    require_positive(min_order_quantity, "min_order_quantity")
+    if lead_time_days is not None:
+        require_lead_days(lead_time_days)
+    with store.transaction():
+        supplier = require_active_supplier(supplier_row(store, supplier_code))
+        part = part_row(store, part_code)
+        stamp = format_instant(now_utc())
+        existing = catalog_row(store, int(supplier["id"]), int(part["id"]))
+        if existing is None:
+            store.execute(
+                "INSERT INTO supplier_parts(supplier_id, part_id, lead_time_days,"
+                " unit_price_cents, min_order_quantity, created_at, updated_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    supplier["id"],
+                    part["id"],
+                    lead_time_days,
+                    unit_price_cents,
+                    min_order_quantity,
+                    stamp,
+                    stamp,
+                ),
+            )
+            action = "supplier.catalog_add"
+        else:
+            store.execute(
+                "UPDATE supplier_parts SET lead_time_days = ?, unit_price_cents = ?,"
+                " min_order_quantity = ?, updated_at = ? WHERE id = ?",
+                (lead_time_days, unit_price_cents, min_order_quantity, stamp, existing["id"]),
+            )
+            action = "supplier.catalog_update"
+        store.audit(
+            actor,
+            action,
+            "supplier",
+            supplier_code,
+            f"{part_code} at {format_cents(unit_price_cents)} USD",
+        )
+        written = catalog_row(store, int(supplier["id"]), int(part["id"]))
+        return entity.present(entity.require_written(written), _CATALOG_SPEC)
+
+
+def list_catalog(
+    store: Store, *, supplier_code: str | None = None, part_code: str | None = None
+) -> list[Payload]:
+    supplier_filter = validate.optional_code(supplier_code, "supplier")
+    part_filter = validate.optional_code(part_code, "part")
+    rows = store.fetch_all(
+        f"{_CATALOG_SELECT} WHERE (? IS NULL OR suppliers.code = ?)"
+        " AND (? IS NULL OR spare_parts.code = ?)"
+        " ORDER BY suppliers.code, spare_parts.code",
+        (supplier_filter, supplier_filter, part_filter, part_filter),
+    )
+    return entity.present_all(rows, _CATALOG_SPEC)
+
+
+def remove_catalog_part(
+    store: Store, actor: str, *, supplier_code: str, part_code: str
+) -> Payload:
+    with store.transaction():
+        supplier = supplier_row(store, supplier_code)
+        part = part_row(store, part_code)
+        existing = catalog_row(store, int(supplier["id"]), int(part["id"]))
+        if existing is None:
+            raise ConflictError(
+                f"supplier {supplier_code} does not catalogue {part_code}",
+                code="catalog_not_found",
+            )
+        presented = entity.present(existing, _CATALOG_SPEC)
+        store.execute("DELETE FROM supplier_parts WHERE id = ?", (existing["id"],))
+        store.audit(actor, "supplier.catalog_remove", "supplier", supplier_code, part_code)
+        presented["removed"] = True
+        return presented

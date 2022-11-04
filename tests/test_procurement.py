@@ -79,3 +79,63 @@ def test_supplier_status_lifecycle(seeded: Runner) -> None:
     assert ok(seeded, "supplier status SUP-01 terminated")["supplier"]["status"] == "terminated"
     assert err(seeded, "supplier status SUP-01 active") == (1, "bad_transition")
     assert err(seeded, "supplier status SUP-99 active") == (1, "supplier_not_found")
+
+
+def catalog(run: Runner, supplier: str = "SUP-01", part: str = "FUSE-01", price: str = "12.50",
+            extra: str = "") -> dict:  # type: ignore[type-arg]
+    text = f"supplier catalog-add {supplier} --part {part} --unit-price-usd {price} {extra}"
+    return ok(run, text)["catalog_part"]
+
+
+def test_supplier_catalog_overrides_and_repricing(seeded: Runner) -> None:
+    add_supplier(seeded, lead=14)
+    add_part(seeded)
+    add_part(seeded, "CABLE-01", reorder=2)
+    row = catalog(seeded, extra="--lead-time-days 5 --min-order-quantity 4")
+    assert row["effective_lead_time_days"] == 5
+    assert row["unit_price_cents"] == 1250
+    assert row["min_order_quantity"] == 4
+    plain = catalog(seeded, part="CABLE-01", price="3")
+    assert plain["lead_time_days"] is None
+    assert plain["effective_lead_time_days"] == 14
+    repriced = catalog(seeded, price="10.00", extra="--lead-time-days 6")
+    assert repriced["unit_price_cents"] == 1000
+    listed = ok(seeded, "supplier catalog-list --supplier SUP-01")
+    assert [r["part"] for r in listed["catalog"]] == ["CABLE-01", "FUSE-01"]
+    assert ok(seeded, "supplier catalog-list --part FUSE-01")["count"] == 1
+    assert ok(seeded, "supplier show SUP-01")["supplier"]["catalog_parts"] == 2
+    removed = ok(seeded, "supplier catalog-remove SUP-01 --part CABLE-01")["catalog_part"]
+    assert removed["removed"] is True
+    assert err(seeded, "supplier catalog-remove SUP-01 --part CABLE-01") == (
+        1,
+        "catalog_not_found",
+    )
+
+
+def test_supplier_catalog_errors(seeded: Runner) -> None:
+    add_supplier(seeded)
+    add_part(seeded)
+    cases = [
+        ("supplier catalog-add SUP-99 --part FUSE-01 --unit-price-usd 1", 1, "supplier_not_found"),
+        ("supplier catalog-add SUP-01 --part NOPE-01 --unit-price-usd 1", 1, "part_not_found"),
+        ("supplier catalog-add SUP-01 --part FUSE-01 --unit-price-usd -1", 2, "negative_value"),
+        (
+            "supplier catalog-add SUP-01 --part FUSE-01 --unit-price-usd 1 --lead-time-days -2",
+            2,
+            "negative_value",
+        ),
+        (
+            "supplier catalog-add SUP-01 --part FUSE-01 --unit-price-usd 1"
+            " --min-order-quantity 0",
+            2,
+            "non_positive_value",
+        ),
+        ("supplier catalog-add SUP-01 --part FUSE-01 --unit-price-usd 1.005", 2, "fractional_unit"),
+    ]
+    for text, want_status, want_error in cases:
+        assert err(seeded, text) == (want_status, want_error), text
+    ok(seeded, "supplier status SUP-01 suspended")
+    assert err(seeded, "supplier catalog-add SUP-01 --part FUSE-01 --unit-price-usd 1") == (
+        1,
+        "supplier_not_active",
+    )
