@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from solvara import purchases, suppliers
+from solvara import purchase_lifecycle, purchases, suppliers
 from solvara.cli_common import CODE_ARG, NOTE_ARG, arg, command_group, entity_handler, list_handler
 from solvara.units import parse_money_cents, parse_optional_money_cents, parse_percent_bp
 
@@ -173,6 +173,27 @@ _purchase_line_remove = entity_handler(
 )
 
 
+_purchase_approve = entity_handler(
+    "purchase_order",
+    _PO_COLUMNS,
+    lambda a, s, actor: purchase_lifecycle.approve_purchase(s, actor, a.code),
+)
+_purchase_place = entity_handler(
+    "purchase_order",
+    _PO_COLUMNS,
+    lambda a, s, actor: purchase_lifecycle.place_purchase(
+        s, actor, a.code, placed_on=a.placed_on
+    ),
+)
+_purchase_cancel = entity_handler(
+    "purchase_order",
+    _PO_COLUMNS,
+    lambda a, s, actor: purchase_lifecycle.cancel_purchase(
+        s, actor, a.code, reason=a.reason or ""
+    ),
+)
+
+
 def _purchase_commands() -> tuple[Any, ...]:
     return (
         (
@@ -214,6 +235,19 @@ def _purchase_commands() -> tuple[Any, ...]:
             "remove a part line from a draft order",
             _purchase_line_remove,
             (CODE_ARG, arg("--part", required=True)),
+        ),
+        ("approve", "approve a draft order (second person)", _purchase_approve, (CODE_ARG,)),
+        (
+            "place",
+            "place an approved order with the supplier",
+            _purchase_place,
+            (CODE_ARG, arg("--placed-on")),
+        ),
+        (
+            "cancel",
+            "cancel an order with nothing received",
+            _purchase_cancel,
+            (CODE_ARG, arg("--reason")),
         ),
     )
 

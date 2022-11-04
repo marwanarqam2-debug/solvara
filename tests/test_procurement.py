@@ -244,3 +244,65 @@ def test_purchase_line_errors(seeded: Runner) -> None:
     assert err(
         seeded, "purchase line-add PO-01 --part MOTOR-01 --quantity 1 --unit-price-usd 401"
     ) == (1, "line_price_conflict")
+
+
+def placed_order(run: Runner, code: str = "PO-01") -> dict:  # type: ignore[type-arg]
+    """Draft PO-01 with 10 fuses + 7 cables, approved and placed."""
+    add_purchase(run, code)
+    line_add(run, "FUSE-01", 10, code=code)
+    line_add(run, "CABLE-01", 7, code=code)
+    ok(run, f"purchase approve {code}", actor="finance.lead")
+    return ok(run, f"purchase place {code}")["purchase_order"]
+
+
+def test_purchase_approve_place_flow(seeded: Runner) -> None:
+    stocked_supplier(seeded)
+    add_purchase(seeded)
+    assert err(seeded, "purchase approve PO-01", actor="finance.lead") == (
+        1,
+        "empty_purchase_order",
+    )
+    line_add(seeded, "FUSE-01", 10)
+    # Creator cannot approve their own order.
+    assert err(seeded, "purchase approve PO-01") == (1, "segregation_of_duties")
+    assert err(seeded, "purchase place PO-01") == (1, "bad_transition")
+    approved = ok(seeded, "purchase approve PO-01", actor="finance.lead")["purchase_order"]
+    assert approved["status"] == "approved"
+    assert approved["approved_by"] == "finance.lead"
+    assert err(seeded, "purchase approve PO-01", actor="other.lead") == (1, "bad_transition")
+    assert err(seeded, "purchase line-add PO-01 --part CABLE-01 --quantity 1") == (
+        1,
+        "purchase_not_draft",
+    )
+    assert err(seeded, "purchase place PO-01 --placed-on 2025-12-31") == (2, "bad_period")
+    placed = ok(seeded, "purchase place PO-01 --placed-on 2026-01-03")["purchase_order"]
+    assert placed["status"] == "placed"
+    assert placed["placed_on"] == "2026-01-03"
+    assert ok(seeded, "supplier show SUP-01")["supplier"]["open_orders"] == 1
+
+
+def test_purchase_cancel_rules(seeded: Runner) -> None:
+    stocked_supplier(seeded)
+    add_purchase(seeded, "PO-DRAFT")
+    cancelled = ok(seeded, "purchase cancel PO-DRAFT --reason no-longer-needed")
+    assert cancelled["purchase_order"]["status"] == "cancelled"
+    assert err(seeded, "purchase cancel PO-DRAFT") == (1, "already_in_status")
+    placed_order(seeded)
+    # Placed but nothing received yet: cancellation still allowed.
+    assert ok(seeded, "purchase cancel PO-01")["purchase_order"]["status"] == "cancelled"
+    assert err(seeded, "purchase place PO-01") == (1, "bad_transition")
+
+
+def test_purchase_supplier_suspended_blocks_approve_and_place(seeded: Runner) -> None:
+    stocked_supplier(seeded)
+    add_purchase(seeded)
+    line_add(seeded, "FUSE-01", 10)
+    ok(seeded, "supplier status SUP-01 suspended")
+    assert err(seeded, "purchase approve PO-01", actor="finance.lead") == (
+        1,
+        "supplier_not_active",
+    )
+    ok(seeded, "supplier status SUP-01 active")
+    ok(seeded, "purchase approve PO-01", actor="finance.lead")
+    ok(seeded, "supplier status SUP-01 suspended")
+    assert err(seeded, "purchase place PO-01") == (1, "supplier_not_active")

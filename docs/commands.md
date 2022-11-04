@@ -627,6 +627,10 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   order off-catalogue at the supplier's default lead time. Adding a
   part already on the order tops its quantity up at the same price.
 - `purchase line-remove CODE --part PART` — draft only.
+- `purchase approve CODE` — second person, non-empty draft, active
+  supplier. `purchase place CODE [--placed-on DATE]` — approved only.
+- `purchase cancel CODE [--reason TEXT]` — refused once anything has
+  been received.
 - `purchase list [--status S] [--supplier SUP] [--site SITE]`,
   `purchase show CODE` — totals and the expected date (ordered date
   plus the longest line lead time) are computed from the lines.
