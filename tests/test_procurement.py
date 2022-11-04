@@ -139,3 +139,54 @@ def test_supplier_catalog_errors(seeded: Runner) -> None:
         1,
         "supplier_not_active",
     )
+
+
+def add_purchase(run: Runner, code: str = "PO-01", ordered: str = "2026-01-01",
+                 supplier: str = "SUP-01", site: str = "SITE-01") -> dict:  # type: ignore[type-arg]
+    text = f"purchase add {code} --supplier {supplier} --site {site} --ordered-on {ordered}"
+    return ok(run, text)["purchase_order"]
+
+
+def stocked_supplier(run: Runner) -> None:
+    """SUP-01 (14d) catalogues FUSE-01 at 12.50/5d and CABLE-01 at 3.00."""
+    add_supplier(run, lead=14)
+    add_part(run)
+    add_part(run, "CABLE-01", reorder=2)
+    catalog(run, extra="--lead-time-days 5 --min-order-quantity 4")
+    catalog(run, part="CABLE-01", price="3")
+
+
+def test_purchase_draft_defaults(seeded: Runner) -> None:
+    stocked_supplier(seeded)
+    draft = add_purchase(seeded)
+    assert draft["status"] == "draft"
+    assert draft["total_cents"] == 0
+    assert draft["expected_on"] == "2026-01-15"  # supplier default lead, no lines yet
+    assert draft["lines"] == []
+    assert ok(seeded, "purchase list --status draft")["count"] == 1
+    assert ok(seeded, "purchase list --site SITE-01 --supplier SUP-01")["count"] == 1
+    assert ok(seeded, "purchase list --status placed")["count"] == 0
+    status, _, text = seeded("purchase", "list", as_json=False)
+    assert status == 0 and "PO-01" in text
+
+
+def test_purchase_add_errors(seeded: Runner) -> None:
+    stocked_supplier(seeded)
+    add_purchase(seeded)
+    cases = [
+        ("purchase add PO-01 --supplier SUP-01 --site SITE-01 --ordered-on 2026-01-02",
+         1, "duplicate_code"),
+        ("purchase add PO-02 --supplier SUP-99 --site SITE-01 --ordered-on 2026-01-02",
+         1, "supplier_not_found"),
+        ("purchase add PO-02 --supplier SUP-01 --site SITE-99 --ordered-on 2026-01-02",
+         1, "site_not_found"),
+        ("purchase add PO-02 --supplier SUP-01 --site SITE-01 --ordered-on 2026-13-01",
+         2, "bad_date"),
+        ("purchase show PO-99", 1, "purchase_order_not_found"),
+    ]
+    for text, want_status, want_error in cases:
+        assert err(seeded, text) == (want_status, want_error), text
+    ok(seeded, "supplier status SUP-01 suspended")
+    assert err(
+        seeded, "purchase add PO-02 --supplier SUP-01 --site SITE-01 --ordered-on 2026-01-02"
+    ) == (1, "supplier_not_active")

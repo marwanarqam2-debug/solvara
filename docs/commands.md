@@ -619,6 +619,12 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `supplier list [--status active|suspended|terminated] [--kind K]`,
   `supplier show CODE` — with catalogue and open-order counts.
 
+- `purchase add CODE --supplier SUP --site SITE --ordered-on DATE [--note TEXT]`
+  — draft an order for delivery to a site; the supplier must be active.
+- `purchase list [--status S] [--supplier SUP] [--site SITE]`,
+  `purchase show CODE` — totals and the expected date (ordered date
+  plus the longest line lead time) are computed from the lines.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,

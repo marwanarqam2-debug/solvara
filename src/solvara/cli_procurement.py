@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from solvara import suppliers
+from solvara import purchases, suppliers
 from solvara.cli_common import CODE_ARG, NOTE_ARG, arg, command_group, entity_handler, list_handler
 from solvara.units import parse_money_cents, parse_percent_bp
 
@@ -128,5 +128,60 @@ def _supplier_commands() -> tuple[Any, ...]:
     )
 
 
+_PO_COLUMNS = ["code", "supplier", "site", "status", "ordered_on", "expected_on", "total_usd"]
+_purchase_add = entity_handler(
+    "purchase_order",
+    _PO_COLUMNS,
+    lambda a, s, actor: purchases.add_purchase(
+        s,
+        actor,
+        code=a.code,
+        supplier_code=a.supplier,
+        site_code=a.site,
+        ordered_on=a.ordered_on,
+        note=a.note or "",
+    ),
+)
+_purchase_list = list_handler(
+    "purchase_orders",
+    _PO_COLUMNS,
+    lambda a, s: purchases.list_purchases(
+        s, status=a.status, supplier_code=a.supplier, site_code=a.site
+    ),
+)
+_purchase_show = entity_handler(
+    "purchase_order", [], lambda a, s, actor: purchases.get_purchase(s, a.code)
+)
+
+
+def _purchase_commands() -> tuple[Any, ...]:
+    return (
+        (
+            "add",
+            "draft a purchase order",
+            _purchase_add,
+            (
+                CODE_ARG,
+                arg("--supplier", required=True),
+                arg("--site", required=True),
+                arg("--ordered-on", required=True),
+                NOTE_ARG,
+            ),
+        ),
+        (
+            "list",
+            "list purchase orders",
+            _purchase_list,
+            (
+                arg("--status", choices=purchases.PO_STATUSES),
+                arg("--supplier"),
+                arg("--site"),
+            ),
+        ),
+        ("show", "show one purchase order with its lines", _purchase_show, (CODE_ARG,)),
+    )
+
+
 def register(sub: Any) -> None:
     command_group(sub, "supplier", "spare-part suppliers", _supplier_commands())
+    command_group(sub, "purchase", "spare-part purchase orders", _purchase_commands())
