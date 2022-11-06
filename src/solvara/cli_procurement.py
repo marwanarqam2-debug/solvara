@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from solvara import purchase_lifecycle, purchases, suppliers
+from solvara import purchase_lifecycle, purchases, receipts, suppliers
 from solvara.cli_common import CODE_ARG, NOTE_ARG, arg, command_group, entity_handler, list_handler
 from solvara.units import parse_money_cents, parse_optional_money_cents, parse_percent_bp
 
@@ -252,6 +252,61 @@ def _purchase_commands() -> tuple[Any, ...]:
     )
 
 
+_RECEIPT_COLUMNS = ["code", "purchase_order", "site", "received_on", "status", "total_quantity"]
+_receipt_record = entity_handler(
+    "receipt",
+    _RECEIPT_COLUMNS,
+    lambda a, s, actor: receipts.record_receipt(
+        s,
+        actor,
+        code=a.code,
+        purchase_code=a.purchase,
+        received_on=a.received_on,
+        lines_text=a.lines,
+        note=a.note or "",
+    ),
+)
+_receipt_list = list_handler(
+    "receipts",
+    _RECEIPT_COLUMNS,
+    lambda a, s: receipts.list_receipts(
+        s, purchase_code=a.purchase, status=a.status, site_code=a.site
+    ),
+)
+_receipt_show = entity_handler(
+    "receipt", [], lambda a, s, actor: receipts.get_receipt(s, a.code)
+)
+
+
+def _receipt_commands() -> tuple[Any, ...]:
+    return (
+        (
+            "record",
+            "record a delivery against a placed order into stock",
+            _receipt_record,
+            (
+                CODE_ARG,
+                arg("--purchase", required=True),
+                arg("--received-on", required=True),
+                arg("--lines", required=True, help="PART:QTY,PART:QTY"),
+                NOTE_ARG,
+            ),
+        ),
+        (
+            "list",
+            "list goods receipts",
+            _receipt_list,
+            (
+                arg("--purchase"),
+                arg("--status", choices=receipts.RECEIPT_STATUSES),
+                arg("--site"),
+            ),
+        ),
+        ("show", "show one goods receipt", _receipt_show, (CODE_ARG,)),
+    )
+
+
 def register(sub: Any) -> None:
     command_group(sub, "supplier", "spare-part suppliers", _supplier_commands())
     command_group(sub, "purchase", "spare-part purchase orders", _purchase_commands())
+    command_group(sub, "receipt", "goods receipts into stock", _receipt_commands())

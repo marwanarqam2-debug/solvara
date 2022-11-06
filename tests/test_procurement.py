@@ -306,3 +306,88 @@ def test_purchase_supplier_suspended_blocks_approve_and_place(seeded: Runner) ->
     ok(seeded, "purchase approve PO-01", actor="finance.lead")
     ok(seeded, "supplier status SUP-01 suspended")
     assert err(seeded, "purchase place PO-01") == (1, "supplier_not_active")
+
+
+def receive(run: Runner, code: str, lines: str, on: str = "2026-01-10",
+            purchase: str = "PO-01") -> dict:  # type: ignore[type-arg]
+    text = f"receipt record {code} --purchase {purchase} --received-on {on} --lines {lines}"
+    return ok(run, text)["receipt"]
+
+
+def stock_balance(run: Runner, part: str) -> int:
+    rows = ok(run, f"part stock --part {part} --site SITE-01")["stock"]
+    return int(rows[0]["balance"]) if rows else 0
+
+
+def test_receipt_partial_then_full_posts_stock(seeded: Runner) -> None:
+    stocked_supplier(seeded)
+    placed_order(seeded)
+    first = receive(seeded, "GR-01", "FUSE-01:4,CABLE-01:7")
+    assert first["purchase_status"] == "partially_received"
+    assert first["stock_balances"] == {"FUSE-01": 4, "CABLE-01": 7}
+    assert first["total_quantity"] == 11
+    order = ok(seeded, "purchase show PO-01")["purchase_order"]
+    assert order["status"] == "partially_received"
+    assert order["received_quantity"] == 11
+    assert order["received_value_cents"] == 4 * 1250 + 7 * 300
+    assert order["outstanding_cents"] == order["total_cents"] - 7100
+    assert stock_balance(seeded, "FUSE-01") == 4
+    movements = ok(seeded, "part movements --part FUSE-01 --kind receipt")["movements"]
+    assert [m["code"] for m in movements] == ["GR-01-FUSE-01"]
+    second = receive(seeded, "GR-02", "FUSE-01:6", on="2026-01-20")
+    assert second["purchase_status"] == "received"
+    assert stock_balance(seeded, "FUSE-01") == 10
+    listed = ok(seeded, "receipt list --purchase PO-01 --status recorded")
+    assert [r["code"] for r in listed["receipts"]] == ["GR-01", "GR-02"]
+    assert ok(seeded, "receipt show GR-01")["receipt"]["site"] == "SITE-01"
+    # A fully received order refuses further receipts and cancellation.
+    assert err(
+        seeded,
+        "receipt record GR-03 --purchase PO-01 --received-on 2026-01-21 --lines FUSE-01:1",
+    ) == (1, "purchase_not_open")
+    assert err(seeded, "purchase cancel PO-01") == (1, "purchase_has_receipts")
+
+
+def test_receipt_over_receipt_and_line_errors(seeded: Runner) -> None:
+    stocked_supplier(seeded)
+    placed_order(seeded)
+    receive(seeded, "GR-01", "FUSE-01:8")
+    cases = [
+        ("receipt record GR-02 --purchase PO-01 --received-on 2026-01-11 --lines FUSE-01:3",
+         1, "over_receipt"),
+        ("receipt record GR-02 --purchase PO-01 --received-on 2026-01-11 --lines MOTOR-01:1",
+         1, "part_not_on_order"),
+        ("receipt record GR-01 --purchase PO-01 --received-on 2026-01-11 --lines FUSE-01:1",
+         1, "duplicate_code"),
+        ("receipt record GR-02 --purchase PO-99 --received-on 2026-01-11 --lines FUSE-01:1",
+         1, "purchase_order_not_found"),
+        ("receipt record GR-02 --purchase PO-01 --received-on 2025-12-31 --lines FUSE-01:1",
+         2, "bad_period"),
+        ("receipt record GR-02 --purchase PO-01 --received-on 2026-01-11 --lines FUSE-01",
+         2, "bad_receipt_line"),
+        ("receipt record GR-02 --purchase PO-01 --received-on 2026-01-11 --lines FUSE-01:x",
+         2, "bad_quantity"),
+        ("receipt record GR-02 --purchase PO-01 --received-on 2026-01-11 --lines FUSE-01:0",
+         2, "non_positive_value"),
+        (
+            "receipt record GR-02 --purchase PO-01 --received-on 2026-01-11"
+            " --lines FUSE-01:1,FUSE-01:1",
+            2,
+            "duplicate_receipt_line",
+        ),
+        ("receipt show GR-99", 1, "goods_receipt_not_found"),
+    ]
+    for text, want_status, want_error in cases:
+        assert err(seeded, text) == (want_status, want_error), text
+    # Nothing from the refused receipts reached stock.
+    assert stock_balance(seeded, "FUSE-01") == 8
+
+
+def test_receipt_against_draft_refused(seeded: Runner) -> None:
+    stocked_supplier(seeded)
+    add_purchase(seeded)
+    line_add(seeded, "FUSE-01", 10)
+    assert err(
+        seeded,
+        "receipt record GR-01 --purchase PO-01 --received-on 2026-01-10 --lines FUSE-01:1",
+    ) == (1, "purchase_not_open")

@@ -635,6 +635,13 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   `purchase show CODE` — totals and the expected date (ordered date
   plus the longest line lead time) are computed from the lines.
 
+- `receipt record CODE --purchase PO --received-on DATE --lines PART:QTY[,PART:QTY] [--note TEXT]`
+  — receive against a placed/partially-received order; each line
+  posts a stock receipt at the order's site and cumulative received
+  quantity may not exceed the ordered quantity.
+- `receipt list [--purchase PO] [--status recorded|void] [--site SITE]`,
+  `receipt show CODE`
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,
