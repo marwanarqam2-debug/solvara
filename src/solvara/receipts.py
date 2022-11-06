@@ -240,3 +240,46 @@ def list_receipts(
         ),
     )
     return [present_receipt(store, row) for row in rows]
+
+
+def void_receipt(store: Store, actor: str, code: str, *, reason: str) -> Payload:
+    """Reverse a receipt: stock out, counts down, order status refreshed."""
+    reason = validate.optional_text(reason, "reason")
+    if not reason:
+        raise ValidationError("voiding a receipt requires a reason", code="note_required")
+    with store.transaction():
+        row = receipt_row(store, code)
+        if row["status"] == "void":
+            raise ConflictError(f"goods receipt {code} is already void", code="already_in_status")
+        entity.require_second_person(
+            row["received_by"], actor, f"{actor} recorded {code} and cannot void it"
+        )
+        site = get_site_row(store, str(row["site_code"]))
+        stamp = format_instant(now_utc())
+        for line in _receipt_lines(store, int(row["id"])):
+            part = stock.part_row(store, str(line["part"]))
+            stock.record_movement(
+                store,
+                actor,
+                code=f"VOID-{code}-{line['part']}",
+                part=part,
+                site=site,
+                kind="adjustment",
+                quantity_delta=-int(line["quantity"]),
+                note=f"void of goods receipt {code}: {reason}",
+            )
+            store.execute(
+                "UPDATE purchase_lines SET received_quantity = received_quantity - ?,"
+                " updated_at = ? WHERE po_id = ? AND part_id = ?",
+                (line["quantity"], stamp, row["po_id"], part["id"]),
+            )
+        store.execute(
+            "UPDATE goods_receipts SET status = 'void', voided_by = ?,"
+            " void_reason = ?, updated_at = ? WHERE id = ?",
+            (actor, reason, stamp, row["id"]),
+        )
+        store.audit(actor, "receipt.void", "goods_receipt", code, reason)
+        order_status = _refresh_order_status(store, int(row["po_id"]))
+        result = present_receipt(store, receipt_row(store, code))
+        result["purchase_status"] = order_status
+        return result

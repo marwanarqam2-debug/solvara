@@ -271,6 +271,7 @@ MUTATING = frozenset(
         "purchase place",
         "purchase cancel",
         "receipt record",
+        "receipt void",
         "user add",
         "user status",
         "import",

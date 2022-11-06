@@ -391,3 +391,46 @@ def test_receipt_against_draft_refused(seeded: Runner) -> None:
         seeded,
         "receipt record GR-01 --purchase PO-01 --received-on 2026-01-10 --lines FUSE-01:1",
     ) == (1, "purchase_not_open")
+
+
+def test_receipt_void_reverses_stock_and_order(seeded: Runner) -> None:
+    stocked_supplier(seeded)
+    placed_order(seeded)
+    receive(seeded, "GR-01", "FUSE-01:10,CABLE-01:7")
+    assert err(seeded, "receipt void GR-01 --reason wrong-delivery") == (
+        1,
+        "segregation_of_duties",
+    )
+    voided = ok(
+        seeded, "receipt void GR-01 --reason wrong-delivery", actor="stores.lead"
+    )["receipt"]
+    assert voided["status"] == "void"
+    assert voided["voided_by"] == "stores.lead"
+    assert voided["purchase_status"] == "placed"
+    assert stock_balance(seeded, "FUSE-01") == 0
+    order = ok(seeded, "purchase show PO-01")["purchase_order"]
+    assert order["received_quantity"] == 0
+    assert err(seeded, "receipt void GR-01 --reason again", actor="stores.lead") == (
+        1,
+        "already_in_status",
+    )
+    # The order can be received again after the void, and then cancelled
+    # only once that receipt is voided too.
+    receive(seeded, "GR-02", "FUSE-01:4")
+    assert err(seeded, "purchase cancel PO-01") == (1, "purchase_has_receipts")
+    ok(seeded, "receipt void GR-02 --reason damaged", actor="stores.lead")
+    assert ok(seeded, "purchase cancel PO-01")["purchase_order"]["status"] == "cancelled"
+
+
+def test_receipt_void_refused_when_stock_consumed(seeded: Runner) -> None:
+    stocked_supplier(seeded)
+    placed_order(seeded)
+    receive(seeded, "GR-01", "FUSE-01:10")
+    ok(seeded, "part adjust ADJ-01 --part FUSE-01 --site SITE-01"
+               " --quantity-delta -9 --reason issued-to-crew")
+    assert err(seeded, "receipt void GR-01 --reason recall", actor="stores.lead") == (
+        1,
+        "insufficient_stock",
+    )
+    assert ok(seeded, "receipt show GR-01")["receipt"]["status"] == "recorded"
+    assert stock_balance(seeded, "FUSE-01") == 1

@@ -639,6 +639,9 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   — receive against a placed/partially-received order; each line
   posts a stock receipt at the order's site and cumulative received
   quantity may not exceed the ordered quantity.
+- `receipt void CODE --reason TEXT` — second person; reverses the
+  stock movements and received counts, refused when the stock has
+  already been consumed.
 - `receipt list [--purchase PO] [--status recorded|void] [--site SITE]`,
   `receipt show CODE`
 

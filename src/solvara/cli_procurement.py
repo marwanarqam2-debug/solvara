@@ -278,6 +278,13 @@ _receipt_show = entity_handler(
 )
 
 
+_receipt_void = entity_handler(
+    "receipt",
+    _RECEIPT_COLUMNS,
+    lambda a, s, actor: receipts.void_receipt(s, actor, a.code, reason=a.reason),
+)
+
+
 def _receipt_commands() -> tuple[Any, ...]:
     return (
         (
@@ -303,6 +310,12 @@ def _receipt_commands() -> tuple[Any, ...]:
             ),
         ),
         ("show", "show one goods receipt", _receipt_show, (CODE_ARG,)),
+        (
+            "void",
+            "void a receipt, reversing its stock (second person)",
+            _receipt_void,
+            (CODE_ARG, arg("--reason", required=True)),
+        ),
     )
 
 
