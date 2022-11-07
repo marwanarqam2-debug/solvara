@@ -459,5 +459,8 @@ def test_purchase_overdue_report_exit_and_arithmetic(seeded: Runner) -> None:
         "purchase", "overdue", "--as-of", "2026-02-01", as_json=False
     )
     assert status == 1 and "overdue_count: 1" in text
-    filtered = ok(seeded, "purchase overdue --as-of 2026-02-01 --supplier SUP-01")
-    assert filtered["overdue_report"]["overdue"][0]["code"] == "PO-02"
+    status, payload, _ = seeded(
+        "purchase", "overdue", "--as-of", "2026-02-01", "--supplier", "SUP-01"
+    )
+    assert status == 1
+    assert payload["overdue_report"]["overdue"][0]["code"] == "PO-02"  # type: ignore[index]
