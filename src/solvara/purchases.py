@@ -33,7 +33,7 @@ PO_STATUSES = (
 )
 OPEN_STATUSES = ("placed", "partially_received")
 
-_SELECT = (
+ORDER_SELECT = (
     "SELECT purchase_orders.*, suppliers.code AS supplier_code,"
     " suppliers.lead_time_days AS supplier_lead_days,"
     " sites.code AS site_code FROM purchase_orders"
@@ -51,7 +51,7 @@ _SPEC: entity.Spec = (
     "approved_by",
     "note",
 )
-purchase_row = entity.row_lookup(_SELECT, "purchase_orders", "purchase order")
+purchase_row = entity.row_lookup(ORDER_SELECT, "purchase_orders", "purchase order")
 
 _LINE_SELECT = (
     "SELECT purchase_lines.*, spare_parts.code AS part_code,"
@@ -173,7 +173,7 @@ def list_purchases(
     supplier_filter = validate.optional_code(supplier_code, "supplier")
     site_filter = validate.optional_code(site_code, "site")
     rows = store.fetch_all(
-        f"{_SELECT} WHERE (? IS NULL OR purchase_orders.status = ?)"
+        f"{ORDER_SELECT} WHERE (? IS NULL OR purchase_orders.status = ?)"
         " AND (? IS NULL OR suppliers.code = ?)"
         " AND (? IS NULL OR sites.code = ?)"
         " ORDER BY purchase_orders.ordered_on, purchase_orders.code",

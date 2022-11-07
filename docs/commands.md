@@ -635,6 +635,9 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   `purchase show CODE` — totals and the expected date (ordered date
   plus the longest line lead time) are computed from the lines.
 
+- `purchase overdue --as-of DATE [--supplier SUP]` — placed orders
+  past their computed expected date, most overdue first; exits `1`
+  when any exist.
 - `receipt record CODE --purchase PO --received-on DATE --lines PART:QTY[,PART:QTY] [--note TEXT]`
   — receive against a placed/partially-received order; each line
   posts a stock receipt at the order's site and cumulative received

@@ -434,3 +434,30 @@ def test_receipt_void_refused_when_stock_consumed(seeded: Runner) -> None:
     )
     assert ok(seeded, "receipt show GR-01")["receipt"]["status"] == "recorded"
     assert stock_balance(seeded, "FUSE-01") == 1
+
+
+def test_purchase_overdue_report_exit_and_arithmetic(seeded: Runner) -> None:
+    stocked_supplier(seeded)
+    placed_order(seeded)  # ordered 2026-01-01, expected 2026-01-15
+    add_purchase(seeded, "PO-02", ordered="2026-01-20")
+    line_add(seeded, "FUSE-01", 4, code="PO-02")
+    ok(seeded, "purchase approve PO-02", actor="finance.lead")
+    ok(seeded, "purchase place PO-02")
+    # PO-02 expected 2026-01-25 (5-day lead): not overdue on the 20th.
+    status, payload, _ = seeded("purchase", "overdue", "--as-of", "2026-01-20")
+    assert status == 1
+    report = payload["overdue_report"]  # type: ignore[index]
+    assert report["overdue_count"] == 1
+    assert report["overdue"][0]["code"] == "PO-01"
+    assert report["overdue"][0]["days_overdue"] == 5
+    assert report["outstanding_cents"] == 14600
+    receive(seeded, "GR-01", "FUSE-01:10,CABLE-01:7", on="2026-01-21")
+    status, payload, _ = seeded("purchase", "overdue", "--as-of", "2026-01-20")
+    assert status == 0
+    assert payload["overdue_report"]["overdue_count"] == 0  # type: ignore[index]
+    status, _, text = seeded(
+        "purchase", "overdue", "--as-of", "2026-02-01", as_json=False
+    )
+    assert status == 1 and "overdue_count: 1" in text
+    filtered = ok(seeded, "purchase overdue --as-of 2026-02-01 --supplier SUP-01")
+    assert filtered["overdue_report"]["overdue"][0]["code"] == "PO-02"

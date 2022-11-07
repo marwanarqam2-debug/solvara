@@ -4,8 +4,17 @@ from __future__ import annotations
 
 from typing import Any
 
-from solvara import purchase_lifecycle, purchases, receipts, suppliers
-from solvara.cli_common import CODE_ARG, NOTE_ARG, arg, command_group, entity_handler, list_handler
+from solvara import procurement_reports, purchase_lifecycle, purchases, receipts, suppliers
+from solvara.cli_common import (
+    AS_OF_ARG,
+    CODE_ARG,
+    NOTE_ARG,
+    arg,
+    command_group,
+    entity_handler,
+    list_handler,
+    report_handler,
+)
 from solvara.units import parse_money_cents, parse_optional_money_cents, parse_percent_bp
 
 _SUPPLIER_COLUMNS = ["code", "name", "kind", "lead_time_days", "status", "rating", "open_orders"]
@@ -194,6 +203,13 @@ _purchase_cancel = entity_handler(
 )
 
 
+_purchase_overdue = report_handler(
+    "overdue_report",
+    lambda a, s: procurement_reports.overdue_orders(s, as_of=a.as_of, supplier_code=a.supplier),
+    negative="overdue_count",
+)
+
+
 def _purchase_commands() -> tuple[Any, ...]:
     return (
         (
@@ -248,6 +264,12 @@ def _purchase_commands() -> tuple[Any, ...]:
             "cancel an order with nothing received",
             _purchase_cancel,
             (CODE_ARG, arg("--reason")),
+        ),
+        (
+            "overdue",
+            "placed orders past their expected date; exits 1 when any",
+            _purchase_overdue,
+            (AS_OF_ARG, arg("--supplier")),
         ),
     )
 
