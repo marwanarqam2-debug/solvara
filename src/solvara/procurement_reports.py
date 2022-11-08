@@ -9,6 +9,7 @@ turns into exit 1, matching the other negative-answer reports.
 from __future__ import annotations
 
 from solvara import purchases, validate
+from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import parse_day
@@ -47,9 +48,7 @@ def overdue_orders(store: Store, *, as_of: str, supplier_code: str | None = None
     }
 
 
-def supplier_performance(
-    store: Store, *, as_of: str, supplier_code: str | None = None
-) -> Payload:
+def supplier_performance(store: Store, *, as_of: str, supplier_code: str | None = None) -> Payload:
     """Promised versus actual lead time per supplier.
 
     Promised lead is the computed expected date minus the ordered
@@ -127,9 +126,7 @@ def _ceil_div(numerator: int, denominator: int) -> int:
     return -(-numerator // denominator)
 
 
-def reorder_suggestions(
-    store: Store, *, as_of: str, site_code: str | None = None
-) -> Payload:
+def reorder_suggestions(store: Store, *, as_of: str, site_code: str | None = None) -> Payload:
     """Order suggestions for tracked stock at or below reorder point.
 
     The reorder point is treated as thirty days of cover, so lead
@@ -218,6 +215,83 @@ def reorder_suggestions(
         "suggestion_count": len(suggestions),
         "actionable_count": len(actionable),
         "estimated_cost_cents": sum(
-            int(item["estimated_cost_cents"] or 0) for item in actionable  # type: ignore[arg-type]
+            int(item["estimated_cost_cents"] or 0)
+            for item in actionable  # type: ignore[arg-type]
         ),
+    }
+
+
+def spend_summary(
+    store: Store,
+    *,
+    from_on: str,
+    to_on: str,
+    supplier_code: str | None = None,
+    site_code: str | None = None,
+) -> Payload:
+    """Order value by status and supplier for orders in a window.
+
+    Committed value counts approved and later states; cancelled and
+    draft orders are reported but never committed. Received value is
+    the received share of line totals at snapshotted prices.
+    """
+    start = parse_day(from_on, "from")
+    end = parse_day(to_on, "to")
+    if end < start:
+        raise ValidationError("to must not be before from", code="bad_period")
+    supplier_filter = validate.optional_code(supplier_code, "supplier")
+    site_filter = validate.optional_code(site_code, "site")
+    rows = store.fetch_all(
+        f"{purchases.ORDER_SELECT} WHERE purchase_orders.ordered_on >= ?"
+        " AND purchase_orders.ordered_on <= ?"
+        " AND (? IS NULL OR suppliers.code = ?)"
+        " AND (? IS NULL OR sites.code = ?)"
+        " ORDER BY purchase_orders.ordered_on, purchase_orders.code",
+        (
+            start.isoformat(),
+            end.isoformat(),
+            supplier_filter,
+            supplier_filter,
+            site_filter,
+            site_filter,
+        ),
+    )
+    by_status: dict[str, Payload] = {}
+    by_supplier: dict[str, Payload] = {}
+    committed = 0
+    received_value = 0
+    for row in rows:
+        presented = purchases.present_purchase(store, row, with_lines=False)
+        total = int(presented["total_cents"])  # type: ignore[arg-type]
+        status_bucket = by_status.setdefault(
+            str(row["status"]), {"status": row["status"], "orders": 0, "total_cents": 0}
+        )
+        status_bucket["orders"] = int(status_bucket["orders"]) + 1  # type: ignore[arg-type]
+        status_bucket["total_cents"] = int(status_bucket["total_cents"]) + total  # type: ignore[arg-type]
+        supplier_bucket = by_supplier.setdefault(
+            str(row["supplier_code"]),
+            {
+                "supplier": row["supplier_code"],
+                "orders": 0,
+                "total_cents": 0,
+                "received_value_cents": 0,
+            },
+        )
+        supplier_bucket["orders"] = int(supplier_bucket["orders"]) + 1  # type: ignore[arg-type]
+        supplier_bucket["total_cents"] = int(supplier_bucket["total_cents"]) + total  # type: ignore[arg-type]
+        supplier_bucket["received_value_cents"] = int(
+            supplier_bucket["received_value_cents"]  # type: ignore[arg-type]
+        ) + int(presented["received_value_cents"])  # type: ignore[arg-type]
+        if row["status"] not in ("draft", "cancelled"):
+            committed += total
+            received_value += int(presented["received_value_cents"])  # type: ignore[arg-type]
+    return {
+        "from": start.isoformat(),
+        "to": end.isoformat(),
+        "orders": len(rows),
+        "committed_cents": committed,
+        "received_value_cents": received_value,
+        "outstanding_cents": committed - received_value,
+        "by_status": [by_status[key] for key in sorted(by_status)],
+        "by_supplier": [by_supplier[key] for key in sorted(by_supplier)],
     }

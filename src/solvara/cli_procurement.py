@@ -204,16 +204,12 @@ _purchase_approve = entity_handler(
 _purchase_place = entity_handler(
     "purchase_order",
     _PO_COLUMNS,
-    lambda a, s, actor: purchase_lifecycle.place_purchase(
-        s, actor, a.code, placed_on=a.placed_on
-    ),
+    lambda a, s, actor: purchase_lifecycle.place_purchase(s, actor, a.code, placed_on=a.placed_on),
 )
 _purchase_cancel = entity_handler(
     "purchase_order",
     _PO_COLUMNS,
-    lambda a, s, actor: purchase_lifecycle.cancel_purchase(
-        s, actor, a.code, reason=a.reason or ""
-    ),
+    lambda a, s, actor: purchase_lifecycle.cancel_purchase(s, actor, a.code, reason=a.reason or ""),
 )
 
 
@@ -228,6 +224,14 @@ _purchase_reorder = report_handler(
     "reorder_report",
     lambda a, s: procurement_reports.reorder_suggestions(s, as_of=a.as_of, site_code=a.site),
     negative="actionable_count",
+)
+
+
+_purchase_spend = report_handler(
+    "spend_report",
+    lambda a, s: procurement_reports.spend_summary(
+        s, from_on=a.from_on, to_on=a.to_on, supplier_code=a.supplier, site_code=a.site
+    ),
 )
 
 
@@ -298,6 +302,17 @@ def _purchase_commands() -> tuple[Any, ...]:
             _purchase_reorder,
             (AS_OF_ARG, arg("--site")),
         ),
+        (
+            "spend",
+            "committed and received order value in a window",
+            _purchase_spend,
+            (
+                arg("--from", dest="from_on", required=True),
+                arg("--to", dest="to_on", required=True),
+                arg("--supplier"),
+                arg("--site"),
+            ),
+        ),
     )
 
 
@@ -322,9 +337,7 @@ _receipt_list = list_handler(
         s, purchase_code=a.purchase, status=a.status, site_code=a.site
     ),
 )
-_receipt_show = entity_handler(
-    "receipt", [], lambda a, s, actor: receipts.get_receipt(s, a.code)
-)
+_receipt_show = entity_handler("receipt", [], lambda a, s, actor: receipts.get_receipt(s, a.code))
 
 
 _receipt_void = entity_handler(

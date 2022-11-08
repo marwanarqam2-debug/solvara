@@ -81,8 +81,13 @@ def test_supplier_status_lifecycle(seeded: Runner) -> None:
     assert err(seeded, "supplier status SUP-99 active") == (1, "supplier_not_found")
 
 
-def catalog(run: Runner, supplier: str = "SUP-01", part: str = "FUSE-01", price: str = "12.50",
-            extra: str = "") -> dict:  # type: ignore[type-arg]
+def catalog(
+    run: Runner,
+    supplier: str = "SUP-01",
+    part: str = "FUSE-01",
+    price: str = "12.50",
+    extra: str = "",
+) -> dict:  # type: ignore[type-arg]
     text = f"supplier catalog-add {supplier} --part {part} --unit-price-usd {price} {extra}"
     return ok(run, text)["catalog_part"]
 
@@ -141,8 +146,13 @@ def test_supplier_catalog_errors(seeded: Runner) -> None:
     )
 
 
-def add_purchase(run: Runner, code: str = "PO-01", ordered: str = "2026-01-01",
-                 supplier: str = "SUP-01", site: str = "SITE-01") -> dict:  # type: ignore[type-arg]
+def add_purchase(
+    run: Runner,
+    code: str = "PO-01",
+    ordered: str = "2026-01-01",
+    supplier: str = "SUP-01",
+    site: str = "SITE-01",
+) -> dict:  # type: ignore[type-arg]
     text = f"purchase add {code} --supplier {supplier} --site {site} --ordered-on {ordered}"
     return ok(run, text)["purchase_order"]
 
@@ -174,14 +184,26 @@ def test_purchase_add_errors(seeded: Runner) -> None:
     stocked_supplier(seeded)
     add_purchase(seeded)
     cases = [
-        ("purchase add PO-01 --supplier SUP-01 --site SITE-01 --ordered-on 2026-01-02",
-         1, "duplicate_code"),
-        ("purchase add PO-02 --supplier SUP-99 --site SITE-01 --ordered-on 2026-01-02",
-         1, "supplier_not_found"),
-        ("purchase add PO-02 --supplier SUP-01 --site SITE-99 --ordered-on 2026-01-02",
-         1, "site_not_found"),
-        ("purchase add PO-02 --supplier SUP-01 --site SITE-01 --ordered-on 2026-13-01",
-         2, "bad_date"),
+        (
+            "purchase add PO-01 --supplier SUP-01 --site SITE-01 --ordered-on 2026-01-02",
+            1,
+            "duplicate_code",
+        ),
+        (
+            "purchase add PO-02 --supplier SUP-99 --site SITE-01 --ordered-on 2026-01-02",
+            1,
+            "supplier_not_found",
+        ),
+        (
+            "purchase add PO-02 --supplier SUP-01 --site SITE-99 --ordered-on 2026-01-02",
+            1,
+            "site_not_found",
+        ),
+        (
+            "purchase add PO-02 --supplier SUP-01 --site SITE-01 --ordered-on 2026-13-01",
+            2,
+            "bad_date",
+        ),
         ("purchase show PO-99", 1, "purchase_order_not_found"),
     ]
     for text, want_status, want_error in cases:
@@ -192,8 +214,7 @@ def test_purchase_add_errors(seeded: Runner) -> None:
     ) == (1, "supplier_not_active")
 
 
-def line_add(run: Runner, part: str, quantity: int, extra: str = "",
-             code: str = "PO-01") -> dict:  # type: ignore[type-arg]
+def line_add(run: Runner, part: str, quantity: int, extra: str = "", code: str = "PO-01") -> dict:  # type: ignore[type-arg]
     text = f"purchase line-add {code} --part {part} --quantity {quantity} {extra}"
     return ok(run, text)["purchase_order"]
 
@@ -308,8 +329,9 @@ def test_purchase_supplier_suspended_blocks_approve_and_place(seeded: Runner) ->
     assert err(seeded, "purchase place PO-01") == (1, "supplier_not_active")
 
 
-def receive(run: Runner, code: str, lines: str, on: str = "2026-01-10",
-            purchase: str = "PO-01") -> dict:  # type: ignore[type-arg]
+def receive(
+    run: Runner, code: str, lines: str, on: str = "2026-01-10", purchase: str = "PO-01"
+) -> dict:  # type: ignore[type-arg]
     text = f"receipt record {code} --purchase {purchase} --received-on {on} --lines {lines}"
     return ok(run, text)["receipt"]
 
@@ -353,22 +375,46 @@ def test_receipt_over_receipt_and_line_errors(seeded: Runner) -> None:
     placed_order(seeded)
     receive(seeded, "GR-01", "FUSE-01:8")
     cases = [
-        ("receipt record GR-02 --purchase PO-01 --received-on 2026-01-11 --lines FUSE-01:3",
-         1, "over_receipt"),
-        ("receipt record GR-02 --purchase PO-01 --received-on 2026-01-11 --lines MOTOR-01:1",
-         1, "part_not_on_order"),
-        ("receipt record GR-01 --purchase PO-01 --received-on 2026-01-11 --lines FUSE-01:1",
-         1, "duplicate_code"),
-        ("receipt record GR-02 --purchase PO-99 --received-on 2026-01-11 --lines FUSE-01:1",
-         1, "purchase_order_not_found"),
-        ("receipt record GR-02 --purchase PO-01 --received-on 2025-12-31 --lines FUSE-01:1",
-         2, "bad_period"),
-        ("receipt record GR-02 --purchase PO-01 --received-on 2026-01-11 --lines FUSE-01",
-         2, "bad_receipt_line"),
-        ("receipt record GR-02 --purchase PO-01 --received-on 2026-01-11 --lines FUSE-01:x",
-         2, "bad_quantity"),
-        ("receipt record GR-02 --purchase PO-01 --received-on 2026-01-11 --lines FUSE-01:0",
-         2, "non_positive_value"),
+        (
+            "receipt record GR-02 --purchase PO-01 --received-on 2026-01-11 --lines FUSE-01:3",
+            1,
+            "over_receipt",
+        ),
+        (
+            "receipt record GR-02 --purchase PO-01 --received-on 2026-01-11 --lines MOTOR-01:1",
+            1,
+            "part_not_on_order",
+        ),
+        (
+            "receipt record GR-01 --purchase PO-01 --received-on 2026-01-11 --lines FUSE-01:1",
+            1,
+            "duplicate_code",
+        ),
+        (
+            "receipt record GR-02 --purchase PO-99 --received-on 2026-01-11 --lines FUSE-01:1",
+            1,
+            "purchase_order_not_found",
+        ),
+        (
+            "receipt record GR-02 --purchase PO-01 --received-on 2025-12-31 --lines FUSE-01:1",
+            2,
+            "bad_period",
+        ),
+        (
+            "receipt record GR-02 --purchase PO-01 --received-on 2026-01-11 --lines FUSE-01",
+            2,
+            "bad_receipt_line",
+        ),
+        (
+            "receipt record GR-02 --purchase PO-01 --received-on 2026-01-11 --lines FUSE-01:x",
+            2,
+            "bad_quantity",
+        ),
+        (
+            "receipt record GR-02 --purchase PO-01 --received-on 2026-01-11 --lines FUSE-01:0",
+            2,
+            "non_positive_value",
+        ),
         (
             "receipt record GR-02 --purchase PO-01 --received-on 2026-01-11"
             " --lines FUSE-01:1,FUSE-01:1",
@@ -401,9 +447,9 @@ def test_receipt_void_reverses_stock_and_order(seeded: Runner) -> None:
         1,
         "segregation_of_duties",
     )
-    voided = ok(
-        seeded, "receipt void GR-01 --reason wrong-delivery", actor="stores.lead"
-    )["receipt"]
+    voided = ok(seeded, "receipt void GR-01 --reason wrong-delivery", actor="stores.lead")[
+        "receipt"
+    ]
     assert voided["status"] == "void"
     assert voided["voided_by"] == "stores.lead"
     assert voided["purchase_status"] == "placed"
@@ -426,8 +472,11 @@ def test_receipt_void_refused_when_stock_consumed(seeded: Runner) -> None:
     stocked_supplier(seeded)
     placed_order(seeded)
     receive(seeded, "GR-01", "FUSE-01:10")
-    ok(seeded, "part adjust ADJ-01 --part FUSE-01 --site SITE-01"
-               " --quantity-delta -9 --reason issued-to-crew")
+    ok(
+        seeded,
+        "part adjust ADJ-01 --part FUSE-01 --site SITE-01"
+        " --quantity-delta -9 --reason issued-to-crew",
+    )
     assert err(seeded, "receipt void GR-01 --reason recall", actor="stores.lead") == (
         1,
         "insufficient_stock",
@@ -455,9 +504,7 @@ def test_purchase_overdue_report_exit_and_arithmetic(seeded: Runner) -> None:
     status, payload, _ = seeded("purchase", "overdue", "--as-of", "2026-01-20")
     assert status == 0
     assert payload["overdue_report"]["overdue_count"] == 0  # type: ignore[index]
-    status, _, text = seeded(
-        "purchase", "overdue", "--as-of", "2026-02-01", as_json=False
-    )
+    status, _, text = seeded("purchase", "overdue", "--as-of", "2026-02-01", as_json=False)
     assert status == 1 and "overdue_count: 1" in text
     status, payload, _ = seeded(
         "purchase", "overdue", "--as-of", "2026-02-01", "--supplier", "SUP-01"
@@ -549,3 +596,25 @@ def test_reorder_without_supplier(seeded: Runner) -> None:
     assert item["suggested_supplier"] is None
     assert item["suggested_quantity"] == 5
     assert item["estimated_cost_cents"] is None
+
+
+def test_purchase_spend_summary(seeded: Runner) -> None:
+    stocked_supplier(seeded)
+    placed_order(seeded)
+    receive(seeded, "GR-01", "FUSE-01:4", on="2026-01-10")
+    add_purchase(seeded, "PO-DRAFT", ordered="2026-01-05")
+    line_add(seeded, "CABLE-01", 10, code="PO-DRAFT")
+    add_purchase(seeded, "PO-LATE", ordered="2026-03-01")
+    report = ok(seeded, "purchase spend --from 2026-01-01 --to 2026-01-31")["spend_report"]
+    assert report["orders"] == 2
+    assert report["committed_cents"] == 14600
+    assert report["received_value_cents"] == 5000
+    assert report["outstanding_cents"] == 9600
+    by_status = {row["status"]: row for row in report["by_status"]}
+    assert by_status["partially_received"]["total_cents"] == 14600
+    assert by_status["draft"]["total_cents"] == 3000
+    assert report["by_supplier"][0]["supplier"] == "SUP-01"
+    assert err(seeded, "purchase spend --from 2026-02-01 --to 2026-01-01") == (
+        2,
+        "bad_period",
+    )

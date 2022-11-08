@@ -647,6 +647,9 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   lead-time demand (reorder point treated as thirty days of cover),
   net of open orders and rounded to the minimum order quantity;
   exits `1` when any suggestion is actionable.
+- `purchase spend --from DATE --to DATE [--supplier SUP] [--site SITE]`
+  — committed (approved or later) versus received value, by status
+  and supplier.
 - `receipt record CODE --purchase PO --received-on DATE --lines PART:QTY[,PART:QTY] [--note TEXT]`
   — receive against a placed/partially-received order; each line
   posts a stock receipt at the order's site and cumulative received
