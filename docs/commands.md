@@ -641,6 +641,12 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `purchase overdue --as-of DATE [--supplier SUP]` — placed orders
   past their computed expected date, most overdue first; exits `1`
   when any exist.
+- `purchase reorder --as-of DATE [--site SITE]` — tracked stock at
+  or below its reorder point with a suggested supplier (cheapest
+  active catalogue row) and quantity covering the deficit plus
+  lead-time demand (reorder point treated as thirty days of cover),
+  net of open orders and rounded to the minimum order quantity;
+  exits `1` when any suggestion is actionable.
 - `receipt record CODE --purchase PO --received-on DATE --lines PART:QTY[,PART:QTY] [--note TEXT]`
   — receive against a placed/partially-received order; each line
   posts a stock receipt at the order's site and cumulative received

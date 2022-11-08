@@ -492,3 +492,60 @@ def test_supplier_lead_time_performance(seeded: Runner) -> None:
     assert by_code["SUP-02"]["on_time_bp"] is None
     only = ok(seeded, "supplier performance --as-of 2026-03-01 --supplier SUP-02")
     assert only["performance"]["count"] == 1
+
+
+def test_reorder_suggestion_arithmetic(seeded: Runner) -> None:
+    stocked_supplier(seeded)  # FUSE reorder 10, SUP-01 12.50 lead 5 min 4
+    add_supplier(seeded, "SUP-02", lead=30)
+    catalog(seeded, supplier="SUP-02", price="9.00")  # cheaper wins
+    ok(seeded, "part receive STK-01 --part FUSE-01 --site SITE-01 --quantity 3")
+    ok(seeded, "part receive STK-02 --part CABLE-01 --site SITE-01 --quantity 5")
+    status, payload, _ = seeded("purchase", "reorder", "--as-of", "2026-02-01")
+    assert status == 1
+    report = payload["reorder_report"]  # type: ignore[index]
+    # Cable balance 5 > reorder 2: only the fuse is suggested.
+    assert report["suggestion_count"] == 1
+    item = report["suggestions"][0]
+    assert item["part"] == "FUSE-01"
+    assert item["suggested_supplier"] == "SUP-02"
+    assert item["balance"] == 3
+    assert item["deficit"] == 7
+    assert item["lead_time_days"] == 30
+    assert item["lead_demand"] == 10  # ceil(10 * 30 / 30)
+    # Target 10 + 10 = 20, balance 3, nothing on order: suggest 17.
+    assert item["suggested_quantity"] == 17
+    assert item["estimated_cost_cents"] == 17 * 900
+    assert report["estimated_cost_cents"] == 15300
+
+
+def test_reorder_net_of_open_orders_and_minimum(seeded: Runner) -> None:
+    stocked_supplier(seeded)
+    ok(seeded, "part receive STK-01 --part FUSE-01 --site SITE-01 --quantity 8")
+    placed_order(seeded)  # 10 fuses + 7 cables on order, none received
+    status, payload, _ = seeded("purchase", "reorder", "--as-of", "2026-02-01")
+    report = payload["reorder_report"]  # type: ignore[index]
+    fuse = next(i for i in report["suggestions"] if i["part"] == "FUSE-01")
+    # Lead demand ceil(10*5/30)=2, target 12, gross 4, on order 10: covered.
+    assert fuse["lead_demand"] == 2
+    assert fuse["on_order_quantity"] == 10
+    assert fuse["suggested_quantity"] == 0
+    assert fuse["covered_by_open_order"] is True
+    assert status == 0  # nothing actionable
+    # Cancel the order: gross 4 rounds to the minimum order of 4.
+    ok(seeded, "purchase cancel PO-01")
+    status, payload, _ = seeded("purchase", "reorder", "--as-of", "2026-02-01")
+    assert status == 1
+    fuse = payload["reorder_report"]["suggestions"][0]  # type: ignore[index]
+    assert fuse["suggested_quantity"] == 4
+    assert fuse["estimated_cost_cents"] == 4 * 1250
+
+
+def test_reorder_without_supplier(seeded: Runner) -> None:
+    add_part(seeded, "ORPHAN-01", reorder=6)
+    ok(seeded, "part receive STK-01 --part ORPHAN-01 --site SITE-01 --quantity 1")
+    status, payload, _ = seeded("purchase", "reorder", "--as-of", "2026-02-01")
+    assert status == 1
+    item = payload["reorder_report"]["suggestions"][0]  # type: ignore[index]
+    assert item["suggested_supplier"] is None
+    assert item["suggested_quantity"] == 5
+    assert item["estimated_cost_cents"] is None

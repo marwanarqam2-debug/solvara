@@ -224,6 +224,13 @@ _purchase_overdue = report_handler(
 )
 
 
+_purchase_reorder = report_handler(
+    "reorder_report",
+    lambda a, s: procurement_reports.reorder_suggestions(s, as_of=a.as_of, site_code=a.site),
+    negative="actionable_count",
+)
+
+
 def _purchase_commands() -> tuple[Any, ...]:
     return (
         (
@@ -284,6 +291,12 @@ def _purchase_commands() -> tuple[Any, ...]:
             "placed orders past their expected date; exits 1 when any",
             _purchase_overdue,
             (AS_OF_ARG, arg("--supplier")),
+        ),
+        (
+            "reorder",
+            "reorder suggestions for low stock; exits 1 when actionable",
+            _purchase_reorder,
+            (AS_OF_ARG, arg("--site")),
         ),
     )
 

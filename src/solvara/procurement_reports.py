@@ -121,3 +121,103 @@ def supplier_performance(
             }
         )
     return {"as_of": day.isoformat(), "suppliers": performance, "count": len(performance)}
+
+
+def _ceil_div(numerator: int, denominator: int) -> int:
+    return -(-numerator // denominator)
+
+
+def reorder_suggestions(
+    store: Store, *, as_of: str, site_code: str | None = None
+) -> Payload:
+    """Order suggestions for tracked stock at or below reorder point.
+
+    The reorder point is treated as thirty days of cover, so lead
+    demand is ``ceil(reorder_point * lead_days / 30)`` for the
+    suggested supplier (cheapest active catalogue row, fastest on a
+    tie). The suggested quantity restores the balance to reorder
+    point plus lead demand, less units already on open orders for
+    the site, rounded up to the supplier's minimum order quantity.
+    """
+    day = parse_day(as_of, "as_of")
+    site_filter = validate.optional_code(site_code, "site")
+    low_rows = store.fetch_all(
+        "SELECT spare_parts.id AS part_id, spare_parts.code AS part,"
+        " spare_parts.unit, spare_parts.reorder_point, sites.id AS site_id,"
+        " sites.code AS site, SUM(stock_movements.quantity_delta) AS balance"
+        " FROM stock_movements"
+        " JOIN spare_parts ON spare_parts.id = stock_movements.part_id"
+        " JOIN sites ON sites.id = stock_movements.site_id"
+        " WHERE (? IS NULL OR sites.code = ?)"
+        " GROUP BY spare_parts.id, sites.id"
+        " HAVING balance <= spare_parts.reorder_point"
+        " ORDER BY sites.code, spare_parts.code",
+        (site_filter, site_filter),
+    )
+    suggestions: list[Payload] = []
+    for row in low_rows:
+        catalog = store.fetch_one(
+            "SELECT supplier_parts.*, suppliers.code AS supplier_code,"
+            " suppliers.lead_time_days AS supplier_lead_days"
+            " FROM supplier_parts"
+            " JOIN suppliers ON suppliers.id = supplier_parts.supplier_id"
+            " WHERE supplier_parts.part_id = ? AND suppliers.status = 'active'"
+            " ORDER BY supplier_parts.unit_price_cents,"
+            " COALESCE(supplier_parts.lead_time_days, suppliers.lead_time_days),"
+            " suppliers.code LIMIT 1",
+            (row["part_id"],),
+        )
+        lead = 0
+        if catalog is not None:
+            lead = int(
+                catalog["lead_time_days"]
+                if catalog["lead_time_days"] is not None
+                else catalog["supplier_lead_days"]
+            )
+        on_order_row = store.fetch_one(
+            "SELECT COALESCE(SUM(purchase_lines.quantity"
+            " - purchase_lines.received_quantity), 0) AS qty"
+            " FROM purchase_lines"
+            " JOIN purchase_orders ON purchase_orders.id = purchase_lines.po_id"
+            " WHERE purchase_lines.part_id = ? AND purchase_orders.site_id = ?"
+            " AND purchase_orders.status IN ('placed','partially_received')",
+            (row["part_id"], row["site_id"]),
+        )
+        on_order = int(on_order_row["qty"]) if on_order_row else 0
+        balance = int(row["balance"])
+        reorder_point = int(row["reorder_point"])
+        lead_demand = _ceil_div(reorder_point * lead, 30)
+        gross = max(0, reorder_point + lead_demand - balance)
+        net = max(0, gross - on_order)
+        minimum = int(catalog["min_order_quantity"]) if catalog is not None else 1
+        suggested = _ceil_div(net, minimum) * minimum if net > 0 else 0
+        suggestions.append(
+            {
+                "part": row["part"],
+                "site": row["site"],
+                "unit": row["unit"],
+                "balance": balance,
+                "reorder_point": reorder_point,
+                "deficit": max(0, reorder_point - balance),
+                "lead_time_days": lead if catalog is not None else None,
+                "lead_demand": lead_demand,
+                "on_order_quantity": on_order,
+                "suggested_supplier": catalog["supplier_code"] if catalog else None,
+                "suggested_quantity": suggested,
+                "unit_price_cents": int(catalog["unit_price_cents"]) if catalog else None,
+                "estimated_cost_cents": (
+                    suggested * int(catalog["unit_price_cents"]) if catalog else None
+                ),
+                "covered_by_open_order": net == 0 and on_order > 0,
+            }
+        )
+    actionable = [item for item in suggestions if int(item["suggested_quantity"]) > 0]  # type: ignore[arg-type]
+    return {
+        "as_of": day.isoformat(),
+        "suggestions": suggestions,
+        "suggestion_count": len(suggestions),
+        "actionable_count": len(actionable),
+        "estimated_cost_cents": sum(
+            int(item["estimated_cost_cents"] or 0) for item in actionable  # type: ignore[arg-type]
+        ),
+    }
