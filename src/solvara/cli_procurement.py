@@ -78,6 +78,14 @@ _catalog_remove = entity_handler(
 )
 
 
+_supplier_performance = report_handler(
+    "performance",
+    lambda a, s: procurement_reports.supplier_performance(
+        s, as_of=a.as_of, supplier_code=a.supplier
+    ),
+)
+
+
 def _supplier_commands() -> tuple[Any, ...]:
     return (
         (
@@ -133,6 +141,12 @@ def _supplier_commands() -> tuple[Any, ...]:
             "remove a part from a supplier catalogue",
             _catalog_remove,
             (CODE_ARG, arg("--part", required=True)),
+        ),
+        (
+            "performance",
+            "promised versus actual lead time by supplier",
+            _supplier_performance,
+            (AS_OF_ARG, arg("--supplier")),
         ),
     )
 

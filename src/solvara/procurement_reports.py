@@ -12,6 +12,7 @@ from solvara import purchases, validate
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import parse_day
+from solvara.units import half_up_div, ratio_bp
 
 
 def overdue_orders(store: Store, *, as_of: str, supplier_code: str | None = None) -> Payload:
@@ -44,3 +45,79 @@ def overdue_orders(store: Store, *, as_of: str, supplier_code: str | None = None
         "outstanding_cents": sum(int(item["outstanding_cents"]) for item in overdue),  # type: ignore[arg-type]
         "outstanding_quantity": sum(int(item["outstanding_quantity"]) for item in overdue),  # type: ignore[arg-type]
     }
+
+
+def supplier_performance(
+    store: Store, *, as_of: str, supplier_code: str | None = None
+) -> Payload:
+    """Promised versus actual lead time per supplier.
+
+    Promised lead is the computed expected date minus the ordered
+    date; actual lead for a completed order is its last recorded
+    receipt date minus the ordered date. Averages are milli-days so
+    no float touches the report.
+    """
+    day = parse_day(as_of, "as_of")
+    supplier_filter = validate.optional_code(supplier_code, "supplier")
+    supplier_rows = store.fetch_all(
+        "SELECT * FROM suppliers WHERE (? IS NULL OR code = ?) ORDER BY code",
+        (supplier_filter, supplier_filter),
+    )
+    performance: list[Payload] = []
+    for supplier in supplier_rows:
+        orders = store.fetch_all(
+            f"{purchases.ORDER_SELECT} WHERE purchase_orders.supplier_id = ?"
+            " AND purchase_orders.status IN"
+            " ('placed','partially_received','received')",
+            (supplier["id"],),
+        )
+        promised: list[int] = []
+        actual: list[int] = []
+        late_days: list[int] = []
+        on_time = 0
+        open_overdue = 0
+        for order in orders:
+            lines = purchases.line_rows(store, int(order["id"]))
+            expected = purchases.expected_on(order, lines)
+            ordered = parse_day(str(order["ordered_on"]))
+            promised.append((expected - ordered).days)
+            if order["status"] in purchases.OPEN_STATUSES and expected < day:
+                open_overdue += 1
+            if order["status"] != "received":
+                continue
+            last = store.fetch_one(
+                "SELECT MAX(received_on) AS last_on FROM goods_receipts"
+                " WHERE po_id = ? AND status = 'recorded'",
+                (order["id"],),
+            )
+            if last is None or last["last_on"] is None:
+                continue
+            delivered = parse_day(str(last["last_on"]))
+            actual.append((delivered - ordered).days)
+            if delivered <= expected:
+                on_time += 1
+            else:
+                late_days.append((delivered - expected).days)
+        completed = len(actual)
+        performance.append(
+            {
+                "supplier": supplier["code"],
+                "status": supplier["status"],
+                "orders_placed": len(orders),
+                "orders_received": completed,
+                "open_overdue": open_overdue,
+                "promised_lead_milli_days": (
+                    half_up_div(sum(promised) * 1000, len(promised)) if promised else None
+                ),
+                "actual_lead_milli_days": (
+                    half_up_div(sum(actual) * 1000, completed) if completed else None
+                ),
+                "on_time_bp": ratio_bp(on_time, completed),
+                "late_orders": len(late_days),
+                "avg_lateness_milli_days": (
+                    half_up_div(sum(late_days) * 1000, len(late_days)) if late_days else None
+                ),
+                "worst_lateness_days": max(late_days) if late_days else 0,
+            }
+        )
+    return {"as_of": day.isoformat(), "suppliers": performance, "count": len(performance)}

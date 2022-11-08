@@ -464,3 +464,31 @@ def test_purchase_overdue_report_exit_and_arithmetic(seeded: Runner) -> None:
     )
     assert status == 1
     assert payload["overdue_report"]["overdue"][0]["code"] == "PO-02"  # type: ignore[index]
+
+
+def test_supplier_lead_time_performance(seeded: Runner) -> None:
+    stocked_supplier(seeded)
+    add_supplier(seeded, "SUP-02", lead=3)
+    placed_order(seeded)  # expected 2026-01-15, promised 14 days
+    receive(seeded, "GR-01", "FUSE-01:10,CABLE-01:7", on="2026-01-19")  # 4 days late
+    add_purchase(seeded, "PO-02", ordered="2026-02-01")
+    line_add(seeded, "FUSE-01", 4, code="PO-02")  # expected 2026-02-06, promised 5
+    ok(seeded, "purchase approve PO-02", actor="finance.lead")
+    ok(seeded, "purchase place PO-02")
+    receive(seeded, "GR-02", "FUSE-01:4", on="2026-02-05", purchase="PO-02")  # on time
+    report = ok(seeded, "supplier performance --as-of 2026-03-01")["performance"]
+    by_code = {row["supplier"]: row for row in report["suppliers"]}
+    sup = by_code["SUP-01"]
+    assert sup["orders_placed"] == 2
+    assert sup["orders_received"] == 2
+    assert sup["promised_lead_milli_days"] == 9500  # (14 + 5) / 2
+    assert sup["actual_lead_milli_days"] == 11000  # (18 + 4) / 2
+    assert sup["on_time_bp"] == 5000
+    assert sup["late_orders"] == 1
+    assert sup["avg_lateness_milli_days"] == 4000
+    assert sup["worst_lateness_days"] == 4
+    assert by_code["SUP-02"]["orders_placed"] == 0
+    assert by_code["SUP-02"]["actual_lead_milli_days"] is None
+    assert by_code["SUP-02"]["on_time_bp"] is None
+    only = ok(seeded, "supplier performance --as-of 2026-03-01 --supplier SUP-02")
+    assert only["performance"]["count"] == 1
