@@ -660,6 +660,15 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `receipt list [--purchase PO] [--status recorded|void] [--site SITE]`,
   `receipt show CODE`
 
+## Document control
+
+- `document add CODE --revision N --kind manual|drawing|certificate|report|procedure|other --title TITLE --review-due-on DATE [--site SITE] [--asset ASSET] [--supersedes CODE@REV] [--note TEXT]`
+  — register a draft revision; a family (code) is pinned to one kind
+  and site/asset scope, and (code, revision) is unique.
+- `document list [--status draft|approved|superseded|withdrawn] [--kind K] [--site SITE] [--asset ASSET]`
+- `document show CODE [--revision N]` — the approved revision by
+  default, else the highest; `document history CODE` — every revision.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,
