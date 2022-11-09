@@ -666,6 +666,12 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   — register a draft revision; a family (code) is pinned to one kind
   and site/asset scope, and (code, revision) is unique.
 - `document list [--status draft|approved|superseded|withdrawn] [--kind K] [--site SITE] [--asset ASSET]`
+- `document approve CODE [--revision N] --effective-on DATE` — second
+  person; atomically supersedes the previously approved revision, so
+  exactly one revision is current. Older-than-approved revisions are
+  refused as stale.
+- `document withdraw CODE [--revision N] --reason TEXT` — refused for
+  the approved manual of an operating asset; supersede it instead.
 - `document show CODE [--revision N]` — the approved revision by
   default, else the highest; `document history CODE` — every revision.
 

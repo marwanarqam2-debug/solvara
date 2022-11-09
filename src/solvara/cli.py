@@ -275,6 +275,8 @@ MUTATING = frozenset(
         "receipt record",
         "receipt void",
         "document add",
+        "document approve",
+        "document withdraw",
         "user add",
         "user status",
         "import",

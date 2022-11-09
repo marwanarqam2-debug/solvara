@@ -117,3 +117,81 @@ def test_document_supersedes_validation(seeded: Runner) -> None:
     ]
     for text, want_status, want_error in cases:
         assert err(seeded, text) == (want_status, want_error), text
+
+
+def approve_doc(run: Runner, revision: int, effective: str = "2026-02-01",
+                code: str = "DOC-PV-MANUAL") -> dict:  # type: ignore[type-arg]
+    text = f"document approve {code} --revision {revision} --effective-on {effective}"
+    return ok(run, text, actor="doc.controller")["document"]
+
+
+def test_document_approval_supersedes_previous_revision(seeded: Runner) -> None:
+    add_doc(seeded)
+    assert err(
+        seeded, "document approve DOC-PV-MANUAL --revision 1 --effective-on 2026-02-01"
+    ) == (1, "segregation_of_duties")
+    first = approve_doc(seeded, 1)
+    assert first["status"] == "approved"
+    assert first["approved_by"] == "doc.controller"
+    assert first["effective_on"] == "2026-02-01"
+    add_doc(seeded, revision=2)
+    second = approve_doc(seeded, 2, effective="2026-06-01")
+    assert second["supersedes_code"] == "DOC-PV-MANUAL@1"
+    history = ok(seeded, "document history DOC-PV-MANUAL")["document_history"]
+    assert history["approved_revision"] == 2
+    statuses = {r["revision"]: r["status"] for r in history["revisions"]}
+    assert statuses == {1: "superseded", 2: "approved"}
+    assert ok(seeded, "document show DOC-PV-MANUAL")["document"]["revision"] == 2
+    assert err(
+        seeded,
+        "document approve DOC-PV-MANUAL --revision 2 --effective-on 2026-07-01",
+        actor="doc.controller",
+    ) == (1, "bad_transition")
+
+
+def test_document_stale_revision_and_review_window(seeded: Runner) -> None:
+    add_doc(seeded, revision=1)
+    add_doc(seeded, revision=3)
+    approve_doc(seeded, 3)
+    add_doc(seeded, revision=2)
+    assert err(
+        seeded,
+        "document approve DOC-PV-MANUAL --revision 2 --effective-on 2026-03-01",
+        actor="doc.controller",
+    ) == (1, "stale_revision")
+    add_doc(seeded, "DOC-CERT", revision=1, kind="certificate", review="2026-05-01")
+    assert err(
+        seeded,
+        "document approve DOC-CERT --revision 1 --effective-on 2026-05-01",
+        actor="doc.controller",
+    ) == (2, "bad_period")
+
+
+def test_document_withdraw_rules(seeded: Runner) -> None:
+    add_doc(seeded)
+    approve_doc(seeded, 1)
+    # Approved manual of operating PV-01 cannot be withdrawn.
+    assert err(seeded, "document withdraw DOC-PV-MANUAL --reason obsolete") == (
+        1,
+        "document_in_use",
+    )
+    add_doc(seeded, revision=2)
+    withdrawn = ok(
+        seeded, "document withdraw DOC-PV-MANUAL --revision 2 --reason superseded-draft"
+    )["document"]
+    assert withdrawn["status"] == "withdrawn"
+    assert withdrawn["withdraw_reason"] == "superseded-draft"
+    assert err(
+        seeded, "document withdraw DOC-PV-MANUAL --revision 2 --reason again"
+    ) == (1, "already_in_status")
+    # A site procedure can be withdrawn while approved.
+    add_doc(seeded, "DOC-PROC", kind="procedure", extra="--site SITE-01")
+    approve_doc(seeded, 1, code="DOC-PROC")
+    gone = ok(seeded, "document withdraw DOC-PROC --reason retired")["document"]
+    assert gone["status"] == "withdrawn"
+    # Superseded history cannot be withdrawn.
+    add_doc(seeded, revision=3)
+    approve_doc(seeded, 3, effective="2026-06-01")
+    assert err(
+        seeded, "document withdraw DOC-PV-MANUAL --revision 1 --reason tidy"
+    ) == (1, "bad_transition")

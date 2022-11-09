@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from solvara import documents
+from solvara import document_ops, documents
 from solvara.cli_common import CODE_ARG, NOTE_ARG, arg, command_group, entity_handler, list_handler
 
 _COLUMNS = ["code", "revision", "kind", "title", "status", "site", "asset", "review_due_on"]
@@ -39,6 +39,22 @@ _show = entity_handler(
 )
 _history = entity_handler(
     "document_history", [], lambda a, s, actor: documents.document_history(s, a.code)
+)
+
+
+_approve = entity_handler(
+    "document",
+    _COLUMNS,
+    lambda a, s, actor: document_ops.approve_document(
+        s, actor, a.code, revision=a.revision, effective_on=a.effective_on
+    ),
+)
+_withdraw = entity_handler(
+    "document",
+    _COLUMNS,
+    lambda a, s, actor: document_ops.withdraw_document(
+        s, actor, a.code, revision=a.revision, reason=a.reason
+    ),
 )
 
 
@@ -77,5 +93,17 @@ def register(sub: Any) -> None:
             ),
             ("show", "show the approved or named revision", _show, (CODE_ARG, _REVISION_ARG)),
             ("history", "show every revision of a document", _history, (CODE_ARG,)),
+            (
+                "approve",
+                "approve a draft revision, superseding the current one",
+                _approve,
+                (CODE_ARG, _REVISION_ARG, arg("--effective-on", required=True)),
+            ),
+            (
+                "withdraw",
+                "withdraw a draft or approved revision with a reason",
+                _withdraw,
+                (CODE_ARG, _REVISION_ARG, arg("--reason", required=True)),
+            ),
         ),
     )
