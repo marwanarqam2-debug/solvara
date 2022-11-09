@@ -4,8 +4,18 @@ from __future__ import annotations
 
 from typing import Any
 
-from solvara import document_ops, documents
-from solvara.cli_common import CODE_ARG, NOTE_ARG, arg, command_group, entity_handler, list_handler
+from solvara import document_ops, document_reports, documents
+from solvara.cli_common import (
+    AS_OF_ARG,
+    CODE_ARG,
+    NOTE_ARG,
+    WITHIN_DAYS_ARG,
+    arg,
+    command_group,
+    entity_handler,
+    list_handler,
+    report_handler,
+)
 
 _COLUMNS = ["code", "revision", "kind", "title", "status", "site", "asset", "review_due_on"]
 _REVISION_ARG = arg("--revision", type=int)
@@ -58,6 +68,20 @@ _withdraw = entity_handler(
 )
 
 
+_review = report_handler(
+    "review_report",
+    lambda a, s: document_reports.review_report(
+        s, as_of=a.as_of, within_days=a.within_days
+    ),
+    negative="overdue_count",
+)
+_coverage = report_handler(
+    "coverage_report",
+    lambda a, s: document_reports.coverage_report(s, as_of=a.as_of),
+    negative="uncovered_count",
+)
+
+
 def register(sub: Any) -> None:
     command_group(
         sub,
@@ -104,6 +128,18 @@ def register(sub: Any) -> None:
                 "withdraw a draft or approved revision with a reason",
                 _withdraw,
                 (CODE_ARG, _REVISION_ARG, arg("--reason", required=True)),
+            ),
+            (
+                "review",
+                "approved documents past or nearing review; exits 1 when overdue",
+                _review,
+                (AS_OF_ARG, WITHIN_DAYS_ARG),
+            ),
+            (
+                "coverage",
+                "operating assets without an approved manual; exits 1 when any",
+                _coverage,
+                (AS_OF_ARG,),
             ),
         ),
     )

@@ -675,6 +675,12 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `document show CODE [--revision N]` — the approved revision by
   default, else the highest; `document history CODE` — every revision.
 
+- `document review --as-of DATE [--within-days N]` — approved
+  documents past their review date (exits `1`) and falling due soon.
+- `document coverage --as-of DATE` — operating assets with no
+  approved manual (asset-, site- or fleet-scoped); exits `1` when
+  any asset is uncovered.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,

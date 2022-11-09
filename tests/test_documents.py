@@ -195,3 +195,54 @@ def test_document_withdraw_rules(seeded: Runner) -> None:
     assert err(
         seeded, "document withdraw DOC-PV-MANUAL --revision 1 --reason tidy"
     ) == (1, "bad_transition")
+
+
+def test_document_review_report_overdue_and_due_soon(seeded: Runner) -> None:
+    add_doc(seeded, review="2026-03-01")
+    approve_doc(seeded, 1, effective="2025-03-01")
+    add_doc(seeded, "DOC-PROC", kind="procedure", extra="--site SITE-01", review="2026-04-15")
+    approve_doc(seeded, 1, effective="2025-04-15", code="DOC-PROC")
+    add_doc(seeded, "DOC-DRAFT", kind="report", extra="", review="2026-01-01")
+    status, payload, _ = seeded(
+        "document", "review", "--as-of", "2026-03-11", "--within-days", "60"
+    )
+    assert status == 1
+    report = payload["review_report"]  # type: ignore[index]
+    assert report["overdue_count"] == 1
+    assert report["overdue"][0]["code"] == "DOC-PV-MANUAL"
+    assert report["overdue"][0]["days_overdue"] == 10
+    assert report["due_soon_count"] == 1
+    assert report["due_soon"][0]["days_until_due"] == 35
+    assert report["approved_count"] == 2  # the draft is not counted
+    status, _, text = seeded(
+        "document", "review", "--as-of", "2026-02-01", as_json=False
+    )
+    assert status == 0 and "overdue_count: 0" in text
+    assert err(seeded, "document review --as-of 2026-02-01 --within-days -1") == (
+        2,
+        "negative_value",
+    )
+
+
+def test_document_coverage_report(seeded: Runner) -> None:
+    # PV-01 and BAT-01 operate at SITE-01; neither has a manual yet.
+    status, payload, _ = seeded("document", "coverage", "--as-of", "2026-02-01")
+    assert status == 1
+    report = payload["coverage_report"]  # type: ignore[index]
+    assert report["operating_assets"] == 2
+    assert [row["asset"] for row in report["uncovered"]] == ["BAT-01", "PV-01"]
+    add_doc(seeded)
+    status, payload, _ = seeded("document", "coverage", "--as-of", "2026-02-01")
+    assert status == 1  # a draft manual covers nothing
+    approve_doc(seeded, 1)
+    status, payload, _ = seeded("document", "coverage", "--as-of", "2026-02-01")
+    report = payload["coverage_report"]  # type: ignore[index]
+    assert [row["asset"] for row in report["uncovered"]] == ["BAT-01"]
+    covered = {row["asset"]: row["manuals"] for row in report["covered"]}
+    assert covered["PV-01"] == ["DOC-PV-MANUAL@1"]
+    # A site-scoped manual covers the remaining asset.
+    add_doc(seeded, "DOC-SITE-MANUAL", extra="--site SITE-01")
+    approve_doc(seeded, 1, code="DOC-SITE-MANUAL")
+    status, payload, _ = seeded("document", "coverage", "--as-of", "2026-02-01")
+    assert status == 0
+    assert payload["coverage_report"]["uncovered_count"] == 0  # type: ignore[index]
