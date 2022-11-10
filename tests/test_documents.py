@@ -122,17 +122,19 @@ def test_document_supersedes_validation(seeded: Runner) -> None:
         assert err(seeded, text) == (want_status, want_error), text
 
 
-def approve_doc(run: Runner, revision: int, effective: str = "2026-02-01",
-                code: str = "DOC-PV-MANUAL") -> dict:  # type: ignore[type-arg]
+def approve_doc(
+    run: Runner, revision: int, effective: str = "2026-02-01", code: str = "DOC-PV-MANUAL"
+) -> dict:  # type: ignore[type-arg]
     text = f"document approve {code} --revision {revision} --effective-on {effective}"
     return ok(run, text, actor="doc.controller")["document"]
 
 
 def test_document_approval_supersedes_previous_revision(seeded: Runner) -> None:
     add_doc(seeded)
-    assert err(
-        seeded, "document approve DOC-PV-MANUAL --revision 1 --effective-on 2026-02-01"
-    ) == (1, "segregation_of_duties")
+    assert err(seeded, "document approve DOC-PV-MANUAL --revision 1 --effective-on 2026-02-01") == (
+        1,
+        "segregation_of_duties",
+    )
     first = approve_doc(seeded, 1)
     assert first["status"] == "approved"
     assert first["approved_by"] == "doc.controller"
@@ -184,9 +186,10 @@ def test_document_withdraw_rules(seeded: Runner) -> None:
     )["document"]
     assert withdrawn["status"] == "withdrawn"
     assert withdrawn["withdraw_reason"] == "superseded-draft"
-    assert err(
-        seeded, "document withdraw DOC-PV-MANUAL --revision 2 --reason again"
-    ) == (1, "already_in_status")
+    assert err(seeded, "document withdraw DOC-PV-MANUAL --revision 2 --reason again") == (
+        1,
+        "already_in_status",
+    )
     # A site procedure can be withdrawn while approved.
     add_doc(seeded, "DOC-PROC", kind="procedure", extra="--site SITE-01")
     approve_doc(seeded, 1, code="DOC-PROC")
@@ -195,9 +198,10 @@ def test_document_withdraw_rules(seeded: Runner) -> None:
     # Superseded history cannot be withdrawn.
     add_doc(seeded, revision=3)
     approve_doc(seeded, 3, effective="2026-06-01")
-    assert err(
-        seeded, "document withdraw DOC-PV-MANUAL --revision 1 --reason tidy"
-    ) == (1, "bad_transition")
+    assert err(seeded, "document withdraw DOC-PV-MANUAL --revision 1 --reason tidy") == (
+        1,
+        "bad_transition",
+    )
 
 
 def test_document_review_report_overdue_and_due_soon(seeded: Runner) -> None:
@@ -217,9 +221,7 @@ def test_document_review_report_overdue_and_due_soon(seeded: Runner) -> None:
     assert report["due_soon_count"] == 1
     assert report["due_soon"][0]["days_until_due"] == 35
     assert report["approved_count"] == 2  # the draft is not counted
-    status, _, text = seeded(
-        "document", "review", "--as-of", "2026-02-01", as_json=False
-    )
+    status, _, text = seeded("document", "review", "--as-of", "2026-02-01", as_json=False)
     assert status == 0 and "overdue_count: 0" in text
     assert err(seeded, "document review --as-of 2026-02-01 --within-days -1") == (
         2,
@@ -261,9 +263,7 @@ def test_document_fleet_wide_manual_covers_all(seeded: Runner) -> None:
     assert all(row["manuals"] == ["DOC-FLEET@1"] for row in report["covered"])
 
 
-def test_procurement_and_documents_export_verify_audit(
-    seeded: Runner, tmp_path: Path
-) -> None:
+def test_procurement_and_documents_export_verify_audit(seeded: Runner, tmp_path: Path) -> None:
     from tests.test_procurement import placed_order, receive, stocked_supplier
 
     stocked_supplier(seeded)

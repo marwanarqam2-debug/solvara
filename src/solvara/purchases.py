@@ -129,9 +129,7 @@ def add_purchase(
     code = validate.require_code(code)
     ordered = parse_day(ordered_on, "ordered_on")
     with store.transaction():
-        supplier = suppliers.require_active_supplier(
-            suppliers.supplier_row(store, supplier_code)
-        )
+        supplier = suppliers.require_active_supplier(suppliers.supplier_row(store, supplier_code))
         site = get_site_row(store, site_code)
         if site["status"] == "decommissioned":
             raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
@@ -215,9 +213,7 @@ def add_line(
                 code="not_catalogued",
             )
         price = (
-            unit_price_cents
-            if unit_price_cents is not None
-            else int(catalog["unit_price_cents"])  # type: ignore[index]
+            unit_price_cents if unit_price_cents is not None else int(catalog["unit_price_cents"])  # type: ignore[index]
         )
         minimum = int(catalog["min_order_quantity"]) if catalog is not None else 1
         existing = store.fetch_one(

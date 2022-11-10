@@ -141,8 +141,7 @@ def record_receipt(
             )
         entity.require_unique_code(store, "goods_receipts", code, "goods receipt")
         order_lines = {
-            str(line["part_code"]): line
-            for line in purchases.line_rows(store, int(order["id"]))
+            str(line["part_code"]): line for line in purchases.line_rows(store, int(order["id"]))
         }
         for part_code, quantity in pairs:
             line = order_lines.get(part_code)

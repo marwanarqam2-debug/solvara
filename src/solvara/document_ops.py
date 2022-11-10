@@ -40,9 +40,7 @@ def approve_document(
             f"{actor} created {code}@{row['revision']} and cannot approve it",
         )
         if parse_day(str(row["review_due_on"])) <= effective:
-            raise ValidationError(
-                "review_due_on must be after effective_on", code="bad_period"
-            )
+            raise ValidationError("review_due_on must be after effective_on", code="bad_period")
         family = documents.document_rows(store, code)
         current = next((item for item in family if item["status"] == "approved"), None)
         if current is not None and int(row["revision"]) < int(current["revision"]):
@@ -72,12 +70,8 @@ def approve_document(
             " effective_on = ?, supersedes_code = ?, updated_at = ? WHERE id = ?",
             (actor, effective.isoformat(), supersedes_code, stamp, row["id"]),
         )
-        store.audit(
-            actor, "document.approve", "document", code, f"{code}@{row['revision']}"
-        )
-        return documents.present_document(
-            documents.document_row(store, code, int(row["revision"]))
-        )
+        store.audit(actor, "document.approve", "document", code, f"{code}@{row['revision']}")
+        return documents.present_document(documents.document_row(store, code, int(row["revision"])))
 
 
 def withdraw_document(
@@ -127,6 +121,4 @@ def withdraw_document(
             code,
             f"{code}@{row['revision']}: {reason}",
         )
-        return documents.present_document(
-            documents.document_row(store, code, int(row["revision"]))
-        )
+        return documents.present_document(documents.document_row(store, code, int(row["revision"])))

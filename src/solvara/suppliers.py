@@ -198,8 +198,7 @@ _CATALOG_SPEC: entity.Spec = (
 
 def catalog_row(store: Store, supplier_id: int, part_id: int) -> Row | None:
     return store.fetch_one(
-        f"{_CATALOG_SELECT} WHERE supplier_parts.supplier_id = ?"
-        " AND supplier_parts.part_id = ?",
+        f"{_CATALOG_SELECT} WHERE supplier_parts.supplier_id = ?" " AND supplier_parts.part_id = ?",
         (supplier_id, part_id),
     )
 
@@ -279,9 +278,7 @@ def list_catalog(
     return entity.present_all(rows, _CATALOG_SPEC)
 
 
-def remove_catalog_part(
-    store: Store, actor: str, *, supplier_code: str, part_code: str
-) -> Payload:
+def remove_catalog_part(store: Store, actor: str, *, supplier_code: str, part_code: str) -> Payload:
     with store.transaction():
         supplier = supplier_row(store, supplier_code)
         part = part_row(store, part_code)

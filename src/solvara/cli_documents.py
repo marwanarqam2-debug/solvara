@@ -70,9 +70,7 @@ _withdraw = entity_handler(
 
 _review = report_handler(
     "review_report",
-    lambda a, s: document_reports.review_report(
-        s, as_of=a.as_of, within_days=a.within_days
-    ),
+    lambda a, s: document_reports.review_report(s, as_of=a.as_of, within_days=a.within_days),
     negative="overdue_count",
 )
 _coverage = report_handler(

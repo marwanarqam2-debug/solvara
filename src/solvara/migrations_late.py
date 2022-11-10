@@ -582,7 +582,6 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             " ON budget_allocations(budget_id, category, month)",
         ),
     ),
-
     (
         22,
         (
@@ -621,8 +620,7 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 UNIQUE (supplier_id, part_id)
             )
             """,
-            "CREATE INDEX supplier_parts_part_idx"
-            " ON supplier_parts(part_id, unit_price_cents)",
+            "CREATE INDEX supplier_parts_part_idx" " ON supplier_parts(part_id, unit_price_cents)",
             """
             CREATE TABLE purchase_orders (
                 id INTEGER PRIMARY KEY,
@@ -678,8 +676,7 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX goods_receipts_po_idx"
-            " ON goods_receipts(po_id, status, received_on)",
+            "CREATE INDEX goods_receipts_po_idx" " ON goods_receipts(po_id, status, received_on)",
             """
             CREATE TABLE receipt_lines (
                 id INTEGER PRIMARY KEY,
@@ -718,8 +715,7 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             )
             """,
             "CREATE INDEX documents_family_idx ON documents(code, revision)",
-            "CREATE INDEX documents_status_idx"
-            " ON documents(status, kind, review_due_on)",
+            "CREATE INDEX documents_status_idx" " ON documents(status, kind, review_due_on)",
             "CREATE INDEX documents_asset_idx ON documents(asset_id, kind, status)",
             "CREATE INDEX documents_site_idx ON documents(site_id, kind, status)",
         ),

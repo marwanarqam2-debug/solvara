@@ -144,9 +144,7 @@ def verify_document(store: Store, document: dict[str, Any]) -> Payload:
                 if key in row:
                     # Document families repeat their code per revision;
                     # their identity is the (code, revision) pair.
-                    identity = (
-                        (row[key], row.get("revision")) if table == "documents" else row[key]
-                    )
+                    identity = (row[key], row.get("revision")) if table == "documents" else row[key]
                     if identity in seen:
                         failures.append(
                             {"table": table, "row": index, "error": f"duplicate {key}: {row[key]}"}
