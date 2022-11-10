@@ -618,3 +618,89 @@ def test_purchase_spend_summary(seeded: Runner) -> None:
         2,
         "bad_period",
     )
+
+
+def test_supplier_terminate_refused_with_open_order(seeded: Runner) -> None:
+    stocked_supplier(seeded)
+    placed_order(seeded)
+    assert err(seeded, "supplier status SUP-01 terminated") == (
+        1,
+        "supplier_has_open_orders",
+    )
+    receive(seeded, "GR-01", "FUSE-01:10,CABLE-01:7")
+    assert ok(seeded, "supplier status SUP-01 terminated")["supplier"]["status"] == "terminated"
+
+
+def test_procurement_mutations_require_authorized_actor(seeded: Runner) -> None:
+    from solvara.cli import MUTATING, build_parser, leaf_commands
+
+    stocked_supplier(seeded)
+    placed_order(seeded)
+    ok(seeded, "user add ADMIN1 --name Ada --role admin", actor="ADMIN1")
+    ok(seeded, "user add VIEWER1 --name Vic --role viewer", actor="ADMIN1")
+    for argv in (
+        "supplier add SUP-09 --name X --kind oem --lead-time-days 1",
+        "supplier status SUP-01 suspended",
+        "supplier catalog-add SUP-01 --part FUSE-01 --unit-price-usd 1",
+        "supplier catalog-remove SUP-01 --part FUSE-01",
+        "purchase add PO-09 --supplier SUP-01 --site SITE-01 --ordered-on 2026-01-01",
+        "purchase line-add PO-01 --part FUSE-01 --quantity 4",
+        "purchase line-remove PO-01 --part FUSE-01",
+        "purchase approve PO-01",
+        "purchase place PO-01",
+        "purchase cancel PO-01",
+        "receipt record GR-09 --purchase PO-01 --received-on 2026-01-10 --lines FUSE-01:1",
+        "receipt void GR-09 --reason x",
+        "document add DOC-09 --revision 1 --kind manual --title X --review-due-on 2027-01-01",
+        "document approve DOC-09 --effective-on 2026-01-01",
+        "document withdraw DOC-09 --reason x",
+    ):
+        status, payload, _ = seeded(*argv.split(), actor="VIEWER1")
+        assert (status, payload["error"]) == (1, "viewer_read_only"), argv  # type: ignore[index]
+    leaves = leaf_commands(build_parser())
+    for leaf in (
+        "supplier performance",
+        "purchase overdue",
+        "purchase reorder",
+        "purchase spend",
+        "receipt list",
+        "document review",
+        "document coverage",
+    ):
+        assert leaf in leaves
+        assert leaf not in MUTATING
+    assert seeded("supplier", "list", actor="VIEWER1")[0] == 0
+
+
+def test_procurement_text_output(seeded: Runner) -> None:
+    stocked_supplier(seeded)
+    placed_order(seeded)
+    receive(seeded, "GR-01", "FUSE-01:4")
+    for argv, needle in (
+        (("receipt", "list"), "GR-01"),
+        (("purchase", "show", "PO-01"), "partially_received"),
+        (("supplier", "catalog-list"), "FUSE-01"),
+        (("document", "list"), "(none)"),
+    ):
+        status, _, text = seeded(*argv, as_json=False)
+        assert status == 0 and needle in text, argv
+
+
+def test_purchase_and_receipt_edge_inputs(seeded: Runner) -> None:
+    stocked_supplier(seeded)
+    placed_order(seeded)
+    assert err(
+        seeded,
+        "receipt record GR-01 --purchase PO-01 --received-on 2026-01-10 --lines ,",
+    ) == (2, "bad_receipt_line")
+    assert err(
+        seeded,
+        "receipt record GR-01 --purchase PO-01 --received-on 2026-01-10 --lines FUSE-01:-2",
+    ) == (2, "non_positive_value")
+    assert err(seeded, "receipt void GR-99 --reason x", actor="stores.lead") == (
+        1,
+        "goods_receipt_not_found",
+    )
+    assert err(seeded, "purchase reorder --as-of not-a-date") == (2, "bad_date")
+    filtered = ok(seeded, "purchase reorder --as-of 2026-02-01 --site SITE-01")
+    assert filtered["reorder_report"]["suggestion_count"] == 0
