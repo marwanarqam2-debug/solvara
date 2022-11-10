@@ -27,7 +27,7 @@ def review_report(store: Store, *, as_of: str, within_days: int = 90) -> Payload
         elif due <= horizon:
             document["days_until_due"] = (due - day).days
             due_soon.append(document)
-    overdue.sort(key=lambda item: (-int(item["days_overdue"]), str(item["code"])))  # type: ignore[arg-type]
+    overdue.sort(key=lambda item: (-int(item["days_overdue"]), str(item["code"])))
     due_soon.sort(key=lambda item: (str(item["review_due_on"]), str(item["code"])))
     return {
         "as_of": day.isoformat(),

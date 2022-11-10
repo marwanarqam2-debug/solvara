@@ -38,13 +38,13 @@ def overdue_orders(store: Store, *, as_of: str, supplier_code: str | None = None
             presented["received_quantity"]
         )
         overdue.append(presented)
-    overdue.sort(key=lambda item: (-int(item["days_overdue"]), str(item["code"])))  # type: ignore[arg-type]
+    overdue.sort(key=lambda item: (-int(item["days_overdue"]), str(item["code"])))
     return {
         "as_of": day.isoformat(),
         "overdue": overdue,
         "overdue_count": len(overdue),
-        "outstanding_cents": sum(int(item["outstanding_cents"]) for item in overdue),  # type: ignore[arg-type]
-        "outstanding_quantity": sum(int(item["outstanding_quantity"]) for item in overdue),  # type: ignore[arg-type]
+        "outstanding_cents": sum(int(item["outstanding_cents"]) for item in overdue),
+        "outstanding_quantity": sum(int(item["outstanding_quantity"]) for item in overdue),
     }
 
 
@@ -208,16 +208,13 @@ def reorder_suggestions(store: Store, *, as_of: str, site_code: str | None = Non
                 "covered_by_open_order": net == 0 and on_order > 0,
             }
         )
-    actionable = [item for item in suggestions if int(item["suggested_quantity"]) > 0]  # type: ignore[arg-type]
+    actionable = [item for item in suggestions if int(item["suggested_quantity"]) > 0]
     return {
         "as_of": day.isoformat(),
         "suggestions": suggestions,
         "suggestion_count": len(suggestions),
         "actionable_count": len(actionable),
-        "estimated_cost_cents": sum(
-            int(item["estimated_cost_cents"] or 0)
-            for item in actionable  # type: ignore[arg-type]
-        ),
+        "estimated_cost_cents": sum(int(item["estimated_cost_cents"] or 0) for item in actionable),
     }
 
 
@@ -262,12 +259,12 @@ def spend_summary(
     received_value = 0
     for row in rows:
         presented = purchases.present_purchase(store, row, with_lines=False)
-        total = int(presented["total_cents"])  # type: ignore[arg-type]
+        total = int(presented["total_cents"])
         status_bucket = by_status.setdefault(
             str(row["status"]), {"status": row["status"], "orders": 0, "total_cents": 0}
         )
-        status_bucket["orders"] = int(status_bucket["orders"]) + 1  # type: ignore[arg-type]
-        status_bucket["total_cents"] = int(status_bucket["total_cents"]) + total  # type: ignore[arg-type]
+        status_bucket["orders"] = int(status_bucket["orders"]) + 1
+        status_bucket["total_cents"] = int(status_bucket["total_cents"]) + total
         supplier_bucket = by_supplier.setdefault(
             str(row["supplier_code"]),
             {
@@ -277,14 +274,14 @@ def spend_summary(
                 "received_value_cents": 0,
             },
         )
-        supplier_bucket["orders"] = int(supplier_bucket["orders"]) + 1  # type: ignore[arg-type]
-        supplier_bucket["total_cents"] = int(supplier_bucket["total_cents"]) + total  # type: ignore[arg-type]
+        supplier_bucket["orders"] = int(supplier_bucket["orders"]) + 1
+        supplier_bucket["total_cents"] = int(supplier_bucket["total_cents"]) + total
         supplier_bucket["received_value_cents"] = int(
-            supplier_bucket["received_value_cents"]  # type: ignore[arg-type]
-        ) + int(presented["received_value_cents"])  # type: ignore[arg-type]
+            supplier_bucket["received_value_cents"]
+        ) + int(presented["received_value_cents"])
         if row["status"] not in ("draft", "cancelled"):
             committed += total
-            received_value += int(presented["received_value_cents"])  # type: ignore[arg-type]
+            received_value += int(presented["received_value_cents"])
     return {
         "from": start.isoformat(),
         "to": end.isoformat(),

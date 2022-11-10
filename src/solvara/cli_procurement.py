@@ -7,15 +7,15 @@ from typing import Any
 from solvara import procurement_reports as reports
 from solvara import purchase_lifecycle as lifecycle
 from solvara import purchases, receipts, suppliers
-from solvara.cli_common import AS_OF_ARG, CODE_ARG, NOTE_ARG, arg, command_group
+from solvara.cli_common import AS_OF_ARG, CODE_ARG, NOTE_ARG, Columns, arg, command_group
 from solvara.cli_common import entity_handler as entity
 from solvara.cli_common import list_handler as listing
 from solvara.cli_common import report_handler as report
 from solvara.units import parse_money_cents, parse_optional_money_cents, parse_percent_bp
 
-_SUP = ["code", "name", "kind", "lead_time_days", "status", "rating", "open_orders"]
-_PO = ["code", "supplier", "site", "status", "ordered_on", "expected_on", "total_usd"]
-_GR = ["code", "purchase_order", "site", "received_on", "status", "total_quantity"]
+_SUP: Columns = ["code", "name", "kind", "lead_time_days", "status", "rating", "open_orders"]
+_PO: Columns = ["code", "supplier", "site", "status", "ordered_on", "expected_on", "total_usd"]
+_GR: Columns = ["code", "purchase_order", "site", "received_on", "status", "total_quantity"]
 _PART = arg("--part", required=True)
 _SUPPLIER = arg("--supplier")
 _SITE = arg("--site")

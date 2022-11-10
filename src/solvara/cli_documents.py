@@ -8,6 +8,7 @@ from solvara import document_ops, document_reports, documents
 from solvara.cli_common import (
     AS_OF_ARG,
     CODE_ARG,
+    Columns,
     NOTE_ARG,
     WITHIN_DAYS_ARG,
     arg,
@@ -17,7 +18,16 @@ from solvara.cli_common import (
     report_handler,
 )
 
-_COLUMNS = ["code", "revision", "kind", "title", "status", "site", "asset", "review_due_on"]
+_COLUMNS: Columns = [
+    "code",
+    "revision",
+    "kind",
+    "title",
+    "status",
+    "site",
+    "asset",
+    "review_due_on",
+]
 _REVISION_ARG = arg("--revision", type=int)
 
 _add = entity_handler(

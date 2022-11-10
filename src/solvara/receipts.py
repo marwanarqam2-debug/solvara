@@ -96,7 +96,7 @@ def _receipt_lines(store: Store, receipt_id: int) -> list[Payload]:
 def present_receipt(store: Store, row: Row) -> Payload:
     result = entity.present(row, _SPEC)
     result["lines"] = _receipt_lines(store, int(row["id"]))
-    result["total_quantity"] = sum(int(line["quantity"]) for line in result["lines"])  # type: ignore[arg-type]
+    result["total_quantity"] = sum(int(line["quantity"]) for line in result["lines"])
     return result
 
 
