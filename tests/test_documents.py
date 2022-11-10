@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 from tests.conftest import Runner
 from tests.test_procurement import err, ok
 
@@ -246,3 +249,53 @@ def test_document_coverage_report(seeded: Runner) -> None:
     status, payload, _ = seeded("document", "coverage", "--as-of", "2026-02-01")
     assert status == 0
     assert payload["coverage_report"]["uncovered_count"] == 0  # type: ignore[index]
+
+
+def test_document_fleet_wide_manual_covers_all(seeded: Runner) -> None:
+    add_doc(seeded, "DOC-FLEET", extra="")
+    approve_doc(seeded, 1, code="DOC-FLEET")
+    status, payload, _ = seeded("document", "coverage", "--as-of", "2026-02-01")
+    assert status == 0
+    report = payload["coverage_report"]  # type: ignore[index]
+    assert report["covered_count"] == 2
+    assert all(row["manuals"] == ["DOC-FLEET@1"] for row in report["covered"])
+
+
+def test_procurement_and_documents_export_verify_audit(
+    seeded: Runner, tmp_path: Path
+) -> None:
+    from tests.test_procurement import placed_order, receive, stocked_supplier
+
+    stocked_supplier(seeded)
+    placed_order(seeded)
+    receive(seeded, "GR-01", "FUSE-01:4")
+    add_doc(seeded)
+    approve_doc(seeded, 1)
+    add_doc(seeded, revision=2)
+    approve_doc(seeded, 2, effective="2026-06-01")
+    export_path = tmp_path / "export.json"
+    assert seeded("export", str(export_path))[0] == 0
+    document = json.loads(export_path.read_text())
+    tables = document["tables"]
+    assert [row["code"] for row in tables["suppliers"]] == ["SUP-01"]
+    assert len(tables["supplier_parts"]) == 2
+    assert [row["code"] for row in tables["purchase_orders"]] == ["PO-01"]
+    assert len(tables["purchase_lines"]) == 2
+    assert [row["code"] for row in tables["goods_receipts"]] == ["GR-01"]
+    assert len(tables["receipt_lines"]) == 1
+    # Same family code on two revisions must verify clean.
+    assert [(row["code"], row["revision"]) for row in tables["documents"]] == [
+        ("DOC-PV-MANUAL", 1),
+        ("DOC-PV-MANUAL", 2),
+    ]
+    assert seeded("verify", str(export_path))[0] == 0
+    audit = ok(seeded, "audit --entity document --code DOC-PV-MANUAL")["audit"]
+    assert [entry["action"] for entry in audit] == [
+        "document.add",
+        "document.approve",
+        "document.add",
+        "document.supersede",
+        "document.approve",
+    ]
+    receipt_audit = ok(seeded, "audit --entity goods_receipt")["audit"]
+    assert [entry["action"] for entry in receipt_audit] == ["receipt.record"]
