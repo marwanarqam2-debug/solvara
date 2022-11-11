@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from tests.conftest import Runner
-from tests.test_procurement import err, ok
+from tests.test_procurement import assert_error_cases, err, ok
 
 
 def add_doc(
@@ -22,6 +22,11 @@ def add_doc(
         f" --title PvManual --review-due-on {review} {extra}"
     )
     return ok(run, text)["document"]
+
+
+def coverage(run: Runner) -> tuple[int, dict]:  # type: ignore[type-arg]
+    status, payload, _ = run("document", "coverage", "--as-of", "2026-02-01")
+    return status, payload  # type: ignore[return-value]
 
 
 def test_document_register_show_list_history(seeded: Runner) -> None:
@@ -101,8 +106,7 @@ def test_document_family_and_validation_errors(seeded: Runner) -> None:
         ("document show DOC-PV-MANUAL --revision 9", 1, "document_not_found"),
         ("document history DOC-99", 1, "document_not_found"),
     ]
-    for text, want_status, want_error in cases:
-        assert err(seeded, text) == (want_status, want_error), text
+    assert_error_cases(seeded, cases)
 
 
 def test_document_supersedes_validation(seeded: Runner) -> None:
@@ -118,8 +122,7 @@ def test_document_supersedes_validation(seeded: Runner) -> None:
             "document_not_found",
         ),
     ]
-    for text, want_status, want_error in cases:
-        assert err(seeded, text) == (want_status, want_error), text
+    assert_error_cases(seeded, cases)
 
 
 def approve_doc(
@@ -231,16 +234,16 @@ def test_document_review_report_overdue_and_due_soon(seeded: Runner) -> None:
 
 def test_document_coverage_report(seeded: Runner) -> None:
     # PV-01 and BAT-01 operate at SITE-01; neither has a manual yet.
-    status, payload, _ = seeded("document", "coverage", "--as-of", "2026-02-01")
+    status, payload = coverage(seeded)
     assert status == 1
     report = payload["coverage_report"]  # type: ignore[index]
     assert report["operating_assets"] == 2
     assert [row["asset"] for row in report["uncovered"]] == ["BAT-01", "PV-01"]
     add_doc(seeded)
-    status, payload, _ = seeded("document", "coverage", "--as-of", "2026-02-01")
+    status, payload = coverage(seeded)
     assert status == 1  # a draft manual covers nothing
     approve_doc(seeded, 1)
-    status, payload, _ = seeded("document", "coverage", "--as-of", "2026-02-01")
+    status, payload = coverage(seeded)
     report = payload["coverage_report"]  # type: ignore[index]
     assert [row["asset"] for row in report["uncovered"]] == ["BAT-01"]
     covered = {row["asset"]: row["manuals"] for row in report["covered"]}
@@ -248,7 +251,7 @@ def test_document_coverage_report(seeded: Runner) -> None:
     # A site-scoped manual covers the remaining asset.
     add_doc(seeded, "DOC-SITE-MANUAL", extra="--site SITE-01")
     approve_doc(seeded, 1, code="DOC-SITE-MANUAL")
-    status, payload, _ = seeded("document", "coverage", "--as-of", "2026-02-01")
+    status, payload = coverage(seeded)
     assert status == 0
     assert payload["coverage_report"]["uncovered_count"] == 0  # type: ignore[index]
 
@@ -256,7 +259,7 @@ def test_document_coverage_report(seeded: Runner) -> None:
 def test_document_fleet_wide_manual_covers_all(seeded: Runner) -> None:
     add_doc(seeded, "DOC-FLEET", extra="")
     approve_doc(seeded, 1, code="DOC-FLEET")
-    status, payload, _ = seeded("document", "coverage", "--as-of", "2026-02-01")
+    status, payload = coverage(seeded)
     assert status == 0
     report = payload["coverage_report"]  # type: ignore[index]
     assert report["covered_count"] == 2
@@ -299,3 +302,78 @@ def test_procurement_and_documents_export_verify_audit(seeded: Runner, tmp_path:
     ]
     receipt_audit = ok(seeded, "audit --entity goods_receipt")["audit"]
     assert [entry["action"] for entry in receipt_audit] == ["receipt.record"]
+
+
+def test_document_control_scenario(seeded: Runner) -> None:
+    """Manual, drawing and certificate families across both assets."""
+    add_doc(seeded, "DOC-PV-MANUAL", revision=1, review="2026-12-01")
+    approve_doc(seeded, 1, effective="2025-12-01")
+    add_doc(seeded, "DOC-BAT-MANUAL", revision=1, extra="--asset BAT-01", review="2026-09-15")
+    approve_doc(seeded, 1, effective="2025-09-15", code="DOC-BAT-MANUAL")
+    add_doc(seeded, "DOC-PV-DRAWING", revision=1, kind="drawing", review="2027-06-30")
+    approve_doc(seeded, 1, effective="2026-01-15", code="DOC-PV-DRAWING")
+    add_doc(
+        seeded,
+        "DOC-GRID-CERT",
+        revision=1,
+        kind="certificate",
+        extra="--site SITE-01",
+        review="2026-04-01",
+    )
+    approve_doc(seeded, 1, effective="2025-04-01", code="DOC-GRID-CERT")
+    status, payload = coverage(seeded)
+    assert status == 0
+    covered = {row["asset"]: row["manuals"] for row in payload["coverage_report"]["covered"]}
+    assert covered["PV-01"] == ["DOC-PV-MANUAL@1"]
+    assert covered["BAT-01"] == ["DOC-BAT-MANUAL@1"]
+    drawings = ok(seeded, "document list --kind drawing --status approved")["documents"]
+    assert [row["reference"] for row in drawings] == ["DOC-PV-DRAWING@1"]
+    certs = ok(seeded, "document list --site SITE-01 --kind certificate")["documents"]
+    assert certs[0]["asset"] is None
+    assert certs[0]["effective_on"] == "2025-04-01"
+    status, payload, _ = seeded(
+        "document", "review", "--as-of", "2026-04-11", "--within-days", "200"
+    )
+    assert status == 1
+    review = payload["review_report"]  # type: ignore[index]
+    assert [row["code"] for row in review["overdue"]] == ["DOC-GRID-CERT"]
+    assert review["overdue"][0]["days_overdue"] == 10
+    due_codes = [row["code"] for row in review["due_soon"]]
+    assert due_codes == ["DOC-BAT-MANUAL"]
+    assert review["approved_count"] == 4
+    add_doc(
+        seeded,
+        "DOC-GRID-CERT",
+        revision=2,
+        kind="certificate",
+        extra="--site SITE-01",
+        review="2027-04-01",
+    )
+    renewed = approve_doc(seeded, 2, effective="2026-04-12", code="DOC-GRID-CERT")
+    assert renewed["supersedes_code"] == "DOC-GRID-CERT@1"
+    status, payload, _ = seeded("document", "review", "--as-of", "2026-04-13")
+    assert status == 0
+    assert payload["review_report"]["overdue_count"] == 0  # type: ignore[index]
+    history = ok(seeded, "document history DOC-GRID-CERT")["document_history"]
+    assert [row["status"] for row in history["revisions"]] == ["superseded", "approved"]
+    assert history["approved_revision"] == 2
+    site_docs = ok(seeded, "document list --site SITE-01")["documents"]
+    assert len(site_docs) == 5
+    asset_docs = ok(seeded, "document list --asset BAT-01")["documents"]
+    assert [row["code"] for row in asset_docs] == ["DOC-BAT-MANUAL"]
+
+
+def test_document_kinds_register(seeded: Runner) -> None:
+    """Every document kind can be registered and listed back."""
+    kinds = ["manual", "drawing", "certificate", "report", "procedure", "other"]
+    for index, kind in enumerate(kinds, start=1):
+        created = add_doc(
+            seeded, f"DOC-KIND-{index}", kind=kind, extra="", review="2028-01-01"
+        )
+        assert created["kind"] == kind
+        assert created["site"] is None
+        assert created["asset"] is None
+    listed = ok(seeded, "document list --status draft")["documents"]
+    assert [row["kind"] for row in listed] == kinds
+    assert ok(seeded, "document list --kind other")["count"] == 1
+    assert ok(seeded, "document show DOC-KIND-4")["document"]["kind"] == "report"
