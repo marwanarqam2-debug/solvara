@@ -51,62 +51,62 @@ def test_document_register_show_list_history(seeded: Runner) -> None:
     assert status == 0 and "DOC-PV-MANUAL" in text
 
 
+DOCUMENT_ERROR_CASES = [
+    (
+        "document add DOC-PV-MANUAL --revision 1 --kind manual --title X"
+        " --review-due-on 2027-01-01 --asset PV-01",
+        1,
+        "duplicate_revision",
+    ),
+    (
+        "document add DOC-PV-MANUAL --revision 2 --kind drawing --title X"
+        " --review-due-on 2027-01-01 --asset PV-01",
+        1,
+        "document_family_mismatch",
+    ),
+    (
+        "document add DOC-PV-MANUAL --revision 2 --kind manual --title X"
+        " --review-due-on 2027-01-01 --asset BAT-01",
+        1,
+        "document_family_mismatch",
+    ),
+    (
+        "document add DOC-OTHER --revision 0 --kind manual --title X" " --review-due-on 2027-01-01",
+        2,
+        "non_positive_value",
+    ),
+    (
+        "document add DOC-OTHER --revision 1 --kind manual --title X" " --review-due-on 2027-13-01",
+        2,
+        "bad_date",
+    ),
+    (
+        "document add DOC-OTHER --revision 1 --kind manual --title X"
+        " --review-due-on 2027-01-01 --asset PV-01 --site SITE-99",
+        2,
+        "asset_site_mismatch",
+    ),
+    (
+        "document add DOC-OTHER --revision 1 --kind manual --title X"
+        " --review-due-on 2027-01-01 --asset NOPE-01",
+        1,
+        "asset_not_found",
+    ),
+    (
+        "document add DOC-OTHER --revision 1 --kind manual --title X"
+        " --review-due-on 2027-01-01 --site SITE-99",
+        1,
+        "site_not_found",
+    ),
+    ("document show DOC-99", 1, "document_not_found"),
+    ("document show DOC-PV-MANUAL --revision 9", 1, "document_not_found"),
+    ("document history DOC-99", 1, "document_not_found"),
+]
+
+
 def test_document_family_and_validation_errors(seeded: Runner) -> None:
     add_doc(seeded)
-    cases = [
-        (
-            "document add DOC-PV-MANUAL --revision 1 --kind manual --title X"
-            " --review-due-on 2027-01-01 --asset PV-01",
-            1,
-            "duplicate_revision",
-        ),
-        (
-            "document add DOC-PV-MANUAL --revision 2 --kind drawing --title X"
-            " --review-due-on 2027-01-01 --asset PV-01",
-            1,
-            "document_family_mismatch",
-        ),
-        (
-            "document add DOC-PV-MANUAL --revision 2 --kind manual --title X"
-            " --review-due-on 2027-01-01 --asset BAT-01",
-            1,
-            "document_family_mismatch",
-        ),
-        (
-            "document add DOC-OTHER --revision 0 --kind manual --title X"
-            " --review-due-on 2027-01-01",
-            2,
-            "non_positive_value",
-        ),
-        (
-            "document add DOC-OTHER --revision 1 --kind manual --title X"
-            " --review-due-on 2027-13-01",
-            2,
-            "bad_date",
-        ),
-        (
-            "document add DOC-OTHER --revision 1 --kind manual --title X"
-            " --review-due-on 2027-01-01 --asset PV-01 --site SITE-99",
-            2,
-            "asset_site_mismatch",
-        ),
-        (
-            "document add DOC-OTHER --revision 1 --kind manual --title X"
-            " --review-due-on 2027-01-01 --asset NOPE-01",
-            1,
-            "asset_not_found",
-        ),
-        (
-            "document add DOC-OTHER --revision 1 --kind manual --title X"
-            " --review-due-on 2027-01-01 --site SITE-99",
-            1,
-            "site_not_found",
-        ),
-        ("document show DOC-99", 1, "document_not_found"),
-        ("document show DOC-PV-MANUAL --revision 9", 1, "document_not_found"),
-        ("document history DOC-99", 1, "document_not_found"),
-    ]
-    assert_error_cases(seeded, cases)
+    assert_error_cases(seeded, DOCUMENT_ERROR_CASES)
 
 
 def test_document_supersedes_validation(seeded: Runner) -> None:
@@ -367,9 +367,7 @@ def test_document_kinds_register(seeded: Runner) -> None:
     """Every document kind can be registered and listed back."""
     kinds = ["manual", "drawing", "certificate", "report", "procedure", "other"]
     for index, kind in enumerate(kinds, start=1):
-        created = add_doc(
-            seeded, f"DOC-KIND-{index}", kind=kind, extra="", review="2028-01-01"
-        )
+        created = add_doc(seeded, f"DOC-KIND-{index}", kind=kind, extra="", review="2028-01-01")
         assert created["kind"] == kind
         assert created["site"] is None
         assert created["asset"] is None

@@ -36,6 +36,13 @@ def created(run: Runner, text: str, key: str) -> dict:  # type: ignore[type-arg]
     return ok(run, text)[key]
 
 
+def build(
+    run: Runner, key: str, template: str, defaults: dict[str, str], over: dict[str, str]
+) -> dict:  # type: ignore[type-arg]
+    """Run a templated create command with overridable field defaults."""
+    return created(run, template.format(**{**defaults, **over}), key)
+
+
 def add_part(run: Runner, code: str = "FUSE-01", reorder: int = 10) -> None:
     ok(run, f"part add {code} --name Fuse --reorder-point {reorder}")
 
@@ -88,26 +95,28 @@ def test_supplier_register_show_list(seeded: Runner) -> None:
     assert status == 0 and "SUP-01" in text
 
 
+SUPPLIER_ERROR_CASES = [
+    ("supplier add SUP-01 --name Again --kind oem --lead-time-days 3", 1, "duplicate_code"),
+    ("supplier add SUP-03 --name X --kind oem --lead-time-days -1", 2, "negative_value"),
+    ("supplier add SUP-03 --name X --kind oem --lead-time-days 9999", 2, "lead_out_of_range"),
+    (
+        "supplier add SUP-03 --name X --kind oem --lead-time-days 3 --rating-percent 101",
+        2,
+        "rating_range",
+    ),
+    (
+        "supplier add SUP-03 --name X --kind oem --lead-time-days 3 --contact-email nope",
+        2,
+        "bad_email",
+    ),
+    ("supplier show SUP-99", 1, "supplier_not_found"),
+    ("supplier add bad --name X --kind oem --lead-time-days 3", 2, "bad_code"),
+]
+
+
 def test_supplier_validation_errors(seeded: Runner) -> None:
     add_supplier(seeded)
-    cases = [
-        ("supplier add SUP-01 --name Again --kind oem --lead-time-days 3", 1, "duplicate_code"),
-        ("supplier add SUP-03 --name X --kind oem --lead-time-days -1", 2, "negative_value"),
-        ("supplier add SUP-03 --name X --kind oem --lead-time-days 9999", 2, "lead_out_of_range"),
-        (
-            "supplier add SUP-03 --name X --kind oem --lead-time-days 3 --rating-percent 101",
-            2,
-            "rating_range",
-        ),
-        (
-            "supplier add SUP-03 --name X --kind oem --lead-time-days 3 --contact-email nope",
-            2,
-            "bad_email",
-        ),
-        ("supplier show SUP-99", 1, "supplier_not_found"),
-        ("supplier add bad --name X --kind oem --lead-time-days 3", 2, "bad_code"),
-    ]
-    assert_error_cases(seeded, cases)
+    assert_error_cases(seeded, SUPPLIER_ERROR_CASES)
 
 
 def test_supplier_status_lifecycle(seeded: Runner) -> None:
@@ -120,15 +129,10 @@ def test_supplier_status_lifecycle(seeded: Runner) -> None:
     assert err(seeded, "supplier status SUP-99 active") == (1, "supplier_not_found")
 
 
-def catalog(
-    run: Runner,
-    supplier: str = "SUP-01",
-    part: str = "FUSE-01",
-    price: str = "12.50",
-    extra: str = "",
-) -> dict:  # type: ignore[type-arg]
-    command = f"supplier catalog-add {supplier} --part {part} --unit-price-usd {price} {extra}"
-    return created(run, command, "catalog_part")
+def catalog(run: Runner, **over: str) -> dict:  # type: ignore[type-arg]
+    defaults = {"supplier": "SUP-01", "part": "FUSE-01", "price": "12.50", "extra": ""}
+    template = "supplier catalog-add {supplier} --part {part} --unit-price-usd {price} {extra}"
+    return build(run, "catalog_part", template, defaults, over)
 
 
 def test_supplier_catalog_overrides_and_repricing(seeded: Runner) -> None:
@@ -184,15 +188,12 @@ def test_supplier_catalog_errors(seeded: Runner) -> None:
     )
 
 
-def add_purchase(
-    run: Runner,
-    code: str = "PO-01",
-    ordered: str = "2026-01-01",
-    supplier: str = "SUP-01",
-    site: str = "SITE-01",
-) -> dict:  # type: ignore[type-arg]
-    command = f"purchase add {code} --supplier {supplier} --site {site} --ordered-on {ordered}"
-    return created(run, command, "purchase_order")
+def add_purchase(run: Runner, code: str = "PO-01", **over: str) -> dict:  # type: ignore[type-arg]
+    defaults = {"ordered": "2026-01-01", "supplier": "SUP-01", "site": "SITE-01"}
+    template = (
+        "purchase add " + code + " --supplier {supplier} --site {site} --ordered-on {ordered}"
+    )
+    return build(run, "purchase_order", template, defaults, over)
 
 
 def stocked_supplier(run: Runner) -> None:
