@@ -8,9 +8,9 @@ from solvara import document_ops, document_reports, documents
 from solvara.cli_common import (
     AS_OF_ARG,
     CODE_ARG,
-    Columns,
     NOTE_ARG,
     WITHIN_DAYS_ARG,
+    Columns,
     arg,
     command_group,
     entity_handler,
