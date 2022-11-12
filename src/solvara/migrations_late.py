@@ -645,4 +645,142 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             " ON availability_guarantees(contractor_id, status)",
         ),
     ),
+    (
+        22,
+        (
+            """
+            CREATE TABLE suppliers (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                name TEXT NOT NULL,
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('oem','distributor','manufacturer')),
+                lead_time_days INTEGER NOT NULL CHECK (lead_time_days >= 0),
+                status TEXT NOT NULL
+                    CHECK (status IN ('active','suspended','terminated')),
+                rating_bp INTEGER CHECK (rating_bp IS NULL
+                    OR (rating_bp >= 0 AND rating_bp <= 10000)),
+                contact_email TEXT NOT NULL DEFAULT '',
+                created_by TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX suppliers_status_idx ON suppliers(status, kind)",
+            """
+            CREATE TABLE supplier_parts (
+                id INTEGER PRIMARY KEY,
+                supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+                part_id INTEGER NOT NULL REFERENCES spare_parts(id),
+                lead_time_days INTEGER CHECK (lead_time_days IS NULL
+                    OR lead_time_days >= 0),
+                unit_price_cents INTEGER NOT NULL CHECK (unit_price_cents >= 0),
+                min_order_quantity INTEGER NOT NULL DEFAULT 1
+                    CHECK (min_order_quantity > 0),
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE (supplier_id, part_id)
+            )
+            """,
+            "CREATE INDEX supplier_parts_part_idx" " ON supplier_parts(part_id, unit_price_cents)",
+            """
+            CREATE TABLE purchase_orders (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                status TEXT NOT NULL CHECK (status IN
+                    ('draft','approved','placed','partially_received',
+                     'received','cancelled')),
+                ordered_on TEXT NOT NULL,
+                placed_on TEXT,
+                created_by TEXT NOT NULL,
+                approved_by TEXT NOT NULL DEFAULT '',
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (placed_on IS NULL OR placed_on >= ordered_on)
+            )
+            """,
+            "CREATE INDEX purchase_orders_supplier_idx"
+            " ON purchase_orders(supplier_id, status, ordered_on)",
+            "CREATE INDEX purchase_orders_site_idx"
+            " ON purchase_orders(site_id, status, ordered_on)",
+            """
+            CREATE TABLE purchase_lines (
+                id INTEGER PRIMARY KEY,
+                po_id INTEGER NOT NULL REFERENCES purchase_orders(id),
+                part_id INTEGER NOT NULL REFERENCES spare_parts(id),
+                quantity INTEGER NOT NULL CHECK (quantity > 0),
+                unit_price_cents INTEGER NOT NULL CHECK (unit_price_cents >= 0),
+                received_quantity INTEGER NOT NULL DEFAULT 0
+                    CHECK (received_quantity >= 0),
+                lead_time_days INTEGER NOT NULL CHECK (lead_time_days >= 0),
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (received_quantity <= quantity),
+                UNIQUE (po_id, part_id)
+            )
+            """,
+            "CREATE INDEX purchase_lines_part_idx ON purchase_lines(part_id, po_id)",
+            """
+            CREATE TABLE goods_receipts (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                po_id INTEGER NOT NULL REFERENCES purchase_orders(id),
+                received_on TEXT NOT NULL,
+                received_by TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('recorded','void')),
+                voided_by TEXT NOT NULL DEFAULT '',
+                void_reason TEXT NOT NULL DEFAULT '',
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX goods_receipts_po_idx" " ON goods_receipts(po_id, status, received_on)",
+            """
+            CREATE TABLE receipt_lines (
+                id INTEGER PRIMARY KEY,
+                receipt_id INTEGER NOT NULL REFERENCES goods_receipts(id),
+                part_id INTEGER NOT NULL REFERENCES spare_parts(id),
+                quantity INTEGER NOT NULL CHECK (quantity > 0),
+                movement_code TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                UNIQUE (receipt_id, part_id)
+            )
+            """,
+            "CREATE INDEX receipt_lines_part_idx ON receipt_lines(part_id, receipt_id)",
+            """
+            CREATE TABLE documents (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL,
+                revision INTEGER NOT NULL CHECK (revision > 0),
+                site_id INTEGER REFERENCES sites(id),
+                asset_id INTEGER REFERENCES assets(id),
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('manual','drawing','certificate','report','procedure','other')),
+                title TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN
+                    ('draft','approved','superseded','withdrawn')),
+                created_by TEXT NOT NULL,
+                approved_by TEXT NOT NULL DEFAULT '',
+                effective_on TEXT,
+                review_due_on TEXT NOT NULL,
+                supersedes_code TEXT,
+                withdraw_reason TEXT NOT NULL DEFAULT '',
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE (code, revision),
+                CHECK (effective_on IS NULL OR review_due_on > effective_on)
+            )
+            """,
+            "CREATE INDEX documents_family_idx ON documents(code, revision)",
+            "CREATE INDEX documents_status_idx" " ON documents(status, kind, review_due_on)",
+            "CREATE INDEX documents_asset_idx ON documents(asset_id, kind, status)",
+            "CREATE INDEX documents_site_idx ON documents(site_id, kind, status)",
+        ),
+    ),
 )

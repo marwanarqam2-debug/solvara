@@ -672,6 +672,81 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   same method, shortfall so far, LD exposure at today's figures, and
   settled LD totals; exits `1` while any active guarantee is below
   its guaranteed availability to date.
+## Suppliers and procurement
+
+- `supplier add CODE --name NAME --kind oem|distributor|manufacturer --lead-time-days N [--rating-percent PCT] [--contact-email EMAIL] [--note TEXT]`
+  — register a spare-part supplier with a default lead time.
+- `supplier status CODE active|suspended|terminated` — terminated is
+  final and refused while placed orders are still open.
+- `supplier catalog-add CODE --part PART --unit-price-usd USD [--lead-time-days N] [--min-order-quantity N]`
+  — catalogue a part (or reprice it); a per-part lead time overrides
+  the supplier default. Suspended/terminated suppliers refuse.
+- `supplier catalog-list [--supplier SUP] [--part PART]`,
+  `supplier catalog-remove CODE --part PART`
+- `supplier list [--status active|suspended|terminated] [--kind K]`,
+  `supplier show CODE` — with catalogue and open-order counts.
+
+- `supplier performance --as-of DATE [--supplier SUP]` — promised
+  versus actual lead time (milli-days), on-time basis points,
+  lateness and open overdue orders per supplier.
+- `purchase add CODE --supplier SUP --site SITE --ordered-on DATE [--note TEXT]`
+  — draft an order for delivery to a site; the supplier must be active.
+- `purchase line-add CODE --part PART --quantity N [--unit-price-usd USD]`
+  — draft only; price and lead time snapshot from the supplier
+  catalogue (minimum order quantity enforced), or pass a price to
+  order off-catalogue at the supplier's default lead time. Adding a
+  part already on the order tops its quantity up at the same price.
+- `purchase line-remove CODE --part PART` — draft only.
+- `purchase approve CODE` — second person, non-empty draft, active
+  supplier. `purchase place CODE [--placed-on DATE]` — approved only.
+- `purchase cancel CODE [--reason TEXT]` — refused once anything has
+  been received.
+- `purchase list [--status S] [--supplier SUP] [--site SITE]`,
+  `purchase show CODE` — totals and the expected date (ordered date
+  plus the longest line lead time) are computed from the lines.
+
+- `purchase overdue --as-of DATE [--supplier SUP]` — placed orders
+  past their computed expected date, most overdue first; exits `1`
+  when any exist.
+- `purchase reorder --as-of DATE [--site SITE]` — tracked stock at
+  or below its reorder point with a suggested supplier (cheapest
+  active catalogue row) and quantity covering the deficit plus
+  lead-time demand (reorder point treated as thirty days of cover),
+  net of open orders and rounded to the minimum order quantity;
+  exits `1` when any suggestion is actionable.
+- `purchase spend --from DATE --to DATE [--supplier SUP] [--site SITE]`
+  — committed (approved or later) versus received value, by status
+  and supplier.
+- `receipt record CODE --purchase PO --received-on DATE --lines PART:QTY[,PART:QTY] [--note TEXT]`
+  — receive against a placed/partially-received order; each line
+  posts a stock receipt at the order's site and cumulative received
+  quantity may not exceed the ordered quantity.
+- `receipt void CODE --reason TEXT` — second person; reverses the
+  stock movements and received counts, refused when the stock has
+  already been consumed.
+- `receipt list [--purchase PO] [--status recorded|void] [--site SITE]`,
+  `receipt show CODE`
+
+## Document control
+
+- `document add CODE --revision N --kind manual|drawing|certificate|report|procedure|other --title TITLE --review-due-on DATE [--site SITE] [--asset ASSET] [--supersedes CODE@REV] [--note TEXT]`
+  — register a draft revision; a family (code) is pinned to one kind
+  and site/asset scope, and (code, revision) is unique.
+- `document list [--status draft|approved|superseded|withdrawn] [--kind K] [--site SITE] [--asset ASSET]`
+- `document approve CODE [--revision N] --effective-on DATE` — second
+  person; atomically supersedes the previously approved revision, so
+  exactly one revision is current. Older-than-approved revisions are
+  refused as stale.
+- `document withdraw CODE [--revision N] --reason TEXT` — refused for
+  the approved manual of an operating asset; supersede it instead.
+- `document show CODE [--revision N]` — the approved revision by
+  default, else the highest; `document history CODE` — every revision.
+
+- `document review --as-of DATE [--within-days N]` — approved
+  documents past their review date (exits `1`) and falling due soon.
+- `document coverage --as-of DATE` — operating assets with no
+  approved manual (asset-, site- or fleet-scoped); exits `1` when
+  any asset is uncovered.
 
 ## Reports, transfer, health, users
 

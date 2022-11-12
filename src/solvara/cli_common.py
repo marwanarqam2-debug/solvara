@@ -223,8 +223,8 @@ def _report_lines(key: str, report: Payload) -> list[str]:
         return kv(report, all_keys(report))
     headlines = [
         f"{name}: {report[name]}"
-        for name in report
-        if name.endswith(("_count", "_cents", "_bp")) and isinstance(report[name], int)
+        for name, value in report.items()
+        if (name.endswith(("_count", "_cents", "_bp")) and isinstance(value, int)) or value is True
     ]
     headlines += [
         f"{name}: {', '.join(str(item) for item in report[name])}"

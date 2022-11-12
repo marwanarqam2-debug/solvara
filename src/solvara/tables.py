@@ -66,6 +66,13 @@ TABLE_ORDER = (
     "budget_allocations",
     "asset_links",
     "availability_guarantees",
+    "suppliers",
+    "supplier_parts",
+    "purchase_orders",
+    "purchase_lines",
+    "goods_receipts",
+    "receipt_lines",
+    "documents",
     "users",
     "audit_log",
 )
@@ -83,6 +90,9 @@ UNCODED_TABLES = frozenset(
         "plan_occurrences",
         "alarm_events",
         "budget_allocations",
+        "supplier_parts",
+        "purchase_lines",
+        "receipt_lines",
         "audit_log",
     }
 )
