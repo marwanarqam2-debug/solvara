@@ -75,6 +75,11 @@ def now_utc() -> datetime:
     return datetime.now(UTC).replace(microsecond=0)
 
 
+def now_stamp() -> str:
+    """Current UTC instant in the stored ISO-Z format."""
+    return format_instant(now_utc())
+
+
 def add_months(day: date, months: int) -> date:
     """Add calendar months, clamping the day to the target month's end.
 
