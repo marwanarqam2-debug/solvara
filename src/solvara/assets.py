@@ -14,7 +14,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.timeutil import now_stamp, parse_day
 from solvara.units import format_kw, format_kwh, require_non_negative, require_positive
 from solvara.validate import (
     choice_filter,
@@ -129,7 +129,7 @@ def add_asset(
             f"capacity applies to batteries only, not {kind}", code="capacity_not_applicable"
         )
     installed = parse_day(installed_on, "installed_on").isoformat() if installed_on else None
-    now = format_instant(now_utc())
+    now = now_stamp()
     with store.transaction():
         site = get_site_row(store, site_code)
         if kind not in SITE_ASSET_KINDS[str(site["kind"])]:

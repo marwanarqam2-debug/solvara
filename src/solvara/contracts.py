@@ -17,7 +17,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
-from solvara.timeutil import add_months, format_instant, now_utc, parse_day
+from solvara.timeutil import add_months, now_stamp, parse_day
 from solvara.units import escalated_cents, escalation_bp, format_cents, require_non_negative
 
 CONTRACT_KINDS = ("ppa", "offtake", "lease", "service")
@@ -93,7 +93,7 @@ def add_contract(
         )
     require_non_negative(fixed_fee_cents, "fixed_fee")
     note = validate.optional_text(note, "note")
-    now = format_instant(now_utc())
+    now = now_stamp()
     with store.transaction():
         site = get_site_row(store, site_code)
         if site["status"] == "decommissioned":
@@ -262,7 +262,7 @@ def generate_periods(
 ) -> Payload:
     """Create missing billing periods for a contract; idempotent."""
     prefix = validate.require_code(prefix, "prefix") if prefix else None
-    now = format_instant(now_utc())
+    now = now_stamp()
     with store.transaction():
         contract = contract_row(store, contract_code)
         if contract["status"] in ("expired", "terminated"):

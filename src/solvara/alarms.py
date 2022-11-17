@@ -30,7 +30,7 @@ from solvara.assets import resolve_site_asset
 from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_utc
+from solvara.timeutil import now_stamp
 from solvara.units import format_milliunits, require_non_negative
 
 METRICS = ("power", "temperature", "soc", "voltage", "frequency", "status")
@@ -186,7 +186,7 @@ def _move_rule(store: Store, actor: str, code: str, target: str, verb: str) -> P
         store.execute(
             "UPDATE alarm_rules SET status = ?, enabled = ?,"
             " pending_since = NULL, updated_at = ? WHERE id = ?",
-            (target, 1 if target == "active" else 0, format_instant(now_utc()), row["id"]),
+            (target, 1 if target == "active" else 0, now_stamp(), row["id"]),
         )
         store.audit(
             actor,

@@ -21,7 +21,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.settlements import get_settlement
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_utc
+from solvara.timeutil import now_stamp
 from solvara.units import format_cents, require_positive
 
 DISPUTE_STATUSES = ("open", "under_review", "accepted", "rejected", "resolved")
@@ -63,7 +63,7 @@ def raise_dispute(
     if not reason:
         raise ValidationError("a dispute requires a reason", code="note_required")
     require_positive(disputed_cents, "disputed")
-    stamp = format_instant(now_utc())
+    stamp = now_stamp()
     with store.transaction():
         settlement = get_settlement(store, settlement_code)
         if settlement["status"] != "finalized":
@@ -138,7 +138,7 @@ def _dispute_transition(
         store.execute(
             f"UPDATE settlement_disputes SET status = ?{assignments}, updated_at = ?"  # noqa: S608
             " WHERE id = ?",
-            (target, *updates.values(), format_instant(now_utc()), row["id"]),
+            (target, *updates.values(), now_stamp(), row["id"]),
         )
         store.audit(actor, f"dispute.{target}", "settlement_dispute", str(row["code"]), detail)
         return entity.present(dispute_row(store, code), _DISPUTE_SPEC)
@@ -263,7 +263,7 @@ def add_adjustment(
     reason = validate.optional_text(reason, "reason")
     if not reason:
         raise ValidationError("an adjustment requires a reason", code="note_required")
-    stamp = format_instant(now_utc())
+    stamp = now_stamp()
     with store.transaction():
         period = period_row(store, billing_period_code)
         if period["status"] not in ("invoiced", "paid"):
@@ -317,7 +317,7 @@ def approve_adjustment(store: Store, actor: str, code: str) -> Payload:
         store.execute(
             "UPDATE billing_adjustments SET status = 'approved', approved_by = ?,"
             " updated_at = ? WHERE id = ?",
-            (actor, format_instant(now_utc()), row["id"]),
+            (actor, now_stamp(), row["id"]),
         )
         store.audit(actor, "adjustment.approve", "billing_adjustment", str(row["code"]))
         return entity.present(adjustment_row(store, code), _ADJUSTMENT_SPEC)
@@ -334,7 +334,7 @@ def reject_adjustment(store: Store, actor: str, code: str) -> Payload:
             )
         store.execute(
             "UPDATE billing_adjustments SET status = 'rejected', updated_at = ?" " WHERE id = ?",
-            (format_instant(now_utc()), row["id"]),
+            (now_stamp(), row["id"]),
         )
         store.audit(actor, "adjustment.reject", "billing_adjustment", str(row["code"]))
         return entity.present(adjustment_row(store, code), _ADJUSTMENT_SPEC)
@@ -362,7 +362,7 @@ def apply_adjustment(store: Store, actor: str, code: str) -> Payload:
         # A debit that lifts the amount above what was paid reopens a
         # paid period; a credit that settles it closes it.
         new_status = "paid" if settled else "invoiced"
-        now = format_instant(now_utc())
+        now = now_stamp()
         store.execute(
             "UPDATE billing_periods SET amount_cents = ?, status = ?,"
             " paid_at = COALESCE(paid_at, ?), updated_at = ? WHERE id = ?",

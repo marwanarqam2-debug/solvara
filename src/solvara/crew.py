@@ -16,7 +16,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_utc, overlaps, parse_day, parse_instant
+from solvara.timeutil import format_instant, now_stamp, overlaps, parse_day, parse_instant
 from solvara.units import require_positive
 
 CREW_ROLES = ("operator", "electrician", "technician", "supervisor")
@@ -69,7 +69,7 @@ def add_crew(
     code = validate.require_code(code)
     name = validate.require_name(name)
     role = validate.require_choice(role, CREW_ROLES, "role")
-    now = format_instant(now_utc())
+    now = now_stamp()
     with store.transaction():
         home_site_id = None
         if home_site_code is not None:
@@ -91,7 +91,7 @@ def set_crew_status(store: Store, actor: str, code: str, status: str) -> Payload
         entity.require_status_change("crew", code, str(row["status"]), status)
         store.execute(
             "UPDATE crew_members SET status = ?, updated_at = ? WHERE id = ?",
-            (status, format_instant(now_utc()), row["id"]),
+            (status, now_stamp(), row["id"]),
         )
         store.audit(actor, "crew.status", "crew", str(row["code"]), status)
         return entity.present(_crew_row(store, code), _CREW_SPEC)
@@ -152,7 +152,7 @@ def add_certification(
                 kind,
                 issued.isoformat(),
                 expires.isoformat(),
-                format_instant(now_utc()),
+                now_stamp(),
             ),
         )
         store.audit(actor, "cert.add", "certification", code, f"{kind} for {crew_code}")
@@ -295,7 +295,7 @@ def add_shift(
                 duty,
                 format_instant(start),
                 format_instant(end),
-                format_instant(now_utc()),
+                now_stamp(),
             ),
         )
         store.audit(actor, "shift.add", "shift", code, f"{crew_code} {duty}")

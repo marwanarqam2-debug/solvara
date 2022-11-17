@@ -19,7 +19,7 @@ from solvara.metering import energy_between
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_utc, parse_day, require_period
+from solvara.timeutil import format_instant, now_stamp, parse_day, require_period
 from solvara.units import format_milliunits, half_up_div
 
 _FACTOR_SELECT = "SELECT * FROM emission_factors"
@@ -59,7 +59,7 @@ def add_factor(
                 kg_per_mwh_milli,
                 valid.isoformat(),
                 validate.optional_text(source, "source", max_len=200),
-                format_instant(now_utc()),
+                now_stamp(),
             ),
         )
         store.audit(actor, "environment.factor_add", "emission_factor", code, region)
