@@ -18,7 +18,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
-from solvara.timeutil import add_months, format_instant, now_utc, parse_day
+from solvara.timeutil import add_months, now_stamp, parse_day
 from solvara.units import format_cents, half_up_div, require_non_negative, require_positive
 
 LEASE_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
@@ -219,7 +219,7 @@ def set_lease_status(
                     " waived_cents = amount_cents - paid_cents,"
                     " waive_reason = 'lease terminated', updated_at = ?"
                     " WHERE lease_id = ? AND status = 'scheduled' AND due_on > ?",
-                    (format_instant(now_utc()), row["id"], effective.isoformat()),
+                    (now_stamp(), row["id"], effective.isoformat()),
                 )
                 if future:
                     store.audit(

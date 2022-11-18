@@ -22,7 +22,7 @@ from solvara.contracts import contract_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import add_months, format_instant, now_utc, parse_day
+from solvara.timeutil import add_months, now_stamp, parse_day
 from solvara.units import (
     escalated_cents,
     escalation_bp,
@@ -67,7 +67,7 @@ def add_index(store: Store, actor: str, *, code: str, name: str, publisher: str 
         entity.require_unique_code(store, "price_indices", code, "price index")
         store.execute(
             "INSERT INTO price_indices(code, name, publisher, created_at)" " VALUES (?, ?, ?, ?)",
-            (code, name, publisher, format_instant(now_utc())),
+            (code, name, publisher, now_stamp()),
         )
         store.audit(actor, "index.add", "price_index", code, name)
         return entity.present(index_row(store, code), _INDEX_SPEC)
@@ -118,7 +118,7 @@ def record_value(
         store.execute(
             "INSERT INTO index_values(index_id, period, value_milli, created_at)"
             " VALUES (?, ?, ?, ?)",
-            (index["id"], period, value_milli, format_instant(now_utc())),
+            (index["id"], period, value_milli, now_stamp()),
         )
         store.audit(actor, "index.value_add", "price_index", str(index["code"]), period)
         return {
@@ -203,7 +203,7 @@ def add_clause(
         raise ValidationError("cap must not be negative", code="bad_cap")
     if floor_bp is not None and floor_bp > 0:
         raise ValidationError("floor must not be positive", code="bad_floor")
-    stamp = format_instant(now_utc())
+    stamp = now_stamp()
     with store.transaction():
         contract = contract_row(store, contract_code)
         if contract["status"] in ("expired", "terminated"):

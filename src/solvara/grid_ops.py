@@ -22,7 +22,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_utc, parse_day, parse_instant, require_period
+from solvara.timeutil import format_instant, now_stamp, parse_day, parse_instant, require_period
 from solvara.units import format_kw, format_kwh, half_up_div, ratio_bp, require_non_negative
 
 _SELECT = (
@@ -125,7 +125,7 @@ def issue_instruction(
     if limit_w is not None:
         require_non_negative(limit_w, "limit")
     reason = validate.optional_text(reason, "reason")
-    stamp = format_instant(now_utc())
+    stamp = now_stamp()
     with store.transaction():
         site = get_site_row(store, site_code)
         if site["status"] == "decommissioned":
@@ -193,7 +193,7 @@ def _transition(
         sql = (  # columns checked against the allowlist above
             f"UPDATE grid_instructions SET status = ?{assignments}, updated_at = ? WHERE id = ?"  # noqa: S608
         )
-        store.execute(sql, (target, *updates.values(), format_instant(now_utc()), row["id"]))
+        store.execute(sql, (target, *updates.values(), now_stamp(), row["id"]))
         store.audit(
             actor, f"grid.instruction_{target}", "grid_instruction", str(row["code"]), detail
         )
@@ -279,7 +279,7 @@ def comply_instruction(store: Store, actor: str, code: str, *, at: str) -> Paylo
         store.execute(
             "UPDATE grid_instructions SET status = 'complied', complied_by = ?,"
             " complied_at = ?, curtailment_code = ?, updated_at = ? WHERE id = ?",
-            (actor, format_instant(moment), curtailment_code, format_instant(now_utc()), row["id"]),
+            (actor, format_instant(moment), curtailment_code, now_stamp(), row["id"]),
         )
         store.audit(actor, "grid.instruction_complied", "grid_instruction", str(row["code"]))
         return entity.present(instruction_row(store, code), _SPEC)
@@ -315,7 +315,7 @@ def verify_instruction(
         store.execute(
             "UPDATE grid_instructions SET status = 'verified', verified_by = ?,"
             " verified_at = ?, measured_peak_w = ?, updated_at = ? WHERE id = ?",
-            (actor, format_instant(moment), measured_peak_w, format_instant(now_utc()), row["id"]),
+            (actor, format_instant(moment), measured_peak_w, now_stamp(), row["id"]),
         )
         store.audit(actor, "grid.instruction_verified", "grid_instruction", str(row["code"]))
         return entity.present(instruction_row(store, code), _SPEC)

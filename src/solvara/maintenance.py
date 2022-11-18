@@ -12,7 +12,7 @@ from solvara.assets import get_asset_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_utc, parse_instant, require_period
+from solvara.timeutil import format_instant, now_stamp, parse_instant, require_period
 
 WORK_KINDS = ("preventive", "corrective", "upgrade")
 PRIORITIES = ("low", "normal", "high", "critical")
@@ -65,7 +65,7 @@ def add_work_order(
         require_period(start, end, "scheduled window")
     if end and not start:
         raise ValidationError("scheduled_end requires scheduled_start", code="bad_period")
-    now = format_instant(now_utc())
+    now = now_stamp()
     with store.transaction():
         asset = get_asset_row(store, asset_code)
         if asset["status"] == "decommissioned":
@@ -134,9 +134,9 @@ def set_work_status(store: Store, actor: str, code: str, status: str, *, note: s
             " WHERE id = ?",
             (
                 status,
-                format_instant(now_utc()),
+                now_stamp(),
                 status,
-                format_instant(now_utc()),
+                now_stamp(),
                 status,
                 note,
                 row["id"],

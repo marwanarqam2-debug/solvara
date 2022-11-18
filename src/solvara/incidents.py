@@ -11,7 +11,7 @@ from solvara.assets import get_asset_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_utc, parse_instant, require_period
+from solvara.timeutil import format_instant, now_stamp, parse_instant, require_period
 
 SEVERITIES = ("minor", "major", "critical")
 FAULT_STATUSES = ("open", "acknowledged", "resolved")
@@ -43,7 +43,7 @@ def add_fault(
     moment = parse_instant(detected_at, "detected_at")
     severity = validate.require_choice(severity, SEVERITIES, "severity")
     description = validate.require_name(description, "description", max_len=500)
-    now = format_instant(now_utc())
+    now = now_stamp()
     with store.transaction():
         asset = get_asset_row(store, asset_code)
         entity.require_unique_code(store, "faults", code, "fault")
@@ -86,9 +86,9 @@ def set_fault_status(
             " resolution = CASE WHEN ? = 'resolved' THEN ? ELSE resolution END WHERE id = ?",
             (
                 status,
-                format_instant(now_utc()),
+                now_stamp(),
                 status,
-                format_instant(now_utc()),
+                now_stamp(),
                 status,
                 validate.optional_text(resolution, "resolution"),
                 row["id"],
@@ -162,7 +162,7 @@ def add_outage(
                 cause,
                 1 if planned else 0,
                 validate.optional_text(note, "note"),
-                format_instant(now_utc()),
+                now_stamp(),
             ),
         )
         store.audit(actor, "outage.add", "outage", code, f"{cause} on {asset_code}")
