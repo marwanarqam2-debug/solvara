@@ -18,7 +18,7 @@ from solvara import entity, sites, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc
+from solvara.timeutil import now_stamp
 from solvara.units import format_cents, require_non_negative
 
 BUDGET_CATEGORIES = ("labour", "parts", "contractors", "insurance", "land", "other")
@@ -97,7 +97,7 @@ def add_budget(
     code = validate.require_code(code)
     year = require_year(year)
     require_non_negative(amount_cents, "amount")
-    stamp = format_instant(now_utc())
+    stamp = now_stamp()
     with store.transaction():
         site = sites.get_site_row(store, site_code) if site_code else None
         site_id = site["id"] if site else None
@@ -169,7 +169,7 @@ def allocate_budget(
     if not 1 <= month <= 12:
         raise ValidationError(f"month must be between 1 and 12: {month}", code="bad_month")
     require_non_negative(amount_cents, "amount")
-    stamp = format_instant(now_utc())
+    stamp = now_stamp()
     with store.transaction():
         row = _draft_budget(store, code)
         store.execute(
@@ -195,7 +195,7 @@ def phase_budget(
     require_non_negative(amount_cents, "amount")
     base, remainder = divmod(amount_cents, 12)
     monthly = [base + 1 if month <= remainder else base for month in range(1, 13)]
-    stamp = format_instant(now_utc())
+    stamp = now_stamp()
     with store.transaction():
         row = _draft_budget(store, code)
         store.execute(

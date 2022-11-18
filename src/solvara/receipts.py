@@ -17,7 +17,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.timeutil import now_stamp, parse_day
 from solvara.units import require_positive
 
 RECEIPT_STATUSES = ("recorded", "void")
@@ -109,7 +109,7 @@ def _refresh_order_status(store: Store, po_id: int) -> str:
         status = "placed"
     store.execute(
         "UPDATE purchase_orders SET status = ?, updated_at = ? WHERE id = ?",
-        (status, format_instant(now_utc()), po_id),
+        (status, now_stamp(), po_id),
     )
     return status
 
@@ -177,7 +177,7 @@ def record_receipt(
         )
         receipt = receipt_row(store, code)
         site = get_site_row(store, str(order["site_code"]))
-        stamp = format_instant(now_utc())
+        stamp = now_stamp()
         balances: dict[str, int] = {}
         for part_code, quantity in pairs:
             part = stock.part_row(store, part_code)
@@ -254,7 +254,7 @@ def void_receipt(store: Store, actor: str, code: str, *, reason: str) -> Payload
             row["received_by"], actor, f"{actor} recorded {code} and cannot void it"
         )
         site = get_site_row(store, str(row["site_code"]))
-        stamp = format_instant(now_utc())
+        stamp = now_stamp()
         for line in _receipt_lines(store, int(row["id"])):
             part = stock.part_row(store, str(line["part"]))
             stock.record_movement(

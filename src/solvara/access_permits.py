@@ -16,7 +16,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_utc, parse_instant, require_period
+from solvara.timeutil import format_instant, now_stamp, parse_instant, require_period
 
 ACCESS_KINDS = ("visitor", "contractor", "delivery")
 ACCESS_STATUSES = (
@@ -76,7 +76,7 @@ def request_access(
     start = parse_instant(valid_from, "valid_from")
     end = parse_instant(valid_to, "valid_to")
     require_period(start, end, "validity window")
-    stamp = format_instant(now_utc())
+    stamp = now_stamp()
     with store.transaction():
         site = get_site_row(store, site_code)
         entity.require_unique_code(store, "access_permits", code, "access permit")
@@ -130,7 +130,7 @@ def approve_access(store: Store, actor: str, code: str) -> Payload:
         store.execute(
             "UPDATE access_permits SET status = 'approved', approved_by = ?,"
             " updated_at = ? WHERE id = ?",
-            (actor, format_instant(now_utc()), row["id"]),
+            (actor, now_stamp(), row["id"]),
         )
         store.audit(actor, "access.approve", "access_permit", str(row["code"]))
         return entity.present(access_row(store, code), _ACCESS_SPEC)
@@ -195,7 +195,7 @@ def check_in(store: Store, actor: str, code: str, *, at: str) -> Payload:
         store.execute(
             "UPDATE access_permits SET status = 'checked_in', checked_in_at = ?,"
             " updated_at = ? WHERE id = ?",
-            (format_instant(moment), format_instant(now_utc()), row["id"]),
+            (format_instant(moment), now_stamp(), row["id"]),
         )
         store.audit(actor, "access.check_in", "access_permit", str(row["code"]))
         return entity.present(access_row(store, code), _ACCESS_SPEC)
@@ -215,7 +215,7 @@ def check_out(store: Store, actor: str, code: str, *, at: str) -> Payload:
         store.execute(
             "UPDATE access_permits SET status = 'checked_out', checked_out_at = ?,"
             " updated_at = ? WHERE id = ?",
-            (format_instant(moment), format_instant(now_utc()), row["id"]),
+            (format_instant(moment), now_stamp(), row["id"]),
         )
         store.audit(actor, "access.check_out", "access_permit", str(row["code"]))
         return entity.present(access_row(store, code), _ACCESS_SPEC)

@@ -6,7 +6,7 @@ from solvara.entity import Spec, apply_status_change, present, require_row, requ
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.timeutil import now_stamp, parse_day
 from solvara.units import format_kw, require_non_negative
 from solvara.validate import escape_like, optional_text, require_choice, require_code, require_name
 
@@ -65,7 +65,7 @@ def add_site(
     commissioned = (
         parse_day(commissioned_on, "commissioned_on").isoformat() if commissioned_on else None
     )
-    now = format_instant(now_utc())
+    now = now_stamp()
     with store.transaction():
         require_unique_code(store, "sites", code, "site")
         store.execute(

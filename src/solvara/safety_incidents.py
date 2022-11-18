@@ -16,7 +16,7 @@ from solvara.assets import resolve_site_asset
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_utc, parse_day, parse_instant
+from solvara.timeutil import format_instant, now_stamp, parse_day, parse_instant
 
 INCIDENT_KINDS = ("injury", "near_miss", "equipment", "environmental", "security")
 INCIDENT_SEVERITIES = ("minor", "major", "critical")
@@ -68,7 +68,7 @@ def report_incident(
     description = validate.optional_text(description, "description")
     if not description:
         raise ValidationError("an incident requires a description", code="note_required")
-    stamp = format_instant(now_utc())
+    stamp = now_stamp()
     with store.transaction():
         site, asset_id = resolve_site_asset(store, site_code, asset_code)
         fault_id = entity.optional_fault_id(store, fault_code)
@@ -113,7 +113,7 @@ def investigate_incident(store: Store, actor: str, code: str) -> Payload:
         store.execute(
             "UPDATE safety_incidents SET status = 'investigating', investigator = ?,"
             " updated_at = ? WHERE id = ?",
-            (actor, format_instant(now_utc()), row["id"]),
+            (actor, now_stamp(), row["id"]),
         )
         store.audit(actor, "incident.investigate", "safety_incident", str(row["code"]))
         return entity.present(incident_row(store, code), _INCIDENT_SPEC)
@@ -133,7 +133,7 @@ def record_root_cause(store: Store, actor: str, code: str, *, root_cause: str) -
         store.execute(
             "UPDATE safety_incidents SET root_cause = ?, status = 'actions_pending',"
             " updated_at = ? WHERE id = ?",
-            (root_cause, format_instant(now_utc()), row["id"]),
+            (root_cause, now_stamp(), row["id"]),
         )
         store.audit(actor, "incident.root_cause", "safety_incident", str(row["code"]))
         return entity.present(incident_row(store, code), _INCIDENT_SPEC)
@@ -158,7 +158,7 @@ def close_incident(store: Store, actor: str, code: str) -> Payload:
                 f"incident {code} has {open_actions['n']} open corrective actions",
                 code="actions_open",
             )
-        now = format_instant(now_utc())
+        now = now_stamp()
         store.execute(
             "UPDATE safety_incidents SET status = 'closed', closed_at = ?,"
             " updated_at = ? WHERE id = ?",
@@ -238,7 +238,7 @@ def add_action(
     if not owner:
         raise ValidationError("a corrective action requires an owner", code="note_required")
     due = parse_day(due_on, "due_on")
-    stamp = format_instant(now_utc())
+    stamp = now_stamp()
     with store.transaction():
         incident = incident_row(store, incident_code)
         if incident["status"] == "closed":
@@ -261,7 +261,7 @@ def complete_action(store: Store, actor: str, code: str) -> Payload:
             raise ConflictError(
                 f"action {code} is {row['status']}, not open", code="bad_transition"
             )
-        now = format_instant(now_utc())
+        now = now_stamp()
         store.execute(
             "UPDATE corrective_actions SET status = 'done', completed_by = ?,"
             " completed_at = ?, updated_at = ? WHERE id = ?",
@@ -285,7 +285,7 @@ def verify_action(store: Store, actor: str, code: str) -> Payload:
         store.execute(
             "UPDATE corrective_actions SET status = 'verified', verified_by = ?,"
             " updated_at = ? WHERE id = ?",
-            (actor, format_instant(now_utc()), row["id"]),
+            (actor, now_stamp(), row["id"]),
         )
         store.audit(actor, "action.verify", "corrective_action", str(row["code"]))
         return entity.present(action_row(store, code), _ACTION_SPEC)
@@ -301,7 +301,7 @@ def cancel_action(store: Store, actor: str, code: str) -> Payload:
             )
         store.execute(
             "UPDATE corrective_actions SET status = 'cancelled', updated_at = ?" " WHERE id = ?",
-            (format_instant(now_utc()), row["id"]),
+            (now_stamp(), row["id"]),
         )
         store.audit(actor, "action.cancel", "corrective_action", str(row["code"]))
         return entity.present(action_row(store, code), _ACTION_SPEC)

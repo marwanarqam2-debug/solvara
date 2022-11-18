@@ -18,7 +18,7 @@ from solvara import entity, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.timeutil import now_stamp, parse_day
 from solvara.units import format_cents, require_non_negative
 
 CONTRACTOR_KINDS = ("oem", "epc", "om_provider", "specialist", "general")
@@ -86,7 +86,7 @@ def add_contractor(
     require_non_negative(hourly_rate_cents, "hourly_rate")
     expiry = parse_day(insurance_expiry_on, "insurance_expiry_on") if insurance_expiry_on else None
     rating = _rating(rating_bp)
-    stamp = format_instant(now_utc())
+    stamp = now_stamp()
     with store.transaction():
         entity.require_unique_code(store, "contractors", code, "contractor")
         store.execute(
@@ -221,7 +221,7 @@ def update_contractor(
         assignments = ", ".join(f"{field} = ?" for field in changes)
         store.execute(
             f"UPDATE contractors SET {assignments}, updated_at = ? WHERE id = ?",  # noqa: S608
-            (*changes.values(), format_instant(now_utc()), row["id"]),
+            (*changes.values(), now_stamp(), row["id"]),
         )
         store.audit(actor, "contractor.update", "contractor", code, ",".join(sorted(changes)))
         return _present(store, contractor_row(store, code))

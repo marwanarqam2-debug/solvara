@@ -18,7 +18,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_instant, require_period
+from solvara.timeutil import format_instant, now_stamp, parse_instant, require_period
 from solvara.units import format_kw, format_kwh, require_non_negative
 
 _CURTAILMENT_SPEC: entity.Spec = (
@@ -86,7 +86,7 @@ def add_curtailment(
                 format_instant(end),
                 limit_w,
                 reason,
-                format_instant(now_utc()),
+                now_stamp(),
             ),
         )
         store.audit(actor, "curtailment.add", "curtailment", code, f"at {site_code}")

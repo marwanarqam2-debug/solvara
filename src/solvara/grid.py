@@ -17,7 +17,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_day, parse_instant, require_period
+from solvara.timeutil import format_instant, now_stamp, parse_day, parse_instant, require_period
 from solvara.units import format_kw, require_non_negative
 
 AGREEMENT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
@@ -87,7 +87,7 @@ def add_agreement(
     if end <= start:
         raise ValidationError("agreement end must be after start", code="bad_period")
     note = validate.optional_text(note, "note")
-    stamp = format_instant(now_utc())
+    stamp = now_stamp()
     with store.transaction():
         site = get_site_row(store, site_code)
         if site["status"] == "decommissioned":
@@ -277,7 +277,7 @@ def add_schedule(
                 format_instant(start),
                 format_instant(end),
                 export_limit_w,
-                format_instant(now_utc()),
+                now_stamp(),
             ),
         )
         store.audit(actor, "grid.schedule_add", "grid_schedule", code, f"on {agreement_code}")

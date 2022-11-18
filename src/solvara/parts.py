@@ -12,7 +12,7 @@ from solvara import entity, stock, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_utc
+from solvara.timeutil import now_stamp
 from solvara.units import require_positive
 
 _PART_SPEC: entity.Spec = (
@@ -42,7 +42,7 @@ def add_part(
         store.execute(
             "INSERT INTO spare_parts(code, name, unit, reorder_point, created_at)"
             " VALUES (?, ?, ?, ?, ?)",
-            (code, name, unit, reorder_point, format_instant(now_utc())),
+            (code, name, unit, reorder_point, now_stamp()),
         )
         store.audit(actor, "part.add", "part", code, name)
         row = store.fetch_one("SELECT * FROM spare_parts WHERE code = ?", (code,))
@@ -87,7 +87,7 @@ def consume_part(
                 quantity,
                 validate.optional_text(note, "note"),
                 actor,
-                format_instant(now_utc()),
+                now_stamp(),
             ),
         )
         store.audit(

@@ -20,7 +20,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.timeutil import now_stamp, parse_day
 from solvara.units import format_bp, format_cents, require_non_negative, require_positive
 
 GUARANTEE_STATUSES = ("draft", "active", "settled", "void")
@@ -193,7 +193,7 @@ def activate_guarantee(store: Store, actor: str, code: str) -> Payload:
             )
         store.execute(
             "UPDATE availability_guarantees SET status = 'active', updated_at = ? WHERE id = ?",
-            (format_instant(now_utc()), row["id"]),
+            (now_stamp(), row["id"]),
         )
         store.audit(actor, "guarantee.activate", "availability_guarantee", code)
         return present_guarantee(guarantee_row(store, code))
@@ -210,7 +210,7 @@ def void_guarantee(store: Store, actor: str, code: str) -> Payload:
             )
         store.execute(
             "UPDATE availability_guarantees SET status = 'void', updated_at = ? WHERE id = ?",
-            (format_instant(now_utc()), row["id"]),
+            (now_stamp(), row["id"]),
         )
         store.audit(actor, "guarantee.void", "availability_guarantee", code)
         return present_guarantee(guarantee_row(store, code))

@@ -28,7 +28,13 @@ from solvara.assets import get_asset_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_utc, parse_instant, period_seconds, require_period
+from solvara.timeutil import (
+    format_instant,
+    now_stamp,
+    parse_instant,
+    period_seconds,
+    require_period,
+)
 from solvara.units import format_bp, format_kw, format_kwh, half_up_div, require_positive
 
 DIRECTIONS = ("charge", "discharge")
@@ -166,7 +172,7 @@ def add_plan(
             "a state-of-charge reset requires a note explaining it", code="note_required"
         )
     start_stamp, end_stamp = format_instant(start), format_instant(end)
-    now = format_instant(now_utc())
+    now = now_stamp()
     with store.transaction():
         asset = get_asset_row(store, asset_code)
         if asset["kind"] != "battery":
@@ -258,7 +264,7 @@ def complete_plan(store: Store, actor: str, code: str, *, final_soc_bp: int) -> 
                 f"dispatch plan {code} is {row['status']} and cannot be completed",
                 code="already_in_status",
             )
-        now = format_instant(now_utc())
+        now = now_stamp()
         store.execute(
             "UPDATE dispatch_plans SET status = 'completed', final_soc_bp = ?,"
             " completed_at = ?, completed_by = ?, updated_at = ? WHERE id = ?",
@@ -285,7 +291,7 @@ def cancel_plan(store: Store, actor: str, code: str) -> Payload:
             )
         store.execute(
             "UPDATE dispatch_plans SET status = 'cancelled', updated_at = ? WHERE id = ?",
-            (format_instant(now_utc()), row["id"]),
+            (now_stamp(), row["id"]),
         )
         store.audit(actor, "battery.cancel", "dispatch_plan", str(row["code"]))
         return entity.present(_plan_row(store, code), _SPEC)

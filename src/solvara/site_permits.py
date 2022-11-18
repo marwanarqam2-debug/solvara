@@ -18,7 +18,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.timeutil import now_stamp, parse_day
 
 PERMIT_KINDS = ("planning", "environmental", "grid_connection", "building", "operating", "other")
 PERMIT_STATUSES = ("applied", "granted", "refused", "expired", "revoked")
@@ -182,7 +182,7 @@ def set_permit_status(
                 issued.isoformat() if issued else None,
                 expires.isoformat() if expires else None,
                 new_conditions,
-                format_instant(now_utc()),
+                now_stamp(),
                 row["id"],
             ),
         )

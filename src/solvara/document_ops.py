@@ -14,7 +14,7 @@ from solvara import documents, entity, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.timeutil import now_stamp, parse_day
 
 
 def approve_document(
@@ -49,7 +49,7 @@ def approve_document(
                 f" revision {current['revision']} of {code}",
                 code="stale_revision",
             )
-        stamp = format_instant(now_utc())
+        stamp = now_stamp()
         supersedes_code = row["supersedes_code"]
         if current is not None:
             store.execute(
@@ -112,7 +112,7 @@ def withdraw_document(
         store.execute(
             "UPDATE documents SET status = 'withdrawn', withdraw_reason = ?,"
             " updated_at = ? WHERE id = ?",
-            (reason, format_instant(now_utc()), row["id"]),
+            (reason, now_stamp(), row["id"]),
         )
         store.audit(
             actor,

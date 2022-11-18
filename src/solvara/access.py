@@ -21,7 +21,7 @@ from solvara.entity import (
 from solvara.errors import ConflictError, PermissionDeniedError
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_utc
+from solvara.timeutil import now_stamp
 from solvara.validate import require_choice, require_code, require_name
 
 ROLES = ("admin", "operator", "viewer")
@@ -45,7 +45,7 @@ def add_user(store: Store, actor: str, *, code: str, name: str, role: str) -> Pa
     code = require_code(code)
     name = require_name(name)
     role = require_choice(role, ROLES, "role")
-    now = format_instant(now_utc())
+    now = now_stamp()
     with store.transaction():
         if user_count(store) == 0 and role != "admin":
             raise ConflictError(
@@ -74,7 +74,7 @@ def set_user_status(store: Store, actor: str, code: str, status: str) -> Payload
                 raise ConflictError("cannot disable the last active admin", code="last_admin")
         store.execute(
             "UPDATE users SET status = ?, updated_at = ? WHERE id = ?",
-            (status, format_instant(now_utc()), row["id"]),
+            (status, now_stamp(), row["id"]),
         )
         store.audit(actor, "user.status", "user", code, status)
         return present(require_row(_user_row(store, code), "user", code), _SPEC)

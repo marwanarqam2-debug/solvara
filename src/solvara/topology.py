@@ -29,7 +29,7 @@ from solvara import assets, entity, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.timeutil import now_stamp, parse_day
 
 LINK_KINDS = ("string_of", "inverter_of", "combiner_of", "transformer_of", "aux_of")
 LINK_STATUSES = ("active", "ended")
@@ -214,7 +214,7 @@ def end_link(store: Store, actor: str, code: str, *, valid_to: str) -> Payload:
             )
         store.execute(
             "UPDATE asset_links SET status = 'ended', valid_to = ?," " updated_at = ? WHERE id = ?",
-            (ends.isoformat(), format_instant(now_utc()), row["id"]),
+            (ends.isoformat(), now_stamp(), row["id"]),
         )
         store.audit(
             actor,

@@ -16,7 +16,7 @@ from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.tables import CODED_TABLES
-from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.timeutil import now_stamp, now_utc, parse_day
 from solvara.validate import require_code
 
 # A field is either a bare column name (payload key equals the
@@ -256,7 +256,7 @@ def _update_status(
 ) -> None:
     store.execute(
         f"UPDATE {table} SET status = ?, updated_at = ? WHERE id = ?",  # noqa: S608
-        (target, format_instant(now_utc()), row["id"]),
+        (target, now_stamp(), row["id"]),
     )
     store.audit(actor, audit_action, entity, str(row["code"]), f"{current}->{target}")
 
@@ -349,7 +349,7 @@ def approve_row(
     store.execute(
         f"UPDATE {table} SET status = 'approved', approved_by = ?,"  # noqa: S608
         " updated_at = ? WHERE id = ?",
-        (actor, format_instant(now_utc()), row["id"]),
+        (actor, now_stamp(), row["id"]),
     )
     store.audit(actor, audit_action, entity, str(row["code"]))
 
@@ -445,7 +445,7 @@ def insert_coded_row(
         raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
     if not all(_COLUMN_RE.match(column) for column in values):
         raise ValidationError("unknown insert column", code="unknown_column")
-    stamp = format_instant(now_utc())
+    stamp = now_stamp()
     columns = [*values, "created_at", "updated_at"]
     placeholders = ", ".join("?" for _ in columns)
     store.execute(

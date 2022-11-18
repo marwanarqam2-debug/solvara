@@ -18,7 +18,7 @@ from solvara.entity import require_status_change
 from solvara.errors import ConflictError
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.timeutil import now_stamp, parse_day
 from solvara.units import require_positive
 
 
@@ -63,7 +63,7 @@ def invoice_period(store: Store, actor: str, code: str, *, accept_partial: bool 
             )
         settlement_cents = sum(int(row["net_cents"]) for row in included)
         amount_cents = int(period["fixed_fee_cents"]) + settlement_cents
-        now = format_instant(now_utc())
+        now = now_stamp()
         # A zero or credit amount needs no payment; close it immediately
         # rather than leaving an unpayable invoice open.
         status = "paid" if amount_cents <= 0 else "invoiced"
@@ -113,7 +113,7 @@ def pay_period(store: Store, actor: str, code: str, *, amount_cents: int) -> Pay
             )
         paid_cents = int(period["paid_cents"]) + amount_cents
         settled = paid_cents == int(period["amount_cents"])
-        now = format_instant(now_utc())
+        now = now_stamp()
         store.execute(
             "UPDATE billing_periods SET paid_cents = ?, status = ?, paid_at = ?,"
             " updated_at = ? WHERE id = ?",
@@ -148,7 +148,7 @@ def void_period(store: Store, actor: str, code: str) -> Payload:
             )
         store.execute(
             "UPDATE billing_periods SET status = 'void', updated_at = ? WHERE id = ?",
-            (format_instant(now_utc()), period["id"]),
+            (now_stamp(), period["id"]),
         )
         store.audit(actor, "billing.void", "billing_period", str(period["code"]))
         return present_period(period_row(store, code))

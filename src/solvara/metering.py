@@ -19,7 +19,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_day, parse_instant, require_period
+from solvara.timeutil import format_instant, now_stamp, parse_day, parse_instant, require_period
 from solvara.units import format_kwh, require_non_negative, require_positive
 
 METER_KINDS = ("generation", "export", "import", "charge", "discharge")
@@ -68,7 +68,7 @@ def add_meter(
     kind = validate.require_choice(kind, METER_KINDS, "kind")
     require_positive(multiplier, "multiplier")
     installed = parse_day(installed_on, "installed_on").isoformat() if installed_on else None
-    now = format_instant(now_utc())
+    now = now_stamp()
     with store.transaction():
         site = get_site_row(store, site_code)
         asset_id: int | None = None
@@ -111,7 +111,7 @@ def retire_meter(store: Store, actor: str, code: str) -> Payload:
             raise ConflictError(f"meter {code} is already retired", code="already_in_status")
         store.execute(
             "UPDATE meters SET status = 'retired', updated_at = ? WHERE id = ?",
-            (format_instant(now_utc()), row["id"]),
+            (now_stamp(), row["id"]),
         )
         store.audit(actor, "meter.retire", "meter", str(row["code"]))
         return entity.present(get_meter_row(store, code), _METER_SPEC)
@@ -205,7 +205,7 @@ def add_reading(
                 quality,
                 1 if is_reset else 0,
                 note,
-                format_instant(now_utc()),
+                now_stamp(),
             ),
         )
         store.audit(actor, "reading.add", "meter", str(meter["code"]), f"{stamp} {cumulative_wh}Wh")

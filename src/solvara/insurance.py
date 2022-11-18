@@ -18,7 +18,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.timeutil import now_stamp, parse_day
 from solvara.units import format_cents, require_non_negative, require_positive
 
 POLICY_KINDS = ("property", "business_interruption", "liability", "cyber")
@@ -182,7 +182,7 @@ def set_policy_status(
         guard()
         store.execute(
             "UPDATE insurance_policies SET status = ?, updated_at = ? WHERE id = ?",
-            (status, format_instant(now_utc()), row["id"]),
+            (status, now_stamp(), row["id"]),
         )
         store.audit(actor, "policy.status", "insurance_policy", code, f"{row['status']}->{status}")
         return _present(

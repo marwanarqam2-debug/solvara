@@ -21,7 +21,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.maintenance import PRIORITIES, add_work_order, set_work_status
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import add_months, format_instant, now_utc, parse_day
+from solvara.timeutil import add_months, now_stamp, parse_day
 from solvara.units import format_milliunits, ratio_bp
 
 PLAN_STATUSES = ("active", "paused", "ended")
@@ -93,7 +93,7 @@ def add_maintenance_plan(
     end = parse_day(ends_on, "ends_on") if ends_on else None
     if end is not None and end < start:
         raise ValidationError("ends_on is before starts_on", code="bad_period")
-    stamp = format_instant(now_utc())
+    stamp = now_stamp()
     with store.transaction():
         asset = get_asset_row(store, asset_code)
         if asset["status"] == "decommissioned":
@@ -135,7 +135,7 @@ def set_plan_status(store: Store, actor: str, code: str, status: str) -> Payload
         )
         store.execute(
             "UPDATE maintenance_plans SET status = ?, updated_at = ? WHERE id = ?",
-            (status, format_instant(now_utc()), row["id"]),
+            (status, now_stamp(), row["id"]),
         )
         store.audit(actor, "plan.status", "maintenance_plan", str(row["code"]), status)
         return entity.present(plan_row(store, code), _PLAN_SPEC)
@@ -261,7 +261,7 @@ def generate_occurrences(store: Store, actor: str, code: str, *, horizon_end: st
                     plan["id"],
                     int(work["id"]) if work else 0,
                     due.isoformat(),
-                    format_instant(now_utc()),
+                    now_stamp(),
                 ),
             )
             created.append(work_code)

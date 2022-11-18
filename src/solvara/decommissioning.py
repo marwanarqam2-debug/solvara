@@ -18,7 +18,7 @@ from solvara.assets import get_asset_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc
+from solvara.timeutil import now_stamp
 
 STEPS = ("isolate", "make_safe", "remove", "dispose_or_recycle", "restore_site")
 PLAN_STATUSES = ("in_progress", "completed", "cancelled")
@@ -70,7 +70,7 @@ def start_plan(store: Store, actor: str, *, code: str, asset_code: str, reason: 
     reason = validate.optional_text(reason, "reason")
     if not reason:
         raise ValidationError("decommissioning requires a reason", code="note_required")
-    now = format_instant(now_utc())
+    now = now_stamp()
     with store.transaction():
         asset = get_asset_row(store, asset_code)
         if asset["status"] == "decommissioned":
@@ -152,7 +152,7 @@ def complete_step(store: Store, actor: str, code: str, *, step: str, note: str =
                 f"step {earlier['step']} must be completed before {step}",
                 code="step_out_of_order",
             )
-        now = format_instant(now_utc())
+        now = now_stamp()
         store.execute(
             "UPDATE decommission_steps SET status = 'completed', completed_by = ?,"
             " completed_at = ?, note = ? WHERE id = ?",
@@ -186,7 +186,7 @@ def approve_plan(store: Store, actor: str, code: str) -> Payload:
                 f"decommission plan {code} has pending steps: {names}",
                 code="steps_incomplete",
             )
-        now = format_instant(now_utc())
+        now = now_stamp()
         store.execute(
             "UPDATE assets SET status = 'decommissioned', updated_at = ? WHERE id = ?",
             (now, plan["asset_id"]),
@@ -226,7 +226,7 @@ def cancel_plan(store: Store, actor: str, code: str) -> Payload:
             )
         store.execute(
             "UPDATE decommission_plans SET status = 'cancelled', updated_at = ? WHERE id = ?",
-            (format_instant(now_utc()), plan["id"]),
+            (now_stamp(), plan["id"]),
         )
         store.audit(actor, "decommission.cancel", "decommission_plan", str(plan["code"]))
         return _present_plan(store, _plan_row(store, code))

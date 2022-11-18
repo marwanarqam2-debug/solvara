@@ -18,7 +18,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.leases import lease_row, payment_row, rent_schedule
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.timeutil import now_stamp, parse_day
 from solvara.units import format_cents, require_positive
 
 
@@ -61,7 +61,7 @@ def generate_payments(
 ) -> Payload:
     """Create missing rent payments for an active lease; idempotent."""
     code_prefix = validate.require_code(prefix, "prefix") if prefix else None
-    stamp = format_instant(now_utc())
+    stamp = now_stamp()
     with store.transaction():
         lease = lease_row(store, lease_code)
         if lease["status"] not in ("active", "suspended"):
@@ -199,7 +199,7 @@ def pay_payment(
                 paid_on.isoformat(),
                 "paid" if settled else "scheduled",
                 amount_cents,
-                format_instant(now_utc()),
+                now_stamp(),
                 row["id"],
             ),
         )
@@ -229,7 +229,7 @@ def waive_payment(store: Store, actor: str, code: str, *, reason: str) -> Payloa
         store.execute(
             "UPDATE lease_payments SET status = 'waived', waived_cents = ?,"
             " waive_reason = ?, updated_at = ? WHERE id = ?",
-            (forgiven, reason, format_instant(now_utc()), row["id"]),
+            (forgiven, reason, now_stamp(), row["id"]),
         )
         store.audit(actor, "lease.waive", "lease_payment", code, f"{forgiven} cents: {reason}")
         return _present_payment(payment_row(store, code), parse_day(str(row["due_on"])))

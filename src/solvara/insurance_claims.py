@@ -16,7 +16,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.insurance import net_committed_cents, policy_row
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.timeutil import now_stamp, parse_day
 from solvara.units import format_cents, require_positive
 
 CLAIM_STATUSES = ("draft", "submitted", "approved", "rejected", "settled", "withdrawn")
@@ -136,7 +136,7 @@ def submit_claim(store: Store, actor: str, code: str, *, on: str) -> Payload:
         store.execute(
             "UPDATE insurance_claims SET status = 'submitted', submitted_by = ?,"
             " submitted_on = ?, updated_at = ? WHERE id = ?",
-            (actor, day.isoformat(), format_instant(now_utc()), row["id"]),
+            (actor, day.isoformat(), now_stamp(), row["id"]),
         )
         store.audit(actor, "insclaim.submit", "insurance_claim", code, f"on {day}")
         return entity.present(claim_row(store, code), _SPEC)
@@ -210,7 +210,7 @@ def decide_claim(
                 note,
                 "approved" if approve else "rejected",
                 *terms,
-                format_instant(now_utc()),
+                now_stamp(),
                 row["id"],
             ),
         )
@@ -248,7 +248,7 @@ def _close_claim(
         store.execute(
             "UPDATE insurance_claims SET status = ?, settled_on = ?,"
             " updated_at = ? WHERE id = ?",
-            (target, settled_on, format_instant(now_utc()), row["id"]),
+            (target, settled_on, now_stamp(), row["id"]),
         )
         store.audit(actor, f"insclaim.{target}", "insurance_claim", code)
         return entity.present(claim_row(store, code), _SPEC)

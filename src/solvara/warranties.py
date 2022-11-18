@@ -17,7 +17,7 @@ from solvara import assets, entity, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.timeutil import now_stamp, parse_day
 from solvara.units import format_cents, require_positive
 
 WARRANTY_KINDS = ("parts", "labour", "full", "performance")
@@ -63,7 +63,7 @@ def add_warranty(
         raise ValidationError("ends_on must be after starts_on", code="bad_period")
     if claim_limit_cents is not None:
         require_positive(claim_limit_cents, "claim_limit")
-    stamp = format_instant(now_utc())
+    stamp = now_stamp()
     with store.transaction():
         asset = assets.get_asset_row(store, asset_code)
         entity.require_unique_code(store, "warranties", code, "warranty")
@@ -205,7 +205,7 @@ def add_claim(
     code = validate.require_code(code)
     title = validate.require_name(title, "title")
     require_positive(claimed_cents, "claimed")
-    stamp = format_instant(now_utc())
+    stamp = now_stamp()
     with store.transaction():
         warranty = warranty_row(store, warranty_code)
         if warranty["status"] != "active":
@@ -250,7 +250,7 @@ def submit_claim(store: Store, actor: str, code: str, *, on: str) -> Payload:
         store.execute(
             "UPDATE warranty_claims SET status = 'submitted', submitted_by = ?,"
             " updated_at = ? WHERE id = ?",
-            (actor, format_instant(now_utc()), row["id"]),
+            (actor, now_stamp(), row["id"]),
         )
         store.audit(actor, "claim.submit", "warranty_claim", str(row["code"]))
         return entity.present(claim_row(store, code), _CLAIM_SPEC)
@@ -301,7 +301,7 @@ def decide_claim(
                 granted,
                 actor,
                 note,
-                format_instant(now_utc()),
+                now_stamp(),
                 row["id"],
             ),
         )

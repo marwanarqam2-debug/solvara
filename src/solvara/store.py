@@ -17,7 +17,7 @@ from typing import Any
 
 from solvara.errors import EnvironmentError_, ValidationError
 from solvara.schema import MIGRATIONS, SCHEMA_VERSION
-from solvara.timeutil import format_instant, now_utc
+from solvara.timeutil import now_stamp
 from solvara.validate import require_actor
 
 Row = dict[str, Any]
@@ -116,7 +116,7 @@ class Store:
         self.execute(
             "INSERT INTO audit_log(at, actor, action, entity, entity_code, detail)"
             " VALUES (?, ?, ?, ?, ?, ?)",
-            (format_instant(now_utc()), require_actor(actor), action, entity, code, detail),
+            (now_stamp(), require_actor(actor), action, entity, code, detail),
         )
 
     def count_rows(self, table: str) -> int:

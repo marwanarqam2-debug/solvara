@@ -16,7 +16,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.guarantees import guarantee_row, ld_for_shortfall, present_guarantee
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.timeutil import now_stamp, parse_day
 
 
 def measure_guarantee(store: Store, actor: str, code: str, *, as_of: str) -> Payload:
@@ -61,7 +61,7 @@ def measure_guarantee(store: Store, actor: str, code: str, *, as_of: str) -> Pay
                 ld_cents,
                 actor,
                 measured_on.isoformat(),
-                format_instant(now_utc()),
+                now_stamp(),
                 row["id"],
             ),
         )
@@ -102,7 +102,7 @@ def settle_guarantee(store: Store, actor: str, code: str, *, on: str) -> Payload
         store.execute(
             "UPDATE availability_guarantees SET status = 'settled', settled_by = ?,"
             " settled_on = ?, updated_at = ? WHERE id = ?",
-            (actor, settled_on.isoformat(), format_instant(now_utc()), row["id"]),
+            (actor, settled_on.isoformat(), now_stamp(), row["id"]),
         )
         store.audit(
             actor,
