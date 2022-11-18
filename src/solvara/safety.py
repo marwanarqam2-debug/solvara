@@ -12,7 +12,7 @@ from solvara.assets import get_asset_row
 from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_instant
+from solvara.timeutil import format_instant, now_stamp, now_utc, parse_instant
 
 PERMIT_STATUSES = ("requested", "issued", "active", "released", "cancelled")
 INSPECTION_RESULTS = ("pass", "conditional", "fail")
@@ -46,7 +46,7 @@ def _permitasset_entity_row(store: Store, code: str) -> Row:
 
 def request_permit(store: Store, actor: str, *, code: str, work_order_code: str) -> Payload:
     code = validate.require_code(code)
-    now = format_instant(now_utc())
+    now = now_stamp()
     with store.transaction():
         work = entity.asset_entity_row(store, "work_orders", work_order_code, "work_order")
         if work["status"] in ("completed", "cancelled"):
@@ -85,9 +85,9 @@ def issue_permit(
             (
                 actor,
                 lock_holder,
-                format_instant(now_utc()),
+                now_stamp(),
                 format_instant(expires),
-                format_instant(now_utc()),
+                now_stamp(),
                 row["id"],
             ),
         )
@@ -118,7 +118,7 @@ def _permit_transition(
         store.execute(
             "UPDATE permits SET status = ?, updated_at = ?,"
             " released_at = CASE WHEN ? = 'released' THEN ? ELSE released_at END WHERE id = ?",
-            (to_status, format_instant(now_utc()), to_status, format_instant(now_utc()), row["id"]),
+            (to_status, now_stamp(), to_status, now_stamp(), row["id"]),
         )
         store.audit(actor, action, "permit", str(row["code"]))
         return entity.present(_permitasset_entity_row(store, code), _PERMIT_SPEC)
@@ -147,7 +147,7 @@ def cancel_permit(store: Store, actor: str, code: str) -> Payload:
             )
         store.execute(
             "UPDATE permits SET status = 'cancelled', updated_at = ? WHERE id = ?",
-            (format_instant(now_utc()), row["id"]),
+            (now_stamp(), row["id"]),
         )
         store.audit(actor, "permit.cancel", "permit", str(row["code"]))
         return entity.present(_permitasset_entity_row(store, code), _PERMIT_SPEC)
@@ -204,7 +204,7 @@ def add_inspection(
                 result,
                 score_bp,
                 validate.optional_text(findings, "findings"),
-                format_instant(now_utc()),
+                now_stamp(),
             ),
         )
         store.audit(actor, "inspection.add", "inspection", code, f"{result} on {asset_code}")

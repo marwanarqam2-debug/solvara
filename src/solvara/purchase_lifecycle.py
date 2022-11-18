@@ -12,7 +12,7 @@ from solvara import entity, purchases, suppliers, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.timeutil import now_stamp, parse_day
 
 
 def approve_purchase(store: Store, actor: str, code: str) -> Payload:
@@ -56,7 +56,7 @@ def place_purchase(store: Store, actor: str, code: str, *, placed_on: str | None
         store.execute(
             "UPDATE purchase_orders SET status = 'placed', placed_on = ?,"
             " updated_at = ? WHERE id = ?",
-            (placed.isoformat(), format_instant(now_utc()), row["id"]),
+            (placed.isoformat(), now_stamp(), row["id"]),
         )
         store.audit(actor, "purchase.place", "purchase_order", code, placed.isoformat())
         return purchases.present_purchase(store, purchases.purchase_row(store, code))

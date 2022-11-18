@@ -28,7 +28,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, overlaps, parse_instant, require_period
+from solvara.timeutil import format_instant, now_stamp, overlaps, parse_instant, require_period
 from solvara.units import energy_value_cents, format_cents, require_non_negative
 from solvara.validate import optional_code, optional_text, require_choice, require_code
 
@@ -88,7 +88,7 @@ def add_tariff(
                 price_micro_cents_per_kwh,
                 format_instant(start),
                 format_instant(end) if end else None,
-                format_instant(now_utc()),
+                now_stamp(),
             ),
         )
         store.audit(actor, "tariff.add", "tariff", code, f"{kind} at {site_code}")
@@ -256,7 +256,7 @@ def create_settlement(
                 amounts["export"] - amounts["import"],
                 1 if partial else 0,
                 actor,
-                format_instant(now_utc()),
+                now_stamp(),
             ),
         )
         for tariff_code, kind, energy, price, amount in line_rows:

@@ -20,7 +20,7 @@ from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.stock import part_row
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.timeutil import now_stamp, parse_day
 from solvara.units import format_cents, require_non_negative, require_positive
 
 PO_STATUSES = (
@@ -227,7 +227,7 @@ def add_line(
                 f" from {row['supplier_code']}",
                 code="below_minimum_order",
             )
-        stamp = format_instant(now_utc())
+        stamp = now_stamp()
         if existing is None:
             store.execute(
                 "INSERT INTO purchase_lines(po_id, part_id, quantity, unit_price_cents,"

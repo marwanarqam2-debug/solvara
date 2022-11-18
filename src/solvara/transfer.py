@@ -26,7 +26,7 @@ from solvara.render import Payload
 from solvara.schema import SCHEMA_VERSION
 from solvara.store import Row, Store
 from solvara.tables import TABLE_ORDER
-from solvara.timeutil import format_instant, now_utc
+from solvara.timeutil import now_stamp
 
 
 def tables_checksum(tables: dict[str, Any]) -> str:
@@ -43,7 +43,7 @@ def export_document(store: Store) -> Payload:
     return {
         "solvara_version": __version__,
         "schema_version": store.schema_version(),
-        "exported_at": format_instant(now_utc()),
+        "exported_at": now_stamp(),
         "checksum": tables_checksum(tables),
         "tables": tables,
     }
@@ -360,7 +360,7 @@ def metrics(store: Store) -> Payload:
         row = store.fetch_one(sql, params)
         return int(row["n"]) if row else 0
 
-    today = format_instant(now_utc())[:10]
+    today = now_stamp()[:10]
     return {
         "sites_operating": count("SELECT COUNT(*) AS n FROM sites WHERE status = 'operating'"),
         "assets_operating": count("SELECT COUNT(*) AS n FROM assets WHERE status = 'operating'"),

@@ -17,7 +17,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc
+from solvara.timeutil import now_stamp
 from solvara.units import require_non_negative, require_positive
 from solvara.validate import optional_code, optional_text, require_code
 
@@ -111,7 +111,7 @@ def record_movement(
             asset_id,
             note,
             actor,
-            format_instant(now_utc()),
+            now_stamp(),
         ),
     )
     store.audit(

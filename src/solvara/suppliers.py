@@ -14,7 +14,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.stock import part_row
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc
+from solvara.timeutil import now_stamp
 from solvara.units import format_bp, format_cents, require_non_negative, require_positive
 
 SUPPLIER_KINDS = ("oem", "distributor", "manufacturer")
@@ -225,7 +225,7 @@ def set_catalog_part(
     with store.transaction():
         supplier = require_active_supplier(supplier_row(store, supplier_code))
         part = part_row(store, part_code)
-        stamp = format_instant(now_utc())
+        stamp = now_stamp()
         existing = catalog_row(store, int(supplier["id"]), int(part["id"]))
         if existing is None:
             store.execute(

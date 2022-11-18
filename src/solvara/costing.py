@@ -17,7 +17,7 @@ from solvara.contractors import contractor_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.timeutil import now_stamp, parse_day
 from solvara.units import (
     MAX_STORED_INT,
     format_cents,
@@ -107,7 +107,7 @@ def add_cost(
     description = validate.require_name(description, "description", max_len=200)
     amount = exact_amount_cents(quantity_milli, unit_rate_cents)
     incurred = parse_day(incurred_on, "incurred_on")
-    stamp = format_instant(now_utc())
+    stamp = now_stamp()
     with store.transaction():
         work = entity.asset_entity_row(store, "work_orders", work_order_code, "work_order")
         if work["status"] == "cancelled":
@@ -187,7 +187,7 @@ def actualize_cost(
             "UPDATE cost_entries SET status = 'actual', quantity_milli = ?,"
             " unit_rate_cents = ?, amount_cents = ?, incurred_on = ?,"
             " updated_at = ? WHERE id = ?",
-            (quantity, rate, amount, incurred, format_instant(now_utc()), row["id"]),
+            (quantity, rate, amount, incurred, now_stamp(), row["id"]),
         )
         store.audit(actor, "cost.actualize", "cost_entry", code, f"{amount} cents")
         return entity.present(cost_row(store, code), _SPEC)
