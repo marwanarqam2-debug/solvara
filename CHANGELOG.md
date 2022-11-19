@@ -5,6 +5,25 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.29.0] - 2023-12-24
+
+### Added
+
+- Procurement (schema v22): suppliers and per-part catalogues with
+  lead-time overrides, purchase orders with exact totals and
+  expected dates from longest line lead, second-person approval,
+  goods receipts posting into site stock with over-receipt refusal
+  and second-person void reversal, overdue/reorder/spend reporting
+  and supplier lead-time performance.
+- Document control: family code plus revision register, one
+  approved revision at a time with atomic supersession, review-due
+  and manual-coverage reporting.
+
+### Changed
+
+- `timeutil.now_stamp` replaces repeated instant formatting across
+  the domain modules.
+
 ## [0.28.0] - 2023-12-24
 
 ### Added
