@@ -66,6 +66,11 @@ TABLE_ORDER = (
     "budget_allocations",
     "asset_links",
     "availability_guarantees",
+    "training_courses",
+    "competency_requirements",
+    "training_records",
+    "report_packs",
+    "pack_lines",
     "users",
     "audit_log",
 )
@@ -83,6 +88,7 @@ UNCODED_TABLES = frozenset(
         "plan_occurrences",
         "alarm_events",
         "budget_allocations",
+        "pack_lines",
         "audit_log",
     }
 )
