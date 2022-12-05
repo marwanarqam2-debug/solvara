@@ -14,8 +14,8 @@ from solvara.cli_common import (
     command_group,
     entity_handler,
     list_handler,
+    read_handler,
     report_handler,
-    show_handler,
     status_handler,
 )
 from solvara.crew import CREW_ROLES
@@ -46,7 +46,7 @@ _course_add = entity_handler(
 _course_list = list_handler(
     "courses", _COURSE_COLS, lambda a, s: training.list_courses(s, kind=a.kind, status=a.status)
 )
-_course_show = show_handler("course", [], training.get_course)
+_course_show = read_handler("course", [], lambda a, s: training.get_course(s, a.code))
 _course_status = status_handler("course", training.set_course_status)
 
 _record_add = entity_handler(
@@ -70,7 +70,7 @@ _record_list = list_handler(
     _RECORD_COLS,
     lambda a, s: training.list_records(s, crew_code=a.crew, course_code=a.course, result=a.result),
 )
-_record_show = show_handler("record", [], training.get_record)
+_record_show = read_handler("record", [], lambda a, s: training.get_record(s, a.code))
 
 
 def _expiring(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
@@ -124,7 +124,7 @@ _requirement_list = list_handler(
         s, role=a.role, kind=a.kind, status=a.status, site_code=a.site
     ),
 )
-_requirement_show = show_handler("requirement", [], competency.get_requirement)
+_requirement_show = read_handler("requirement", [], lambda a, s: competency.get_requirement(s, a.code))
 _requirement_status = status_handler("requirement", competency.set_requirement_status)
 
 
