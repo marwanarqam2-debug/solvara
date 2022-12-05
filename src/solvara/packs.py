@@ -190,3 +190,77 @@ def approve_pack(store: Store, actor: str, code: str) -> Payload:
         )
         store.audit(actor, "pack.approve", "report_pack", code)
         return _present(store, pack_row(store, code), with_lines=False)
+
+
+def _line_map(store: Store, row: Row) -> dict[tuple[str, str], Payload]:
+    return {
+        (str(line["section"]), str(line["metric"])): line for line in _lines(store, int(row["id"]))
+    }
+
+
+def compare_packs(store: Store, *, base_code: str, other_code: str) -> Payload:
+    """Exact per-metric delta from the base pack to the other pack.
+
+    Both packs must carry a snapshot. A metric present in only one
+    pack reports a null delta rather than inventing a zero baseline.
+    ``worsened`` names negative-direction metrics that moved up.
+    """
+    base = pack_row(store, base_code)
+    other = pack_row(store, other_code)
+    for row in (base, other):
+        if row["status"] == "draft":
+            raise ConflictError(
+                f"pack {row['code']} is still a draft with no snapshot to compare",
+                code="pack_not_generated",
+            )
+    base_lines = _line_map(store, base)
+    other_lines = _line_map(store, other)
+    deltas: list[Payload] = []
+    worsened: list[str] = []
+    changed = 0
+    for section, metric in sorted(set(base_lines) | set(other_lines)):
+        before = base_lines.get((section, metric))
+        after = other_lines.get((section, metric))
+        before_value = int(before["value"]) if before else None
+        after_value = int(after["value"]) if after else None
+        delta = (
+            after_value - before_value
+            if before_value is not None and after_value is not None
+            else None
+        )
+        if delta:
+            changed += 1
+        if metric in _WORSENING and delta is not None and delta > 0:
+            worsened.append(f"{section}.{metric}")
+        deltas.append(
+            {
+                "section": section,
+                "metric": metric,
+                "unit": (after or before or {})["unit"],
+                "base_value": before_value,
+                "other_value": after_value,
+                "delta": delta,
+            }
+        )
+    return {
+        "base": base["code"],
+        "other": other["code"],
+        "base_period": [base["period_start"], base["period_end"]],
+        "other_period": [other["period_start"], other["period_end"]],
+        "metric_count": len(deltas),
+        "changed_count": changed,
+        "worsened": worsened,
+        "worsened_count": len(worsened),
+        "deltas": deltas,
+    }
+
+
+def pack_audit(store: Store, code: str) -> Payload:
+    """Audit-trail slice counts over the pack's own period."""
+    row = pack_row(store, code)
+    start_at, _ = day_bounds(parse_day(str(row["period_start"])))
+    end_at, _ = day_bounds(parse_day(str(row["period_end"])))
+    result = portfolio.audit_slice(store, start=start_at, end=end_at)
+    result["pack"] = row["code"]
+    result["pack_status"] = row["status"]
+    return result
