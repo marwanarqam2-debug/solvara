@@ -33,6 +33,7 @@ from solvara import (
     cli_metering,
     cli_parts,
     cli_planning,
+    cli_portfolio,
     cli_reporting,
     cli_safety_access,
     cli_settlements,
@@ -40,6 +41,7 @@ from solvara import (
     cli_sites,
     cli_telemetry,
     cli_topology,
+    cli_training,
     cli_warranty_env,
 )
 from solvara.access import authorize
@@ -80,6 +82,8 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_budget.register,
     cli_topology.register,
     cli_guarantee.register,
+    cli_training.register,
+    cli_portfolio.register,
 )
 
 
@@ -269,6 +273,14 @@ MUTATING = frozenset(
         "guarantee measure",
         "guarantee settle",
         "guarantee void",
+        "training course-add",
+        "training course-status",
+        "training record-add",
+        "competency requirement-add",
+        "competency requirement-status",
+        "pack add",
+        "pack generate",
+        "pack approve",
         "user add",
         "user status",
         "import",
