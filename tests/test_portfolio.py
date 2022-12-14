@@ -146,3 +146,162 @@ def test_portfolio_audit_slice_counts(seeded: Runner) -> None:
         seeded,
         "portfolio audit --from 2026-02-01T00:00:00Z --to 2026-01-01T00:00:00Z",
     ) == (2, "bad_period")
+
+
+
+def _january_pack_data(seeded: Runner) -> None:
+    january_settlement(seeded)
+    active_lease(seeded)
+    seeded("lease", "schedule", "LSE-01")
+    seeded(
+        "incident", "report", "INC-01", "--site", "SITE-01", "--kind", "injury",
+        "--severity", "critical", "--occurred-at", "2026-01-10T00:00:00Z",
+        "--description", "FallFromLadder",
+    )
+    seeded("budget", "add", "BUD-01", "--year", "2026", "--amount-usd", "250",
+           "--site", "SITE-01")
+    seeded("budget", "allocate", "BUD-01", "--category", "contractors",
+           "--month", "1", "--amount-usd", "250")
+    seeded("budget", "approve", "BUD-01", actor="finance.lead")
+    add_crew_member(seeded)
+    seeded(
+        "competency", "requirement-add", "REQ-01", "--role", "electrician",
+        "--kind", "electrical", "--level", "3",
+    )
+
+
+def test_pack_snapshot_exact_lines(seeded: Runner) -> None:
+    _january_pack_data(seeded)
+    status, payload, _ = pack(seeded)
+    draft = payload["pack"]  # type: ignore[index]
+    assert status == 0 and draft["status"] == "draft" and draft["line_count"] == 0
+    assert draft["period_days"] == 31
+    assert err(seeded, "pack approve PACK-01", actor="finance.lead") == (1, "bad_transition")
+    gen_status, generated, _ = seeded("pack", "generate", "PACK-01")
+    assert gen_status == 0 and generated["pack"]["status"] == "generated"  # type: ignore[index]
+    assert generated["pack"]["generated_by"] == "ops.lead"  # type: ignore[index]
+    values = lines_by_metric(generated)
+    assert values[("capacity", "installed_rated_w")] == 750_000
+    assert values[("capacity", "operating_bp")] == 10000
+    assert values[("capacity_solar_array", "operating_w")] == 500_000
+    assert values[("capacity_battery", "assets")] == 1
+    assert values[("energy", "export_wh")] == 2_400_000
+    assert values[("energy", "import_wh")] == 200_000
+    assert values[("settlements", "finalized_count")] == 1
+    assert values[("settlements", "net_cents")] == 20_000
+    assert values[("finance", "overdue_rent_cents")] == 100_000
+    assert values[("finance", "budgets_checked")] == 1
+    assert values[("finance", "budget_allocated_to_date_cents")] == 25_000
+    assert values[("finance", "budget_variance_cents")] == 25_000
+    assert values[("safety", "incidents_in_period")] == 1
+    assert values[("safety", "critical_incidents_in_period")] == 1
+    assert values[("people", "crew_active")] == 1
+    assert values[("people", "competency_gaps")] == 1
+    assert values[("people", "competency_coverage_bp")] == 0
+    assert values[("operations", "orphan_assets")] == 2
+    # Audit rows are stamped at generation time, outside January.
+    assert values[("audit", "entries_in_period")] == 0
+    _, shown, _ = seeded("pack", "show", "PACK-01")
+    assert shown["pack"]["line_count"] == len(values)  # type: ignore[index]
+    assert "capacity" in shown["pack"]["sections"]  # type: ignore[index]
+    _, listed, _ = seeded("pack", "list", "--status", "generated")
+    assert [item["code"] for item in listed["packs"]] == ["PACK-01"]  # type: ignore[index]
+    text_status, _, text = seeded("pack", "show", "PACK-01", as_json=False)
+    assert text_status == 0 and "installed_rated_w" in text
+
+
+def test_pack_approval_segregation_and_immutability(seeded: Runner) -> None:
+    pack(seeded)
+    seeded("pack", "generate", "PACK-01", actor="gen.lead")
+    assert err(seeded, "pack approve PACK-01") == (1, "segregation_of_duties")
+    assert err(seeded, "pack approve PACK-01", actor="gen.lead") == (
+        1,
+        "segregation_of_duties",
+    )
+    status, payload, _ = seeded("pack", "approve", "PACK-01", actor="finance.lead")
+    assert status == 0 and payload["pack"]["approved_by"] == "finance.lead"  # type: ignore[index]
+    assert err(seeded, "pack generate PACK-01", actor="gen.lead") == (1, "pack_approved")
+    assert err(seeded, "pack approve PACK-01", actor="other.lead") == (1, "bad_transition")
+    for over, expected in (
+        ({"--period-end": "2026-01-01"}, (2, "bad_period")),
+        ({"--period-start": "2026-02-01"}, (2, "bad_period")),
+        ({"--title": " "}, (2, "blank_value")),
+        ({}, (1, "duplicate_code")),
+    ):
+        status, payload, _ = pack(seeded, "PACK-99" if over else "PACK-01", **over)
+        assert (status, payload["error"]) == expected, over  # type: ignore[index]
+    assert err(seeded, "pack show PACK-99") == (1, "report_pack_not_found")
+    assert err(seeded, "pack generate PACK-99") == (1, "report_pack_not_found")
+
+
+def test_pack_regenerate_replaces_snapshot(seeded: Runner) -> None:
+    pack(seeded)
+    _, first, _ = seeded("pack", "generate", "PACK-01")
+    assert lines_by_metric(first)[("capacity", "assets_total")] == 2
+    seeded(
+        "asset", "add", "INV-01", "--site", "SITE-01", "--kind", "inverter",
+        "--name", "Inverter1", "--rated-kw", "100",
+    )
+    seeded("asset", "status", "INV-01", "installed")
+    _, second, _ = seeded("pack", "generate", "PACK-01", actor="gen.lead")
+    values = lines_by_metric(second)
+    assert values[("capacity", "assets_total")] == 3
+    assert values[("capacity", "installed_rated_w")] == 850_000
+    assert second["pack"]["line_count"] == first["pack"]["line_count"]  # type: ignore[index]
+    assert second["pack"]["generated_by"] == "gen.lead"  # type: ignore[index]
+
+
+def test_pack_compare_deltas_and_worsening(seeded: Runner) -> None:
+    _january_pack_data(seeded)
+    pack(seeded)
+    seeded("pack", "generate", "PACK-01")
+    seeded("work", "add", "WO-01", "--asset", "PV-01", "--title", "Inspect")
+    pack(
+        seeded, "PACK-02",
+        **{"--title": "FebruaryPack", "--period-start": "2026-02-01",
+           "--period-end": "2026-03-01"},
+    )
+    assert err(seeded, "pack compare PACK-01 PACK-02") == (1, "pack_not_generated")
+    seeded("pack", "generate", "PACK-02")
+    status, payload, _ = seeded("pack", "compare", "PACK-01", "PACK-02")
+    comparison = payload["comparison"]  # type: ignore[index]
+    assert status == 1 and comparison["changed_count"] >= 3
+    deltas = {(d["section"], d["metric"]): d for d in comparison["deltas"]}
+    assert deltas[("operations", "open_work_orders")]["delta"] == 1
+    assert deltas[("finance", "overdue_rent_cents")]["delta"] == 100_000
+    assert deltas[("energy", "export_wh")]["delta"] == -2_400_000
+    assert deltas[("capacity", "installed_rated_w")]["delta"] == 0
+    assert "operations.open_work_orders" in comparison["worsened"]
+    assert "finance.overdue_rent_cents" in comparison["worsened"]
+    same_status, same, _ = seeded("pack", "compare", "PACK-01", "PACK-01")
+    assert same_status == 0 and same["comparison"]["changed_count"] == 0  # type: ignore[index]
+    text_status, _, text = seeded(
+        "pack", "compare", "PACK-01", "PACK-02", as_json=False
+    )
+    assert text_status == 1 and "worsened" in text
+
+
+def test_pack_audit_and_export_round_trip(seeded: Runner, tmp_path: Path) -> None:
+    pack(
+        seeded, "PACK-YEAR",
+        **{"--title": "YearPack", "--period-start": "2026-01-01",
+           "--period-end": "2027-01-01"},
+    )
+    seeded("pack", "generate", "PACK-YEAR")
+    status, payload, _ = seeded("pack", "audit", "PACK-YEAR")
+    audit = payload["audit"]  # type: ignore[index]
+    assert status == 0 and audit["pack"] == "PACK-YEAR" and audit["total"] > 0
+    actions = {item["name"]: item["count"] for item in audit["by_action"]}
+    assert actions["pack.add"] == 1 and actions["pack.generate"] == 1
+    _, status_payload, _ = seeded("status")
+    assert status_payload["schema_version"] == 23  # type: ignore[index]
+    counts = status_payload["counts"]  # type: ignore[index]
+    assert counts["report_packs"] == 1 and counts["pack_lines"] > 40
+    assert counts["training_courses"] == 0 and counts["competency_requirements"] == 0
+    export_path = tmp_path / "export.json"
+    assert seeded("export", str(export_path))[0] == 0
+    document = json.loads(export_path.read_text())
+    assert document["schema_version"] == 23
+    assert document["tables"]["report_packs"][0]["code"] == "PACK-YEAR"
+    assert document["tables"]["pack_lines"]
+    assert seeded("verify", str(export_path))[0] == 0
