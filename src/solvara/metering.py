@@ -49,8 +49,7 @@ def get_meter_row(store: Store, code: str) -> Row:
     return entity.require_row(row, "meter", code)
 
 
-def get_meter(store: Store, code: str) -> Payload:
-    return entity.present(get_meter_row(store, code), _METER_SPEC)
+get_meter = entity.presenter(get_meter_row, _METER_SPEC)
 
 
 def add_meter(

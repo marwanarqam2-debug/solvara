@@ -203,8 +203,7 @@ def resolve_dispute(store: Store, actor: str, code: str, *, adjustment_cents: in
     )
 
 
-def get_dispute(store: Store, code: str) -> Payload:
-    return entity.present(dispute_row(store, code), _DISPUTE_SPEC)
+get_dispute = entity.presenter(dispute_row, _DISPUTE_SPEC)
 
 
 list_disputes = entity.lister(
@@ -393,8 +392,7 @@ def apply_adjustment(store: Store, actor: str, code: str) -> Payload:
         return result
 
 
-def get_adjustment(store: Store, code: str) -> Payload:
-    return entity.present(adjustment_row(store, code), _ADJUSTMENT_SPEC)
+get_adjustment = entity.presenter(adjustment_row, _ADJUSTMENT_SPEC)
 
 
 list_adjustments = entity.lister(

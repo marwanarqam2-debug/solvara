@@ -106,8 +106,7 @@ def add_assignment(
         return entity.present(assignment_row(store, code), _SPEC)
 
 
-def get_assignment(store: Store, code: str) -> Payload:
-    return entity.present(assignment_row(store, code), _SPEC)
+get_assignment = entity.presenter(assignment_row, _SPEC)
 
 
 list_assignments = entity.lister(

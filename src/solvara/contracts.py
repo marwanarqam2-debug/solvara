@@ -159,8 +159,7 @@ def set_contract_status(store: Store, actor: str, code: str, status: str) -> Pay
         return entity.present(contract_row(store, code), _SPEC)
 
 
-def get_contract(store: Store, code: str) -> Payload:
-    return entity.present(contract_row(store, code), _SPEC)
+get_contract = entity.presenter(contract_row, _SPEC)
 
 
 list_contracts = entity.lister(

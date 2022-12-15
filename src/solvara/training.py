@@ -262,8 +262,7 @@ def add_record(
         return entity.present(record_row(store, code), _RECORD_SPEC)
 
 
-def get_record(store: Store, code: str) -> Payload:
-    return entity.present(record_row(store, code), _RECORD_SPEC)
+get_record = entity.presenter(record_row, _RECORD_SPEC)
 
 
 list_records = entity.lister(

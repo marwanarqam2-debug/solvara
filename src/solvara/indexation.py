@@ -271,8 +271,7 @@ def end_clause(store: Store, actor: str, code: str) -> Payload:
     )
 
 
-def get_clause(store: Store, code: str) -> Payload:
-    return entity.present(clause_row(store, code), _CLAUSE_SPEC)
+get_clause = entity.presenter(clause_row, _CLAUSE_SPEC)
 
 
 list_clauses = entity.lister(

@@ -93,8 +93,7 @@ def add_requirement(
         return entity.present(requirement_row(store, code), _SPEC)
 
 
-def get_requirement(store: Store, code: str) -> Payload:
-    return entity.present(requirement_row(store, code), _SPEC)
+get_requirement = entity.presenter(requirement_row, _SPEC)
 
 
 list_requirements = entity.lister(

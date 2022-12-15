@@ -453,3 +453,92 @@ def insert_coded_row(
         (*values.values(), stamp, stamp),
     )
     store.audit(actor, audit_action, entity, str(values["code"]), detail)
+
+
+
+def presenter(
+    lookup: Callable[[Store, str], Row], spec: Spec
+) -> Callable[[Store, str], Payload]:
+    """Build the ``get_<entity>(store, code)`` presenter for one register.
+
+    Domain modules declare ``get_x = entity.presenter(x_row, _SPEC)``
+    instead of repeating the lookup-and-present body per entity.
+    """
+
+    def present_one(store: Store, code: str) -> Payload:
+        return present(lookup(store, code), spec)
+
+    return present_one
+
+
+def create_row(
+    store: Store,
+    actor: str,
+    *,
+    table: str,
+    label: str,
+    values: dict[str, object],
+    audit_action: str,
+    entity: str,
+    detail: str = "",
+    lookup: Callable[[Store, str], Row],
+    spec: Spec,
+) -> Payload:
+    """Unique-check, insert, audit and present one coded row.
+
+    Runs inside the caller's transaction, after the caller has
+    resolved references and guards, so error precedence and the
+    check-then-write atomicity of each ``add_*`` are unchanged.
+    """
+    require_unique_code(store, table, str(values["code"]), label)
+    insert_coded_row(
+        store,
+        actor,
+        table=table,
+        values=values,
+        audit_action=audit_action,
+        entity=entity,
+        detail=detail,
+    )
+    return present(lookup(store, str(values["code"])), spec)
+
+
+def lifecycle_status(
+    store: Store,
+    actor: str,
+    *,
+    table: str,
+    label: str,
+    lookup: Callable[[Store, str], Row],
+    code: str,
+    target: str,
+    transitions: dict[str, tuple[str, ...]],
+    audit_action: str,
+    entity: str,
+    spec: Spec,
+    guard: Callable[[Row], None] | None = None,
+    expires_on: Callable[[Row], str | None] | None = None,
+) -> Payload:
+    """Run one lifecycle transition in a transaction and present it.
+
+    The guard receives the current row (for overlap/unpaid checks);
+    ``expires_on`` extracts the row's end date for the expire guard.
+    This replaces the transaction/lookup/apply/present body repeated
+    by every ``set_<entity>_status``.
+    """
+    with store.transaction():
+        row = lookup(store, code)
+        apply_status_change(
+            store,
+            actor,
+            table=table,
+            label=label,
+            row=row,
+            target=target,
+            transitions=transitions,
+            audit_action=audit_action,
+            entity=entity,
+            guard=(lambda: guard(row)) if guard is not None else None,
+            expires_on=expires_on(row) if expires_on is not None else None,
+        )
+        return present(lookup(store, code), spec)

@@ -141,8 +141,7 @@ def add_rule(
         return entity.present(rule_row(store, code), _RULE_SPEC)
 
 
-def get_rule(store: Store, code: str) -> Payload:
-    return entity.present(rule_row(store, code), _RULE_SPEC)
+get_rule = entity.presenter(rule_row, _RULE_SPEC)
 
 
 list_rules = entity.lister(

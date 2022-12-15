@@ -124,7 +124,9 @@ _requirement_list = list_handler(
         s, role=a.role, kind=a.kind, status=a.status, site_code=a.site
     ),
 )
-_requirement_show = read_handler("requirement", [], lambda a, s: competency.get_requirement(s, a.code))
+_requirement_show = read_handler(
+    "requirement", [], lambda a, s: competency.get_requirement(s, a.code)
+)
 _requirement_status = status_handler("requirement", competency.set_requirement_status)
 
 

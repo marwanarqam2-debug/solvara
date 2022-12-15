@@ -16,7 +16,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from solvara import metering
-from solvara.entity import Spec, lister, present, require_row, require_unique_code
+from solvara.entity import Spec, lister, present, presenter, require_row, require_unique_code
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
@@ -196,8 +196,7 @@ def add_forecast(
         return present(_forecast_row(store, code), _SPEC)
 
 
-def get_forecast(store: Store, code: str) -> Payload:
-    return present(_forecast_row(store, code), _SPEC)
+get_forecast = presenter(_forecast_row, _SPEC)
 
 
 list_forecasts = lister(
