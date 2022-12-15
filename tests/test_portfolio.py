@@ -305,3 +305,58 @@ def test_pack_audit_and_export_round_trip(seeded: Runner, tmp_path: Path) -> Non
     assert document["tables"]["report_packs"][0]["code"] == "PACK-YEAR"
     assert document["tables"]["pack_lines"]
     assert seeded("verify", str(export_path))[0] == 0
+
+
+
+def test_new_mutations_require_authorized_actor(seeded: Runner) -> None:
+    from solvara.cli import MUTATING, build_parser, leaf_commands
+
+    pack(seeded)
+    seeded(
+        "user", "add", "ADMIN1", "--name", "Ada", "--role", "admin", actor="ADMIN1"
+    )
+    seeded(
+        "user", "add", "VIEWER1", "--name", "Vic", "--role", "viewer", actor="ADMIN1"
+    )
+    for argv in (
+        "training course-add CRS-01 --title T --provider P --kind electrical"
+        " --duration-hours 2",
+        "training course-status CRS-01 retired",
+        "training record-add REC-01 --crew CR-01 --course CRS-01"
+        " --completed-on 2026-01-01 --assessor a --result pass",
+        "competency requirement-add REQ-01 --role operator --kind operations",
+        "competency requirement-status REQ-01 retired",
+        "pack add PACK-02 --title T --period-start 2026-01-01 --period-end 2026-02-01",
+        "pack generate PACK-01",
+        "pack approve PACK-01",
+    ):
+        status, payload, _ = seeded(*argv.split(), actor="VIEWER1")
+        assert (status, payload["error"]) == (1, "viewer_read_only"), argv  # type: ignore[index]
+    for argv in (
+        "training course-list",
+        "training expiring --as-of 2026-01-01",
+        "training stats --as-of 2026-01-01",
+        "competency matrix --as-of 2026-01-01",
+        "pack list",
+        "pack show PACK-01",
+        "portfolio rollup --as-of 2026-01-01",
+        "portfolio flags --as-of 2026-01-01",
+    ):
+        assert seeded(*argv.split(), actor="VIEWER1")[0] in (0, 1), argv
+    leaves = leaf_commands(build_parser())
+    for leaf in (
+        "training course-add", "training course-list", "training course-show",
+        "training course-status", "training record-add", "training record-list",
+        "training record-show", "training expiring", "training stats",
+        "competency requirement-add", "competency requirement-list",
+        "competency requirement-show", "competency requirement-status",
+        "competency matrix", "competency gaps", "competency crew",
+        "pack add", "pack list", "pack show", "pack generate", "pack approve",
+        "pack compare", "pack audit",
+        "portfolio rollup", "portfolio flags", "portfolio audit",
+    ):
+        assert leaf in leaves, leaf
+    for leaf in ("training record-add", "pack generate", "pack approve"):
+        assert leaf in MUTATING, leaf
+    for leaf in ("competency matrix", "pack compare", "portfolio rollup"):
+        assert leaf not in MUTATING, leaf
