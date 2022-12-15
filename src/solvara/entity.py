@@ -481,8 +481,9 @@ def create_row(
     audit_action: str,
     entity: str,
     detail: str = "",
-    lookup: Callable[[Store, str], Row],
-    spec: Spec,
+    lookup: Callable[[Store, str], Row] | None = None,
+    spec: Spec | None = None,
+    present_row: Callable[[Store, str], Payload] | None = None,
 ) -> Payload:
     """Unique-check, insert, audit and present one coded row.
 
@@ -500,6 +501,10 @@ def create_row(
         entity=entity,
         detail=detail,
     )
+    if present_row is not None:
+        return present_row(store, str(values["code"]))
+    if lookup is None or spec is None:  # pragma: no cover - call-site contract
+        raise ValidationError("create_row needs a presenter", code="unknown_presenter")
     return present(lookup(store, str(values["code"])), spec)
 
 

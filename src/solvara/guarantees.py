@@ -131,11 +131,11 @@ def add_guarantee(
                 " take on an availability guarantee",
                 code="contractor_terminated",
             )
-        entity.require_unique_code(store, "availability_guarantees", code, "availability guarantee")
-        entity.insert_coded_row(
+        return entity.create_row(
             store,
             actor,
             table="availability_guarantees",
+            label="availability guarantee",
             values={
                 "code": code,
                 "site_id": site["id"],
@@ -159,8 +159,8 @@ def add_guarantee(
             audit_action="guarantee.add",
             entity="availability_guarantee",
             detail=f"{contractor_code} at {site_code} {start}..{end}",
+            present_row=lambda s, c: present_guarantee(guarantee_row(s, c)),
         )
-        return present_guarantee(guarantee_row(store, code))
 
 
 def activate_guarantee(store: Store, actor: str, code: str) -> Payload:

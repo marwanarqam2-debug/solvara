@@ -78,11 +78,11 @@ def add_claim(
             raise ConflictError(
                 f"policy {policy_code} is {policy['status']}; no new claims", code="policy_closed"
             )
-        entity.require_unique_code(store, "insurance_claims", code, "insurance claim")
-        entity.insert_coded_row(
+        return entity.create_row(
             store,
             actor,
             table="insurance_claims",
+            label="insurance claim",
             values={
                 "code": code,
                 "policy_id": policy["id"],
@@ -95,8 +95,8 @@ def add_claim(
             audit_action="insclaim.add",
             entity="insurance_claim",
             detail=f"on {policy_code}",
+            present_row=lambda s, c: entity.present(claim_row(s, c), _SPEC),
         )
-        return entity.present(claim_row(store, code), _SPEC)
 
 
 def _remaining_cents(store: Store, policy_id: int, limit_cents: int) -> int:

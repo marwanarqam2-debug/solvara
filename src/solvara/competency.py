@@ -71,11 +71,11 @@ def add_requirement(
     note = validate.optional_text(note, "note")
     with store.transaction():
         site_id = int(get_site_row(store, site_code)["id"]) if site_code else None
-        entity.require_unique_code(store, "competency_requirements", code, "competency requirement")
-        entity.insert_coded_row(
+        return entity.create_row(
             store,
             actor,
             table="competency_requirements",
+            label="competency requirement",
             values={
                 "code": code,
                 "role": role,
@@ -89,8 +89,8 @@ def add_requirement(
             audit_action="competency.requirement_add",
             entity="competency_requirement",
             detail=f"{role} {kind} level {level_required}",
+            present_row=lambda s, c: entity.present(requirement_row(s, c), _SPEC),
         )
-        return entity.present(requirement_row(store, code), _SPEC)
 
 
 get_requirement = entity.presenter(requirement_row, _SPEC)

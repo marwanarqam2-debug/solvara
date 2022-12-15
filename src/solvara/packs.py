@@ -101,11 +101,11 @@ def add_pack(
         raise ValidationError("pack period end must be after start", code="bad_period")
     note = validate.optional_text(note, "note")
     with store.transaction():
-        entity.require_unique_code(store, "report_packs", code, "report pack")
-        entity.insert_coded_row(
+        return entity.create_row(
             store,
             actor,
             table="report_packs",
+            label="report pack",
             values={
                 "code": code,
                 "title": title,
@@ -118,8 +118,8 @@ def add_pack(
             audit_action="pack.add",
             entity="report_pack",
             detail=f"{start.isoformat()}..{end.isoformat()}",
+            present_row=lambda s, c: _present(s, pack_row(s, c), with_lines=False),
         )
-        return _present(store, pack_row(store, code), with_lines=False)
 
 
 def get_pack(store: Store, code: str) -> Payload:

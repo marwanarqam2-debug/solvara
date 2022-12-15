@@ -117,11 +117,11 @@ def add_policy(
             raise ValidationError(
                 f"asset {asset_code} is not at site {site_code}", code="asset_site_mismatch"
             )
-        entity.require_unique_code(store, "insurance_policies", code, "insurance policy")
-        entity.insert_coded_row(
+        return entity.create_row(
             store,
             actor,
             table="insurance_policies",
+            label="insurance policy",
             values={
                 "code": code,
                 "site_id": site["id"] if site else None,
@@ -139,8 +139,8 @@ def add_policy(
             audit_action="policy.add",
             entity="insurance_policy",
             detail=f"{kind} on {asset_code or site_code}",
+            present_row=lambda s, c: _present(s, policy_row(s, c), start),
         )
-        return _present(store, policy_row(store, code), start)
 
 
 def set_policy_status(

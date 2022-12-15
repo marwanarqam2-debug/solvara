@@ -131,11 +131,11 @@ def add_lease(
         site = get_site_row(store, site_code)
         if site["status"] == "decommissioned":
             raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
-        entity.require_unique_code(store, "land_leases", code, "land lease")
-        entity.insert_coded_row(
+        return entity.create_row(
             store,
             actor,
             table="land_leases",
+            label="land lease",
             values={
                 "code": code,
                 "site_id": site["id"],
@@ -156,8 +156,8 @@ def add_lease(
             audit_action="lease.add",
             entity="land_lease",
             detail=f"{parcel_ref} from {landlord}",
+            present_row=lambda s, c: _present_lease(s, lease_row(s, c), start),
         )
-        return _present_lease(store, lease_row(store, code), start)
 
 
 def set_lease_status(

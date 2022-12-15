@@ -80,11 +80,11 @@ def add_course(
         raise ValidationError("validity must be between 0 and 600 months", code="bad_validity")
     note = validate.optional_text(note, "note")
     with store.transaction():
-        entity.require_unique_code(store, "training_courses", code, "training course")
-        entity.insert_coded_row(
+        return entity.create_row(
             store,
             actor,
             table="training_courses",
+            label="training course",
             values={
                 "code": code,
                 "title": title,
@@ -100,8 +100,8 @@ def add_course(
             audit_action="training.course_add",
             entity="training_course",
             detail=f"{kind} level {level} from {provider}",
+            present_row=lambda s, c: entity.present(course_row(s, c), _COURSE_SPEC),
         )
-        return entity.present(course_row(store, code), _COURSE_SPEC)
 
 
 def get_course(store: Store, code: str) -> Payload:

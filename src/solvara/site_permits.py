@@ -107,11 +107,11 @@ def add_permit(
                 f" already recorded as {duplicate['code']}",
                 code="duplicate_permit_reference",
             )
-        entity.require_unique_code(store, "site_permits", code, "site permit")
-        entity.insert_coded_row(
+        return entity.create_row(
             store,
             actor,
             table="site_permits",
+            label="site permit",
             values={
                 "code": code,
                 "site_id": site["id"],
@@ -127,8 +127,8 @@ def add_permit(
             audit_action="sitepermit.add",
             entity="site_permit",
             detail=f"{kind} {reference}",
+            present_row=lambda s, c: _present(permit_row(s, c), issued or date(1970, 1, 1)),
         )
-        return _present(permit_row(store, code), issued or date(1970, 1, 1))
 
 
 def set_permit_status(
