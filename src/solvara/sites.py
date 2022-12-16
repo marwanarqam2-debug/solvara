@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from solvara.entity import Spec, apply_status_change, present, require_row, require_unique_code
+from solvara.entity import Spec, lifecycle_status, present, require_row, require_unique_code
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -79,28 +79,26 @@ def add_site(
 
 def set_site_status(store: Store, actor: str, code: str, status: str) -> Payload:
     status = require_choice(status, SITE_STATUSES, "status")
-    with store.transaction():
-        row = get_site_row(store, code)
+    def guard(row: Row) -> None:
+        if status == "operating":
+            _require_operating_assets(store, int(row["id"]), code)
+        if status == "decommissioned":
+            _require_all_assets_decommissioned(store, int(row["id"]), code)
 
-        def guard() -> None:
-            if status == "operating":
-                _require_operating_assets(store, int(row["id"]), code)
-            if status == "decommissioned":
-                _require_all_assets_decommissioned(store, int(row["id"]), code)
-
-        apply_status_change(
-            store,
-            actor,
-            table="sites",
-            label="site",
-            row=row,
-            target=status,
-            transitions=TRANSITIONS,
-            audit_action="site.status",
-            entity="site",
-            guard=guard,
-        )
-        return _present(get_site_row(store, code))
+    return lifecycle_status(
+        store,
+        actor,
+        table="sites",
+        label="site",
+        target=status,
+        transitions=TRANSITIONS,
+        audit_action="site.status",
+        entity="site",
+        guard=guard,
+        lookup=get_site_row,
+        code=code,
+        present_row=lambda s, c, before: _present(get_site_row(s, c)),
+    )
 
 
 def _require_operating_assets(store: Store, site_id: int, code: str) -> None:

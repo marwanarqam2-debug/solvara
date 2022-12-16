@@ -135,38 +135,36 @@ def _require_no_active_agreement_overlap(store: Store, row: Row) -> None:
 
 def set_agreement_status(store: Store, actor: str, code: str, status: str) -> Payload:
     status = validate.require_choice(status, AGREEMENT_STATUSES, "status")
-    with store.transaction():
-        row = agreement_row(store, code)
-
-        def guard() -> None:
-            if status == "active":
-                _require_no_active_agreement_overlap(store, row)
-            if status == "terminated":
-                pending = store.fetch_one(
-                    "SELECT code FROM grid_instructions WHERE agreement_id = ?"
-                    " AND status IN ('issued', 'acknowledged') LIMIT 1",
-                    (row["id"],),
+    def guard(row: Row) -> None:
+        if status == "active":
+            _require_no_active_agreement_overlap(store, row)
+        if status == "terminated":
+            pending = store.fetch_one(
+                "SELECT code FROM grid_instructions WHERE agreement_id = ?"
+                " AND status IN ('issued', 'acknowledged') LIMIT 1",
+                (row["id"],),
+            )
+            if pending is not None:
+                raise ConflictError(
+                    f"agreement {code} has unanswered instruction {pending['code']}",
+                    code="instruction_pending",
                 )
-                if pending is not None:
-                    raise ConflictError(
-                        f"agreement {code} has unanswered instruction {pending['code']}",
-                        code="instruction_pending",
-                    )
 
-        entity.apply_status_change(
-            store,
-            actor,
-            table="grid_agreements",
-            label="grid agreement",
-            row=row,
-            target=status,
-            transitions=entity.DRAFT_LIFECYCLE,
-            audit_action="grid.agreement_status",
-            entity="grid_agreement",
-            guard=guard,
-            expires_on=str(row["ends_on"]),
-        )
-        return _present_agreement(agreement_row(store, code))
+    return entity.lifecycle_status(
+        store,
+        actor,
+        table="grid_agreements",
+        label="grid agreement",
+        target=status,
+        transitions=entity.DRAFT_LIFECYCLE,
+        audit_action="grid.agreement_status",
+        entity="grid_agreement",
+        guard=guard,
+        expires_on=lambda r: str(r["ends_on"]),
+        lookup=agreement_row,
+        code=code,
+        present_row=lambda s, c, before: _present_agreement(agreement_row(s, c)),
+    )
 
 
 def get_agreement(store: Store, code: str) -> Payload:

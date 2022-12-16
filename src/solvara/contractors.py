@@ -146,37 +146,35 @@ def list_contractors(
 
 def set_contractor_status(store: Store, actor: str, code: str, status: str) -> Payload:
     status = validate.require_choice(status, CONTRACTOR_STATUSES, "status")
-    with store.transaction():
-        row = contractor_row(store, code)
-
-        def guard() -> None:
-            if status != "terminated":
-                return
-            open_row = store.fetch_one(
-                "SELECT code FROM work_assignments WHERE contractor_id = ?"
-                " AND status = 'active' LIMIT 1",
-                (row["id"],),
-            )
-            if open_row is not None:
-                raise ConflictError(
-                    f"contractor {code} has open assignment {open_row['code']}"
-                    " and cannot be terminated",
-                    code="open_assignments",
-                )
-
-        entity.apply_status_change(
-            store,
-            actor,
-            table="contractors",
-            label="contractor",
-            row=row,
-            target=status,
-            transitions=CONTRACTOR_TRANSITIONS,
-            audit_action="contractor.status",
-            entity="contractor",
-            guard=guard,
+    def guard(row: Row) -> None:
+        if status != "terminated":
+            return
+        open_row = store.fetch_one(
+            "SELECT code FROM work_assignments WHERE contractor_id = ?"
+            " AND status = 'active' LIMIT 1",
+            (row["id"],),
         )
-        return _present(store, contractor_row(store, code))
+        if open_row is not None:
+            raise ConflictError(
+                f"contractor {code} has open assignment {open_row['code']}"
+                " and cannot be terminated",
+                code="open_assignments",
+            )
+
+    return entity.lifecycle_status(
+        store,
+        actor,
+        table="contractors",
+        label="contractor",
+        target=status,
+        transitions=CONTRACTOR_TRANSITIONS,
+        audit_action="contractor.status",
+        entity="contractor",
+        guard=guard,
+        lookup=contractor_row,
+        code=code,
+        present_row=lambda s, c, before: _present(s, contractor_row(s, c)),
+    )
 
 
 def update_contractor(

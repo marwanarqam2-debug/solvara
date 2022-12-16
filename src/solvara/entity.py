@@ -455,10 +455,7 @@ def insert_coded_row(
     store.audit(actor, audit_action, entity, str(values["code"]), detail)
 
 
-
-def presenter(
-    lookup: Callable[[Store, str], Row], spec: Spec
-) -> Callable[[Store, str], Payload]:
+def presenter(lookup: Callable[[Store, str], Row], spec: Spec) -> Callable[[Store, str], Payload]:
     """Build the ``get_<entity>(store, code)`` presenter for one register.
 
     Domain modules declare ``get_x = entity.presenter(x_row, _SPEC)``
@@ -520,7 +517,8 @@ def lifecycle_status(
     transitions: dict[str, tuple[str, ...]],
     audit_action: str,
     entity: str,
-    spec: Spec,
+    spec: Spec | None = None,
+    present_row: Callable[[Store, str, Row], Payload] | None = None,
     guard: Callable[[Row], None] | None = None,
     expires_on: Callable[[Row], str | None] | None = None,
 ) -> Payload:
@@ -546,4 +544,8 @@ def lifecycle_status(
             guard=(lambda: guard(row)) if guard is not None else None,
             expires_on=expires_on(row) if expires_on is not None else None,
         )
+        if present_row is not None:
+            return present_row(store, code, row)
+        if spec is None:  # pragma: no cover - call-site contract
+            raise ValidationError("lifecycle_status needs a presenter", code="unknown_presenter")
         return present(lookup(store, code), spec)

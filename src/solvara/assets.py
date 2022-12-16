@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from solvara.entity import (
     Spec,
-    apply_status_change,
+    lifecycle_status,
     lister,
     present,
     require_row,
@@ -152,35 +152,33 @@ def add_asset(
 
 def set_asset_status(store: Store, actor: str, code: str, status: str) -> Payload:
     status = require_choice(status, ASSET_STATUSES, "status")
-    with store.transaction():
-        row = get_asset_row(store, code)
-
-        def guard() -> None:
-            if status == "operating":
-                permit = store.fetch_one(
-                    "SELECT code FROM permits WHERE asset_id = ? AND status = 'active'",
-                    (row["id"],),
+    def guard(row: Row) -> None:
+        if status == "operating":
+            permit = store.fetch_one(
+                "SELECT code FROM permits WHERE asset_id = ? AND status = 'active'",
+                (row["id"],),
+            )
+            if permit is not None:
+                raise ConflictError(
+                    f"asset {code} has active safety permit {permit['code']}"
+                    " and cannot return to operating",
+                    code="permit_active",
                 )
-                if permit is not None:
-                    raise ConflictError(
-                        f"asset {code} has active safety permit {permit['code']}"
-                        " and cannot return to operating",
-                        code="permit_active",
-                    )
 
-        apply_status_change(
-            store,
-            actor,
-            table="assets",
-            label="asset",
-            row=row,
-            target=status,
-            transitions=TRANSITIONS,
-            audit_action="asset.status",
-            entity="asset",
-            guard=guard,
-        )
-        return _present(get_asset_row(store, code))
+    return lifecycle_status(
+        store,
+        actor,
+        table="assets",
+        label="asset",
+        target=status,
+        transitions=TRANSITIONS,
+        audit_action="asset.status",
+        entity="asset",
+        guard=guard,
+        lookup=get_asset_row,
+        code=code,
+        present_row=lambda s, c, before: _present(get_asset_row(s, c)),
+    )
 
 
 def get_asset(store: Store, code: str) -> Payload:

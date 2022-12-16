@@ -125,38 +125,36 @@ def add_contract(
 
 def set_contract_status(store: Store, actor: str, code: str, status: str) -> Payload:
     status = validate.require_choice(status, CONTRACT_STATUSES, "status")
-    with store.transaction():
-        row = contract_row(store, code)
-
-        def guard() -> None:
-            if status == "active":
-                _require_no_active_overlap(store, row)
-            if status == "terminated":
-                unpaid = store.fetch_one(
-                    "SELECT code FROM billing_periods WHERE contract_id = ?"
-                    " AND status = 'invoiced' LIMIT 1",
-                    (row["id"],),
+    def guard(row: Row) -> None:
+        if status == "active":
+            _require_no_active_overlap(store, row)
+        if status == "terminated":
+            unpaid = store.fetch_one(
+                "SELECT code FROM billing_periods WHERE contract_id = ?"
+                " AND status = 'invoiced' LIMIT 1",
+                (row["id"],),
+            )
+            if unpaid is not None:
+                raise ConflictError(
+                    f"contract {code} has unpaid invoiced period {unpaid['code']}",
+                    code="unpaid_billing_period",
                 )
-                if unpaid is not None:
-                    raise ConflictError(
-                        f"contract {code} has unpaid invoiced period {unpaid['code']}",
-                        code="unpaid_billing_period",
-                    )
 
-        entity.apply_status_change(
-            store,
-            actor,
-            table="contracts",
-            label="contract",
-            row=row,
-            target=status,
-            transitions=entity.DRAFT_LIFECYCLE,
-            audit_action="contract.status",
-            entity="contract",
-            guard=guard,
-            expires_on=str(row["ends_on"]),
-        )
-        return entity.present(contract_row(store, code), _SPEC)
+    return entity.lifecycle_status(
+        store,
+        actor,
+        table="contracts",
+        label="contract",
+        target=status,
+        transitions=entity.DRAFT_LIFECYCLE,
+        audit_action="contract.status",
+        entity="contract",
+        guard=guard,
+        expires_on=lambda r: str(r["ends_on"]),
+        lookup=contract_row,
+        code=code,
+        present_row=lambda s, c, before: entity.present(contract_row(s, c), _SPEC),
+    )
 
 
 get_contract = entity.presenter(contract_row, _SPEC)
