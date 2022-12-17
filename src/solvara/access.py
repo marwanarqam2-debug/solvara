@@ -10,17 +10,11 @@ honestly in SECURITY.md — not authentication.
 
 from __future__ import annotations
 
-from solvara.entity import (
-    Spec,
-    present,
-    present_all,
-    require_row,
-    require_status_change,
-    require_unique_code,
-)
+from solvara.entity import Spec, present, present_all, require_row, require_unique_code
+from solvara.entity import transitioned as _transitioned
 from solvara.errors import ConflictError, PermissionDeniedError
 from solvara.render import Payload
-from solvara.store import Store
+from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc
 from solvara.validate import require_choice, require_code, require_name
 
@@ -61,23 +55,36 @@ def add_user(store: Store, actor: str, *, code: str, name: str, role: str) -> Pa
         return present(require_row(_user_row(store, code), "user", code), _SPEC)
 
 
+def _require_user(store: Store, code: str) -> Row:
+    return require_row(_user_row(store, require_code(code)), "user", code)
+
+
 def set_user_status(store: Store, actor: str, code: str, status: str) -> Payload:
     status = require_choice(status, ("active", "disabled"), "status")
-    with store.transaction():
-        row = require_row(_user_row(store, require_code(code)), "user", code)
-        require_status_change("user", code, str(row["status"]), status)
+
+    def guard(row: Row) -> None:
         if status == "disabled" and row["role"] == "admin":
             admins = store.fetch_one(
                 "SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND status = 'active'"
             )
             if admins is not None and int(admins["n"]) <= 1:
                 raise ConflictError("cannot disable the last active admin", code="last_admin")
-        store.execute(
-            "UPDATE users SET status = ?, updated_at = ? WHERE id = ?",
-            (status, format_instant(now_utc()), row["id"]),
-        )
-        store.audit(actor, "user.status", "user", code, status)
-        return present(require_row(_user_row(store, code), "user", code), _SPEC)
+
+    return _transitioned(
+        store,
+        actor,
+        lookup=_require_user,
+        code=code,
+        spec=_SPEC,
+        table="users",
+        label="user",
+        allowed_from=("active", "disabled"),
+        target=status,
+        entity="user",
+        audit_action="user.status",
+        guard=guard,
+        audit_detail=status,
+    )
 
 
 def list_users(store: Store) -> list[Payload]:

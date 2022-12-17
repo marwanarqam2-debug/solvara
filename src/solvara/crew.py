@@ -86,15 +86,20 @@ def add_crew(
 
 def set_crew_status(store: Store, actor: str, code: str, status: str) -> Payload:
     status = validate.require_choice(status, ("active", "inactive"), "status")
-    with store.transaction():
-        row = _crew_row(store, code)
-        entity.require_status_change("crew", code, str(row["status"]), status)
-        store.execute(
-            "UPDATE crew_members SET status = ?, updated_at = ? WHERE id = ?",
-            (status, format_instant(now_utc()), row["id"]),
-        )
-        store.audit(actor, "crew.status", "crew", str(row["code"]), status)
-        return entity.present(_crew_row(store, code), _CREW_SPEC)
+    return entity.transitioned(
+        store,
+        actor,
+        lookup=_crew_row,
+        code=code,
+        spec=_CREW_SPEC,
+        table="crew_members",
+        label="crew",
+        allowed_from=("active", "inactive"),
+        target=status,
+        entity="crew",
+        audit_action="crew.status",
+        audit_detail=status,
+    )
 
 
 list_crew = entity.lister(

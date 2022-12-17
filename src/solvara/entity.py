@@ -253,12 +253,14 @@ def _update_status(
     target: str,
     audit_action: str,
     entity: str,
+    audit_detail: str | None = None,
 ) -> None:
     store.execute(
         f"UPDATE {table} SET status = ?, updated_at = ? WHERE id = ?",  # noqa: S608
         (target, format_instant(now_utc()), row["id"]),
     )
-    store.audit(actor, audit_action, entity, str(row["code"]), f"{current}->{target}")
+    detail = audit_detail if audit_detail is not None else f"{current}->{target}"
+    store.audit(actor, audit_action, entity, str(row["code"]), detail)
 
 
 def apply_status_change(
@@ -274,6 +276,7 @@ def apply_status_change(
     entity: str,
     guard: Callable[[], None] | None = None,
     expires_on: str | None = None,
+    audit_detail: str | None = None,
 ) -> None:
     """Move one coded row through its lifecycle inside the caller's tx.
 
@@ -293,7 +296,9 @@ def apply_status_change(
         )
     if guard is not None:
         guard()
-    _update_status(store, actor, table, row, current, target, audit_action, entity)
+    _update_status(
+        store, actor, table, row, current, target, audit_action, entity, audit_detail
+    )
 
 
 def set_status(
@@ -307,6 +312,8 @@ def set_status(
     target: str,
     entity: str,
     audit_action: str,
+    guard: Callable[[Row], None] | None = None,
+    audit_detail: str | None = None,
 ) -> None:
     """One-step status move inside the caller's transaction.
 
@@ -324,7 +331,11 @@ def set_status(
             f"{label} {current_row['code']} cannot move from {current} to {target}",
             code="bad_transition",
         )
-    _update_status(store, actor, table, current_row, current, target, audit_action, entity)
+    if guard is not None:
+        guard(current_row)
+    _update_status(
+        store, actor, table, current_row, current, target, audit_action, entity, audit_detail
+    )
 
 
 def approve_row(
@@ -360,27 +371,37 @@ def transitioned(
     *,
     lookup: Callable[[Store, str], Row],
     code: str,
-    spec: Spec,
+    spec: Spec | None = None,
     table: str,
     label: str,
     allowed_from: tuple[str, ...],
     target: str,
     entity: str,
     audit_action: str,
+    guard: Callable[[Row], None] | None = None,
+    audit_detail: str | None = None,
+    present_row: Callable[[Store, str, Row], Payload] | None = None,
 ) -> Payload:
     """Run ``set_status`` in a transaction and present the fresh row."""
     with store.transaction():
+        row = lookup(store, code)
         set_status(
             store,
             actor,
             table=table,
             label=label,
-            current_row=lookup(store, code),
+            current_row=row,
             allowed_from=allowed_from,
             target=target,
             entity=entity,
             audit_action=audit_action,
+            guard=guard,
+            audit_detail=audit_detail,
         )
+        if present_row is not None:
+            return present_row(store, code, row)
+        if spec is None:  # pragma: no cover - call-site contract
+            raise ValidationError("transitioned needs a presenter", code="unknown_presenter")
         return present(lookup(store, code), spec)
 
 
@@ -521,6 +542,7 @@ def lifecycle_status(
     present_row: Callable[[Store, str, Row], Payload] | None = None,
     guard: Callable[[Row], None] | None = None,
     expires_on: Callable[[Row], str | None] | None = None,
+    audit_detail: str | None = None,
 ) -> Payload:
     """Run one lifecycle transition in a transaction and present it.
 
@@ -543,6 +565,7 @@ def lifecycle_status(
             entity=entity,
             guard=(lambda: guard(row)) if guard is not None else None,
             expires_on=expires_on(row) if expires_on is not None else None,
+            audit_detail=audit_detail,
         )
         if present_row is not None:
             return present_row(store, code, row)
