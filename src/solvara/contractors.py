@@ -86,28 +86,28 @@ def add_contractor(
     require_non_negative(hourly_rate_cents, "hourly_rate")
     expiry = parse_day(insurance_expiry_on, "insurance_expiry_on") if insurance_expiry_on else None
     rating = _rating(rating_bp)
-    stamp = format_instant(now_utc())
     with store.transaction():
-        entity.require_unique_code(store, "contractors", code, "contractor")
-        store.execute(
-            "INSERT INTO contractors(code, name, kind, contact_email, status,"
-            " day_rate_cents, hourly_rate_cents, insurance_expiry_on, rating_bp,"
-            " created_at, updated_at) VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                name,
-                kind,
-                email,
-                day_rate_cents,
-                hourly_rate_cents,
-                expiry.isoformat() if expiry else None,
-                rating,
-                stamp,
-                stamp,
-            ),
+        return entity.create_row(
+            store,
+            actor,
+            table="contractors",
+            label="contractor",
+            values={
+                "code": code,
+                "name": name,
+                "kind": kind,
+                "contact_email": email,
+                "status": "active",
+                "day_rate_cents": day_rate_cents,
+                "hourly_rate_cents": hourly_rate_cents,
+                "insurance_expiry_on": expiry.isoformat() if expiry else None,
+                "rating_bp": rating,
+            },
+            audit_action="contractor.add",
+            entity="contractor",
+            detail=kind,
+            present_row=lambda s, c: _present(s, contractor_row(s, c)),
         )
-        store.audit(actor, "contractor.add", "contractor", code, kind)
-        return _present(store, contractor_row(store, code))
 
 
 def _present(store: Store, row: Row) -> Payload:

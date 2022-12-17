@@ -87,34 +87,33 @@ def add_agreement(
     if end <= start:
         raise ValidationError("agreement end must be after start", code="bad_period")
     note = validate.optional_text(note, "note")
-    stamp = format_instant(now_utc())
     with store.transaction():
         site = get_site_row(store, site_code)
         if site["status"] == "decommissioned":
             raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
-        entity.require_unique_code(store, "grid_agreements", code, "grid agreement")
-        store.execute(
-            "INSERT INTO grid_agreements(code, site_id, operator, status,"
-            " export_limit_w, import_limit_w, ramp_limit_w_per_min, voltage_v,"
-            " starts_on, ends_on, note, created_at, updated_at)"
-            " VALUES (?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                site["id"],
-                operator,
-                export_limit_w,
-                import_limit_w,
-                ramp_limit_w_per_min,
-                voltage_v,
-                start.isoformat(),
-                end.isoformat(),
-                note,
-                stamp,
-                stamp,
-            ),
+        return entity.create_row(
+            store,
+            actor,
+            table="grid_agreements",
+            label="grid agreement",
+            values={
+                "code": code,
+                "site_id": site["id"],
+                "operator": operator,
+                "status": "draft",
+                "export_limit_w": export_limit_w,
+                "import_limit_w": import_limit_w,
+                "ramp_limit_w_per_min": ramp_limit_w_per_min,
+                "voltage_v": voltage_v,
+                "starts_on": start.isoformat(),
+                "ends_on": end.isoformat(),
+                "note": note,
+            },
+            audit_action="grid.agreement_add",
+            entity="grid_agreement",
+            detail=f"at {site_code}",
+            present_row=lambda s, c: _present_agreement(agreement_row(s, c)),
         )
-        store.audit(actor, "grid.agreement_add", "grid_agreement", code, f"at {site_code}")
-        return _present_agreement(agreement_row(store, code))
 
 
 def _require_no_active_agreement_overlap(store: Store, row: Row) -> None:

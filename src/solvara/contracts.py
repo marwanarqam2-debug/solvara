@@ -93,34 +93,34 @@ def add_contract(
         )
     require_non_negative(fixed_fee_cents, "fixed_fee")
     note = validate.optional_text(note, "note")
-    now = format_instant(now_utc())
     with store.transaction():
         site = get_site_row(store, site_code)
         if site["status"] == "decommissioned":
             raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
-        entity.require_unique_code(store, "contracts", code, "contract")
-        store.execute(
-            "INSERT INTO contracts(code, site_id, counterparty, kind, status,"
-            " starts_on, ends_on, billing_cycle, payment_terms_days,"
-            " fixed_fee_cents, note, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                site["id"],
-                counterparty,
-                kind,
-                start.isoformat(),
-                end.isoformat(),
-                billing_cycle,
-                payment_terms_days,
-                fixed_fee_cents,
-                note,
-                now,
-                now,
-            ),
+        return entity.create_row(
+            store,
+            actor,
+            table="contracts",
+            label="contract",
+            values={
+                "code": code,
+                "site_id": site["id"],
+                "counterparty": counterparty,
+                "kind": kind,
+                "status": "draft",
+                "starts_on": start.isoformat(),
+                "ends_on": end.isoformat(),
+                "billing_cycle": billing_cycle,
+                "payment_terms_days": payment_terms_days,
+                "fixed_fee_cents": fixed_fee_cents,
+                "note": note,
+            },
+            audit_action="contract.add",
+            entity="contract",
+            detail=f"{kind} {counterparty}",
+            lookup=contract_row,
+            spec=_SPEC,
         )
-        store.audit(actor, "contract.add", "contract", code, f"{kind} {counterparty}")
-        return entity.present(contract_row(store, code), _SPEC)
 
 
 def set_contract_status(store: Store, actor: str, code: str, status: str) -> Payload:
