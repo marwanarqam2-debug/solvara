@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from solvara.entity import Spec, lifecycle_status, present, require_row, require_unique_code
+from solvara.entity import Spec, create_row, lifecycle_status, present, require_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import format_kw, require_non_negative
 from solvara.validate import escape_like, optional_text, require_choice, require_code, require_name
 
@@ -65,16 +65,26 @@ def add_site(
     commissioned = (
         parse_day(commissioned_on, "commissioned_on").isoformat() if commissioned_on else None
     )
-    now = format_instant(now_utc())
     with store.transaction():
-        require_unique_code(store, "sites", code, "site")
-        store.execute(
-            "INSERT INTO sites(code, name, kind, status, grid_limit_w, timezone,"
-            " commissioned_on, created_at, updated_at) VALUES (?, ?, ?, 'planned', ?, ?, ?, ?, ?)",
-            (code, name, kind, grid_limit_w, tz, commissioned, now, now),
+        return create_row(
+            store,
+            actor,
+            table="sites",
+            label="site",
+            values={
+                "code": code,
+                "name": name,
+                "kind": kind,
+                "status": "planned",
+                "grid_limit_w": grid_limit_w,
+                "timezone": tz,
+                "commissioned_on": commissioned,
+            },
+            audit_action="site.add",
+            entity="site",
+            detail=f"{kind} grid_limit_w={grid_limit_w}",
+            present_row=lambda s, c: _present(get_site_row(s, c)),
         )
-        store.audit(actor, "site.add", "site", code, f"{kind} grid_limit_w={grid_limit_w}")
-        return _present(get_site_row(store, code))
 
 
 def set_site_status(store: Store, actor: str, code: str, status: str) -> Payload:

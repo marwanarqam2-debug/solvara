@@ -69,19 +69,28 @@ def add_crew(
     code = validate.require_code(code)
     name = validate.require_name(name)
     role = validate.require_choice(role, CREW_ROLES, "role")
-    now = format_instant(now_utc())
     with store.transaction():
         home_site_id = None
         if home_site_code is not None:
             home_site_id = int(get_site_row(store, home_site_code)["id"])
-        entity.require_unique_code(store, "crew_members", code, "crew")
-        store.execute(
-            "INSERT INTO crew_members(code, name, role, status, home_site_id,"
-            " created_at, updated_at) VALUES (?, ?, ?, 'active', ?, ?, ?)",
-            (code, name, role, home_site_id, now, now),
+        return entity.create_row(
+            store,
+            actor,
+            table="crew_members",
+            label="crew",
+            values={
+                "code": code,
+                "name": name,
+                "role": role,
+                "status": "active",
+                "home_site_id": home_site_id,
+            },
+            audit_action="crew.add",
+            entity="crew",
+            detail=role,
+            lookup=_crew_row,
+            spec=_CREW_SPEC,
         )
-        store.audit(actor, "crew.add", "crew", code, role)
-        return entity.present(_crew_row(store, code), _CREW_SPEC)
 
 
 def set_crew_status(store: Store, actor: str, code: str, status: str) -> Payload:
