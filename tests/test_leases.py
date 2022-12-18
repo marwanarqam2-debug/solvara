@@ -11,9 +11,10 @@ from tests.conftest import (
     add_permit,
     add_second_site,
     command_error,
+    err,
+    ok,
     report_payload,
 )
-from tests.test_indexation import err, ok
 
 
 def test_lease_preview_escalation_years_exact(seeded: Runner) -> None:

@@ -1,7 +1,6 @@
 """Safety incidents, corrective actions, site access permits."""
 
-from tests.conftest import Runner
-from tests.test_indexation import err, ok
+from tests.conftest import Runner, err, ok
 
 
 def _incident(run: Runner, actor: str = "ops.lead") -> dict:  # type: ignore[type-arg]

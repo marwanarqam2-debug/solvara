@@ -1,7 +1,6 @@
 """Alarm rules, evaluation and operator handling through the CLI."""
 
-from tests.conftest import Runner, command
-from tests.test_indexation import err, ok
+from tests.conftest import Runner, command, err, ok
 
 T0 = "2026-01-01T00:00:00Z"
 

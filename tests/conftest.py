@@ -11,6 +11,20 @@ from solvara.cli import main
 Runner = Callable[..., tuple[int, object, str]]
 
 
+def ok(run: Runner, text: str, actor: str = "ops.lead") -> dict:  # type: ignore[type-arg]
+    """Run a space-separated command that must succeed; return payload."""
+    status, payload, _ = run(*text.split(), actor=actor)
+    assert status == 0, text
+    return payload  # type: ignore[return-value]
+
+
+def err(run: Runner, text: str, actor: str = "ops.lead") -> str:
+    """Run a space-separated command that must fail; return error code."""
+    status, payload, _ = run(*text.split(), actor=actor)
+    assert status in (1, 2), text  # conflict=1, validation=2
+    return payload["error"]  # type: ignore[index,return-value]
+
+
 def command(
     run: Runner,
     prefix: tuple[str, ...],

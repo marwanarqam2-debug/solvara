@@ -4,9 +4,8 @@ import json
 from pathlib import Path
 
 from solvara.budgets import category_for
-from tests.conftest import Runner
+from tests.conftest import Runner, err, ok
 from tests.test_costing import add_contractor, add_entry, add_work
-from tests.test_indexation import err, ok
 
 
 def add_budget(

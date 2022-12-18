@@ -1,8 +1,7 @@
 """Alarm escalation, flood, stale and KPI reports through the CLI."""
 
-from tests.conftest import Runner
+from tests.conftest import Runner, err, ok
 from tests.test_alarms import T0, evaluate, raise_alarm, rule_ok
-from tests.test_indexation import err, ok
 
 
 def escalations(run: Runner, at: str, *extra: str) -> tuple[int, dict]:  # type: ignore[type-arg]
