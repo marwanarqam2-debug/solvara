@@ -15,7 +15,7 @@ from __future__ import annotations
 from solvara import entity, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.sites import get_site_row
+from solvara.sites import require_open_site
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, parse_day, parse_instant, require_period
 from solvara.units import format_kw, require_non_negative
@@ -88,9 +88,7 @@ def add_agreement(
         raise ValidationError("agreement end must be after start", code="bad_period")
     note = validate.optional_text(note, "note")
     with store.transaction():
-        site = get_site_row(store, site_code)
-        if site["status"] == "decommissioned":
-            raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
+        site = require_open_site(store, site_code)
         return entity.create_row(
             store,
             actor,
@@ -134,20 +132,17 @@ def _require_no_active_agreement_overlap(store: Store, row: Row) -> None:
 
 def set_agreement_status(store: Store, actor: str, code: str, status: str) -> Payload:
     status = validate.require_choice(status, AGREEMENT_STATUSES, "status")
-    def guard(row: Row) -> None:
-        if status == "active":
-            _require_no_active_agreement_overlap(store, row)
-        if status == "terminated":
-            pending = store.fetch_one(
-                "SELECT code FROM grid_instructions WHERE agreement_id = ?"
-                " AND status IN ('issued', 'acknowledged') LIMIT 1",
-                (row["id"],),
-            )
-            if pending is not None:
-                raise ConflictError(
-                    f"agreement {code} has unanswered instruction {pending['code']}",
-                    code="instruction_pending",
-                )
+    guard = entity.activation_guard(
+        store,
+        target=status,
+        overlap_check=_require_no_active_agreement_overlap,
+        blocker_sql=(
+            "SELECT code FROM grid_instructions WHERE agreement_id = ?"
+            " AND status IN ('issued', 'acknowledged') LIMIT 1"
+        ),
+        blocker_message="agreement {code} has unanswered instruction {blocker}",
+        blocker_code="instruction_pending",
+    )
 
     return entity.lifecycle_status(
         store,

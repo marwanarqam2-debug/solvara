@@ -20,9 +20,14 @@ def ok(run: Runner, text: str, actor: str = "ops.lead") -> dict:  # type: ignore
 
 def err(run: Runner, text: str, actor: str = "ops.lead") -> str:
     """Run a space-separated command that must fail; return error code."""
+    return err_status(run, text, actor)[1]
+
+
+def err_status(run: Runner, text: str, actor: str = "ops.lead") -> tuple[int, str]:
+    """Like ``err`` but also returns the exit status (1 conflict, 2 validation)."""
     status, payload, _ = run(*text.split(), actor=actor)
-    assert status in (1, 2), text  # conflict=1, validation=2
-    return payload["error"]  # type: ignore[index,return-value]
+    assert status in (1, 2), text
+    return status, payload["error"]  # type: ignore[index,return-value]
 
 
 def command(

@@ -114,19 +114,13 @@ list_requirements = entity.lister(
 )
 
 
-def set_requirement_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    """Retire a requirement so it leaves the matrix, or restore it."""
-    status = validate.require_choice(status, REQUIREMENT_STATUSES, "status")
-    with store.transaction():
-        entity.set_status(
-            store,
-            actor,
-            table="competency_requirements",
-            label="competency requirement",
-            current_row=requirement_row(store, code),
-            allowed_from=tuple(s for s in REQUIREMENT_STATUSES if s != status),
-            target=status,
-            entity="competency_requirement",
-            audit_action="competency.requirement_status",
-        )
-        return entity.present(requirement_row(store, code), _SPEC)
+# Retire a requirement so it leaves the matrix, or restore it.
+set_requirement_status = entity.two_state_status(
+    lookup=requirement_row,
+    spec=_SPEC,
+    table="competency_requirements",
+    label="competency requirement",
+    statuses=REQUIREMENT_STATUSES,
+    entity="competency_requirement",
+    audit_action="competency.requirement_status",
+)

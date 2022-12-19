@@ -16,7 +16,7 @@ from datetime import date
 from solvara import contracts, entity, validate, validity
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.sites import get_site_row
+from solvara.sites import require_open_site
 from solvara.store import Row, Store
 from solvara.timeutil import add_months, format_instant, now_utc, parse_day
 from solvara.units import format_cents, half_up_div, require_non_negative, require_positive
@@ -128,9 +128,7 @@ def add_lease(
     end = parse_day(ends_on, "ends_on")
     validity.require_window(start, end, "lease")
     with store.transaction():
-        site = get_site_row(store, site_code)
-        if site["status"] == "decommissioned":
-            raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
+        site = require_open_site(store, site_code)
         return entity.create_row(
             store,
             actor,

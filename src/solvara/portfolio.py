@@ -48,9 +48,9 @@ def _capacity_by_site(store: Store) -> dict[int, Payload]:
         watts = int(row["watts"] or 0)
         count = int(row["n"])
         bucket["assets"] = int(bucket["assets"]) + count
-        status_counts: dict[str, int] = bucket["by_status"]  # type: ignore[assignment]
+        status_counts: dict[str, int] = bucket["by_status"]
         status_counts[str(row["status"])] = status_counts.get(str(row["status"]), 0) + count
-        kind_bucket: dict[str, int] = bucket["by_kind"][str(row["kind"])]  # type: ignore[index]
+        kind_bucket: dict[str, int] = bucket["by_kind"][str(row["kind"])]
         kind_bucket["assets"] += count
         if row["status"] not in _INSTALLED_EXCLUDED:
             bucket["installed_rated_w"] = int(bucket["installed_rated_w"]) + watts
@@ -156,7 +156,11 @@ def rollup(store: Store, *, as_of: str) -> Payload:
         rent_count, rent_cents = overdue.get(site_id, (0, 0))
         site_orphans = orphans.get(site_id, [])
         gaps = int(
-            competency_matrix.matrix(store, as_of=day.isoformat(), site_code=str(site["code"]))[
+            competency_matrix.matrix(
+                store,
+                as_of=day.isoformat(),
+                filters=competency_matrix.MatrixFilters(site_code=str(site["code"])),
+            )[
                 "gap_count"
             ]
         )
@@ -235,7 +239,7 @@ def _fleet_totals(sites: list[Payload]) -> Payload:
     }
     for site in sites:
         for kind in ASSET_KINDS:
-            source: dict[str, int] = site["capacity_by_kind"][kind]  # type: ignore[index]
+            source: dict[str, int] = site["capacity_by_kind"][kind]
             for field in ("assets", "installed_w", "operating_w"):
                 by_kind[kind][field] += int(source[field])
     operating_bp = ratio_bp(int(totals["operating_rated_w"]), int(totals["installed_rated_w"]))

@@ -131,22 +131,16 @@ list_courses = entity.lister(
 )
 
 
-def set_course_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    """Retire a course (records stay readable) or bring it back."""
-    status = validate.require_choice(status, COURSE_STATUSES, "status")
-    with store.transaction():
-        entity.set_status(
-            store,
-            actor,
-            table="training_courses",
-            label="training course",
-            current_row=course_row(store, code),
-            allowed_from=tuple(s for s in COURSE_STATUSES if s != status),
-            target=status,
-            entity="training_course",
-            audit_action="training.course_status",
-        )
-        return entity.present(course_row(store, code), _COURSE_SPEC)
+# Retire a course (records stay readable) or bring it back.
+set_course_status = entity.two_state_status(
+    lookup=course_row,
+    spec=_COURSE_SPEC,
+    table="training_courses",
+    label="training course",
+    statuses=COURSE_STATUSES,
+    entity="training_course",
+    audit_action="training.course_status",
+)
 
 
 _RECORD_SELECT = (

@@ -15,7 +15,7 @@ from datetime import date, timedelta
 from solvara import entity, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.sites import get_site_row
+from solvara.sites import require_open_site
 from solvara.store import Row, Store
 from solvara.timeutil import add_months, format_instant, now_utc, parse_day
 from solvara.units import escalated_cents, escalation_bp, format_cents, require_non_negative
@@ -94,9 +94,7 @@ def add_contract(
     require_non_negative(fixed_fee_cents, "fixed_fee")
     note = validate.optional_text(note, "note")
     with store.transaction():
-        site = get_site_row(store, site_code)
-        if site["status"] == "decommissioned":
-            raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
+        site = require_open_site(store, site_code)
         return entity.create_row(
             store,
             actor,
@@ -125,20 +123,17 @@ def add_contract(
 
 def set_contract_status(store: Store, actor: str, code: str, status: str) -> Payload:
     status = validate.require_choice(status, CONTRACT_STATUSES, "status")
-    def guard(row: Row) -> None:
-        if status == "active":
-            _require_no_active_overlap(store, row)
-        if status == "terminated":
-            unpaid = store.fetch_one(
-                "SELECT code FROM billing_periods WHERE contract_id = ?"
-                " AND status = 'invoiced' LIMIT 1",
-                (row["id"],),
-            )
-            if unpaid is not None:
-                raise ConflictError(
-                    f"contract {code} has unpaid invoiced period {unpaid['code']}",
-                    code="unpaid_billing_period",
-                )
+    guard = entity.activation_guard(
+        store,
+        target=status,
+        overlap_check=_require_no_active_overlap,
+        blocker_sql=(
+            "SELECT code FROM billing_periods WHERE contract_id = ?"
+            " AND status = 'invoiced' LIMIT 1"
+        ),
+        blocker_message="contract {code} has unpaid invoiced period {blocker}",
+        blocker_code="unpaid_billing_period",
+    )
 
     return entity.lifecycle_status(
         store,

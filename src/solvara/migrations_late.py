@@ -679,10 +679,10 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 code TEXT NOT NULL UNIQUE,
                 role TEXT NOT NULL CHECK (role IN
                     ('operator','electrician','technician','supervisor')),
-                kind TEXT NOT NULL CHECK (kind IN
-                    ('electrical','working_at_height','lockout_tagout',
-                     'battery','wind_turbine','solar_array','operations',
-                     'height_work','battery_work')),
+                kind TEXT NOT NULL CHECK (kind IN ('electrical',
+                    'working_at_height','lockout_tagout','battery',
+                    'wind_turbine','solar_array','operations',
+                    'height_work','battery_work')),
                 level_required INTEGER NOT NULL DEFAULT 1
                     CHECK (level_required >= 1 AND level_required <= 5),
                 site_id INTEGER REFERENCES sites(id),
@@ -735,9 +735,9 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 created_by TEXT NOT NULL,
                 generated_by TEXT NOT NULL DEFAULT '',
                 generated_at TEXT,
+                note TEXT NOT NULL DEFAULT '',
                 approved_by TEXT NOT NULL DEFAULT '',
                 approved_at TEXT,
-                note TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
                 CHECK (period_end > period_start)

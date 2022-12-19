@@ -123,15 +123,21 @@ def start_plan(store: Store, actor: str, *, code: str, asset_code: str, reason: 
         return _present_plan(store, plan)
 
 
+def _in_progress_plan(store: Store, code: str) -> Row:
+    """Plan row, refusing plans that are not in progress."""
+    plan = _plan_row(store, code)
+    if plan["status"] != "in_progress":
+        raise ConflictError(
+            f"decommission plan {code} is {plan['status']}", code="already_in_status"
+        )
+    return plan
+
+
 def complete_step(store: Store, actor: str, code: str, *, step: str, note: str = "") -> Payload:
     step = validate.require_choice(step, STEPS, "step")
     note = validate.optional_text(note, "note")
     with store.transaction():
-        plan = _plan_row(store, code)
-        if plan["status"] != "in_progress":
-            raise ConflictError(
-                f"decommission plan {code} is {plan['status']}", code="already_in_status"
-            )
+        plan = _in_progress_plan(store, code)
         row = store.fetch_one(
             "SELECT * FROM decommission_steps WHERE plan_id = ? AND step = ?",
             (plan["id"], step),
@@ -167,11 +173,7 @@ def complete_step(store: Store, actor: str, code: str, *, step: str, note: str =
 
 def approve_plan(store: Store, actor: str, code: str) -> Payload:
     with store.transaction():
-        plan = _plan_row(store, code)
-        if plan["status"] != "in_progress":
-            raise ConflictError(
-                f"decommission plan {code} is {plan['status']}", code="already_in_status"
-            )
+        plan = _in_progress_plan(store, code)
         entity.require_second_person(
             plan["started_by"], actor, "the person who started decommissioning cannot approve it"
         )
@@ -219,11 +221,7 @@ def approve_plan(store: Store, actor: str, code: str) -> Payload:
 
 def cancel_plan(store: Store, actor: str, code: str) -> Payload:
     with store.transaction():
-        plan = _plan_row(store, code)
-        if plan["status"] != "in_progress":
-            raise ConflictError(
-                f"decommission plan {code} is {plan['status']}", code="already_in_status"
-            )
+        plan = _in_progress_plan(store, code)
         store.execute(
             "UPDATE decommission_plans SET status = 'cancelled', updated_at = ? WHERE id = ?",
             (format_instant(now_utc()), plan["id"]),

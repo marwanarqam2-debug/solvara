@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from tests.conftest import Runner, add_certification_cmd, add_crew_member, command_factory
+from tests.conftest import err_status as err
 
 course = command_factory(
     ("training", "course-add"),
@@ -34,11 +35,6 @@ requirement = command_factory(
     "REQ-01",
 )
 
-
-def err(run: Runner, argv: str, actor: str = "ops.lead") -> tuple[int, str]:
-    status, payload, _ = run(*argv.split(), actor=actor)
-    assert status in (1, 2), payload
-    return status, payload["error"]  # type: ignore[index,return-value]
 
 
 def test_course_register_lifecycle_and_validation(seeded: Runner) -> None:
@@ -150,7 +146,7 @@ def test_expiring_training_uses_latest_pass(seeded: Runner) -> None:
     )
     soon = payload["expiring"]  # type: ignore[index]
     assert status == 1 and soon["expiring_count"] == 1 and soon["expired_count"] == 1
-    renewal = [item for item in soon["records"] if item["code"] == "REC-NEW"][0]
+    renewal = next(item for item in soon["records"] if item["code"] == "REC-NEW")
     assert renewal["expires_on"] == "2026-11-01" and renewal["days_left"] == 31
     clean_status, clean, _ = seeded(
         "training", "expiring", "--as-of", "2026-06-01", "--within-days", "0"
@@ -192,10 +188,10 @@ def test_course_completion_stats_exact(seeded: Runner) -> None:
     by_code = {item["course"]: item for item in stats["courses"]}
     main = by_code["CRS-01"]
     assert main["average_score_bp"] == 6000 and main["distinct_crew"] == 2
-    assert main["passed_hours_milli"] == 15000 and main["pass_rate"] == "66.67%"
+    assert main["passed_hours_milli"] == 15000 and main["pass_rate"] == "66.67%"  # noqa: S105
     empty = by_code["CRS-EMPTY"]
     assert empty["attempts"] == 0 and empty["pass_rate_bp"] is None
-    assert empty["average_score_bp"] is None and empty["pass_rate"] == "n/a"
+    assert empty["average_score_bp"] is None and empty["pass_rate"] == "n/a"  # noqa: S105
     early_status, _, _ = seeded("training", "stats", "--as-of", "2025-06-01")
     assert early_status == 0
 

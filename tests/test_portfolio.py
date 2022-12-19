@@ -13,6 +13,7 @@ from tests.conftest import (
     command_factory,
     january_settlement,
 )
+from tests.conftest import err_status as err
 
 pack = command_factory(
     ("pack", "add"),
@@ -24,11 +25,6 @@ pack = command_factory(
     "PACK-01",
 )
 
-
-def err(run: Runner, argv: str, actor: str = "ops.lead") -> tuple[int, str]:
-    status, payload, _ = run(*argv.split(), actor=actor)
-    assert status in (1, 2), payload
-    return status, payload["error"]  # type: ignore[index,return-value]
 
 
 def lines_by_metric(payload: object) -> dict[tuple[str, str], int]:

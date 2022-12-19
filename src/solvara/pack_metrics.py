@@ -49,7 +49,7 @@ def _capacity_lines(fleet: Payload, site_count: int) -> list[Line]:
     ]
     if fleet["operating_bp"] is not None:
         lines.append(("capacity", "operating_bp", int(fleet["operating_bp"]), "bp"))
-    by_kind: dict[str, dict[str, int]] = fleet["capacity_by_kind"]  # type: ignore[assignment]
+    by_kind: dict[str, dict[str, int]] = fleet["capacity_by_kind"]
     for kind in portfolio.ASSET_KINDS:
         lines.append((f"capacity_{kind}", "installed_w", by_kind[kind]["installed_w"], "W"))
         lines.append((f"capacity_{kind}", "operating_w", by_kind[kind]["operating_w"], "W"))
@@ -161,7 +161,7 @@ def _people_and_safety_lines(store: Store, fleet: Payload, start: date, end: dat
 def compute_lines(store: Store, *, start: date, end: date) -> list[Line]:
     """Every snapshot line for the half-open pack period [start, end)."""
     roll = portfolio.rollup(store, as_of=end.isoformat())
-    fleet: Payload = roll["fleet"]  # type: ignore[assignment]
+    fleet: Payload = roll["fleet"]
     lines = _capacity_lines(fleet, int(roll["site_count"]))
     lines += _energy_lines(store, start, end)
     lines += _finance_lines(store, fleet, start, end)

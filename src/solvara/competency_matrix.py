@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date
 
 from solvara import entity, validate
@@ -125,18 +126,28 @@ def _judge(requirement: Row, evidence: list[Payload], as_of: date) -> Payload:
     return {"state": "missing", "reason": "no_evidence", "evidence": None, "expiring_soon": False}
 
 
+@dataclass(frozen=True)
+class MatrixFilters:
+    """Optional matrix scope: one site, role or person."""
+
+    site_code: str | None = None
+    role: str | None = None
+    crew_code: str | None = None
+    include_inactive: bool = False
+
+
 def matrix(
     store: Store,
     *,
     as_of: str,
-    site_code: str | None = None,
-    role: str | None = None,
-    crew_code: str | None = None,
-    include_inactive: bool = False,
+    filters: MatrixFilters | None = None,
 ) -> Payload:
     """Crew-by-requirement matrix with gap and coverage totals."""
+    scope = filters or MatrixFilters()
+    site_code, crew_code = scope.site_code, scope.crew_code
+    include_inactive = scope.include_inactive
     day = parse_day(as_of, "as_of")
-    role = validate.require_choice(role, CREW_ROLES, "role") if role else None
+    role = validate.require_choice(scope.role, CREW_ROLES, "role") if scope.role else None
     site_id = int(get_site_row(store, site_code)["id"]) if site_code else None
     crew_rows = store.fetch_all(
         "SELECT crew_members.*, sites.code AS home_site_code FROM crew_members"
@@ -206,29 +217,17 @@ def matrix(
 
 
 def gaps_report(
-    store: Store,
-    *,
-    as_of: str,
-    site_code: str | None = None,
-    role: str | None = None,
-    crew_code: str | None = None,
-    include_inactive: bool = False,
+    store: Store, *, as_of: str, filters: MatrixFilters | None = None
 ) -> Payload:
     """Only the unsatisfied cells, with the matrix totals kept."""
-    full = matrix(
-        store,
-        as_of=as_of,
-        site_code=site_code,
-        role=role,
-        crew_code=crew_code,
-        include_inactive=include_inactive,
-    )
+    full = matrix(store, as_of=as_of, filters=filters)
     return {key: value for key, value in full.items() if key != "cells"}
 
 
 def crew_summary(store: Store, *, as_of: str, crew_code: str) -> Payload:
     """One person's competency position across their requirements."""
-    full = matrix(store, as_of=as_of, crew_code=crew_code, include_inactive=True)
+    scope = MatrixFilters(crew_code=crew_code, include_inactive=True)
+    full = matrix(store, as_of=as_of, filters=scope)
     cells = list(full["cells"])
     return {
         "crew": crew_code,

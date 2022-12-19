@@ -46,6 +46,14 @@ def get_site_row(store: Store, code: str) -> Row:
     return require_row(row, "site", code)
 
 
+def require_open_site(store: Store, code: str) -> Row:
+    """Site row for new obligations; decommissioned sites take none."""
+    site = get_site_row(store, code)
+    if site["status"] == "decommissioned":
+        raise ConflictError(f"site {code} is decommissioned", code="site_closed")
+    return site
+
+
 def add_site(
     store: Store,
     actor: str,

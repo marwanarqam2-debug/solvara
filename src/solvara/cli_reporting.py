@@ -15,6 +15,7 @@ from solvara.cli_common import (
     arg,
     command_group,
     entity_handler,
+    lines_handler,
     list_handler,
     path_handler,
     single_command,
@@ -46,11 +47,12 @@ _asset_report = window_report_handler(
 )
 
 
-def _fleet_report(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = reporting.fleet_performance(
-        store, start=parse_instant(args.from_at, "from"), end=parse_instant(args.to_at, "to")
-    )
-    lines = table(
+_fleet_report = lines_handler(
+    "report",
+    lambda a, s: reporting.fleet_performance(
+        s, start=parse_instant(a.from_at, "from"), end=parse_instant(a.to_at, "to")
+    ),
+    lambda report: table(
         list(report["sites"]),
         [
             "site",
@@ -60,17 +62,12 @@ def _fleet_report(args: argparse.Namespace, store: Store) -> tuple[Payload, list
             ("open_faults", "faults"),
             "partial",
         ],
-    )
-    return {"report": report}, lines, 1 if report["partial"] else 0
+    ),
+    "partial",
+)
 
 
-def _outage_report(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = reporting.outage_report(
-        store,
-        start=parse_instant(args.from_at, "from"),
-        end=parse_instant(args.to_at, "to"),
-        site_code=args.site,
-    )
+def _outage_lines(report: Payload) -> list[str]:
     lines = [
         f"{report['outages']} outages ({report['unplanned_outages']} unplanned),"
         f" downtime {report['downtime_seconds']}s,"
@@ -80,13 +77,23 @@ def _outage_report(args: argparse.Namespace, store: Store) -> tuple[Payload, lis
         list(report["by_cause"]),
         ["cause", "outages", ("overlap_seconds", "seconds")],
     )
-    return {"report": report}, lines, 1 if report["open_outages"] else 0
+    return lines
 
 
-def _reconciliation_report(
-    args: argparse.Namespace, store: Store
-) -> tuple[Payload, list[str], int]:
-    report = reconciliation.reconciliation_report(store, site_code=args.site)
+_outage_report = lines_handler(
+    "report",
+    lambda a, s: reporting.outage_report(
+        s,
+        start=parse_instant(a.from_at, "from"),
+        end=parse_instant(a.to_at, "to"),
+        site_code=a.site,
+    ),
+    _outage_lines,
+    "open_outages",
+)
+
+
+def _reconciliation_lines(report: Payload) -> list[str]:
     lines = [
         f"{report['settlement_count']} settlements,"
         f" finalized net {report['finalized_net_usd']} USD,"
@@ -98,7 +105,15 @@ def _reconciliation_report(
         f" unbilled_finalized={p['unbilled_finalized']}"
         for p in report["problems"]
     ]
-    return {"reconciliation": report}, lines, 0 if report["reconciled"] else 1
+    return lines
+
+
+_reconciliation_report = lines_handler(
+    "reconciliation",
+    lambda a, s: reconciliation.reconciliation_report(s, site_code=a.site),
+    _reconciliation_lines,
+    lambda report: not report["reconciled"],
+)
 
 
 _export = path_handler(

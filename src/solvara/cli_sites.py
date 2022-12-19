@@ -2,25 +2,14 @@
 
 from __future__ import annotations
 
-import argparse
 from typing import Any
 
+from solvara import cli_common as cc
 from solvara import sites
-from solvara.cli_common import (
-    CODE_ARG,
-    Columns,
-    arg,
-    command_group,
-    listing,
-    show_handler,
-    status_handler,
-)
-from solvara.render import Payload, kv, table
-from solvara.store import Store
+from solvara.render import Payload, table
 from solvara.units import parse_power_w
-from solvara.validate import require_actor
 
-_SITE_KEYS: Columns = [
+_SITE_KEYS: cc.Columns = [
     "code",
     "name",
     "kind",
@@ -29,42 +18,38 @@ _SITE_KEYS: Columns = [
     "timezone",
     ("commissioned_on", "commissioned"),
 ]
+_LIST_KEYS: cc.Columns = [
+    "code",
+    "name",
+    "kind",
+    "status",
+    ("grid_limit_kw", "grid kW"),
+]
+
+_add = cc.entity_handler(
+    "site",
+    _SITE_KEYS,
+    lambda a, s, actor: sites.add_site(
+        s,
+        actor,
+        code=a.code,
+        name=a.name,
+        kind=a.kind,
+        grid_limit_w=parse_power_w(a.grid_limit_kw, "grid_limit_kw"),
+        timezone=a.timezone,
+        commissioned_on=a.commissioned_on,
+    ),
+)
+_list = cc.list_handler(
+    "sites",
+    _LIST_KEYS,
+    lambda a, s: sites.list_sites(s, status=a.status, kind=a.kind, search=a.search or ""),
+)
+_show = cc.show_handler("site", _SITE_KEYS, sites.get_site)
+_status = cc.status_handler("site", sites.set_site_status)
 
 
-def _add(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    site = sites.add_site(
-        store,
-        require_actor(args.actor),
-        code=args.code,
-        name=args.name,
-        kind=args.kind,
-        grid_limit_w=parse_power_w(args.grid_limit_kw, "grid_limit_kw"),
-        timezone=args.timezone,
-        commissioned_on=args.commissioned_on,
-    )
-    return {"site": site}, kv(site, _SITE_KEYS), 0
-
-
-def _list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    rows = sites.list_sites(store, status=args.status, kind=args.kind, search=args.search or "")
-    columns: Columns = [
-        "code",
-        "name",
-        "kind",
-        "status",
-        ("grid_limit_kw", "grid kW"),
-    ]
-    return listing("sites", rows, columns)
-
-
-_show = show_handler("site", _SITE_KEYS, sites.get_site)
-
-
-_status = status_handler("site", sites.set_site_status)
-
-
-def _capacity(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = sites.site_capacity(store, args.code)
+def _capacity_lines(report: Payload) -> list[str]:
     lines = [
         f"site {report['site']} ({report['status']})",
         f"grid limit W: {report['grid_limit_w']}",
@@ -82,11 +67,19 @@ def _capacity(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str
             ("capacity_wh", "capacity Wh"),
         ],
     )
-    return {"capacity": report}, lines, 1 if report["over_grid_limit"] else 0
+    return lines
+
+
+_capacity = cc.lines_handler(
+    "capacity",
+    lambda a, s: sites.site_capacity(s, a.code),
+    _capacity_lines,
+    "over_grid_limit",
+)
 
 
 def register(sub: Any) -> None:
-    command_group(
+    cc.command_group(
         sub,
         "site",
         "generation sites",
@@ -96,12 +89,12 @@ def register(sub: Any) -> None:
                 "add a site",
                 _add,
                 (
-                    CODE_ARG,
-                    arg("--name", required=True),
-                    arg("--kind", required=True, choices=sites.SITE_KINDS),
-                    arg("--grid-limit-kw", required=True),
-                    arg("--timezone", default="UTC"),
-                    arg("--commissioned-on"),
+                    cc.CODE_ARG,
+                    cc.arg("--name", required=True),
+                    cc.arg("--kind", required=True, choices=sites.SITE_KINDS),
+                    cc.arg("--grid-limit-kw", required=True),
+                    cc.arg("--timezone", default="UTC"),
+                    cc.arg("--commissioned-on"),
                 ),
             ),
             (
@@ -109,21 +102,21 @@ def register(sub: Any) -> None:
                 "list sites",
                 _list,
                 (
-                    arg("--status", choices=sites.SITE_STATUSES),
-                    arg("--kind", choices=sites.SITE_KINDS),
-                    arg("--search"),
+                    cc.arg("--status", choices=sites.SITE_STATUSES),
+                    cc.arg("--kind", choices=sites.SITE_KINDS),
+                    cc.arg("--search"),
                 ),
             ),
-            ("show", "show one site", _show, (CODE_ARG,)),
+            ("show", "show one site", _show, (cc.CODE_ARG,)),
             (
                 "status",
                 "move a site through its lifecycle",
                 _status,
                 (
-                    CODE_ARG,
-                    arg("status", choices=sites.SITE_STATUSES),
+                    cc.CODE_ARG,
+                    cc.arg("status", choices=sites.SITE_STATUSES),
                 ),
             ),
-            ("capacity", "rated capacity vs grid limit", _capacity, (CODE_ARG,)),
+            ("capacity", "rated capacity vs grid limit", _capacity, (cc.CODE_ARG,)),
         ),
     )

@@ -10,6 +10,7 @@ from solvara.cli_common import (
     AS_OF_ARG,
     CODE_ARG,
     WITHIN_DAYS_ARG,
+    Columns,
     arg,
     command_group,
     entity_handler,
@@ -23,9 +24,9 @@ from solvara.render import Payload
 from solvara.store import Store
 from solvara.units import parse_milliunits, parse_percent_bp
 
-_COURSE_COLS = ["code", "title", "provider", "kind", "level", "status"]
-_RECORD_COLS = ["code", "crew", "course", "completed_on", "expires_on", "result"]
-_REQ_COLS = ["code", "role", "kind", "level_required", "site", "status"]
+_COURSE_COLS: Columns = ["code", "title", "provider", "kind", "level", "status"]
+_RECORD_COLS: Columns = ["code", "crew", "course", "completed_on", "expires_on", "result"]
+_REQ_COLS: Columns = ["code", "role", "kind", "level_required", "site", "status"]
 
 _course_add = entity_handler(
     "course",
@@ -144,28 +145,31 @@ def _matrix_lines(report: Payload, cells_key: str) -> list[str]:
     return lines
 
 
-def _matrix(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = competency_matrix.matrix(
-        store,
-        as_of=args.as_of,
+def _scope(args: argparse.Namespace) -> competency_matrix.MatrixFilters:
+    return competency_matrix.MatrixFilters(
         site_code=args.site,
         role=args.role,
         crew_code=args.crew,
         include_inactive=bool(args.include_inactive),
     )
-    return {"matrix": report}, _matrix_lines(report, "cells"), 1 if report["gap_count"] else 0
+
+
+def _matrix_like(
+    args: argparse.Namespace, store: Store, *, gaps_only: bool
+) -> tuple[Payload, list[str], int]:
+    build = competency_matrix.gaps_report if gaps_only else competency_matrix.matrix
+    report = build(store, as_of=args.as_of, filters=_scope(args))
+    key = "gaps" if gaps_only else "matrix"
+    lines = _matrix_lines(report, "gaps" if gaps_only else "cells")
+    return {key: report}, lines, 1 if report["gap_count"] else 0
+
+
+def _matrix(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    return _matrix_like(args, store, gaps_only=False)
 
 
 def _gaps(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = competency_matrix.gaps_report(
-        store,
-        as_of=args.as_of,
-        site_code=args.site,
-        role=args.role,
-        crew_code=args.crew,
-        include_inactive=bool(args.include_inactive),
-    )
-    return {"gaps": report}, _matrix_lines(report, "gaps"), 1 if report["gap_count"] else 0
+    return _matrix_like(args, store, gaps_only=True)
 
 
 _crew_summary = report_handler(
