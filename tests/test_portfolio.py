@@ -356,3 +356,22 @@ def test_new_mutations_require_authorized_actor(seeded: Runner) -> None:
         assert leaf in MUTATING, leaf
     for leaf in ("competency matrix", "pack compare", "portfolio rollup"):
         assert leaf not in MUTATING, leaf
+
+
+
+def test_empty_fleet_pack_and_rollup(run: Runner) -> None:
+    status, payload, _ = run("portfolio", "rollup", "--as-of", "2026-02-01")
+    rollup = payload["rollup"]  # type: ignore[index]
+    assert status == 0 and rollup["site_count"] == 0 and rollup["negative"] is False
+    assert rollup["fleet"]["operating_bp"] is None
+    assert rollup["fleet"]["installed_rated_w"] == 0
+    pack(run, "PACK-EMPTY")
+    gen_status, generated, _ = run("pack", "generate", "PACK-EMPTY")
+    values = lines_by_metric(generated)
+    assert gen_status == 0 and values[("capacity", "sites_total")] == 0
+    assert ("capacity", "operating_bp") not in values
+    assert ("energy", "availability_bp") not in values
+    assert values[("people", "competency_cells")] == 0
+    assert ("people", "competency_coverage_bp") not in values
+    matrix_status, matrix, _ = run("competency", "matrix", "--as-of", "2026-02-01")
+    assert matrix_status == 0 and matrix["matrix"]["cell_count"] == 0  # type: ignore[index]
