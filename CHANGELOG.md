@@ -5,6 +5,18 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.30.0] - 2023-12-24
+
+### Added
+
+- Training and competency (schema v23): courses, training records
+  with assessor segregation and computed expiry, competency
+  requirements by role/site, matrix/gaps reporting against
+  certifications and passed training.
+- Portfolio rollups and report packs: per-site and fleet KPIs with
+  negative-flag reporting, audit slice counts, frozen KPI snapshot
+  packs with second-person approval and exact compare deltas.
+
 ## [0.29.0] - 2023-12-24
 
 ### Added
