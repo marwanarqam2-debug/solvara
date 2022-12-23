@@ -16,7 +16,7 @@ from datetime import date
 from solvara import contracts, entity, validate, validity
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.sites import get_site_row
+from solvara.sites import require_open_site
 from solvara.store import Row, Store
 from solvara.timeutil import add_months, now_stamp, parse_day
 from solvara.units import format_cents, half_up_div, require_non_negative, require_positive
@@ -128,14 +128,12 @@ def add_lease(
     end = parse_day(ends_on, "ends_on")
     validity.require_window(start, end, "lease")
     with store.transaction():
-        site = get_site_row(store, site_code)
-        if site["status"] == "decommissioned":
-            raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
-        entity.require_unique_code(store, "land_leases", code, "land lease")
-        entity.insert_coded_row(
+        site = require_open_site(store, site_code)
+        return entity.create_row(
             store,
             actor,
             table="land_leases",
+            label="land lease",
             values={
                 "code": code,
                 "site_id": site["id"],
@@ -156,8 +154,8 @@ def add_lease(
             audit_action="lease.add",
             entity="land_lease",
             detail=f"{parcel_ref} from {landlord}",
+            present_row=lambda s, c: _present_lease(s, lease_row(s, c), start),
         )
-        return _present_lease(store, lease_row(store, code), start)
 
 
 def set_lease_status(
@@ -165,86 +163,85 @@ def set_lease_status(
 ) -> Payload:
     status = validate.require_choice(status, LEASE_STATUSES, "status")
     effective = parse_day(on, "on") if on else None
-    with store.transaction():
-        row = lease_row(store, code)
 
-        def guard() -> None:
-            if status == "active":
-                clash = entity.overlapping_code(
-                    store,
-                    "land_leases",
-                    equals={"site_id": row["site_id"], "parcel_ref": row["parcel_ref"]},
-                    statuses=("active", "suspended"),
-                    row=row,
-                )
-                if clash is not None:
-                    raise ConflictError(
-                        f"parcel {row['parcel_ref']} at {row['site_code']} is"
-                        f" already leased by {clash} over an overlapping window",
-                        code="lease_overlap",
-                    )
-            if status == "expired" and (
-                effective is None or effective < parse_day(str(row["ends_on"]))
-            ):
+    def guard(row: Row) -> None:
+        if status == "active":
+            clash = entity.overlapping_code(
+                store,
+                "land_leases",
+                equals={"site_id": row["site_id"], "parcel_ref": row["parcel_ref"]},
+                statuses=("active", "suspended"),
+                row=row,
+            )
+            if clash is not None:
                 raise ConflictError(
-                    f"lease {code} runs until {row['ends_on']}; pass --on"
-                    " on or after that date to expire it",
-                    code="not_ended",
+                    f"parcel {row['parcel_ref']} at {row['site_code']} is"
+                    f" already leased by {clash} over an overlapping window",
+                    code="lease_overlap",
                 )
-            if status == "terminated":
-                if effective is None:
-                    raise ValidationError(
-                        "terminating a lease requires --on DATE", code="date_required"
-                    )
-                unpaid = store.fetch_one(
-                    "SELECT code FROM lease_payments WHERE lease_id = ?"
-                    " AND status = 'scheduled' AND amount_cents > paid_cents"
-                    " AND due_on <= ? LIMIT 1",
-                    (row["id"], effective.isoformat()),
+        if status == "expired" and (
+            effective is None or effective < parse_day(str(row["ends_on"]))
+        ):
+            raise ConflictError(
+                f"lease {code} runs until {row['ends_on']}; pass --on"
+                " on or after that date to expire it",
+                code="not_ended",
+            )
+        if status == "terminated":
+            if effective is None:
+                raise ValidationError(
+                    "terminating a lease requires --on DATE", code="date_required"
                 )
-                if unpaid is not None:
-                    raise ConflictError(
-                        f"lease {code} has unpaid rent {unpaid['code']} due"
-                        f" on or before {effective}; pay or waive it first",
-                        code="unpaid_rent",
-                    )
-                future_row = store.fetch_one(
-                    "SELECT COUNT(*) AS n FROM lease_payments WHERE lease_id = ?"
-                    " AND status = 'scheduled' AND due_on > ?",
-                    (row["id"], effective.isoformat()),
+            unpaid = store.fetch_one(
+                "SELECT code FROM lease_payments WHERE lease_id = ?"
+                " AND status = 'scheduled' AND amount_cents > paid_cents"
+                " AND due_on <= ? LIMIT 1",
+                (row["id"], effective.isoformat()),
+            )
+            if unpaid is not None:
+                raise ConflictError(
+                    f"lease {code} has unpaid rent {unpaid['code']} due"
+                    f" on or before {effective}; pay or waive it first",
+                    code="unpaid_rent",
                 )
-                future = int(future_row["n"]) if future_row else 0
-                store.execute(
-                    "UPDATE lease_payments SET status = 'waived',"
-                    " waived_cents = amount_cents - paid_cents,"
-                    " waive_reason = 'lease terminated', updated_at = ?"
-                    " WHERE lease_id = ? AND status = 'scheduled' AND due_on > ?",
-                    (now_stamp(), row["id"], effective.isoformat()),
+            future_row = store.fetch_one(
+                "SELECT COUNT(*) AS n FROM lease_payments WHERE lease_id = ?"
+                " AND status = 'scheduled' AND due_on > ?",
+                (row["id"], effective.isoformat()),
+            )
+            future = int(future_row["n"]) if future_row else 0
+            store.execute(
+                "UPDATE lease_payments SET status = 'waived',"
+                " waived_cents = amount_cents - paid_cents,"
+                " waive_reason = 'lease terminated', updated_at = ?"
+                " WHERE lease_id = ? AND status = 'scheduled' AND due_on > ?",
+                (now_stamp(), row["id"], effective.isoformat()),
+            )
+            if future:
+                store.audit(
+                    actor,
+                    "lease.future_rent_waived",
+                    "land_lease",
+                    code,
+                    f"{future} payments after {effective}",
                 )
-                if future:
-                    store.audit(
-                        actor,
-                        "lease.future_rent_waived",
-                        "land_lease",
-                        code,
-                        f"{future} payments after {effective}",
-                    )
 
-        entity.apply_status_change(
-            store,
-            actor,
-            table="land_leases",
-            label="land lease",
-            row=row,
-            target=status,
-            transitions=entity.DRAFT_LIFECYCLE,
-            audit_action="lease.status",
-            entity="land_lease",
-            guard=guard,
-        )
-        return _present_lease(
-            store, lease_row(store, code), effective or parse_day(str(row["starts_on"]))
-        )
+    return entity.lifecycle_status(
+        store,
+        actor,
+        table="land_leases",
+        label="land lease",
+        target=status,
+        transitions=entity.DRAFT_LIFECYCLE,
+        audit_action="lease.status",
+        entity="land_lease",
+        guard=guard,
+        lookup=lease_row,
+        code=code,
+        present_row=lambda s, c, before: _present_lease(
+            s, lease_row(s, c), effective or parse_day(str(before["starts_on"]))
+        ),
+    )
 
 
 def get_lease(store: Store, code: str, *, as_of: str) -> Payload:

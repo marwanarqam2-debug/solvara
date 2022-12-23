@@ -15,7 +15,7 @@ from datetime import date, timedelta
 from solvara import entity, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.sites import get_site_row
+from solvara.sites import require_open_site
 from solvara.store import Row, Store
 from solvara.timeutil import add_months, now_stamp, parse_day
 from solvara.units import escalated_cents, escalation_bp, format_cents, require_non_negative
@@ -93,74 +93,66 @@ def add_contract(
         )
     require_non_negative(fixed_fee_cents, "fixed_fee")
     note = validate.optional_text(note, "note")
-    now = now_stamp()
     with store.transaction():
-        site = get_site_row(store, site_code)
-        if site["status"] == "decommissioned":
-            raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
-        entity.require_unique_code(store, "contracts", code, "contract")
-        store.execute(
-            "INSERT INTO contracts(code, site_id, counterparty, kind, status,"
-            " starts_on, ends_on, billing_cycle, payment_terms_days,"
-            " fixed_fee_cents, note, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                site["id"],
-                counterparty,
-                kind,
-                start.isoformat(),
-                end.isoformat(),
-                billing_cycle,
-                payment_terms_days,
-                fixed_fee_cents,
-                note,
-                now,
-                now,
-            ),
-        )
-        store.audit(actor, "contract.add", "contract", code, f"{kind} {counterparty}")
-        return entity.present(contract_row(store, code), _SPEC)
-
-
-def set_contract_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    status = validate.require_choice(status, CONTRACT_STATUSES, "status")
-    with store.transaction():
-        row = contract_row(store, code)
-
-        def guard() -> None:
-            if status == "active":
-                _require_no_active_overlap(store, row)
-            if status == "terminated":
-                unpaid = store.fetch_one(
-                    "SELECT code FROM billing_periods WHERE contract_id = ?"
-                    " AND status = 'invoiced' LIMIT 1",
-                    (row["id"],),
-                )
-                if unpaid is not None:
-                    raise ConflictError(
-                        f"contract {code} has unpaid invoiced period {unpaid['code']}",
-                        code="unpaid_billing_period",
-                    )
-
-        entity.apply_status_change(
+        site = require_open_site(store, site_code)
+        return entity.create_row(
             store,
             actor,
             table="contracts",
             label="contract",
-            row=row,
-            target=status,
-            transitions=entity.DRAFT_LIFECYCLE,
-            audit_action="contract.status",
+            values={
+                "code": code,
+                "site_id": site["id"],
+                "counterparty": counterparty,
+                "kind": kind,
+                "status": "draft",
+                "starts_on": start.isoformat(),
+                "ends_on": end.isoformat(),
+                "billing_cycle": billing_cycle,
+                "payment_terms_days": payment_terms_days,
+                "fixed_fee_cents": fixed_fee_cents,
+                "note": note,
+            },
+            audit_action="contract.add",
             entity="contract",
-            guard=guard,
-            expires_on=str(row["ends_on"]),
+            detail=f"{kind} {counterparty}",
+            lookup=contract_row,
+            spec=_SPEC,
         )
-        return entity.present(contract_row(store, code), _SPEC)
 
 
-def get_contract(store: Store, code: str) -> Payload:
-    return entity.present(contract_row(store, code), _SPEC)
+def set_contract_status(store: Store, actor: str, code: str, status: str) -> Payload:
+    status = validate.require_choice(status, CONTRACT_STATUSES, "status")
+    guard = entity.activation_guard(
+        store,
+        target=status,
+        overlap_check=_require_no_active_overlap,
+        blocker_sql=(
+            "SELECT code FROM billing_periods WHERE contract_id = ?"
+            " AND status = 'invoiced' LIMIT 1"
+        ),
+        blocker_message="contract {code} has unpaid invoiced period {blocker}",
+        blocker_code="unpaid_billing_period",
+    )
+
+    return entity.lifecycle_status(
+        store,
+        actor,
+        table="contracts",
+        label="contract",
+        target=status,
+        transitions=entity.DRAFT_LIFECYCLE,
+        audit_action="contract.status",
+        entity="contract",
+        guard=guard,
+        expires_on=lambda r: str(r["ends_on"]),
+        lookup=contract_row,
+        code=code,
+        present_row=lambda s, c, before: entity.present(contract_row(s, c), _SPEC),
+    )
+
+
+get_contract = entity.presenter(contract_row, _SPEC)
 
 
 list_contracts = entity.lister(

@@ -65,33 +65,33 @@ def add_work_order(
         require_period(start, end, "scheduled window")
     if end and not start:
         raise ValidationError("scheduled_end requires scheduled_start", code="bad_period")
-    now = now_stamp()
     with store.transaction():
         asset = get_asset_row(store, asset_code)
         if asset["status"] == "decommissioned":
             raise ConflictError(f"asset {asset_code} is decommissioned", code="asset_closed")
-        entity.require_unique_code(store, "work_orders", code, "work order")
-        store.execute(
-            "INSERT INTO work_orders(code, asset_id, title, kind, priority, status,"
-            " requires_permit, scheduled_start, scheduled_end, assigned_to,"
-            " created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                asset["id"],
-                title,
-                kind,
-                priority,
-                1 if requires_permit else 0,
-                format_instant(start) if start else None,
-                format_instant(end) if end else None,
-                validate.optional_text(assigned_to, "assigned_to", max_len=80),
-                now,
-                now,
+        return entity.create_row(
+            store,
+            actor,
+            table="work_orders",
+            label="work order",
+            values={
+                "code": code,
+                "asset_id": asset["id"],
+                "title": title,
+                "kind": kind,
+                "priority": priority,
+                "status": "open",
+                "requires_permit": 1 if requires_permit else 0,
+                "scheduled_start": format_instant(start) if start else None,
+                "scheduled_end": format_instant(end) if end else None,
+                "assigned_to": validate.optional_text(assigned_to, "assigned_to", max_len=80),
+            },
+            audit_action="work.add",
+            entity="work_order",
+            detail=f"on {asset_code}",
+            present_row=lambda s, c: entity.present(
+                entity.asset_entity_row(s, "work_orders", c, "work_order"), _WORK_SPEC
             ),
-        )
-        store.audit(actor, "work.add", "work_order", code, f"on {asset_code}")
-        return entity.present(
-            entity.asset_entity_row(store, "work_orders", code, "work_order"), _WORK_SPEC
         )
 
 

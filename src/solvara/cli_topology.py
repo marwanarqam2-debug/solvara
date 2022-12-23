@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import argparse
 from typing import cast
 
 from solvara import cli_common as cc
 from solvara import topology, topology_reports
 from solvara.render import Payload, table
-from solvara.store import Store
 
 _LINK: cc.Columns = [
     "code",
@@ -53,37 +51,55 @@ def _tree_lines(report: Payload) -> list[str]:
     return lines
 
 
-def _tree(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = topology_reports.site_tree(store, site_code=args.site)
-    return {"tree": report}, _tree_lines(report), 1 if report["orphan_count"] else 0
+_tree = cc.lines_handler(
+    "tree",
+    lambda a, s: topology_reports.site_tree(s, site_code=a.site),
+    _tree_lines,
+    "orphan_count",
+)
 
 
-def _orphans(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = topology_reports.site_orphans(store, site_code=args.site)
-    rows = cast("list[Payload]", report["orphans"])
+def _orphan_lines(report: Payload) -> list[str]:
     scope = f"site {report['site']}" if report["site"] else "fleet"
     lines = [
         f"{scope}: {report['orphan_count']} orphan operating assets"
         f" ({report['orphan_rated_w']} W) across {report['sites_checked']} sites"
     ]
-    lines += table(rows, ["asset", "kind", "status", "rated_w", "site"])
-    return {"report": report}, lines, 1 if report["orphan_count"] else 0
+    lines += table(
+        cast("list[Payload]", report["orphans"]),
+        ["asset", "kind", "status", "rated_w", "site"],
+    )
+    return lines
 
 
-def _path(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = topology_reports.asset_path(store, asset_code=args.asset)
+_orphans = cc.lines_handler(
+    "report",
+    lambda a, s: topology_reports.site_orphans(s, site_code=a.site),
+    _orphan_lines,
+    "orphan_count",
+)
+
+
+def _path_lines(report: Payload) -> list[str]:
     steps = cast("list[Payload]", report["path"])
     rendered = " -> ".join(
         f"{step['asset']} ({step['via_kind']})" if step["via_kind"] else str(step["asset"])
         for step in steps
     )
-    lines = [
+    return [
         f"asset {report['asset']} at {report['site']}: depth {report['depth']},"
         f" root {report['root']}, {report['children_count']} children"
         + (" ORPHAN" if report["orphan"] else ""),
         rendered,
     ]
-    return {"path": report}, lines, 1 if report["orphan"] else 0
+
+
+_path = cc.lines_handler(
+    "path",
+    lambda a, s: topology_reports.asset_path(s, asset_code=a.asset),
+    _path_lines,
+    "orphan",
+)
 
 
 def register(sub: cc.SubParsers) -> None:

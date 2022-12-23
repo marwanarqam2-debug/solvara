@@ -73,6 +73,11 @@ TABLE_ORDER = (
     "goods_receipts",
     "receipt_lines",
     "documents",
+    "training_courses",
+    "competency_requirements",
+    "training_records",
+    "report_packs",
+    "pack_lines",
     "users",
     "audit_log",
 )
@@ -93,6 +98,7 @@ UNCODED_TABLES = frozenset(
         "supplier_parts",
         "purchase_lines",
         "receipt_lines",
+        "pack_lines",
         "audit_log",
     }
 )

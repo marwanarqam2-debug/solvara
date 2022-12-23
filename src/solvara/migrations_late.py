@@ -783,4 +783,114 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "CREATE INDEX documents_site_idx ON documents(site_id, kind, status)",
         ),
     ),
+    (
+        23,
+        (
+            """
+            CREATE TABLE training_courses (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                title TEXT NOT NULL,
+                provider TEXT NOT NULL,
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('electrical','working_at_height','lockout_tagout',
+                     'battery','wind_turbine','solar_array','operations',
+                     'height_work','battery_work')),
+                level INTEGER NOT NULL DEFAULT 1
+                    CHECK (level >= 1 AND level <= 5),
+                duration_hours_milli INTEGER NOT NULL
+                    CHECK (duration_hours_milli > 0),
+                validity_months INTEGER NOT NULL DEFAULT 0
+                    CHECK (validity_months >= 0 AND validity_months <= 600),
+                status TEXT NOT NULL CHECK (status IN ('active','retired')),
+                created_by TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX training_courses_kind_idx" " ON training_courses(kind, status, level)",
+            """
+            CREATE TABLE competency_requirements (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                role TEXT NOT NULL CHECK (role IN
+                    ('operator','electrician','technician','supervisor')),
+                kind TEXT NOT NULL CHECK (kind IN ('electrical',
+                    'working_at_height','lockout_tagout','battery',
+                    'wind_turbine','solar_array','operations',
+                    'height_work','battery_work')),
+                level_required INTEGER NOT NULL DEFAULT 1
+                    CHECK (level_required >= 1 AND level_required <= 5),
+                site_id INTEGER REFERENCES sites(id),
+                status TEXT NOT NULL CHECK (status IN ('active','retired')),
+                created_by TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX competency_req_role_idx"
+            " ON competency_requirements(role, status, kind)",
+            "CREATE INDEX competency_req_site_idx" " ON competency_requirements(site_id, status)",
+            """
+            CREATE TABLE training_records (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                crew_id INTEGER NOT NULL REFERENCES crew_members(id),
+                course_id INTEGER NOT NULL REFERENCES training_courses(id),
+                completed_on TEXT NOT NULL,
+                expires_on TEXT,
+                assessor TEXT NOT NULL,
+                result TEXT NOT NULL CHECK (result IN ('pass','fail')),
+                score_bp INTEGER CHECK (score_bp IS NULL
+                    OR (score_bp >= 0 AND score_bp <= 10000)),
+                created_by TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (expires_on IS NULL OR expires_on > completed_on),
+                UNIQUE (crew_id, course_id, completed_on)
+            )
+            """,
+            "CREATE INDEX training_records_crew_idx"
+            " ON training_records(crew_id, result, expires_on)",
+            "CREATE INDEX training_records_course_idx"
+            " ON training_records(course_id, result, completed_on)",
+            "CREATE INDEX training_records_expiry_idx" " ON training_records(expires_on, result)",
+            """
+            CREATE TABLE report_packs (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                title TEXT NOT NULL,
+                period_start TEXT NOT NULL,
+                period_end TEXT NOT NULL,
+                status TEXT NOT NULL
+                    CHECK (status IN ('draft','generated','approved')),
+                created_by TEXT NOT NULL,
+                generated_by TEXT NOT NULL DEFAULT '',
+                generated_at TEXT,
+                note TEXT NOT NULL DEFAULT '',
+                approved_by TEXT NOT NULL DEFAULT '',
+                approved_at TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (period_end > period_start)
+            )
+            """,
+            "CREATE INDEX report_packs_status_idx" " ON report_packs(status, period_start)",
+            """
+            CREATE TABLE pack_lines (
+                id INTEGER PRIMARY KEY,
+                pack_id INTEGER NOT NULL REFERENCES report_packs(id),
+                section TEXT NOT NULL,
+                metric TEXT NOT NULL,
+                value_int INTEGER NOT NULL,
+                unit TEXT NOT NULL,
+                UNIQUE (pack_id, section, metric)
+            )
+            """,
+            "CREATE INDEX pack_lines_pack_idx ON pack_lines(pack_id, section, metric)",
+        ),
+    ),
 )

@@ -297,8 +297,7 @@ def cancel_plan(store: Store, actor: str, code: str) -> Payload:
         return entity.present(_plan_row(store, code), _SPEC)
 
 
-def get_plan(store: Store, code: str) -> Payload:
-    return entity.present(_plan_row(store, code), _SPEC)
+get_plan = entity.presenter(_plan_row, _SPEC)
 
 
 list_plans = entity.lister(

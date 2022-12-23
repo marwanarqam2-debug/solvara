@@ -4,19 +4,7 @@ import pytest
 
 from solvara.errors import ValidationError
 from solvara.units import escalation_bp
-from tests.conftest import Runner, january_contract, january_settlement
-
-
-def ok(run: Runner, text: str, actor: str = "ops.lead") -> dict:  # type: ignore[type-arg]
-    status, payload, _ = run(*text.split(), actor=actor)
-    assert status == 0, text
-    return payload  # type: ignore[return-value]
-
-
-def err(run: Runner, text: str, actor: str = "ops.lead") -> str:
-    status, payload, _ = run(*text.split(), actor=actor)
-    assert status in (1, 2), text  # conflict=1, validation=2
-    return payload["error"]  # type: ignore[index,return-value]
+from tests.conftest import Runner, err, january_contract, january_settlement, ok
 
 
 def _index_with_values(run: Runner) -> None:

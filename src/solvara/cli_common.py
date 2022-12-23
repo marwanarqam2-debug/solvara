@@ -253,3 +253,24 @@ def report_handler(
         return {key: report}, _report_lines(key, report), status
 
     return handler
+
+
+def lines_handler(
+    key: str,
+    build: Callable[[argparse.Namespace, Store], Payload],
+    render_lines: Callable[[Payload], list[str]],
+    negative: Callable[[Payload], bool] | str | None = None,
+) -> HandlerFn:
+    """Report handler with caller-rendered text lines.
+
+    ``build`` computes the report payload, ``render_lines`` turns it
+    into text, and ``negative`` (predicate or truthy field name)
+    decides the exit-1 case — the shape most report commands share.
+    """
+
+    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+        report = build(args, store)
+        status = 1 if _report_bad_news(report, negative) else 0
+        return {key: report}, render_lines(report), status
+
+    return handler

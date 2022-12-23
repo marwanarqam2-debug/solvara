@@ -97,7 +97,6 @@ def add_budget(
     code = validate.require_code(code)
     year = require_year(year)
     require_non_negative(amount_cents, "amount")
-    stamp = now_stamp()
     with store.transaction():
         site = sites.get_site_row(store, site_code) if site_code else None
         site_id = site["id"] if site else None
@@ -111,15 +110,24 @@ def add_budget(
                 f"budget {duplicate['code']} already covers {scope} for {year}",
                 code="duplicate_budget",
             )
-        entity.require_unique_code(store, "budgets", code, "budget")
-        store.execute(
-            "INSERT INTO budgets(code, site_id, year, amount_cents, status,"
-            " created_by, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, 'draft', ?, ?, ?)",
-            (code, site_id, year, amount_cents, actor, stamp, stamp),
+        return entity.create_row(
+            store,
+            actor,
+            table="budgets",
+            label="budget",
+            values={
+                "code": code,
+                "site_id": site_id,
+                "year": year,
+                "amount_cents": amount_cents,
+                "status": "draft",
+                "created_by": actor,
+            },
+            audit_action="budget.add",
+            entity="budget",
+            detail=f"{site_code or 'fleet'} {year}",
+            present_row=lambda s, c: _present(s, budget_row(s, c), detail=True),
         )
-        store.audit(actor, "budget.add", "budget", code, f"{site_code or 'fleet'} {year}")
-        return _present(store, budget_row(store, code), detail=True)
 
 
 def get_budget(store: Store, code: str) -> Payload:

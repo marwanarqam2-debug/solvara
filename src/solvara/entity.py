@@ -253,12 +253,14 @@ def _update_status(
     target: str,
     audit_action: str,
     entity: str,
+    audit_detail: str | None = None,
 ) -> None:
     store.execute(
         f"UPDATE {table} SET status = ?, updated_at = ? WHERE id = ?",  # noqa: S608
         (target, now_stamp(), row["id"]),
     )
-    store.audit(actor, audit_action, entity, str(row["code"]), f"{current}->{target}")
+    detail = audit_detail if audit_detail is not None else f"{current}->{target}"
+    store.audit(actor, audit_action, entity, str(row["code"]), detail)
 
 
 def apply_status_change(
@@ -274,6 +276,7 @@ def apply_status_change(
     entity: str,
     guard: Callable[[], None] | None = None,
     expires_on: str | None = None,
+    audit_detail: str | None = None,
 ) -> None:
     """Move one coded row through its lifecycle inside the caller's tx.
 
@@ -293,7 +296,7 @@ def apply_status_change(
         )
     if guard is not None:
         guard()
-    _update_status(store, actor, table, row, current, target, audit_action, entity)
+    _update_status(store, actor, table, row, current, target, audit_action, entity, audit_detail)
 
 
 def set_status(
@@ -307,6 +310,8 @@ def set_status(
     target: str,
     entity: str,
     audit_action: str,
+    guard: Callable[[Row], None] | None = None,
+    audit_detail: str | None = None,
 ) -> None:
     """One-step status move inside the caller's transaction.
 
@@ -324,7 +329,11 @@ def set_status(
             f"{label} {current_row['code']} cannot move from {current} to {target}",
             code="bad_transition",
         )
-    _update_status(store, actor, table, current_row, current, target, audit_action, entity)
+    if guard is not None:
+        guard(current_row)
+    _update_status(
+        store, actor, table, current_row, current, target, audit_action, entity, audit_detail
+    )
 
 
 def approve_row(
@@ -360,27 +369,37 @@ def transitioned(
     *,
     lookup: Callable[[Store, str], Row],
     code: str,
-    spec: Spec,
+    spec: Spec | None = None,
     table: str,
     label: str,
     allowed_from: tuple[str, ...],
     target: str,
     entity: str,
     audit_action: str,
+    present_row: Callable[[Store, str, Row], Payload] | None = None,
+    guard: Callable[[Row], None] | None = None,
+    audit_detail: str | None = None,
 ) -> Payload:
     """Run ``set_status`` in a transaction and present the fresh row."""
     with store.transaction():
+        row = lookup(store, code)
         set_status(
             store,
             actor,
             table=table,
             label=label,
-            current_row=lookup(store, code),
+            current_row=row,
             allowed_from=allowed_from,
             target=target,
             entity=entity,
             audit_action=audit_action,
+            guard=guard,
+            audit_detail=audit_detail,
         )
+        if present_row is not None:
+            return present_row(store, code, row)
+        if spec is None:  # pragma: no cover - call-site contract
+            raise ValidationError("transitioned needs a presenter", code="unknown_presenter")
         return present(lookup(store, code), spec)
 
 
@@ -453,3 +472,162 @@ def insert_coded_row(
         (*values.values(), stamp, stamp),
     )
     store.audit(actor, audit_action, entity, str(values["code"]), detail)
+
+
+def presenter(lookup: Callable[[Store, str], Row], spec: Spec) -> Callable[[Store, str], Payload]:
+    """Build the ``get_<entity>(store, code)`` presenter for one register.
+
+    Domain modules declare ``get_x = entity.presenter(x_row, _SPEC)``
+    instead of repeating the lookup-and-present body per entity.
+    """
+
+    def present_one(store: Store, code: str) -> Payload:
+        return present(lookup(store, code), spec)
+
+    return present_one
+
+
+def create_row(
+    store: Store,
+    actor: str,
+    *,
+    table: str,
+    label: str,
+    values: dict[str, object],
+    audit_action: str,
+    entity: str,
+    detail: str = "",
+    lookup: Callable[[Store, str], Row] | None = None,
+    spec: Spec | None = None,
+    present_row: Callable[[Store, str], Payload] | None = None,
+) -> Payload:
+    """Unique-check, insert, audit and present one coded row.
+
+    Runs inside the caller's transaction, after the caller has
+    resolved references and guards, so error precedence and the
+    check-then-write atomicity of each ``add_*`` are unchanged.
+    """
+    require_unique_code(store, table, str(values["code"]), label)
+    insert_coded_row(
+        store,
+        actor,
+        table=table,
+        values=values,
+        audit_action=audit_action,
+        entity=entity,
+        detail=detail,
+    )
+    if present_row is not None:
+        return present_row(store, str(values["code"]))
+    if lookup is None or spec is None:  # pragma: no cover - call-site contract
+        raise ValidationError("create_row needs a presenter", code="unknown_presenter")
+    return present(lookup(store, str(values["code"])), spec)
+
+
+def two_state_status(
+    *,
+    lookup: Callable[[Store, str], Row],
+    spec: Spec,
+    table: str,
+    label: str,
+    statuses: tuple[str, ...],
+    entity: str,
+    audit_action: str,
+) -> Callable[[Store, str, str, str], Payload]:
+    """Status setter for two-state registers (active/retired and kin):
+    either state may move to the other, audited as ``audit_action``."""
+
+    def setter(store: Store, actor: str, code: str, status: str) -> Payload:
+        from solvara import validate
+
+        target = validate.require_choice(status, statuses, "status")
+        return transitioned(
+            store,
+            actor,
+            lookup=lookup,
+            code=code,
+            spec=spec,
+            table=table,
+            label=label,
+            allowed_from=tuple(s for s in statuses if s != target),
+            target=target,
+            entity=entity,
+            audit_action=audit_action,
+        )
+
+    return setter
+
+
+def activation_guard(
+    store: Store,
+    *,
+    target: str,
+    overlap_check: Callable[[Store, Row], None],
+    blocker_sql: str,
+    blocker_message: str,
+    blocker_code: str,
+) -> Callable[[Row], None]:
+    """Guard for draft lifecycles: no overlap on activation, and no
+    outstanding child rows (``blocker_sql`` by parent id) on termination.
+    ``blocker_message`` may use ``{code}`` and ``{blocker}``."""
+
+    def guard(row: Row) -> None:
+        if target == "active":
+            overlap_check(store, row)
+        if target == "terminated":
+            blocker = store.fetch_one(blocker_sql, (row["id"],))
+            if blocker is not None:
+                raise ConflictError(
+                    blocker_message.format(code=row["code"], blocker=blocker["code"]),
+                    code=blocker_code,
+                )
+
+    return guard
+
+
+def lifecycle_status(
+    store: Store,
+    actor: str,
+    *,
+    table: str,
+    label: str,
+    lookup: Callable[[Store, str], Row],
+    code: str,
+    target: str,
+    transitions: dict[str, tuple[str, ...]],
+    audit_action: str,
+    entity: str,
+    spec: Spec | None = None,
+    present_row: Callable[[Store, str, Row], Payload] | None = None,
+    guard: Callable[[Row], None] | None = None,
+    expires_on: Callable[[Row], str | None] | None = None,
+    audit_detail: str | None = None,
+) -> Payload:
+    """Run one lifecycle transition in a transaction and present it.
+
+    The guard receives the current row (for overlap/unpaid checks);
+    ``expires_on`` extracts the row's end date for the expire guard.
+    This replaces the transaction/lookup/apply/present body repeated
+    by every ``set_<entity>_status``.
+    """
+    with store.transaction():
+        row = lookup(store, code)
+        apply_status_change(
+            store,
+            actor,
+            table=table,
+            label=label,
+            row=row,
+            target=target,
+            transitions=transitions,
+            audit_action=audit_action,
+            entity=entity,
+            guard=(lambda: guard(row)) if guard is not None else None,
+            expires_on=expires_on(row) if expires_on is not None else None,
+            audit_detail=audit_detail,
+        )
+        if present_row is not None:
+            return present_row(store, code, row)
+        if spec is None:  # pragma: no cover - call-site contract
+            raise ValidationError("lifecycle_status needs a presenter", code="unknown_presenter")
+        return present(lookup(store, code), spec)

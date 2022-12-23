@@ -15,7 +15,7 @@ from __future__ import annotations
 from solvara import entity, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.sites import get_site_row
+from solvara.sites import require_open_site
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_stamp, parse_day, parse_instant, require_period
 from solvara.units import format_kw, require_non_negative
@@ -87,34 +87,31 @@ def add_agreement(
     if end <= start:
         raise ValidationError("agreement end must be after start", code="bad_period")
     note = validate.optional_text(note, "note")
-    stamp = now_stamp()
     with store.transaction():
-        site = get_site_row(store, site_code)
-        if site["status"] == "decommissioned":
-            raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
-        entity.require_unique_code(store, "grid_agreements", code, "grid agreement")
-        store.execute(
-            "INSERT INTO grid_agreements(code, site_id, operator, status,"
-            " export_limit_w, import_limit_w, ramp_limit_w_per_min, voltage_v,"
-            " starts_on, ends_on, note, created_at, updated_at)"
-            " VALUES (?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                site["id"],
-                operator,
-                export_limit_w,
-                import_limit_w,
-                ramp_limit_w_per_min,
-                voltage_v,
-                start.isoformat(),
-                end.isoformat(),
-                note,
-                stamp,
-                stamp,
-            ),
+        site = require_open_site(store, site_code)
+        return entity.create_row(
+            store,
+            actor,
+            table="grid_agreements",
+            label="grid agreement",
+            values={
+                "code": code,
+                "site_id": site["id"],
+                "operator": operator,
+                "status": "draft",
+                "export_limit_w": export_limit_w,
+                "import_limit_w": import_limit_w,
+                "ramp_limit_w_per_min": ramp_limit_w_per_min,
+                "voltage_v": voltage_v,
+                "starts_on": start.isoformat(),
+                "ends_on": end.isoformat(),
+                "note": note,
+            },
+            audit_action="grid.agreement_add",
+            entity="grid_agreement",
+            detail=f"at {site_code}",
+            present_row=lambda s, c: _present_agreement(agreement_row(s, c)),
         )
-        store.audit(actor, "grid.agreement_add", "grid_agreement", code, f"at {site_code}")
-        return _present_agreement(agreement_row(store, code))
 
 
 def _require_no_active_agreement_overlap(store: Store, row: Row) -> None:
@@ -135,38 +132,33 @@ def _require_no_active_agreement_overlap(store: Store, row: Row) -> None:
 
 def set_agreement_status(store: Store, actor: str, code: str, status: str) -> Payload:
     status = validate.require_choice(status, AGREEMENT_STATUSES, "status")
-    with store.transaction():
-        row = agreement_row(store, code)
+    guard = entity.activation_guard(
+        store,
+        target=status,
+        overlap_check=_require_no_active_agreement_overlap,
+        blocker_sql=(
+            "SELECT code FROM grid_instructions WHERE agreement_id = ?"
+            " AND status IN ('issued', 'acknowledged') LIMIT 1"
+        ),
+        blocker_message="agreement {code} has unanswered instruction {blocker}",
+        blocker_code="instruction_pending",
+    )
 
-        def guard() -> None:
-            if status == "active":
-                _require_no_active_agreement_overlap(store, row)
-            if status == "terminated":
-                pending = store.fetch_one(
-                    "SELECT code FROM grid_instructions WHERE agreement_id = ?"
-                    " AND status IN ('issued', 'acknowledged') LIMIT 1",
-                    (row["id"],),
-                )
-                if pending is not None:
-                    raise ConflictError(
-                        f"agreement {code} has unanswered instruction {pending['code']}",
-                        code="instruction_pending",
-                    )
-
-        entity.apply_status_change(
-            store,
-            actor,
-            table="grid_agreements",
-            label="grid agreement",
-            row=row,
-            target=status,
-            transitions=entity.DRAFT_LIFECYCLE,
-            audit_action="grid.agreement_status",
-            entity="grid_agreement",
-            guard=guard,
-            expires_on=str(row["ends_on"]),
-        )
-        return _present_agreement(agreement_row(store, code))
+    return entity.lifecycle_status(
+        store,
+        actor,
+        table="grid_agreements",
+        label="grid agreement",
+        target=status,
+        transitions=entity.DRAFT_LIFECYCLE,
+        audit_action="grid.agreement_status",
+        entity="grid_agreement",
+        guard=guard,
+        expires_on=lambda r: str(r["ends_on"]),
+        lookup=agreement_row,
+        code=code,
+        present_row=lambda s, c, before: _present_agreement(agreement_row(s, c)),
+    )
 
 
 def get_agreement(store: Store, code: str) -> Payload:

@@ -1,7 +1,6 @@
 """Preventive maintenance plans, generation, compliance, workload."""
 
-from tests.conftest import Runner
-from tests.test_indexation import err, ok
+from tests.conftest import Runner, err, ok
 
 
 def _plan(run: Runner, code: str = "PM-01", **over: str) -> dict:  # type: ignore[type-arg]

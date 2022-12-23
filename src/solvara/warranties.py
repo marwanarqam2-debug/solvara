@@ -341,8 +341,7 @@ def withdraw_claim(store: Store, actor: str, code: str) -> Payload:
     return _move_claim(store, actor, code, "withdrawn", ("draft", "submitted"))
 
 
-def get_claim(store: Store, code: str) -> Payload:
-    return entity.present(claim_row(store, code), _CLAIM_SPEC)
+get_claim = entity.presenter(claim_row, _CLAIM_SPEC)
 
 
 list_claims = entity.lister(

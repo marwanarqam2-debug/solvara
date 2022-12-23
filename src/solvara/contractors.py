@@ -86,28 +86,28 @@ def add_contractor(
     require_non_negative(hourly_rate_cents, "hourly_rate")
     expiry = parse_day(insurance_expiry_on, "insurance_expiry_on") if insurance_expiry_on else None
     rating = _rating(rating_bp)
-    stamp = now_stamp()
     with store.transaction():
-        entity.require_unique_code(store, "contractors", code, "contractor")
-        store.execute(
-            "INSERT INTO contractors(code, name, kind, contact_email, status,"
-            " day_rate_cents, hourly_rate_cents, insurance_expiry_on, rating_bp,"
-            " created_at, updated_at) VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                name,
-                kind,
-                email,
-                day_rate_cents,
-                hourly_rate_cents,
-                expiry.isoformat() if expiry else None,
-                rating,
-                stamp,
-                stamp,
-            ),
+        return entity.create_row(
+            store,
+            actor,
+            table="contractors",
+            label="contractor",
+            values={
+                "code": code,
+                "name": name,
+                "kind": kind,
+                "contact_email": email,
+                "status": "active",
+                "day_rate_cents": day_rate_cents,
+                "hourly_rate_cents": hourly_rate_cents,
+                "insurance_expiry_on": expiry.isoformat() if expiry else None,
+                "rating_bp": rating,
+            },
+            audit_action="contractor.add",
+            entity="contractor",
+            detail=kind,
+            present_row=lambda s, c: _present(s, contractor_row(s, c)),
         )
-        store.audit(actor, "contractor.add", "contractor", code, kind)
-        return _present(store, contractor_row(store, code))
 
 
 def _present(store: Store, row: Row) -> Payload:
@@ -146,37 +146,36 @@ def list_contractors(
 
 def set_contractor_status(store: Store, actor: str, code: str, status: str) -> Payload:
     status = validate.require_choice(status, CONTRACTOR_STATUSES, "status")
-    with store.transaction():
-        row = contractor_row(store, code)
 
-        def guard() -> None:
-            if status != "terminated":
-                return
-            open_row = store.fetch_one(
-                "SELECT code FROM work_assignments WHERE contractor_id = ?"
-                " AND status = 'active' LIMIT 1",
-                (row["id"],),
-            )
-            if open_row is not None:
-                raise ConflictError(
-                    f"contractor {code} has open assignment {open_row['code']}"
-                    " and cannot be terminated",
-                    code="open_assignments",
-                )
-
-        entity.apply_status_change(
-            store,
-            actor,
-            table="contractors",
-            label="contractor",
-            row=row,
-            target=status,
-            transitions=CONTRACTOR_TRANSITIONS,
-            audit_action="contractor.status",
-            entity="contractor",
-            guard=guard,
+    def guard(row: Row) -> None:
+        if status != "terminated":
+            return
+        open_row = store.fetch_one(
+            "SELECT code FROM work_assignments WHERE contractor_id = ?"
+            " AND status = 'active' LIMIT 1",
+            (row["id"],),
         )
-        return _present(store, contractor_row(store, code))
+        if open_row is not None:
+            raise ConflictError(
+                f"contractor {code} has open assignment {open_row['code']}"
+                " and cannot be terminated",
+                code="open_assignments",
+            )
+
+    return entity.lifecycle_status(
+        store,
+        actor,
+        table="contractors",
+        label="contractor",
+        target=status,
+        transitions=CONTRACTOR_TRANSITIONS,
+        audit_action="contractor.status",
+        entity="contractor",
+        guard=guard,
+        lookup=contractor_row,
+        code=code,
+        present_row=lambda s, c, before: _present(s, contractor_row(s, c)),
+    )
 
 
 def update_contractor(

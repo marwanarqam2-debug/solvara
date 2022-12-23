@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from solvara.entity import Spec, apply_status_change, present, require_row, require_unique_code
+from solvara.entity import Spec, create_row, lifecycle_status, present, require_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_stamp, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import format_kw, require_non_negative
 from solvara.validate import escape_like, optional_text, require_choice, require_code, require_name
 
@@ -46,6 +46,14 @@ def get_site_row(store: Store, code: str) -> Row:
     return require_row(row, "site", code)
 
 
+def require_open_site(store: Store, code: str) -> Row:
+    """Site row for new obligations; decommissioned sites take none."""
+    site = get_site_row(store, code)
+    if site["status"] == "decommissioned":
+        raise ConflictError(f"site {code} is decommissioned", code="site_closed")
+    return site
+
+
 def add_site(
     store: Store,
     actor: str,
@@ -65,42 +73,51 @@ def add_site(
     commissioned = (
         parse_day(commissioned_on, "commissioned_on").isoformat() if commissioned_on else None
     )
-    now = now_stamp()
     with store.transaction():
-        require_unique_code(store, "sites", code, "site")
-        store.execute(
-            "INSERT INTO sites(code, name, kind, status, grid_limit_w, timezone,"
-            " commissioned_on, created_at, updated_at) VALUES (?, ?, ?, 'planned', ?, ?, ?, ?, ?)",
-            (code, name, kind, grid_limit_w, tz, commissioned, now, now),
-        )
-        store.audit(actor, "site.add", "site", code, f"{kind} grid_limit_w={grid_limit_w}")
-        return _present(get_site_row(store, code))
-
-
-def set_site_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    status = require_choice(status, SITE_STATUSES, "status")
-    with store.transaction():
-        row = get_site_row(store, code)
-
-        def guard() -> None:
-            if status == "operating":
-                _require_operating_assets(store, int(row["id"]), code)
-            if status == "decommissioned":
-                _require_all_assets_decommissioned(store, int(row["id"]), code)
-
-        apply_status_change(
+        return create_row(
             store,
             actor,
             table="sites",
             label="site",
-            row=row,
-            target=status,
-            transitions=TRANSITIONS,
-            audit_action="site.status",
+            values={
+                "code": code,
+                "name": name,
+                "kind": kind,
+                "status": "planned",
+                "grid_limit_w": grid_limit_w,
+                "timezone": tz,
+                "commissioned_on": commissioned,
+            },
+            audit_action="site.add",
             entity="site",
-            guard=guard,
+            detail=f"{kind} grid_limit_w={grid_limit_w}",
+            present_row=lambda s, c: _present(get_site_row(s, c)),
         )
-        return _present(get_site_row(store, code))
+
+
+def set_site_status(store: Store, actor: str, code: str, status: str) -> Payload:
+    status = require_choice(status, SITE_STATUSES, "status")
+
+    def guard(row: Row) -> None:
+        if status == "operating":
+            _require_operating_assets(store, int(row["id"]), code)
+        if status == "decommissioned":
+            _require_all_assets_decommissioned(store, int(row["id"]), code)
+
+    return lifecycle_status(
+        store,
+        actor,
+        table="sites",
+        label="site",
+        target=status,
+        transitions=TRANSITIONS,
+        audit_action="site.status",
+        entity="site",
+        guard=guard,
+        lookup=get_site_row,
+        code=code,
+        present_row=lambda s, c, before: _present(get_site_row(s, c)),
+    )
 
 
 def _require_operating_assets(store: Store, site_id: int, code: str) -> None:

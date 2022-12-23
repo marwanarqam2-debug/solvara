@@ -84,11 +84,11 @@ def add_assignment(
                 f" on {work_order_code} in that window",
                 code="assignment_overlap",
             )
-        entity.require_unique_code(store, "work_assignments", code, "assignment")
-        entity.insert_coded_row(
+        return entity.create_row(
             store,
             actor,
             table="work_assignments",
+            label="assignment",
             values={
                 "code": code,
                 "work_order_id": work["id"],
@@ -102,12 +102,11 @@ def add_assignment(
             audit_action="assignment.add",
             entity="work_assignment",
             detail=f"{contractor_code} on {work_order_code}",
+            present_row=lambda s, c: entity.present(assignment_row(s, c), _SPEC),
         )
-        return entity.present(assignment_row(store, code), _SPEC)
 
 
-def get_assignment(store: Store, code: str) -> Payload:
-    return entity.present(assignment_row(store, code), _SPEC)
+get_assignment = entity.presenter(assignment_row, _SPEC)
 
 
 list_assignments = entity.lister(

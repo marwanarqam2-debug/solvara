@@ -5,8 +5,7 @@ import pytest
 from solvara import assignments, contractors, costing, entity
 from solvara.errors import ValidationError
 from solvara.store import Store
-from tests.conftest import Runner
-from tests.test_indexation import err, ok
+from tests.conftest import Runner, err, ok
 
 
 def add_work(run: Runner, code: str = "WO-01", extra: str = "") -> dict:  # type: ignore[type-arg]

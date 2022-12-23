@@ -748,6 +748,84 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   approved manual (asset-, site- or fleet-scoped); exits `1` when
   any asset is uncovered.
 
+## Training and competency
+
+- `training course-add CODE --title TEXT --provider TEXT --kind KIND [--level 1-5] --duration-hours HOURS [--validity-months N] [--note TEXT]`
+  — a course teaches one competency kind (a certification kind or a
+  shift duty: `electrical`, `working_at_height`, `lockout_tagout`,
+  `battery`, `wind_turbine`, `solar_array`, `operations`,
+  `height_work`, `battery_work`) at a level from 1 to 5. Duration is
+  exact milli-hours; validity 0 months means passes never expire.
+- `training course-list [--kind KIND] [--status active|retired]`,
+  `training course-show CODE` (with record/pass counts),
+  `training course-status CODE active|retired` — retired courses
+  take no new records but their history stays readable.
+- `training record-add CODE --crew CREW --course COURSE --completed-on DATE --assessor NAME --result pass|fail [--score-percent PCT] [--note TEXT]`
+  — one assessed attempt. The assessor cannot be the recording
+  actor, a scored pass needs at least 50%, one record per crew,
+  course and day, and `expires_on` is the completion date plus the
+  course validity in calendar months (month-end clamped), valid
+  through that day.
+- `training record-list [--crew CREW] [--course COURSE] [--result pass|fail]`,
+  `training record-show CODE`.
+- `training expiring --as-of DATE [--within-days N]` — the latest
+  pass per crew/course already expired or expiring inside the
+  horizon (a renewal supersedes the older pass); exits `1` when any
+  are flagged.
+- `training stats --as-of DATE` — per-course attempts, passes,
+  pass rate, mean score, distinct crew, valid/expired passes and
+  exact training milli-hours; exits `1` while expired passes exist.
+- `competency requirement-add CODE --role ROLE --kind KIND [--level 1-5] [--site SITE] [--note TEXT]`
+  — crew of the role (based at the site, when given) must hold the
+  kind at the level. `competency requirement-list [--role ROLE]
+  [--kind KIND] [--status active|retired] [--site SITE]`,
+  `competency requirement-show CODE`,
+  `competency requirement-status CODE active|retired`.
+- `competency matrix --as-of DATE [--site SITE] [--role ROLE] [--crew CREW] [--include-inactive]`
+  — every applicable crew-by-requirement cell judged from evidence:
+  an external certification of the mapped kind counts as level 3, a
+  passed training record at its course level; a duty requirement
+  (`height_work`) accepts its certification kind
+  (`working_at_height`). Cells are `satisfied`, `expired` (qualifying
+  evidence lapsed) or `missing` (no evidence, a failed attempt, or
+  evidence below the level — the reason names which), with coverage
+  basis points; exits `1` while gaps exist.
+- `competency gaps` — the same filters and totals, only the
+  unsatisfied cells. `competency crew CODE --as-of DATE` — one
+  person's cells and coverage; exits `1` while they have gaps.
+
+## Report packs and portfolio
+
+- `pack add CODE --title TEXT --period-start DATE --period-end DATE [--note TEXT]`
+  — draft a pack over the half-open period. `pack list [--status
+  draft|generated|approved]`, `pack show CODE` (frozen lines).
+- `pack generate CODE` — compute portfolio KPIs live and freeze
+  them as snapshot lines: capacity by asset kind, generation/export/
+  import watt-hours with rated-weighted capacity factor and
+  availability, finalized settlements, open work/faults/alarms/
+  orphans, overdue rent, budget allocated/actual/variance totals,
+  safety incidents, crew competency coverage and gaps, training
+  validity, and audit counts. Regenerating replaces the snapshot;
+  an approved pack is immutable.
+- `pack approve CODE` — a second person approves: neither the
+  creator nor the generator may approve their own pack.
+- `pack compare BASE OTHER` — exact per-metric delta between two
+  snapshots (a metric missing on one side reports a null delta);
+  exits `1` when a negative-direction metric (open items, overdue
+  rent, incidents, gaps) worsened.
+- `pack audit CODE` — audit-trail counts by actor, action and
+  entity over the pack period.
+- `portfolio rollup --as-of DATE` — per site and fleet: installed
+  and operating watts by asset kind, operating percent, storage,
+  open work/faults/alarms/incidents, overdue rent, topology-orphan
+  operating assets and competency gaps; exits `1` when any site
+  carries a negative flag (overdue rent, orphans, gaps, operating
+  capacity over the grid limit).
+- `portfolio flags --as-of DATE` — only the flagged sites; exits
+  `1` when any exist.
+- `portfolio audit --from TIMESTAMP --to TIMESTAMP` — audit-trail
+  slice counts by actor, action and entity over the window.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,

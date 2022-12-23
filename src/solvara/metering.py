@@ -49,8 +49,7 @@ def get_meter_row(store: Store, code: str) -> Row:
     return entity.require_row(row, "meter", code)
 
 
-def get_meter(store: Store, code: str) -> Payload:
-    return entity.present(get_meter_row(store, code), _METER_SPEC)
+get_meter = entity.presenter(get_meter_row, _METER_SPEC)
 
 
 def add_meter(
@@ -68,7 +67,6 @@ def add_meter(
     kind = validate.require_choice(kind, METER_KINDS, "kind")
     require_positive(multiplier, "multiplier")
     installed = parse_day(installed_on, "installed_on").isoformat() if installed_on else None
-    now = now_stamp()
     with store.transaction():
         site = get_site_row(store, site_code)
         asset_id: int | None = None
@@ -93,28 +91,43 @@ def add_meter(
                     f"a {kind} meter requires a battery asset", code="asset_kind_mismatch"
                 )
             asset_id = int(asset["id"])
-        entity.require_unique_code(store, "meters", code, "meter")
-        store.execute(
-            "INSERT INTO meters(code, site_id, asset_id, kind, status, multiplier,"
-            " installed_on, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?)",
-            (code, site["id"], asset_id, kind, multiplier, installed, now, now),
+        return entity.create_row(
+            store,
+            actor,
+            table="meters",
+            label="meter",
+            values={
+                "code": code,
+                "site_id": site["id"],
+                "asset_id": asset_id,
+                "kind": kind,
+                "status": "active",
+                "multiplier": multiplier,
+                "installed_on": installed,
+            },
+            audit_action="meter.add",
+            entity="meter",
+            detail=f"{kind} at {site_code}",
+            lookup=get_meter_row,
+            spec=_METER_SPEC,
         )
-        store.audit(actor, "meter.add", "meter", code, f"{kind} at {site_code}")
-        return entity.present(get_meter_row(store, code), _METER_SPEC)
 
 
 def retire_meter(store: Store, actor: str, code: str) -> Payload:
-    with store.transaction():
-        row = get_meter_row(store, code)
-        if row["status"] == "retired":
-            raise ConflictError(f"meter {code} is already retired", code="already_in_status")
-        store.execute(
-            "UPDATE meters SET status = 'retired', updated_at = ? WHERE id = ?",
-            (now_stamp(), row["id"]),
-        )
-        store.audit(actor, "meter.retire", "meter", str(row["code"]))
-        return entity.present(get_meter_row(store, code), _METER_SPEC)
+    return entity.transitioned(
+        store,
+        actor,
+        lookup=get_meter_row,
+        code=code,
+        spec=_METER_SPEC,
+        table="meters",
+        label="meter",
+        allowed_from=("active",),
+        target="retired",
+        entity="meter",
+        audit_action="meter.retire",
+        audit_detail="",
+    )
 
 
 list_meters = entity.lister(

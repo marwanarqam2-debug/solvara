@@ -111,11 +111,11 @@ def add_rule(
         )
     with store.transaction():
         site, asset_id = resolve_site_asset(store, site_code, asset_code)
-        entity.require_unique_code(store, "alarm_rules", code, "alarm rule")
-        entity.insert_coded_row(
+        return entity.create_row(
             store,
             actor,
             table="alarm_rules",
+            label="alarm rule",
             values={
                 "code": code,
                 "site_id": site["id"],
@@ -137,12 +137,11 @@ def add_rule(
                 f"{metric} {comparator} {format_milliunits(threshold_milli)}"
                 f" at {site_code} severity={severity}"
             ),
+            present_row=lambda s, c: entity.present(rule_row(s, c), _RULE_SPEC),
         )
-        return entity.present(rule_row(store, code), _RULE_SPEC)
 
 
-def get_rule(store: Store, code: str) -> Payload:
-    return entity.present(rule_row(store, code), _RULE_SPEC)
+get_rule = entity.presenter(rule_row, _RULE_SPEC)
 
 
 list_rules = entity.lister(

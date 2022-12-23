@@ -221,8 +221,7 @@ def check_out(store: Store, actor: str, code: str, *, at: str) -> Payload:
         return entity.present(access_row(store, code), _ACCESS_SPEC)
 
 
-def get_access(store: Store, code: str) -> Payload:
-    return entity.present(access_row(store, code), _ACCESS_SPEC)
+get_access = entity.presenter(access_row, _ACCESS_SPEC)
 
 
 list_access = entity.lister(

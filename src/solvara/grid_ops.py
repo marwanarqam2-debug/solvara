@@ -69,8 +69,7 @@ _SPEC: entity.Spec = (
 instruction_row = entity.row_lookup(_SELECT, "grid_instructions", "grid instruction")
 
 
-def get_instruction(store: Store, code: str) -> Payload:
-    return entity.present(instruction_row(store, code), _SPEC)
+get_instruction = entity.presenter(instruction_row, _SPEC)
 
 
 list_instructions = entity.lister(

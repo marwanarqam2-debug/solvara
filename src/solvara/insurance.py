@@ -18,7 +18,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
-from solvara.timeutil import now_stamp, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import format_cents, require_non_negative, require_positive
 
 POLICY_KINDS = ("property", "business_interruption", "liability", "cyber")
@@ -117,11 +117,11 @@ def add_policy(
             raise ValidationError(
                 f"asset {asset_code} is not at site {site_code}", code="asset_site_mismatch"
             )
-        entity.require_unique_code(store, "insurance_policies", code, "insurance policy")
-        entity.insert_coded_row(
+        return entity.create_row(
             store,
             actor,
             table="insurance_policies",
+            label="insurance policy",
             values={
                 "code": code,
                 "site_id": site["id"] if site else None,
@@ -139,8 +139,8 @@ def add_policy(
             audit_action="policy.add",
             entity="insurance_policy",
             detail=f"{kind} on {asset_code or site_code}",
+            present_row=lambda s, c: _present(s, policy_row(s, c), start),
         )
-        return _present(store, policy_row(store, code), start)
 
 
 def set_policy_status(
@@ -148,46 +148,45 @@ def set_policy_status(
 ) -> Payload:
     status = validate.require_choice(status, POLICY_STATUSES, "status")
     effective = parse_day(on, "on") if on else None
-    with store.transaction():
-        row = policy_row(store, code)
 
-        def guard() -> None:
-            if status == "void":
-                open_claim = store.fetch_one(
-                    "SELECT code FROM insurance_claims WHERE policy_id = ?"
-                    " AND status IN ('submitted', 'approved') LIMIT 1",
-                    (row["id"],),
-                )
-                if open_claim is not None:
-                    raise ConflictError(
-                        f"policy {code} has open claim {open_claim['code']};"
-                        " decide or withdraw it before voiding",
-                        code="open_claims",
-                    )
-            if status == "expired" and (
-                effective is None or effective < parse_day(str(row["ends_on"]))
-            ):
-                raise ConflictError(
-                    f"policy {code} runs until {row['ends_on']}; pass --on"
-                    " on or after that date to expire it",
-                    code="not_ended",
-                )
-
-        entity.require_status_change("insurance policy", code, str(row["status"]), status)
-        if row["status"] != "active":
-            raise ConflictError(
-                f"insurance policy {code} cannot move from {row['status']} to {status}",
-                code="bad_transition",
+    def guard(row: Row) -> None:
+        if status == "void":
+            open_claim = store.fetch_one(
+                "SELECT code FROM insurance_claims WHERE policy_id = ?"
+                " AND status IN ('submitted', 'approved') LIMIT 1",
+                (row["id"],),
             )
-        guard()
-        store.execute(
-            "UPDATE insurance_policies SET status = ?, updated_at = ? WHERE id = ?",
-            (status, now_stamp(), row["id"]),
-        )
-        store.audit(actor, "policy.status", "insurance_policy", code, f"{row['status']}->{status}")
-        return _present(
-            store, policy_row(store, code), effective or parse_day(str(row["starts_on"]))
-        )
+            if open_claim is not None:
+                raise ConflictError(
+                    f"policy {code} has open claim {open_claim['code']};"
+                    " decide or withdraw it before voiding",
+                    code="open_claims",
+                )
+        if status == "expired" and (
+            effective is None or effective < parse_day(str(row["ends_on"]))
+        ):
+            raise ConflictError(
+                f"policy {code} runs until {row['ends_on']}; pass --on"
+                " on or after that date to expire it",
+                code="not_ended",
+            )
+
+    return entity.transitioned(
+        store,
+        actor,
+        lookup=policy_row,
+        code=code,
+        table="insurance_policies",
+        label="insurance policy",
+        allowed_from=("active",),
+        target=status,
+        entity="insurance_policy",
+        audit_action="policy.status",
+        guard=guard,
+        present_row=lambda s, c, before: _present(
+            s, policy_row(s, c), effective or parse_day(str(before["starts_on"]))
+        ),
+    )
 
 
 def get_policy(store: Store, code: str, *, as_of: str) -> Payload:

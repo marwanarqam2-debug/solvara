@@ -15,9 +15,10 @@ from tests.conftest import (
     add_policy,
     add_second_site,
     command_error,
+    err,
+    ok,
     report_payload,
 )
-from tests.test_indexation import err, ok
 
 
 @pytest.fixture()

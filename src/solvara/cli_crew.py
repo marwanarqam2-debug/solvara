@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
 from typing import Any
 
 from solvara import crew as c
@@ -17,12 +16,12 @@ from solvara.cli_common import (
     arg,
     command_group,
     entity_handler,
+    lines_handler,
     list_handler,
     message_handler,
     status_handler,
 )
 from solvara.render import Payload
-from solvara.store import Store
 
 _crew_add = entity_handler(
     "crew",
@@ -210,24 +209,25 @@ def register(sub: Any) -> None:
     )
 
 
-def _shift_eligible(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = rostering.eligible_crew(
-        store,
-        site_code=args.site,
-        duty=args.duty,
-        starts_at=args.starts_at,
-        ends_at=args.ends_at,
-    )
-    lines = [
+def _eligible_lines(report: Payload) -> list[str]:
+    return [
         f"{item['crew']} {'eligible' if item['eligible'] else 'not eligible'}"
         + ("" if item["eligible"] else f" ({', '.join(item['reasons'])})")
         for item in report["crew"]
     ]
-    return {"eligibility": report}, lines, 0 if report["eligible_count"] else 1
 
 
-def _shift_roster(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = rostering.roster_report(store, start=args.from_at, end=args.to_at, site_code=args.site)
+_shift_eligible = lines_handler(
+    "eligibility",
+    lambda a, s: rostering.eligible_crew(
+        s, site_code=a.site, duty=a.duty, starts_at=a.starts_at, ends_at=a.ends_at
+    ),
+    _eligible_lines,
+    lambda report: not report["eligible_count"],
+)
+
+
+def _roster_lines(report: Payload) -> list[str]:
     lines = [f"{report['shift_count']} shifts, {report['scheduled_hours']} scheduled hours"]
     lines += [
         f"{entry['crew']}: {entry['shifts']} shifts, {entry['scheduled_hours']} hours"
@@ -238,4 +238,12 @@ def _shift_roster(args: argparse.Namespace, store: Store) -> tuple[Payload, list
         f" expires {risk['expires_on']} during {risk['shift']}"
         for risk in report["certification_risks"]
     ]
-    return {"roster": report}, lines, 1 if report["certification_risks"] else 0
+    return lines
+
+
+_shift_roster = lines_handler(
+    "roster",
+    lambda a, s: rostering.roster_report(s, start=a.from_at, end=a.to_at, site_code=a.site),
+    _roster_lines,
+    "certification_risks",
+)

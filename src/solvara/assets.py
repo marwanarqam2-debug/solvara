@@ -4,17 +4,17 @@ from __future__ import annotations
 
 from solvara.entity import (
     Spec,
-    apply_status_change,
+    create_row,
+    lifecycle_status,
     lister,
     present,
     require_row,
-    require_unique_code,
 )
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
-from solvara.timeutil import now_stamp, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import format_kw, format_kwh, require_non_negative, require_positive
 from solvara.validate import (
     choice_filter,
@@ -129,7 +129,6 @@ def add_asset(
             f"capacity applies to batteries only, not {kind}", code="capacity_not_applicable"
         )
     installed = parse_day(installed_on, "installed_on").isoformat() if installed_on else None
-    now = now_stamp()
     with store.transaction():
         site = get_site_row(store, site_code)
         if kind not in SITE_ASSET_KINDS[str(site["kind"])]:
@@ -139,48 +138,58 @@ def add_asset(
             )
         if site["status"] == "decommissioned":
             raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
-        require_unique_code(store, "assets", code, "asset")
-        store.execute(
-            "INSERT INTO assets(code, site_id, kind, name, status, rated_power_w,"
-            " capacity_wh, installed_on, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, 'planned', ?, ?, ?, ?, ?)",
-            (code, site["id"], kind, name, rated_power_w, capacity_wh, installed, now, now),
-        )
-        store.audit(actor, "asset.add", "asset", code, f"{kind} at {site_code}")
-        return _present(get_asset_row(store, code))
-
-
-def set_asset_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    status = require_choice(status, ASSET_STATUSES, "status")
-    with store.transaction():
-        row = get_asset_row(store, code)
-
-        def guard() -> None:
-            if status == "operating":
-                permit = store.fetch_one(
-                    "SELECT code FROM permits WHERE asset_id = ? AND status = 'active'",
-                    (row["id"],),
-                )
-                if permit is not None:
-                    raise ConflictError(
-                        f"asset {code} has active safety permit {permit['code']}"
-                        " and cannot return to operating",
-                        code="permit_active",
-                    )
-
-        apply_status_change(
+        return create_row(
             store,
             actor,
             table="assets",
             label="asset",
-            row=row,
-            target=status,
-            transitions=TRANSITIONS,
-            audit_action="asset.status",
+            values={
+                "code": code,
+                "site_id": site["id"],
+                "kind": kind,
+                "name": name,
+                "status": "planned",
+                "rated_power_w": rated_power_w,
+                "capacity_wh": capacity_wh,
+                "installed_on": installed,
+            },
+            audit_action="asset.add",
             entity="asset",
-            guard=guard,
+            detail=f"{kind} at {site_code}",
+            present_row=lambda s, c: _present(get_asset_row(s, c)),
         )
-        return _present(get_asset_row(store, code))
+
+
+def set_asset_status(store: Store, actor: str, code: str, status: str) -> Payload:
+    status = require_choice(status, ASSET_STATUSES, "status")
+
+    def guard(row: Row) -> None:
+        if status == "operating":
+            permit = store.fetch_one(
+                "SELECT code FROM permits WHERE asset_id = ? AND status = 'active'",
+                (row["id"],),
+            )
+            if permit is not None:
+                raise ConflictError(
+                    f"asset {code} has active safety permit {permit['code']}"
+                    " and cannot return to operating",
+                    code="permit_active",
+                )
+
+    return lifecycle_status(
+        store,
+        actor,
+        table="assets",
+        label="asset",
+        target=status,
+        transitions=TRANSITIONS,
+        audit_action="asset.status",
+        entity="asset",
+        guard=guard,
+        lookup=get_asset_row,
+        code=code,
+        present_row=lambda s, c, before: _present(get_asset_row(s, c)),
+    )
 
 
 def get_asset(store: Store, code: str) -> Payload:

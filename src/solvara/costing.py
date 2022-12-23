@@ -139,8 +139,7 @@ def add_cost(
         return entity.present(cost_row(store, code), _SPEC)
 
 
-def get_cost(store: Store, code: str) -> Payload:
-    return entity.present(cost_row(store, code), _SPEC)
+get_cost = entity.presenter(cost_row, _SPEC)
 
 
 list_costs = entity.lister(

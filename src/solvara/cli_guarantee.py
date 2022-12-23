@@ -58,10 +58,7 @@ def _measure(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str]
     return {"guarantee": result}, lines, 0
 
 
-def _report(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = guarantee_reports.guarantee_report(
-        store, as_of=args.as_of, site_code=args.site, contractor_code=args.contractor
-    )
+def _report_lines(report: Payload) -> list[str]:
     lines = [
         f"guarantees as of {report['as_of']}: {report['active_count']} active,"
         f" {report['at_risk_count']} at risk,"
@@ -81,8 +78,17 @@ def _report(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str],
             "at_risk",
         ],
     )
-    return {"report": report}, lines, 1 if report["at_risk_count"] else 0
+    return lines
 
+
+_report = cc.lines_handler(
+    "report",
+    lambda a, s: guarantee_reports.guarantee_report(
+        s, as_of=a.as_of, site_code=a.site, contractor_code=a.contractor
+    ),
+    _report_lines,
+    "at_risk_count",
+)
 
 _ADD_ARGS: tuple[cc.ArgSpec, ...] = (
     _C,

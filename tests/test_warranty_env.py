@@ -2,8 +2,7 @@
 
 from pathlib import Path
 
-from tests.conftest import Runner, january_metering
-from tests.test_indexation import err, ok
+from tests.conftest import Runner, err, january_metering, ok
 
 
 def _warranty(run: Runner) -> dict:  # type: ignore[type-arg]

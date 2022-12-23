@@ -128,17 +128,20 @@ def add_maintenance_plan(
 
 def set_plan_status(store: Store, actor: str, code: str, status: str) -> Payload:
     status = validate.require_choice(status, PLAN_STATUSES, "status")
-    with store.transaction():
-        row = plan_row(store, code)
-        entity.check_transition(
-            "maintenance plan", code, str(row["status"]), status, PLAN_TRANSITIONS
-        )
-        store.execute(
-            "UPDATE maintenance_plans SET status = ?, updated_at = ? WHERE id = ?",
-            (status, now_stamp(), row["id"]),
-        )
-        store.audit(actor, "plan.status", "maintenance_plan", str(row["code"]), status)
-        return entity.present(plan_row(store, code), _PLAN_SPEC)
+    return entity.lifecycle_status(
+        store,
+        actor,
+        table="maintenance_plans",
+        label="maintenance plan",
+        lookup=plan_row,
+        code=code,
+        target=status,
+        transitions=PLAN_TRANSITIONS,
+        audit_action="plan.status",
+        entity="maintenance_plan",
+        spec=_PLAN_SPEC,
+        audit_detail=status,
+    )
 
 
 def get_plan(store: Store, code: str) -> Payload:
