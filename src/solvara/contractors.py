@@ -19,7 +19,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_stamp, parse_day
-from solvara.units import format_cents, require_non_negative
+from solvara.units import format_cents, optional_bp, require_non_negative
 
 CONTRACTOR_KINDS = ("oem", "epc", "om_provider", "specialist", "general")
 CONTRACTOR_STATUSES = ("active", "suspended", "terminated")
@@ -60,9 +60,7 @@ def _email(text: str | None) -> str:
 
 
 def _rating(rating_bp: int | None) -> int | None:
-    if rating_bp is not None and not 0 <= rating_bp <= 10_000:
-        raise ValidationError("rating must be between 0% and 100%", code="bad_rating")
-    return rating_bp
+    return optional_bp(rating_bp, "rating", code="bad_rating")
 
 
 def add_contractor(

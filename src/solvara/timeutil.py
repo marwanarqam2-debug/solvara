@@ -59,6 +59,17 @@ def overlaps(a_start: datetime, a_end: datetime, b_start: datetime, b_end: datet
     return a_start < b_end and b_start < a_end
 
 
+def window_stamps(start: datetime, end: datetime, field: str = "period") -> tuple[str, str]:
+    """Validate a half-open window and return its stored-format stamps."""
+    require_period(start, end, field)
+    return format_instant(start), format_instant(end)
+
+
+def optional_stamp(text: str | None, field: str) -> str | None:
+    """Parse an optional instant filter to its stamp; None passes through."""
+    return format_instant(parse_instant(text, field)) if text else None
+
+
 def period_seconds(start: datetime, end: datetime) -> int:
     return int((end - start).total_seconds())
 

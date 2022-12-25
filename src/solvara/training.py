@@ -20,7 +20,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import add_months, parse_day
-from solvara.units import format_bp, format_milliunits
+from solvara.units import format_bp, format_milliunits, optional_bp
 
 COMPETENCY_KINDS = CERT_KINDS + tuple(duty for duty in DUTIES if duty not in CERT_KINDS)
 COURSE_STATUSES = ("active", "retired")
@@ -196,8 +196,7 @@ def add_record(
     assessor = validate.require_name(assessor, "assessor", max_len=80)
     completed = parse_day(completed_on, "completed_on")
     note = validate.optional_text(note, "note")
-    if score_bp is not None and not 0 <= score_bp <= 10_000:
-        raise ValidationError("score must be between 0 and 100 percent", code="bad_score")
+    score_bp = optional_bp(score_bp, "score", code="bad_score")
     if result == "pass" and score_bp is not None and score_bp < PASS_MARK_BP:
         raise ValidationError(
             "a scored pass needs at least 50 percent", code="score_below_pass_mark"

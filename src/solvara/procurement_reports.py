@@ -13,7 +13,7 @@ from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import parse_day
-from solvara.units import half_up_div, ratio_bp
+from solvara.units import mean_int, ratio_bp
 
 
 def overdue_orders(store: Store, *, as_of: str, supplier_code: str | None = None) -> Payload:
@@ -106,15 +106,15 @@ def supplier_performance(store: Store, *, as_of: str, supplier_code: str | None 
                 "orders_received": completed,
                 "open_overdue": open_overdue,
                 "promised_lead_milli_days": (
-                    half_up_div(sum(promised) * 1000, len(promised)) if promised else None
+                    mean_int([days * 1000 for days in promised])
                 ),
                 "actual_lead_milli_days": (
-                    half_up_div(sum(actual) * 1000, completed) if completed else None
+                    mean_int([days * 1000 for days in actual])
                 ),
                 "on_time_bp": ratio_bp(on_time, completed),
                 "late_orders": len(late_days),
                 "avg_lateness_milli_days": (
-                    half_up_div(sum(late_days) * 1000, len(late_days)) if late_days else None
+                    mean_int([days * 1000 for days in late_days])
                 ),
                 "worst_lateness_days": max(late_days) if late_days else 0,
             }

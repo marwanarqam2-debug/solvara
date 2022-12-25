@@ -23,16 +23,11 @@ from solvara.assets import get_asset_row
 from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, parse_instant, require_period
-from solvara.units import format_milliunits, half_up_div, ratio_bp
+from solvara.timeutil import format_instant, parse_instant, window_stamps
+from solvara.units import format_milliunits, half_up_div, mean_int, ratio_bp, require_threshold_bp
 
 BUCKETS = ("hour", "day")
 _BUCKET_SECONDS = {"hour": 3600, "day": 86_400}
-
-
-def _window(start: datetime, end: datetime) -> tuple[str, str]:
-    require_period(start, end, "telemetry window")
-    return format_instant(start), format_instant(end)
 
 
 def _expected_count(channel: Row, seconds: int) -> int:
@@ -56,7 +51,7 @@ def summary(
 ) -> Payload:
     """Bucketed averages with completeness against the sample interval."""
     bucket = validate.require_choice(bucket, BUCKETS, "bucket")
-    start_stamp, end_stamp = _window(start, end)
+    start_stamp, end_stamp = window_stamps(start, end, "telemetry window")
     channel = telemetry.channel_row(store, channel_code)
     rows = telemetry.samples_between(store, channel, start_stamp, end_stamp)
     width = _BUCKET_SECONDS[bucket]
@@ -70,16 +65,15 @@ def summary(
         members = grouped.get(cursor, [])
         values = [int(row["value_milli"]) for row in members]
         expected = _expected_count(channel, width)
+        mean = mean_int(values)
         buckets.append(
             {
                 "starts_at": format_instant(cursor),
                 "samples": len(values),
                 "expected_samples": expected,
                 "completeness_bp": ratio_bp(len(values), expected),
-                "average_milli": half_up_div(sum(values), len(values)) if values else None,
-                "average": (
-                    format_milliunits(half_up_div(sum(values), len(values))) if values else None
-                ),
+                "average_milli": mean,
+                "average": format_milliunits(mean) if mean is not None else None,
                 "min_milli": min(values) if values else None,
                 "max_milli": max(values) if values else None,
                 "suspect_samples": sum(1 for r in members if r["quality"] != "good"),
@@ -100,14 +94,14 @@ def summary(
         "samples": len(all_values),
         "expected_samples": expected_total,
         "completeness_bp": ratio_bp(len(all_values), expected_total),
-        "average_milli": (half_up_div(sum(all_values), len(all_values)) if all_values else None),
+        "average_milli": mean_int(all_values),
         "buckets": buckets,
         "partial": len(all_values) < expected_total,
     }
     if channel["kind"] == "power" and all_values:
         # Mean power over the window, integrated: milli-kW * hours
         # gives milli-kWh; reported as watt-hours.
-        mean_milli_kw = half_up_div(sum(all_values), len(all_values))
+        mean_milli_kw = mean_int(all_values) or 0
         result["estimated_energy_wh"] = half_up_div(mean_milli_kw * window_seconds, 3600)
         result["estimate"] = True
     return result
@@ -115,7 +109,7 @@ def summary(
 
 def gaps(store: Store, *, channel_code: str, start: datetime, end: datetime) -> Payload:
     """Missing sample slots on the channel's expected grid, coalesced."""
-    start_stamp, end_stamp = _window(start, end)
+    start_stamp, end_stamp = window_stamps(start, end, "telemetry window")
     channel = telemetry.channel_row(store, channel_code)
     interval = int(channel["sample_interval_seconds"])
     present = {
@@ -188,7 +182,7 @@ def quality_report(
         raise ValidationError("stuck minimum must be at least 2", code="bad_threshold")
     if spike_threshold_milli is not None and spike_threshold_milli <= 0:
         raise ValidationError("spike threshold must be positive", code="bad_threshold")
-    start_stamp, end_stamp = _window(start, end)
+    start_stamp, end_stamp = window_stamps(start, end, "telemetry window")
     channel = telemetry.channel_row(store, channel_code)
     rows = telemetry.samples_between(store, channel, start_stamp, end_stamp)
     counts = {quality: 0 for quality in telemetry.SAMPLE_QUALITIES}
@@ -257,9 +251,8 @@ def imbalance(
     window are reported as unassessed, not as zero.
     """
     kind = validate.require_choice(kind, telemetry.CHANNEL_KINDS, "kind")
-    if not 0 < threshold_bp <= 10_000:
-        raise ValidationError("threshold must be 1..10000 bp", code="bad_threshold")
-    start_stamp, end_stamp = _window(start, end)
+    require_threshold_bp(threshold_bp)
+    start_stamp, end_stamp = window_stamps(start, end, "telemetry window")
     asset = get_asset_row(store, asset_code)
     channels = store.fetch_all(
         "SELECT * FROM telemetry_channels WHERE asset_id = ? AND kind = ?"
@@ -275,15 +268,11 @@ def imbalance(
                 "channel": channel["code"],
                 "group_label": channel["group_label"],
                 "samples": len(values),
-                "average_milli": (half_up_div(sum(values), len(values)) if values else None),
+                "average_milli": mean_int(values),
             }
         )
     assessed = [e for e in entries if e["average_milli"] is not None]
-    mean_milli = (
-        half_up_div(sum(int(e["average_milli"]) for e in assessed), len(assessed))
-        if assessed
-        else None
-    )
+    mean_milli = mean_int([int(e["average_milli"]) for e in assessed])
     flagged = 0
     for entry in entries:
         if entry["average_milli"] is None or not mean_milli:

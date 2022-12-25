@@ -13,6 +13,7 @@ from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_stamp, now_utc, parse_instant
+from solvara.units import optional_bp
 
 PERMIT_STATUSES = ("requested", "issued", "active", "released", "cancelled")
 INSPECTION_RESULTS = ("pass", "conditional", "fail")
@@ -186,8 +187,7 @@ def add_inspection(
     moment = parse_instant(at, "at")
     inspector = validate.require_name(inspector, "inspector", max_len=80)
     result = validate.require_choice(result, INSPECTION_RESULTS, "result")
-    if score_bp is not None and not 0 <= score_bp <= 10_000:
-        raise ValidationError("score must be 0-10000 basis points", code="bad_score")
+    score_bp = optional_bp(score_bp, "score", code="bad_score")
     if result == "fail" and not findings.strip():
         raise ValidationError("a failed inspection requires findings", code="note_required")
     with store.transaction():

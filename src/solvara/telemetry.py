@@ -286,8 +286,8 @@ def list_samples(
         if quality is not None
         else None
     )
-    since_stamp = timeutil.format_instant(timeutil.parse_instant(since, "since")) if since else None
-    until_stamp = timeutil.format_instant(timeutil.parse_instant(until, "until")) if until else None
+    since_stamp = timeutil.optional_stamp(since, "since")
+    until_stamp = timeutil.optional_stamp(until, "until")
     rows = store.fetch_all(
         f"{_SAMPLE_SELECT} WHERE telemetry_samples.channel_id = ?"
         " AND (? IS NULL OR telemetry_samples.at >= ?)"
