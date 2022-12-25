@@ -38,6 +38,8 @@ TABLE_ORDER = (
     "decommission_steps",
     "telemetry_channels",
     "telemetry_samples",
+    "weather_stations",
+    "weather_observations",
     "price_indices",
     "index_values",
     "escalation_clauses",
