@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from solvara import metering, performance, weather, weather_quality
+from solvara import performance, weather, weather_quality
 from solvara.assets import get_asset_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -96,10 +96,9 @@ def wind_curve_check(
     expected_wh = half_up_div(
         sum(expected_turbine_milli_w(rated_w, wind) for wind in winds) * interval, 3600 * 1000
     )
-    energy = metering.asset_energy_between(
-        store, asset_code=asset_code, kind="generation", start=start, end=end
+    actual_wh, _intervals, metering_partial = performance.actual_generation(
+        store, start, end, asset_code=asset_code
     )
-    actual_wh = int(energy["energy_wh"])
     ratio = ratio_bp(actual_wh, expected_wh) if expected_wh else None
     bands: list[Payload] = []
     for low, high in _WIND_BANDS:
@@ -136,7 +135,7 @@ def wind_curve_check(
         "threshold_bp": threshold_bp,
         "underperforming": bool(ratio is not None and ratio < threshold_bp),
         "bands": bands,
-        "partial": bool(energy["partial"]) or not samples or estimated > 0,
+        "partial": metering_partial or not samples or estimated > 0,
     }
 
 
@@ -161,10 +160,9 @@ def forecast_baseline(
     )
     forecasts = int(row["n"]) if row else 0
     expected_wh = int(row["expected"]) if row else 0
-    generation = metering.energy_between(
-        store, site_code=site_code, kind="generation", start=start, end=end
+    actual_wh, _intervals, metering_partial = performance.actual_generation(
+        store, start, end, site_code=site_code
     )
-    actual_wh = int(generation["energy_wh"])
     ratio = ratio_bp(actual_wh, expected_wh) if expected_wh else None
     return {
         "site": site["code"],
@@ -181,7 +179,7 @@ def forecast_baseline(
         "below_min_ratio": bool(
             min_ratio_bp is not None and (ratio is None or ratio < min_ratio_bp)
         ),
-        "partial": forecasts == 0 or bool(generation["partial"]),
+        "partial": forecasts == 0 or metering_partial,
     }
 
 

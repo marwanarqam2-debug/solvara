@@ -314,6 +314,20 @@ def intervals_between(
     return _intervals_for_meters(store, meters, start_stamp, end_stamp)
 
 
+def asset_intervals_between(
+    store: Store, *, asset_code: str, kind: str, start: datetime, end: datetime
+) -> list[Payload]:
+    """Meter intervals for one asset ending in [start, end)."""
+    start_stamp, end_stamp = window_stamps(start, end)
+    kind = validate.require_choice(kind, METER_KINDS, "kind")
+    asset = get_asset_row(store, asset_code)
+    meters = store.fetch_all(
+        "SELECT * FROM meters WHERE asset_id = ? AND kind = ? ORDER BY code",
+        (asset["id"], kind),
+    )
+    return _intervals_for_meters(store, meters, start_stamp, end_stamp)
+
+
 def _energy_payload(
     intervals: list[Payload], start: datetime, end: datetime
 ) -> Payload:
@@ -366,14 +380,10 @@ def asset_energy_between(
     performance analytics score a turbine or array against its own
     generation meters, not the whole site's.
     """
-    start_stamp, end_stamp = window_stamps(start, end)
-    kind = validate.require_choice(kind, METER_KINDS, "kind")
     asset = get_asset_row(store, asset_code)
-    meters = store.fetch_all(
-        "SELECT * FROM meters WHERE asset_id = ? AND kind = ? ORDER BY code",
-        (asset["id"], kind),
+    intervals = asset_intervals_between(
+        store, asset_code=asset_code, kind=kind, start=start, end=end
     )
-    intervals = _intervals_for_meters(store, meters, start_stamp, end_stamp)
     return {
         "asset": asset["code"],
         "site": asset["site_code"],

@@ -12,7 +12,10 @@ times hours), and the ratio is basis points of actual over expected.
 Specific yield is watt-hours per kWp (numerically milli-kWh/kWp);
 capacity factor is actual over rated-times-hours with no intermediate
 rounding. Partial metering, estimated weather, or missing irradiance
-propagate as ``partial`` — never as a clean ratio.
+propagate as ``partial`` — never as a clean ratio. Meter intervals
+are attributed to their end reading, and the interval ending exactly
+at the window end counts (the window is (from, to] for generation),
+so a 10:00-12:00 window scores the energy metered up to 12:00.
 
 Wind power-curve, forecast-baseline and combined site-summary
 checks live in ``performance_checks``.
@@ -20,7 +23,7 @@ checks live in ``performance_checks``.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from solvara import metering, weather
 from solvara.errors import ConflictError, ValidationError
@@ -90,6 +93,33 @@ def _irradiance_pool(
     return values, estimated, len(station_ids)
 
 
+def actual_generation(
+    store: Store, start: datetime, end: datetime, *, site_code: str | None = None,
+    asset_code: str | None = None,
+) -> tuple[int, int, bool]:
+    """Generation Wh, interval count and partial flag over (start, end].
+
+    Widening by a second captures the interval ending at ``end``;
+    dropping the interval ending at ``start`` keeps the previous
+    window's energy out, matching forecast scoring.
+    """
+    if asset_code is not None:
+        intervals = metering.asset_intervals_between(
+            store, asset_code=asset_code, kind="generation",
+            start=start, end=end + timedelta(seconds=1),
+        )
+    else:
+        intervals = metering.intervals_between(
+            store, site_code=str(site_code), kind="generation",
+            start=start, end=end + timedelta(seconds=1),
+        )
+    kept = [i for i in intervals if str(i["ends_at"]) != format_instant(start)]
+    return (
+        sum(int(i["energy_wh"]) for i in kept),
+        len(kept),
+        any(bool(i["partial"]) for i in kept),
+    )
+
 def ratio_payload(
     store: Store,
     site: Row,
@@ -111,10 +141,9 @@ def ratio_payload(
     values, estimated, stations = _irradiance_pool(
         store, site, station_code, start_stamp, end_stamp
     )
-    generation = metering.energy_between(
-        store, site_code=str(site["code"]), kind="generation", start=start, end=end
+    actual_wh, _intervals, metering_partial = actual_generation(
+        store, start, end, site_code=str(site["code"])
     )
-    actual_wh = int(generation["energy_wh"])
     seconds = int((end - start).total_seconds())
     mean_irradiance = mean_int(values)
     expected_wh = (
@@ -155,7 +184,7 @@ def ratio_payload(
         "below_min_pr": bool(
             min_pr_bp is not None and (pr_bp is None or pr_bp < min_pr_bp)
         ),
-        "partial": bool(generation["partial"]) or not values or estimated > 0 or rated_w == 0,
+        "partial": metering_partial or not values or estimated > 0 or rated_w == 0,
     }
 
 
@@ -182,11 +211,10 @@ def specific_yield(
     seconds = int((end - start).total_seconds())
     entries: list[Payload] = []
     for asset in _assets(store, int(site["id"]), "solar_array"):
-        energy = metering.asset_energy_between(
-            store, asset_code=str(asset["code"]), kind="generation", start=start, end=end
+        actual_wh, intervals, metering_partial = actual_generation(
+            store, start, end, asset_code=str(asset["code"])
         )
         rated_w = int(asset["rated_power_w"])
-        actual_wh = int(energy["energy_wh"])
         entries.append(
             {
                 "asset": asset["code"],
@@ -194,10 +222,10 @@ def specific_yield(
                 "rated_w": rated_w,
                 "generation_wh": actual_wh,
                 "generation_kwh": format_kwh(actual_wh),
-                "intervals": energy["intervals"],
+                "intervals": intervals,
                 "specific_yield_wh_per_kwp": half_up_div(actual_wh * 1000, rated_w),
                 "capacity_factor_bp": ratio_bp(actual_wh * 3600, rated_w * seconds),
-                "partial": bool(energy["partial"]) or int(energy["intervals"]) == 0,
+                "partial": metering_partial or intervals == 0,
             }
         )
     rated_w = sum(int(e["rated_w"]) for e in entries)
