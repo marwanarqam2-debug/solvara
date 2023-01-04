@@ -262,7 +262,7 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   missing count and longest gap. Exits `1` below the threshold
   (default 95%).
 - `weather suspects --site SITE --from TIMESTAMP --to TIMESTAMP [--threshold-percent PCT]`
-  — observations deviating from the mean of at least two other
+  — observations deviating from the median of at least two other
   stations at the same site and instant: irradiance/wind on
   relative deviation (default over 20%, with dawn/calm floors),
   ambient temperature on absolute deviation of at least 5 C.

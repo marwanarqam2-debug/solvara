@@ -129,7 +129,8 @@ def _suspect_lines(report: Payload) -> list[str]:
     ]
     lines += table(
         list(report["flags"]),
-        ["code", "station", "at", "metric", "value_milli", "neighbour_mean_milli", "deviation_bp"],
+        ["code", "station", "at", "metric", "value_milli", "neighbour_median_milli",
+         "deviation_bp"],
     )
     return lines
 

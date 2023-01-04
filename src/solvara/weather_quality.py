@@ -6,7 +6,8 @@ over a site's active stations, with the longest gap (window edges
 included) so a single long outage is visible behind a good average.
 Neighbour detection compares each observation with the mean of at
 least two other stations at the same site and instant: one neighbour
-cannot say which of the pair is wrong, two can. Irradiance and wind
+cannot say which of the pair is wrong, two can, and the median (not
+the mean) keeps one outlier from incriminating its good neighbours. Irradiance and wind
 flag on relative deviation above a threshold, with floors so dawn
 and calm do not flag noise; temperature flags on an absolute 5 degC
 deviation. Flagging marks observations suspect, audited per row;
@@ -112,8 +113,15 @@ def completeness(
     }
 
 
+def _median(values: list[int]) -> int:
+    ordered = sorted(values)
+    middle = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[middle]
+    return mean_int([ordered[middle - 1], ordered[middle]]) or 0
+
 def _flag(
-    row: Row, at: str, column: str, peer_mean: int, neighbours: int, deviation_bp: int | None
+    row: Row, at: str, column: str, peer_median: int, neighbours: int, deviation_bp: int | None
 ) -> Payload:
     return {
         "code": row["code"],
@@ -121,10 +129,10 @@ def _flag(
         "at": at,
         "metric": column,
         "value_milli": int(row[column]),
-        "neighbour_mean_milli": peer_mean,
+        "neighbour_median_milli": peer_median,
         "neighbours": neighbours,
         "deviation_bp": deviation_bp,
-        "deviation_milli": int(row[column]) - peer_mean,
+        "deviation_milli": int(row[column]) - peer_median,
     }
 
 
@@ -145,17 +153,17 @@ def _deviation_flags(rows: list[Row], threshold_bp: int) -> tuple[list[Payload],
                 if len(peer) < 2:
                     continue
                 row_assessed = True
-                peer_mean = mean_int(peer) or 0
+                peer_median = _median(peer)
                 if floor is None:
                     deviation = None
-                    flagged = abs(int(row[column]) - peer_mean) >= TEMP_DEVIATION_MILLI
-                elif peer_mean < floor:
+                    flagged = abs(int(row[column]) - peer_median) >= TEMP_DEVIATION_MILLI
+                elif peer_median < floor:
                     continue
                 else:
-                    deviation = ratio_bp(int(row[column]) - peer_mean, peer_mean)
+                    deviation = ratio_bp(int(row[column]) - peer_median, peer_median)
                     flagged = deviation is not None and abs(deviation) > threshold_bp
                 if flagged:
-                    flags.append(_flag(row, at, column, peer_mean, len(peer), deviation))
+                    flags.append(_flag(row, at, column, peer_median, len(peer), deviation))
             assessed += 1 if row_assessed else 0
     return flags, assessed
 
