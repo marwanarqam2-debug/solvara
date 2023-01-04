@@ -59,7 +59,7 @@ def _solar_rated_w(store: Store, site_id: int) -> int:
 
 def _irradiance_pool(
     store: Store, site: Row, station_code: str | None, start_stamp: str, end_stamp: str
-) -> tuple[list[int], int, int]:
+) -> tuple[list[int], int, int, int]:
     """Pooled non-suspect irradiance samples, estimated count, stations."""
     if station_code is not None:
         station = weather.station_row(store, station_code)
@@ -84,13 +84,17 @@ def _irradiance_pool(
         ]
     values: list[int] = []
     estimated = 0
+    suspect = 0
     for station_id in station_ids:
         for row in weather.observations_between(store, station_id, start_stamp, end_stamp):
-            if row["irradiance_wm2_milli"] is None or row["quality"] == "suspect":
+            if row["irradiance_wm2_milli"] is None:
+                continue
+            if row["quality"] == "suspect":
+                suspect += 1
                 continue
             values.append(int(row["irradiance_wm2_milli"]))
             estimated += 1 if row["quality"] == "estimated" else 0
-    return values, estimated, len(station_ids)
+    return values, estimated, suspect, len(station_ids)
 
 
 def actual_generation(
@@ -138,7 +142,7 @@ def ratio_payload(
         raise ConflictError(
             f"site {site['code']} has no installed solar capacity", code="no_solar_capacity"
         )
-    values, estimated, stations = _irradiance_pool(
+    values, estimated, suspect, stations = _irradiance_pool(
         store, site, station_code, start_stamp, end_stamp
     )
     actual_wh, _intervals, metering_partial = actual_generation(
@@ -162,6 +166,7 @@ def ratio_payload(
         "rated_solar_kwp": format_kw(rated_w),
         "observations": len(values),
         "estimated_observations": estimated,
+        "suspect_observations": suspect,
         "mean_irradiance_wm2_milli": mean_irradiance,
         "reference_yield_hours_milli": (
             half_up_div(mean_irradiance * seconds, 3_600_000)
@@ -184,7 +189,7 @@ def ratio_payload(
         "below_min_pr": bool(
             min_pr_bp is not None and (pr_bp is None or pr_bp < min_pr_bp)
         ),
-        "partial": metering_partial or not values or estimated > 0 or rated_w == 0,
+        "partial": metering_partial or not values or estimated > 0 or suspect > 0 or rated_w == 0,
     }
 
 
