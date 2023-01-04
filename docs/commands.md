@@ -213,10 +213,13 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   certificates (1 per MWh) with the remainder stated; partial
   metering is flagged.
 - `environment fleet --region REGION --from TIMESTAMP --to TIMESTAMP [--kind K]`
-- `bulk-import readings|samples|leases|sitepermits|policies PATH` — CSV import in one
+- `bulk-import readings|samples|weather|leases|sitepermits|policies PATH` — CSV import in one
   transaction with a savepoint per row. Readings columns:
   `meter,at,cumulative_kwh[,quality,is_reset,note]`; samples:
-  `channel,at,value[,quality,source]`; leases:
+  `channel,at,value[,quality,source]`; weather:
+  `code,station,at` plus optional `irradiance_wm2,wind_speed_ms,`
+  `wind_dir_deg,ambient_temp_c,module_temp_c,rainfall_mm,quality,`
+  `source,note` metric columns; leases:
   `code,site,landlord,parcel,area_m2,starts_on,ends_on,annual_rent_usd`
   plus optional escalation/frequency/notice/renewal columns;
   sitepermits: `code,site,kind,authority,reference` plus optional
@@ -224,6 +227,83 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   `code,insurer,kind,starts_on,ends_on,premium_usd,cover_limit_usd`
   plus optional site/asset/deductible. Good rows land, bad rows are
   reported by line with their error code, exit `1` when partial.
+
+## Weather and performance analytics
+
+- `weather station-add CODE --site SITE --kind met_mast|pyranometer|anemometer|combined [--name NAME] [--interval-seconds N] [--installed-on DATE] [--note TEXT]`
+  — one instrument cluster at a site, sampling on a declared
+  interval (default hourly) that completeness is measured against.
+- `weather station-list [--site SITE] [--kind K] [--status active|retired]`,
+  `weather station-show CODE`, `weather station-status CODE active|retired`
+  — retired stations refuse new observations.
+- `weather observe CODE --station STATION --at TIMESTAMP [--irradiance-wm2 V] [--wind-speed-ms V] [--wind-dir-deg N] [--ambient-temp-c V] [--module-temp-c V] [--rainfall-mm V] [--quality actual|estimated|suspect] [--source TEXT] [--note TEXT]`
+  — one coded observation in exact milli-units. At least one metric
+  is required, metrics are checked against what the station kind
+  measures (a pyranometer has no wind speed) and against physical
+  ranges (irradiance 0..1500 W/m2, wind 0..75 m/s, direction
+  0..359, ambient -60..60 C, module -40..110 C, rainfall
+  0..500 mm); out-of-range values are refused, never clamped. One
+  observation per station per instant; duplicates conflict.
+- `weather observations [--station STATION] [--site SITE] [--since TIMESTAMP] [--until TIMESTAMP] [--quality Q]`,
+  `weather show CODE`
+- `weather daily --station STATION --from TIMESTAMP --to TIMESTAMP` and
+  `weather monthly --station STATION --from TIMESTAMP --to TIMESTAMP`
+  — bucketed aggregates: completeness against the sample interval,
+  mean and daylight-mean irradiance (daylight is at least
+  10 W/m2), daylight hours, irradiation, wind mean/max, ambient
+  mean/min/max, module mean, rainfall total, and heating/cooling
+  degree-days against 18 C, all in exact milli-units. Suspect
+  observations are counted but excluded from metric aggregates;
+  estimated ones are included and make the bucket partial. Exits
+  `1` when any bucket is partial.
+- `weather completeness [--station STATION | --site SITE] --from TIMESTAMP --to TIMESTAMP [--threshold-percent PCT]`
+  — present over expected slots (window seconds over the sample
+  interval) for one station or every active station at a site, with
+  missing count and longest gap. Exits `1` below the threshold
+  (default 95%).
+- `weather suspects --site SITE --from TIMESTAMP --to TIMESTAMP [--threshold-percent PCT]`
+  — observations deviating from the mean of at least two other
+  stations at the same site and instant: irradiance/wind on
+  relative deviation (default over 20%, with dawn/calm floors),
+  ambient temperature on absolute deviation of at least 5 C.
+  Observations without two neighbours are unassessed. Exits `1`
+  when anything flags.
+- `weather flag-suspects --site SITE --from TIMESTAMP --to TIMESTAMP [--threshold-percent PCT]`
+  — marks the flagged observations `suspect`, audited per row;
+  values stay recorded and re-running flags nothing new. Exits `1`
+  when observations were flagged.
+- `performance ratio --site SITE --from TIMESTAMP --to TIMESTAMP [--station STATION] [--min-pr-percent PCT]`
+  — performance ratio: metered generation against the energy the
+  recorded irradiance implies for installed solar capacity. Mean
+  irradiance pools non-suspect samples from the named station or
+  every active irradiance station at the site; expected Wh is
+  `mean_irradiance_milli * rated_w * window_seconds / 3.6e9`,
+  half-up, and the ratio is basis points of actual over expected.
+  Also specific yield (Wh/kWp), capacity factor and reference
+  yield hours. Generation intervals are attributed to their end
+  reading, with the interval ending at `--to` counted. Exits `1`
+  when partial (estimated/missing weather or partial metering) or
+  below `--min-pr-percent`; a site with no installed solar
+  capacity is a conflict.
+- `performance yield --site SITE --from TIMESTAMP --to TIMESTAMP`
+  — specific yield and capacity factor per solar array (its own
+  generation meters) and for the site; unmetered arrays are
+  partial. Exits `1` when partial.
+- `performance wind-curve --asset TURBINE --station STATION --from TIMESTAMP --to TIMESTAMP [--threshold-percent PCT]`
+  — turbine generation against the declared power curve (cut-in
+  3 m/s, rated 12 m/s, cut-out 25 m/s, cubic between), expected
+  energy integrated over the station interval, with per-band
+  observation counts and expected energy. Exits `1` when the
+  actual/expected ratio is below the threshold (default 80%) or
+  the answer is partial.
+- `performance baseline --site SITE --from TIMESTAMP --to TIMESTAMP [--min-ratio-percent PCT]`
+  — actual generation against active forecasts fully inside the
+  window, ratio in basis points. Exits `1` when partial (no
+  forecast matched or partial metering) or below the minimum.
+- `performance summary --site SITE --from TIMESTAMP --to TIMESTAMP [--station STATION] [--min-pr-percent PCT]`
+  — ratio, site weather completeness and forecast baseline in one
+  answer; exits `1` when any part is partial or below the minimum
+  performance ratio.
 
 ## Forecasts
 
