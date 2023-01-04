@@ -51,9 +51,7 @@ _METER_SPEC: entity.Spec = (
 )
 
 
-def get_meter_row(store: Store, code: str) -> Row:
-    row = store.fetch_one(f"{_SELECT} WHERE meters.code = ?", (validate.require_code(code),))
-    return entity.require_row(row, "meter", code)
+get_meter_row = entity.row_lookup(_SELECT, "meters", "meter")
 
 
 get_meter = entity.presenter(get_meter_row, _METER_SPEC)

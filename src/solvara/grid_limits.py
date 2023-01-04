@@ -33,13 +33,12 @@ _CURTAILMENT_SPEC: entity.Spec = (
 )
 
 
-def curtailment_row(store: Store, code: str) -> Row:
-    row = store.fetch_one(
-        "SELECT curtailments.*, sites.code AS site_code FROM curtailments"
-        " JOIN sites ON sites.id = curtailments.site_id WHERE curtailments.code = ?",
-        (validate.require_code(code),),
-    )
-    return entity.require_row(row, "curtailment", code)
+curtailment_row = entity.row_lookup(
+    "SELECT curtailments.*, sites.code AS site_code FROM curtailments"
+    " JOIN sites ON sites.id = curtailments.site_id",
+    "curtailments",
+    "curtailment",
+)
 
 
 def add_curtailment(

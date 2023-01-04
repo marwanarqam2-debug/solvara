@@ -80,8 +80,7 @@ _SPEC: entity.Spec = (
 channel_row = entity.row_lookup(_SELECT, "telemetry_channels", "telemetry channel")
 
 
-def _present(row: Row) -> Payload:
-    return entity.present(row, _SPEC)
+_present = entity.row_presenter(_SPEC)
 
 
 def add_channel(
@@ -159,8 +158,7 @@ def retire_channel(store: Store, actor: str, code: str) -> Payload:
         return _present(channel_row(store, code))
 
 
-def get_channel(store: Store, code: str) -> Payload:
-    return _present(channel_row(store, code))
+get_channel = entity.presenter(channel_row, _SPEC)
 
 
 list_channels = entity.lister(

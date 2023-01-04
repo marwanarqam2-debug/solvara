@@ -16,7 +16,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from solvara import metering
-from solvara.entity import Spec, lister, present, presenter, require_row, require_unique_code
+from solvara.entity import Spec, lister, present, presenter, require_unique_code, row_lookup
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
@@ -75,9 +75,7 @@ _SELECT = (
 )
 
 
-def _forecast_row(store: Store, code: str) -> Row:
-    row = store.fetch_one(f"{_SELECT} WHERE forecasts.code = ?", (require_code(code),))
-    return require_row(row, "forecast", code)
+_forecast_row = row_lookup(_SELECT, "forecasts", "forecast")
 
 
 def add_forecast(

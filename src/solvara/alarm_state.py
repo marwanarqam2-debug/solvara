@@ -13,7 +13,6 @@ from typing import overload
 from solvara import entity, validate
 from solvara.assets import get_asset_row
 from solvara.errors import ConflictError, ValidationError
-from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, parse_instant
 from solvara.units import format_milliunits
@@ -54,8 +53,7 @@ ALARM_SPEC: entity.Spec = (
 alarm_row = entity.row_lookup(ALARM_SELECT, "alarms", "alarm")
 
 
-def present_alarm(row: Row) -> Payload:
-    return entity.present(row, ALARM_SPEC)
+present_alarm = entity.row_presenter(ALARM_SPEC)
 
 
 @overload

@@ -12,7 +12,7 @@ Adjustments require a reason and may not drive a balance negative.
 
 from __future__ import annotations
 
-from solvara.entity import Spec, present, present_all, require_row, require_unique_code
+from solvara.entity import Spec, present, present_all, require_row, require_unique_code, row_lookup
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
@@ -46,9 +46,7 @@ _MOVEMENT_SELECT = (
 )
 
 
-def part_row(store: Store, code: str) -> Row:
-    row = store.fetch_one("SELECT * FROM spare_parts WHERE code = ?", (require_code(code),))
-    return require_row(row, "part", code)
+part_row = row_lookup("SELECT * FROM spare_parts", "spare_parts", "part")
 
 
 def balance(store: Store, part_id: int, site_id: int) -> int:
