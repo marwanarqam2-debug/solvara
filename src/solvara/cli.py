@@ -33,6 +33,7 @@ from solvara import (
     cli_maintenance,
     cli_metering,
     cli_parts,
+    cli_performance,
     cli_planning,
     cli_portfolio,
     cli_procurement,
@@ -45,6 +46,7 @@ from solvara import (
     cli_topology,
     cli_training,
     cli_warranty_env,
+    cli_weather,
 )
 from solvara.access import authorize
 from solvara.errors import SolvaraError
@@ -88,6 +90,8 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_documents.register,
     cli_training.register,
     cli_portfolio.register,
+    cli_weather.register,
+    cli_performance.register,
 )
 
 
@@ -300,6 +304,10 @@ MUTATING = frozenset(
         "pack add",
         "pack generate",
         "pack approve",
+        "weather station-add",
+        "weather station-status",
+        "weather observe",
+        "weather flag-suspects",
         "user add",
         "user status",
         "import",
