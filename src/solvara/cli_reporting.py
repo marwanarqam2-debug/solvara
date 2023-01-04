@@ -20,11 +20,11 @@ from solvara.cli_common import (
     path_handler,
     single_command,
     status_handler,
+    window_lines_handler,
     window_report_handler,
 )
 from solvara.render import Payload, kv, table
 from solvara.store import Store
-from solvara.timeutil import parse_instant
 from solvara.validate import require_actor
 
 _site_report = window_report_handler(
@@ -47,11 +47,9 @@ _asset_report = window_report_handler(
 )
 
 
-_fleet_report = lines_handler(
+_fleet_report = window_lines_handler(
     "report",
-    lambda a, s: reporting.fleet_performance(
-        s, start=parse_instant(a.from_at, "from"), end=parse_instant(a.to_at, "to")
-    ),
+    lambda a, s, start, end: reporting.fleet_performance(s, start=start, end=end),
     lambda report: table(
         list(report["sites"]),
         [
@@ -80,13 +78,10 @@ def _outage_lines(report: Payload) -> list[str]:
     return lines
 
 
-_outage_report = lines_handler(
+_outage_report = window_lines_handler(
     "report",
-    lambda a, s: reporting.outage_report(
-        s,
-        start=parse_instant(a.from_at, "from"),
-        end=parse_instant(a.to_at, "to"),
-        site_code=a.site,
+    lambda a, s, start, end: reporting.outage_report(
+        s, start=start, end=end, site_code=a.site
     ),
     _outage_lines,
     "open_outages",

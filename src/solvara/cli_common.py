@@ -67,6 +67,11 @@ REQUIRED = {"required": True}
 TO_ARG = arg("--to", dest="to_at", required=True)
 
 
+def cmd(name: str, help_text: str, handler: HandlerFn, *specs: ArgSpec) -> CommandSpec:
+    """One declarative command spec without tuple-nesting ceremony."""
+    return (name, help_text, handler, specs)
+
+
 def command_group(
     sub: SubParsers, name: str, help_text: str, commands: tuple[CommandSpec, ...]
 ) -> None:
@@ -270,6 +275,30 @@ def lines_handler(
 
     def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
         report = build(args, store)
+        status = 1 if _report_bad_news(report, negative) else 0
+        return {key: report}, render_lines(report), status
+
+    return handler
+
+
+def window_lines_handler(
+    key: str,
+    build: WindowBuild,
+    render_lines: Callable[[Payload], list[str]],
+    negative: Callable[[Payload], bool] | str | None = None,
+) -> HandlerFn:
+    """Window report with caller-rendered lines: ``lines_handler`` over
+    a --from/--to window, so report commands declare only the domain
+    call and its text shape instead of repeating the parse/return
+    scaffolding around them."""
+
+    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+        report = build(
+            args,
+            store,
+            parse_instant(str(args.from_at), "from"),
+            parse_instant(str(args.to_at), "to"),
+        )
         status = 1 if _report_bad_news(report, negative) else 0
         return {key: report}, render_lines(report), status
 

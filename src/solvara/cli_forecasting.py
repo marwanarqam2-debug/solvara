@@ -18,10 +18,10 @@ from solvara.cli_common import (
     entity_handler,
     list_handler,
     show_handler,
+    window_lines_handler,
 )
 from solvara.render import Payload, table
 from solvara.store import Store
-from solvara.timeutil import parse_instant
 from solvara.units import parse_energy_wh, parse_percent_bp, parse_power_w
 
 _KEYS: Columns = [
@@ -73,15 +73,7 @@ def _add(args: argparse.Namespace, store: Store, actor: str) -> Payload:
 _show = show_handler("forecast", _KEYS, forecasting.get_forecast)
 
 
-def _accuracy(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = forecasting.forecast_accuracy(
-        store,
-        site_code=args.site,
-        start=parse_instant(args.from_at, "from"),
-        end=parse_instant(args.to_at, "to"),
-        source=args.source,
-        include_superseded=bool(args.include_superseded),
-    )
+def _accuracy_lines(report: Payload) -> list[str]:
     lines = [
         f"site {report['site']} forecasts {report['forecasts']} partial {report['partial']}",
         f"mean abs error Wh: {report['mean_abs_error_wh']}",
@@ -100,8 +92,22 @@ def _accuracy(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str
             "partial",
         ],
     )
-    return {"accuracy": report}, lines, 1 if report["partial"] else 0
+    return lines
 
+
+_accuracy = window_lines_handler(
+    "accuracy",
+    lambda a, s, start, end: forecasting.forecast_accuracy(
+        s,
+        site_code=a.site,
+        start=start,
+        end=end,
+        source=a.source,
+        include_superseded=bool(a.include_superseded),
+    ),
+    _accuracy_lines,
+    "partial",
+)
 
 def register(sub: Any) -> None:
     command_group(
