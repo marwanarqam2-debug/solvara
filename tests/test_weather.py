@@ -431,3 +431,73 @@ def test_weather_export_schema_and_mutation_auth(seeded: Runner, tmp_path: Path)
         assert leaf in MUTATING, leaf
     for leaf in ("weather daily", "weather suspects", "performance ratio"):
         assert leaf not in MUTATING, leaf
+
+
+def test_weather_edge_paths(seeded: Runner, db_path: Path) -> None:
+    station(seeded)
+    # Direction with another metric but no speed is meaningless.
+    status, payload, _ = observe(
+        seeded, "OBS-DIR", **{"--irradiance-wm2": "500", "--wind-dir-deg": "90"}
+    )
+    assert (status, payload["error"]) == (2, "direction_without_speed")  # type: ignore[index]
+    # Decommissioned sites take no new stations.
+    ok(seeded, "site add SITE-03 --name Old --kind storage --grid-limit-kw 100")
+    ok(seeded, "site status SITE-03 decommissioned")
+    assert err(
+        seeded, "weather station-add WS-OLD --site SITE-03 --kind combined"
+    ) == "site_closed"
+    # Unknown metric names are refused at the domain boundary.
+    from solvara import weather
+    from solvara.errors import ValidationError
+    from solvara.store import Store
+
+    with Store(db_path) as store, pytest.raises(ValidationError) as caught:
+        weather.record_observation(
+            store, "ops.lead", code="OBS-BOGUS", station_code="WS-01",
+            at="2026-06-01T12:00:00Z", pressure_hpa_milli=1013000,
+        )
+    assert caught.value.code == "bad_metric"
+    # Heating degree-days: 8 C for four hourly samples against 18 C.
+    for index, hour in enumerate(("10", "11", "12", "13")):
+        assert observe(
+            seeded, f"OBS-H{index}", at=f"2026-06-02T{hour}:00:00Z",
+            **{"--ambient-temp-c": "8"},
+        )[0] == 0
+    report = report_payload(
+        seeded, "weather",
+        "weather daily --station WS-01 --from 2026-06-02T10:00:00Z"
+        " --to 2026-06-02T14:00:00Z",
+    )
+    assert report["buckets"][0]["heating_degree_days_milli"] == 1667
+    assert report["buckets"][0]["cooling_degree_days_milli"] == 0
+    # A site with no stations is partial with no completeness figure.
+    empty = report_payload(
+        seeded, "completeness",
+        "weather completeness --site SITE-03 --from 2026-06-01T00:00:00Z"
+        " --to 2026-06-02T00:00:00Z",
+        expect=1,
+    )
+    assert empty["stations"] == [] and empty["completeness_bp"] is None
+
+
+def test_suspects_wind_and_dawn_floor(seeded: Runner) -> None:
+    for code, wind, irradiance in (
+        ("WS-A", "5", "10"), ("WS-B", "5.2", "12"),
+        ("WS-C", "4.8", "11"), ("WS-D", "10", "40"),
+    ):
+        station(seeded, code)
+        assert observe(
+            seeded, f"OBS-{code[-1]}", code,
+            **{"--wind-speed-ms": wind, "--irradiance-wm2": irradiance},
+        )[0] == 0
+    report = report_payload(
+        seeded, "suspects",
+        "weather suspects --site SITE-01 --from 2026-06-01T00:00:00Z"
+        " --to 2026-06-02T00:00:00Z",
+        expect=1,
+    )
+    # Wind flags the outlier; dawn irradiance is below the floor.
+    assert [(f["code"], f["metric"]) for f in report["flags"]] == [
+        ("OBS-D", "wind_speed_ms_milli")
+    ]
+    assert report["flags"][0]["deviation_bp"] == 10_000

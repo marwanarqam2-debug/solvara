@@ -252,3 +252,23 @@ def test_forecast_baseline_and_summary(seeded: Runner) -> None:
         "--to", "2026-06-01T12:00:00Z", as_json=False,
     )
     assert status == 0 and "90.00%" in text
+
+
+def test_ratio_ignores_non_irradiance_and_wind_curve_empty(seeded: Runner) -> None:
+    seed_ratio(seeded)
+    assert observe(
+        seeded, "OBS-T", at="2026-06-01T11:30:00Z", **{"--ambient-temp-c": "26"}
+    )[0] == 0
+    report = report_payload(seeded, "performance", f"performance ratio --site SITE-01 {WINDOW}")
+    assert report["observations"] == 2
+    assert report["performance_ratio_bp"] == 8000
+    seed_turbine(seeded)
+    empty = report_payload(
+        seeded, "performance",
+        "performance wind-curve --asset WT-01 --station WS-W"
+        " --from 2026-06-02T10:00:00Z --to 2026-06-02T17:00:00Z",
+        expect=1,
+    )
+    assert empty["observations"] == 0 and empty["expected_wh"] == 0
+    assert empty["ratio_bp"] is None and empty["underperforming"] is False
+    assert empty["partial"] is True
