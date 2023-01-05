@@ -13,6 +13,7 @@ from solvara.cli_common import (
     SITE_ARG,
     TO_ARG,
     arg,
+    cmd,
     command_group,
     entity_handler,
     lines_handler,
@@ -186,43 +187,14 @@ def register(sub: Any) -> None:
         "report",
         "performance reports",
         (
-            (
-                "site",
-                "one site performance",
-                _site_report,
-                (
-                    SITE_ARG,
-                    FROM_ARG,
-                    TO_ARG,
-                ),
-            ),
-            (
-                "reconciliation",
-                "settlement/billing reconciliation",
-                _reconciliation_report,
-                (arg("--site"),),
-            ),
-            (
-                "asset",
-                "one asset availability and MTBF/MTTR",
-                _asset_report,
-                (arg("--asset", required=True), FROM_ARG, TO_ARG),
-            ),
-            (
-                "outages",
-                "outage Pareto by cause and asset",
-                _outage_report,
-                (FROM_ARG, TO_ARG, arg("--site")),
-            ),
-            (
-                "fleet",
-                "all sites performance",
-                _fleet_report,
-                (
-                    FROM_ARG,
-                    TO_ARG,
-                ),
-            ),
+            cmd("site", "one site performance", _site_report, SITE_ARG, FROM_ARG, TO_ARG),
+            cmd("reconciliation", "settlement/billing reconciliation", _reconciliation_report,
+                arg("--site")),
+            cmd("asset", "one asset availability and MTBF/MTTR", _asset_report,
+                arg("--asset", required=True), FROM_ARG, TO_ARG),
+            cmd("outages", "outage Pareto by cause and asset", _outage_report, FROM_ARG, TO_ARG,
+                arg("--site")),
+            cmd("fleet", "all sites performance", _fleet_report, FROM_ARG, TO_ARG),
         ),
     )
     single_command(sub, "export", "export all data as JSON", _export, (arg("path"),))
@@ -253,25 +225,10 @@ def register(sub: Any) -> None:
         "user",
         "user accounts and roles",
         (
-            (
-                "add",
-                "add a user (first must be admin)",
-                _user_add,
-                (
-                    CODE_ARG,
-                    arg("--name", required=True),
-                    arg("--role", required=True, choices=access.ROLES),
-                ),
-            ),
-            ("list", "list users", _user_list, ()),
-            (
-                "status",
-                "activate or disable a user",
-                _user_status,
-                (
-                    CODE_ARG,
-                    arg("status", choices=("active", "disabled")),
-                ),
-            ),
+            cmd("add", "add a user (first must be admin)", _user_add, CODE_ARG,
+                arg("--name", required=True), arg("--role", required=True, choices=access.ROLES)),
+            cmd("list", "list users", _user_list),
+            cmd("status", "activate or disable a user", _user_status, CODE_ARG,
+                arg("status", choices=("active", "disabled"))),
         ),
     )

@@ -13,6 +13,7 @@ from solvara.cli_common import (
     TO_ARG,
     Columns,
     arg,
+    cmd,
     command_group,
     entity_handler,
     list_handler,
@@ -106,31 +107,14 @@ def register(sub: Any) -> None:
         "meter",
         "meters",
         (
-            (
-                "add",
-                "add a meter",
-                _meter_add,
-                (
-                    CODE_ARG,
-                    SITE_ARG,
-                    arg("--kind", required=True, choices=metering.METER_KINDS),
-                    arg("--asset"),
-                    arg("--multiplier", type=int, default=1),
-                    arg("--installed-on"),
-                ),
-            ),
-            (
-                "list",
-                "list meters",
-                _meter_list,
-                (
-                    arg("--site"),
-                    arg("--kind", choices=metering.METER_KINDS),
-                    arg("--status", choices=metering.METER_STATUSES),
-                ),
-            ),
-            ("show", "show one meter", _meter_show, (CODE_ARG,)),
-            ("retire", "retire a meter", _meter_retire, (CODE_ARG,)),
+            cmd("add", "add a meter", _meter_add, CODE_ARG, SITE_ARG,
+                arg("--kind", required=True, choices=metering.METER_KINDS), arg("--asset"),
+                arg("--multiplier", type=int, default=1), arg("--installed-on")),
+            cmd("list", "list meters", _meter_list, arg("--site"),
+                arg("--kind", choices=metering.METER_KINDS),
+                arg("--status", choices=metering.METER_STATUSES)),
+            cmd("show", "show one meter", _meter_show, CODE_ARG),
+            cmd("retire", "retire a meter", _meter_retire, CODE_ARG),
         ),
     )
     command_group(
@@ -138,29 +122,12 @@ def register(sub: Any) -> None:
         "reading",
         "cumulative meter readings",
         (
-            (
-                "add",
-                "record a reading",
-                _reading_add,
-                (
-                    arg("meter"),
-                    arg("--at", required=True),
-                    arg("--cumulative-kwh", required=True),
-                    arg("--quality", choices=metering.READING_QUALITIES, default="actual"),
-                    arg("--reset", action="store_true"),
-                    NOTE_ARG,
-                ),
-            ),
-            (
-                "list",
-                "list readings with deltas",
-                _reading_list,
-                (
-                    arg("meter"),
-                    arg("--since"),
-                    arg("--until"),
-                ),
-            ),
+            cmd("add", "record a reading", _reading_add, arg("meter"), arg("--at", required=True),
+                arg("--cumulative-kwh", required=True),
+                arg("--quality", choices=metering.READING_QUALITIES, default="actual"),
+                arg("--reset", action="store_true"), NOTE_ARG),
+            cmd("list", "list readings with deltas", _reading_list, arg("meter"), arg("--since"),
+                arg("--until")),
         ),
     )
     single_command(

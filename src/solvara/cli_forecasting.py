@@ -14,6 +14,7 @@ from solvara.cli_common import (
     TO_ARG,
     Columns,
     arg,
+    cmd,
     command_group,
     entity_handler,
     list_handler,
@@ -115,52 +116,19 @@ def register(sub: Any) -> None:
         "forecast",
         "generation forecasts and accuracy",
         (
-            (
-                "add",
-                "record a generation forecast",
-                entity_handler("forecast", _KEYS, _add),
-                (
-                    CODE_ARG,
-                    SITE_ARG,
-                    arg("--source", required=True),
-                    arg("--issued-at", required=True),
-                    arg("--valid-from", required=True),
-                    arg("--valid-to", required=True),
-                    arg("--expected-kwh", required=True),
-                    arg("--expected-peak-kw"),
-                    arg("--confidence-percent", default="50"),
-                    arg("--availability-percent", default="100"),
-                    NOTE_ARG,
-                ),
-            ),
-            (
-                "list",
-                "list forecasts",
-                list_handler(
-                    "forecasts",
-                    _COLUMNS,
-                    lambda args, store: forecasting.list_forecasts(
-                        store, site_code=args.site, source=args.source, status=args.status
-                    ),
-                ),
-                (
-                    arg("--site"),
-                    arg("--source"),
-                    arg("--status", choices=forecasting.FORECAST_STATUSES),
-                ),
-            ),
-            ("show", "show one forecast", _show, (CODE_ARG,)),
-            (
-                "accuracy",
-                "score forecasts against metered generation",
-                _accuracy,
-                (
-                    SITE_ARG,
-                    FROM_ARG,
-                    TO_ARG,
-                    arg("--source"),
-                    arg("--include-superseded", action="store_true"),
-                ),
+            cmd("add", "record a generation forecast", entity_handler("forecast", _KEYS, _add),
+                CODE_ARG, SITE_ARG, arg("--source", required=True),
+                arg("--issued-at", required=True), arg("--valid-from", required=True),
+                arg("--valid-to", required=True), arg("--expected-kwh", required=True),
+                arg("--expected-peak-kw"), arg("--confidence-percent", default="50"),
+                arg("--availability-percent", default="100"), NOTE_ARG),
+            cmd("list", "list forecasts", list_handler("forecasts", _COLUMNS,
+                lambda args, store: forecasting.list_forecasts(store, site_code=args.site,
+                source=args.source, status=args.status)), arg("--site"), arg("--source"),
+                arg("--status", choices=forecasting.FORECAST_STATUSES)),
+            cmd("show", "show one forecast", _show, CODE_ARG),
+            cmd("accuracy", "score forecasts against metered generation", _accuracy, SITE_ARG,
+                FROM_ARG, TO_ARG, arg("--source"), arg("--include-superseded", action="store_true")
             ),
         ),
     )
