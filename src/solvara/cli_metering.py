@@ -101,18 +101,32 @@ _energy = window_lines_handler(
     "partial",
 )
 
+
 def register(sub: Any) -> None:
     command_group(
         sub,
         "meter",
         "meters",
         (
-            cmd("add", "add a meter", _meter_add, CODE_ARG, SITE_ARG,
-                arg("--kind", required=True, choices=metering.METER_KINDS), arg("--asset"),
-                arg("--multiplier", type=int, default=1), arg("--installed-on")),
-            cmd("list", "list meters", _meter_list, arg("--site"),
+            cmd(
+                "add",
+                "add a meter",
+                _meter_add,
+                CODE_ARG,
+                SITE_ARG,
+                arg("--kind", required=True, choices=metering.METER_KINDS),
+                arg("--asset"),
+                arg("--multiplier", type=int, default=1),
+                arg("--installed-on"),
+            ),
+            cmd(
+                "list",
+                "list meters",
+                _meter_list,
+                arg("--site"),
                 arg("--kind", choices=metering.METER_KINDS),
-                arg("--status", choices=metering.METER_STATUSES)),
+                arg("--status", choices=metering.METER_STATUSES),
+            ),
             cmd("show", "show one meter", _meter_show, CODE_ARG),
             cmd("retire", "retire a meter", _meter_retire, CODE_ARG),
         ),
@@ -122,12 +136,25 @@ def register(sub: Any) -> None:
         "reading",
         "cumulative meter readings",
         (
-            cmd("add", "record a reading", _reading_add, arg("meter"), arg("--at", required=True),
+            cmd(
+                "add",
+                "record a reading",
+                _reading_add,
+                arg("meter"),
+                arg("--at", required=True),
                 arg("--cumulative-kwh", required=True),
                 arg("--quality", choices=metering.READING_QUALITIES, default="actual"),
-                arg("--reset", action="store_true"), NOTE_ARG),
-            cmd("list", "list readings with deltas", _reading_list, arg("meter"), arg("--since"),
-                arg("--until")),
+                arg("--reset", action="store_true"),
+                NOTE_ARG,
+            ),
+            cmd(
+                "list",
+                "list readings with deltas",
+                _reading_list,
+                arg("meter"),
+                arg("--since"),
+                arg("--until"),
+            ),
         ),
     )
     single_command(

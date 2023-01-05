@@ -22,6 +22,8 @@ from solvara.units import half_up_div, mean_int, ratio_bp
 BUCKETS = ("daily", "monthly")
 DAYLIGHT_MIN_MILLI = 10_000  # 10 W/m2 counts as daylight
 DEGREE_DAY_BASE_MILLI = 18_000
+
+
 def expected_slots(interval: int, seconds: int) -> int:
     return max(1, seconds // interval)
 

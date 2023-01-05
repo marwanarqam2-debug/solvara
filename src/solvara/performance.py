@@ -68,8 +68,9 @@ def _irradiance_pool(
                 f"station {station_code} is not at site {site['code']}",
                 code="station_site_mismatch",
             )
-        if "irradiance_wm2_milli" not in weather.METRICS or str(station["kind"]) not in (
-            weather.METRICS["irradiance_wm2_milli"][2]
+        if (
+            "irradiance_wm2_milli" not in weather.METRICS
+            or str(station["kind"]) not in (weather.METRICS["irradiance_wm2_milli"][2])
         ):
             raise ValidationError(
                 f"a {station['kind']} station does not measure irradiance",
@@ -98,7 +99,11 @@ def _irradiance_pool(
 
 
 def actual_generation(
-    store: Store, start: datetime, end: datetime, *, site_code: str | None = None,
+    store: Store,
+    start: datetime,
+    end: datetime,
+    *,
+    site_code: str | None = None,
     asset_code: str | None = None,
 ) -> tuple[int, int, bool]:
     """Generation Wh, interval count and partial flag over (start, end].
@@ -109,13 +114,19 @@ def actual_generation(
     """
     if asset_code is not None:
         intervals = metering.asset_intervals_between(
-            store, asset_code=asset_code, kind="generation",
-            start=start, end=end + timedelta(seconds=1),
+            store,
+            asset_code=asset_code,
+            kind="generation",
+            start=start,
+            end=end + timedelta(seconds=1),
         )
     else:
         intervals = metering.intervals_between(
-            store, site_code=str(site_code), kind="generation",
-            start=start, end=end + timedelta(seconds=1),
+            store,
+            site_code=str(site_code),
+            kind="generation",
+            start=start,
+            end=end + timedelta(seconds=1),
         )
     kept = [i for i in intervals if str(i["ends_at"]) != format_instant(start)]
     return (
@@ -123,6 +134,7 @@ def actual_generation(
         len(kept),
         any(bool(i["partial"]) for i in kept),
     )
+
 
 def ratio_payload(
     store: Store,
@@ -179,16 +191,10 @@ def ratio_payload(
         "expected_kwh": format_kwh(expected_wh) if expected_wh is not None else None,
         "performance_ratio_bp": pr_bp,
         "performance_ratio": format_bp(pr_bp),
-        "specific_yield_wh_per_kwp": (
-            half_up_div(actual_wh * 1000, rated_w) if rated_w else None
-        ),
-        "capacity_factor_bp": (
-            ratio_bp(actual_wh * 3600, rated_w * seconds) if rated_w else None
-        ),
+        "specific_yield_wh_per_kwp": (half_up_div(actual_wh * 1000, rated_w) if rated_w else None),
+        "capacity_factor_bp": (ratio_bp(actual_wh * 3600, rated_w * seconds) if rated_w else None),
         "min_pr_bp": min_pr_bp,
-        "below_min_pr": bool(
-            min_pr_bp is not None and (pr_bp is None or pr_bp < min_pr_bp)
-        ),
+        "below_min_pr": bool(min_pr_bp is not None and (pr_bp is None or pr_bp < min_pr_bp)),
         "partial": metering_partial or not values or estimated > 0 or suspect > 0 or rated_w == 0,
     }
 
@@ -207,9 +213,7 @@ def performance_ratio(
     return ratio_payload(store, site, start, end, station_code, min_pr_bp, require_solar=True)
 
 
-def specific_yield(
-    store: Store, *, site_code: str, start: datetime, end: datetime
-) -> Payload:
+def specific_yield(store: Store, *, site_code: str, start: datetime, end: datetime) -> Payload:
     """Per-array and site specific yield and capacity factor."""
     window_stamps(start, end, "performance window")
     site = get_site_row(store, site_code)

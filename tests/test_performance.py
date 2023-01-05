@@ -13,9 +13,7 @@ def seed_ratio(run: Runner) -> None:
     """500 kWp array, mean irradiance 900 W/m2, 720 kWh over two hours."""
     station(run)
     assert observe(run, "OBS-10", at="2026-06-01T10:00:00Z", **{"--irradiance-wm2": "800"})[0] == 0
-    assert observe(
-        run, "OBS-11", at="2026-06-01T11:00:00Z", **{"--irradiance-wm2": "1000"}
-    )[0] == 0
+    assert observe(run, "OBS-11", at="2026-06-01T11:00:00Z", **{"--irradiance-wm2": "1000"})[0] == 0
     add_generation_meter(run)
     ok(run, "reading add M-GEN-01 --at 2026-06-01T10:00:00Z --cumulative-kwh 0")
     ok(run, "reading add M-GEN-01 --at 2026-06-01T12:00:00Z --cumulative-kwh 720")
@@ -35,17 +33,28 @@ def test_performance_ratio_exact(seeded: Runner) -> None:
     assert report["partial"] is False and report["below_min_pr"] is False
     # Minimum-PR gate: 85% fails, exactly 80% passes.
     below = report_payload(
-        seeded, "performance",
-        f"performance ratio --site SITE-01 {WINDOW} --min-pr-percent 85", expect=1,
+        seeded,
+        "performance",
+        f"performance ratio --site SITE-01 {WINDOW} --min-pr-percent 85",
+        expect=1,
     )
     assert below["below_min_pr"] is True
     report_payload(
-        seeded, "performance",
-        f"performance ratio --site SITE-01 {WINDOW} --min-pr-percent 80", expect=0,
+        seeded,
+        "performance",
+        f"performance ratio --site SITE-01 {WINDOW} --min-pr-percent 80",
+        expect=0,
     )
     status, _, text = seeded(
-        "performance", "ratio", "--site", "SITE-01", "--from", "2026-06-01T10:00:00Z",
-        "--to", "2026-06-01T12:00:00Z", as_json=False,
+        "performance",
+        "ratio",
+        "--site",
+        "SITE-01",
+        "--from",
+        "2026-06-01T10:00:00Z",
+        "--to",
+        "2026-06-01T12:00:00Z",
+        as_json=False,
     )
     assert status == 0 and "80.00%" in text
 
@@ -53,12 +62,18 @@ def test_performance_ratio_exact(seeded: Runner) -> None:
 def test_ratio_pooling_estimated_and_suspect(seeded: Runner) -> None:
     seed_ratio(seeded)
     station(seeded, "WS-02", "pyranometer")
-    assert observe(
-        seeded, "OBS2-10", "WS-02", at="2026-06-01T10:00:00Z", **{"--irradiance-wm2": "600"}
-    )[0] == 0
-    assert observe(
-        seeded, "OBS2-11", "WS-02", at="2026-06-01T11:00:00Z", **{"--irradiance-wm2": "800"}
-    )[0] == 0
+    assert (
+        observe(
+            seeded, "OBS2-10", "WS-02", at="2026-06-01T10:00:00Z", **{"--irradiance-wm2": "600"}
+        )[0]
+        == 0
+    )
+    assert (
+        observe(
+            seeded, "OBS2-11", "WS-02", at="2026-06-01T11:00:00Z", **{"--irradiance-wm2": "800"}
+        )[0]
+        == 0
+    )
     pooled = report_payload(seeded, "performance", f"performance ratio --site SITE-01 {WINDOW}")
     assert pooled["stations"] == 2 and pooled["observations"] == 4
     assert pooled["mean_irradiance_wm2_milli"] == 800_000
@@ -69,21 +84,34 @@ def test_ratio_pooling_estimated_and_suspect(seeded: Runner) -> None:
     )
     assert named["performance_ratio_bp"] == 8000
     # Suspect samples are excluded from the mean but make it partial.
-    assert observe(
-        seeded, "OBS-S", at="2026-06-01T11:30:00Z",
-        **{"--irradiance-wm2": "1500", "--quality": "suspect"},
-    )[0] == 0
+    assert (
+        observe(
+            seeded,
+            "OBS-S",
+            at="2026-06-01T11:30:00Z",
+            **{"--irradiance-wm2": "1500", "--quality": "suspect"},
+        )[0]
+        == 0
+    )
     suspect = report_payload(
-        seeded, "performance",
-        f"performance ratio --site SITE-01 {WINDOW} --station WS-01", expect=1,
+        seeded,
+        "performance",
+        f"performance ratio --site SITE-01 {WINDOW} --station WS-01",
+        expect=1,
     )
     assert suspect["mean_irradiance_wm2_milli"] == 900_000
     assert suspect["suspect_observations"] == 1 and suspect["partial"] is True
     # Estimated weather is included and partial.
-    assert observe(
-        seeded, "OBS-E", "WS-02", at="2026-06-01T11:30:00Z",
-        **{"--irradiance-wm2": "800", "--quality": "estimated"},
-    )[0] == 0
+    assert (
+        observe(
+            seeded,
+            "OBS-E",
+            "WS-02",
+            at="2026-06-01T11:30:00Z",
+            **{"--irradiance-wm2": "800", "--quality": "estimated"},
+        )[0]
+        == 0
+    )
     estimated = report_payload(
         seeded, "performance", f"performance ratio --site SITE-01 {WINDOW}", expect=1
     )
@@ -93,22 +121,24 @@ def test_ratio_pooling_estimated_and_suspect(seeded: Runner) -> None:
 def test_ratio_missing_data_and_errors(seeded: Runner) -> None:
     seed_ratio(seeded)
     empty = report_payload(
-        seeded, "performance",
-        "performance ratio --site SITE-01 --from 2026-06-02T10:00:00Z"
-        " --to 2026-06-02T12:00:00Z",
+        seeded,
+        "performance",
+        "performance ratio --site SITE-01 --from 2026-06-02T10:00:00Z" " --to 2026-06-02T12:00:00Z",
         expect=1,
     )
     assert empty["expected_wh"] is None and empty["performance_ratio_bp"] is None
     assert empty["partial"] is True
     add_second_site(seeded)
     ok(seeded, "weather station-add WS-S2 --site SITE-02 --kind combined")
-    assert err(
-        seeded, f"performance ratio --site SITE-01 {WINDOW} --station WS-S2"
-    ) == "station_site_mismatch"
+    assert (
+        err(seeded, f"performance ratio --site SITE-01 {WINDOW} --station WS-S2")
+        == "station_site_mismatch"
+    )
     station(seeded, "WS-ANE", "anemometer")
-    assert err(
-        seeded, f"performance ratio --site SITE-01 {WINDOW} --station WS-ANE"
-    ) == "metric_not_measured"
+    assert (
+        err(seeded, f"performance ratio --site SITE-01 {WINDOW} --station WS-ANE")
+        == "metric_not_measured"
+    )
     # SITE-02 has no solar capacity: ratio/yield conflict, summary answers.
     assert err(seeded, f"performance ratio --site SITE-02 {WINDOW}") == "no_solar_capacity"
     assert err(seeded, f"performance yield --site SITE-02 {WINDOW}") == "no_solar_capacity"
@@ -136,8 +166,15 @@ def test_specific_yield_per_asset(seeded: Runner) -> None:
     assert first["capacity_factor_bp"] == 7200 and first["partial"] is False
     assert second["asset"] == "PV-02" and second["partial"] is True  # unmetered
     status, _, text = seeded(
-        "performance", "yield", "--site", "SITE-01", "--from", "2026-06-01T10:00:00Z",
-        "--to", "2026-06-01T12:00:00Z", as_json=False,
+        "performance",
+        "yield",
+        "--site",
+        "SITE-01",
+        "--from",
+        "2026-06-01T10:00:00Z",
+        "--to",
+        "2026-06-01T12:00:00Z",
+        as_json=False,
     )
     assert status == 1 and "PV-02" in text
 
@@ -160,10 +197,16 @@ def seed_turbine(run: Runner) -> None:
     station(run, "WS-W", "anemometer")
     for index, wind in enumerate(("2", "3", "6", "9", "12", "20", "25")):
         hour = 10 + index
-        assert observe(
-            run, f"OBS-W{index}", "WS-W", at=f"2026-06-01T{hour}:00:00Z",
-            **{"--wind-speed-ms": wind},
-        )[0] == 0
+        assert (
+            observe(
+                run,
+                f"OBS-W{index}",
+                "WS-W",
+                at=f"2026-06-01T{hour}:00:00Z",
+                **{"--wind-speed-ms": wind},
+            )[0]
+            == 0
+        )
     add_generation_meter(run, "M-WT", "WT-01")
     ok(run, "reading add M-WT --at 2026-06-01T10:00:00Z --cumulative-kwh 0")
     ok(run, "reading add M-WT --at 2026-06-01T17:00:00Z --cumulative-kwh 2000")
@@ -173,8 +216,10 @@ def test_wind_curve_underperformance(seeded: Runner) -> None:
     seed_turbine(seeded)
     window = "--from 2026-06-01T10:00:00Z --to 2026-06-01T17:00:00Z"
     report = report_payload(
-        seeded, "performance",
-        f"performance wind-curve --asset WT-01 --station WS-W {window}", expect=1,
+        seeded,
+        "performance",
+        f"performance wind-curve --asset WT-01 --station WS-W {window}",
+        expect=1,
     )
     assert report["expected_wh"] == 2_523_810
     assert report["actual_wh"] == 2_000_000
@@ -184,29 +229,41 @@ def test_wind_curve_underperformance(seeded: Runner) -> None:
     assert report["bands"][4]["expected_wh"] == 2_000_000
     assert report["mean_wind_ms_milli"] == 11_000
     report_payload(
-        seeded, "performance",
-        f"performance wind-curve --asset WT-01 --station WS-W {window}"
-        " --threshold-percent 70",
+        seeded,
+        "performance",
+        f"performance wind-curve --asset WT-01 --station WS-W {window}" " --threshold-percent 70",
         expect=0,
     )
     status, _, text = seeded(
-        "performance", "wind-curve", "--asset", "WT-01", "--station", "WS-W",
-        "--from", "2026-06-01T10:00:00Z", "--to", "2026-06-01T17:00:00Z", as_json=False,
+        "performance",
+        "wind-curve",
+        "--asset",
+        "WT-01",
+        "--station",
+        "WS-W",
+        "--from",
+        "2026-06-01T10:00:00Z",
+        "--to",
+        "2026-06-01T17:00:00Z",
+        as_json=False,
     )
     assert status == 1 and "underperforming True" in text
     # Error paths: wrong asset kind, wrong station kind, foreign station.
-    assert err(
-        seeded, f"performance wind-curve --asset PV-01 --station WS-W {window}"
-    ) == "asset_kind_mismatch"
+    assert (
+        err(seeded, f"performance wind-curve --asset PV-01 --station WS-W {window}")
+        == "asset_kind_mismatch"
+    )
     station(seeded, "WS-PYR", "pyranometer")
-    assert err(
-        seeded, f"performance wind-curve --asset WT-01 --station WS-PYR {window}"
-    ) == "metric_not_measured"
+    assert (
+        err(seeded, f"performance wind-curve --asset WT-01 --station WS-PYR {window}")
+        == "metric_not_measured"
+    )
     add_second_site(seeded)
     ok(seeded, "weather station-add WS-S2 --site SITE-02 --kind anemometer")
-    assert err(
-        seeded, f"performance wind-curve --asset WT-01 --station WS-S2 {window}"
-    ) == "station_site_mismatch"
+    assert (
+        err(seeded, f"performance wind-curve --asset WT-01 --station WS-S2 {window}")
+        == "station_site_mismatch"
+    )
 
 
 def test_forecast_baseline_and_summary(seeded: Runner) -> None:
@@ -225,12 +282,15 @@ def test_forecast_baseline_and_summary(seeded: Runner) -> None:
     assert baseline["actual_wh"] == 720_000
     assert baseline["ratio_bp"] == 9000 and baseline["partial"] is False
     below = report_payload(
-        seeded, "performance",
-        f"performance baseline --site SITE-01 {WINDOW} --min-ratio-percent 95", expect=1,
+        seeded,
+        "performance",
+        f"performance baseline --site SITE-01 {WINDOW} --min-ratio-percent 95",
+        expect=1,
     )
     assert below["below_min_ratio"] is True
     empty = report_payload(
-        seeded, "performance",
+        seeded,
+        "performance",
         "performance baseline --site SITE-01 --from 2026-06-02T10:00:00Z"
         " --to 2026-06-02T12:00:00Z",
         expect=1,
@@ -243,28 +303,41 @@ def test_forecast_baseline_and_summary(seeded: Runner) -> None:
     assert summary["forecast_ratio_bp"] == 9000
     assert summary["partial"] is False
     status, _, text = seeded(
-        "performance", "summary", "--site", "SITE-01", "--from", "2026-06-01T10:00:00Z",
-        "--to", "2026-06-01T12:00:00Z", as_json=False,
+        "performance",
+        "summary",
+        "--site",
+        "SITE-01",
+        "--from",
+        "2026-06-01T10:00:00Z",
+        "--to",
+        "2026-06-01T12:00:00Z",
+        as_json=False,
     )
     assert status == 0 and "weather_completeness_bp" in text
     status, _, text = seeded(
-        "performance", "baseline", "--site", "SITE-01", "--from", "2026-06-01T10:00:00Z",
-        "--to", "2026-06-01T12:00:00Z", as_json=False,
+        "performance",
+        "baseline",
+        "--site",
+        "SITE-01",
+        "--from",
+        "2026-06-01T10:00:00Z",
+        "--to",
+        "2026-06-01T12:00:00Z",
+        as_json=False,
     )
     assert status == 0 and "90.00%" in text
 
 
 def test_ratio_ignores_non_irradiance_and_wind_curve_empty(seeded: Runner) -> None:
     seed_ratio(seeded)
-    assert observe(
-        seeded, "OBS-T", at="2026-06-01T11:30:00Z", **{"--ambient-temp-c": "26"}
-    )[0] == 0
+    assert observe(seeded, "OBS-T", at="2026-06-01T11:30:00Z", **{"--ambient-temp-c": "26"})[0] == 0
     report = report_payload(seeded, "performance", f"performance ratio --site SITE-01 {WINDOW}")
     assert report["observations"] == 2
     assert report["performance_ratio_bp"] == 8000
     seed_turbine(seeded)
     empty = report_payload(
-        seeded, "performance",
+        seeded,
+        "performance",
         "performance wind-curve --asset WT-01 --station WS-W"
         " --from 2026-06-02T10:00:00Z --to 2026-06-02T17:00:00Z",
         expect=1,

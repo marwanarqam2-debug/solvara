@@ -49,10 +49,7 @@ def _station_completeness(
     expected = expected_slots(interval, seconds)
     completeness = ratio_bp(len(rows), expected)
     stamps = [start, *[parse_instant(str(row["at"])) for row in rows], end]
-    longest_gap = max(
-        int((later - earlier).total_seconds())
-        for earlier, later in pairwise(stamps)
-    )
+    longest_gap = max(int((later - earlier).total_seconds()) for earlier, later in pairwise(stamps))
     counts = quality_counts(rows)
     return {
         "station": station["code"],
@@ -120,6 +117,7 @@ def _median(values: list[int]) -> int:
         return ordered[middle]
     return mean_int([ordered[middle - 1], ordered[middle]]) or 0
 
+
 def _flag(
     row: Row, at: str, column: str, peer_median: int, neighbours: int, deviation_bp: int | None
 ) -> Payload:
@@ -166,6 +164,7 @@ def _deviation_flags(rows: list[Row], threshold_bp: int) -> tuple[list[Payload],
                     flags.append(_flag(row, at, column, peer_median, len(peer), deviation))
             assessed += 1 if row_assessed else 0
     return flags, assessed
+
 
 def suspects(
     store: Store, *, site_code: str, start: datetime, end: datetime, threshold_bp: int = 2000
@@ -218,9 +217,7 @@ def flag_suspects(
         )
         codes = sorted({str(flag["code"]) for flag in report["flags"]})
         for code in codes:
-            metrics = sorted(
-                {str(f["metric"]) for f in report["flags"] if f["code"] == code}
-            )
+            metrics = sorted({str(f["metric"]) for f in report["flags"] if f["code"] == code})
             store.execute(
                 "UPDATE weather_observations SET quality = 'suspect', updated_at = ?"
                 " WHERE code = ?",

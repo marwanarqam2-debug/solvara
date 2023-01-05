@@ -28,11 +28,22 @@ _ratio = cc.window_lines_handler(
         station_code=a.station,
         min_pr_bp=_percent(a.min_pr_percent, "min_pr_percent"),
     ),
-    _kv_lines([
-        "site", "station", "rated_solar_kwp", "observations", "mean_irradiance_wm2_milli",
-        "actual_kwh", "expected_kwh", "performance_ratio", "performance_ratio_bp",
-        "specific_yield_wh_per_kwp", "capacity_factor_bp", "partial",
-    ]),
+    _kv_lines(
+        [
+            "site",
+            "station",
+            "rated_solar_kwp",
+            "observations",
+            "mean_irradiance_wm2_milli",
+            "actual_kwh",
+            "expected_kwh",
+            "performance_ratio",
+            "performance_ratio_bp",
+            "specific_yield_wh_per_kwp",
+            "capacity_factor_bp",
+            "partial",
+        ]
+    ),
     lambda report: bool(report["partial"]) or bool(report["below_min_pr"]),
 )
 
@@ -45,17 +56,21 @@ def _yield_lines(report: Payload) -> list[str]:
     ]
     lines += table(
         list(report["assets"]),
-        ["asset", "rated_w", "generation_kwh", "specific_yield_wh_per_kwp",
-         "capacity_factor_bp", "partial"],
+        [
+            "asset",
+            "rated_w",
+            "generation_kwh",
+            "specific_yield_wh_per_kwp",
+            "capacity_factor_bp",
+            "partial",
+        ],
     )
     return lines
 
 
 _yield = cc.window_lines_handler(
     "performance",
-    lambda a, s, start, end: performance.specific_yield(
-        s, site_code=a.site, start=start, end=end
-    ),
+    lambda a, s, start, end: performance.specific_yield(s, site_code=a.site, start=start, end=end),
     _yield_lines,
     "partial",
 )
@@ -111,11 +126,19 @@ _summary = cc.window_lines_handler(
         station_code=a.station,
         min_pr_bp=_percent(a.min_pr_percent, "min_pr_percent"),
     ),
-    _kv_lines([
-        "site", "performance_ratio", "performance_ratio_bp", "specific_yield_wh_per_kwp",
-        "capacity_factor_bp", "weather_completeness_bp", "below_threshold_stations",
-        "forecast_ratio_bp", "partial",
-    ]),
+    _kv_lines(
+        [
+            "site",
+            "performance_ratio",
+            "performance_ratio_bp",
+            "specific_yield_wh_per_kwp",
+            "capacity_factor_bp",
+            "weather_completeness_bp",
+            "below_threshold_stations",
+            "forecast_ratio_bp",
+            "partial",
+        ]
+    ),
     lambda report: bool(report["partial"]) or bool(report["below_min_pr"]),
 )
 
@@ -129,16 +152,52 @@ def register(sub: Any) -> None:
         "performance",
         "weather-normalised performance analytics",
         (
-            cmd("ratio", "performance ratio against irradiance", _ratio, cc.SITE_ARG,
-                cc.FROM_ARG, cc.TO_ARG, arg("--station"), arg("--min-pr-percent")),
-            cmd("yield", "specific yield and capacity factor", _yield, cc.SITE_ARG,
-                cc.FROM_ARG, cc.TO_ARG),
-            cmd("wind-curve", "turbine output against the power curve", _wind_curve,
-                arg("--asset", required=True), _STATION_ARG, cc.FROM_ARG, cc.TO_ARG,
-                arg("--threshold-percent", default="80")),
-            cmd("baseline", "actual generation against forecasts", _baseline, cc.SITE_ARG,
-                cc.FROM_ARG, cc.TO_ARG, arg("--min-ratio-percent")),
-            cmd("summary", "ratio, completeness and baseline", _summary, cc.SITE_ARG,
-                cc.FROM_ARG, cc.TO_ARG, arg("--station"), arg("--min-pr-percent")),
+            cmd(
+                "ratio",
+                "performance ratio against irradiance",
+                _ratio,
+                cc.SITE_ARG,
+                cc.FROM_ARG,
+                cc.TO_ARG,
+                arg("--station"),
+                arg("--min-pr-percent"),
+            ),
+            cmd(
+                "yield",
+                "specific yield and capacity factor",
+                _yield,
+                cc.SITE_ARG,
+                cc.FROM_ARG,
+                cc.TO_ARG,
+            ),
+            cmd(
+                "wind-curve",
+                "turbine output against the power curve",
+                _wind_curve,
+                arg("--asset", required=True),
+                _STATION_ARG,
+                cc.FROM_ARG,
+                cc.TO_ARG,
+                arg("--threshold-percent", default="80"),
+            ),
+            cmd(
+                "baseline",
+                "actual generation against forecasts",
+                _baseline,
+                cc.SITE_ARG,
+                cc.FROM_ARG,
+                cc.TO_ARG,
+                arg("--min-ratio-percent"),
+            ),
+            cmd(
+                "summary",
+                "ratio, completeness and baseline",
+                _summary,
+                cc.SITE_ARG,
+                cc.FROM_ARG,
+                cc.TO_ARG,
+                arg("--station"),
+                arg("--min-pr-percent"),
+            ),
         ),
     )

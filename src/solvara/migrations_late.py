@@ -914,8 +914,7 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX weather_stations_site_idx"
-            " ON weather_stations(site_id, status, kind)",
+            "CREATE INDEX weather_stations_site_idx" " ON weather_stations(site_id, status, kind)",
             """
             CREATE TABLE weather_observations (
                 id INTEGER PRIMARY KEY,
@@ -959,10 +958,8 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR rainfall_mm_milli IS NOT NULL)
             )
             """,
-            "CREATE INDEX weather_obs_station_at_idx"
-            " ON weather_observations(station_id, at)",
-            "CREATE INDEX weather_obs_at_quality_idx"
-            " ON weather_observations(at, quality)",
+            "CREATE INDEX weather_obs_station_at_idx" " ON weather_observations(station_id, at)",
+            "CREATE INDEX weather_obs_at_quality_idx" " ON weather_observations(at, quality)",
         ),
     ),
 )

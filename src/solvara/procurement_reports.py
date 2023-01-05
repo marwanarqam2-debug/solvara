@@ -105,17 +105,11 @@ def supplier_performance(store: Store, *, as_of: str, supplier_code: str | None 
                 "orders_placed": len(orders),
                 "orders_received": completed,
                 "open_overdue": open_overdue,
-                "promised_lead_milli_days": (
-                    mean_int([days * 1000 for days in promised])
-                ),
-                "actual_lead_milli_days": (
-                    mean_int([days * 1000 for days in actual])
-                ),
+                "promised_lead_milli_days": (mean_int([days * 1000 for days in promised])),
+                "actual_lead_milli_days": (mean_int([days * 1000 for days in actual])),
                 "on_time_bp": ratio_bp(on_time, completed),
                 "late_orders": len(late_days),
-                "avg_lateness_milli_days": (
-                    mean_int([days * 1000 for days in late_days])
-                ),
+                "avg_lateness_milli_days": (mean_int([days * 1000 for days in late_days])),
                 "worst_lateness_days": max(late_days) if late_days else 0,
             }
         )

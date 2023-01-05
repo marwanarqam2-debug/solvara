@@ -110,25 +110,53 @@ _accuracy = window_lines_handler(
     "partial",
 )
 
+
 def register(sub: Any) -> None:
     command_group(
         sub,
         "forecast",
         "generation forecasts and accuracy",
         (
-            cmd("add", "record a generation forecast", entity_handler("forecast", _KEYS, _add),
-                CODE_ARG, SITE_ARG, arg("--source", required=True),
-                arg("--issued-at", required=True), arg("--valid-from", required=True),
-                arg("--valid-to", required=True), arg("--expected-kwh", required=True),
-                arg("--expected-peak-kw"), arg("--confidence-percent", default="50"),
-                arg("--availability-percent", default="100"), NOTE_ARG),
-            cmd("list", "list forecasts", list_handler("forecasts", _COLUMNS,
-                lambda args, store: forecasting.list_forecasts(store, site_code=args.site,
-                source=args.source, status=args.status)), arg("--site"), arg("--source"),
-                arg("--status", choices=forecasting.FORECAST_STATUSES)),
+            cmd(
+                "add",
+                "record a generation forecast",
+                entity_handler("forecast", _KEYS, _add),
+                CODE_ARG,
+                SITE_ARG,
+                arg("--source", required=True),
+                arg("--issued-at", required=True),
+                arg("--valid-from", required=True),
+                arg("--valid-to", required=True),
+                arg("--expected-kwh", required=True),
+                arg("--expected-peak-kw"),
+                arg("--confidence-percent", default="50"),
+                arg("--availability-percent", default="100"),
+                NOTE_ARG,
+            ),
+            cmd(
+                "list",
+                "list forecasts",
+                list_handler(
+                    "forecasts",
+                    _COLUMNS,
+                    lambda args, store: forecasting.list_forecasts(
+                        store, site_code=args.site, source=args.source, status=args.status
+                    ),
+                ),
+                arg("--site"),
+                arg("--source"),
+                arg("--status", choices=forecasting.FORECAST_STATUSES),
+            ),
             cmd("show", "show one forecast", _show, CODE_ARG),
-            cmd("accuracy", "score forecasts against metered generation", _accuracy, SITE_ARG,
-                FROM_ARG, TO_ARG, arg("--source"), arg("--include-superseded", action="store_true")
+            cmd(
+                "accuracy",
+                "score forecasts against metered generation",
+                _accuracy,
+                SITE_ARG,
+                FROM_ARG,
+                TO_ARG,
+                arg("--source"),
+                arg("--include-superseded", action="store_true"),
             ),
         ),
     )

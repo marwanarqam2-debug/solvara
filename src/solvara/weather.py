@@ -56,8 +56,14 @@ _STATION_SELECT = (
     " JOIN sites ON sites.id = weather_stations.site_id"
 )
 _STATION_SPEC: entity.Spec = (
-    "code", ("site", "site_code"), "kind", "name", "status",
-    "sample_interval_seconds", "installed_on", "note",
+    "code",
+    ("site", "site_code"),
+    "kind",
+    "name",
+    "status",
+    "sample_interval_seconds",
+    "installed_on",
+    "note",
 )
 station_row = entity.row_lookup(_STATION_SELECT, "weather_stations", "weather station")
 get_station = entity.presenter(station_row, _STATION_SPEC)

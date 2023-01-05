@@ -81,9 +81,7 @@ def _outage_lines(report: Payload) -> list[str]:
 
 _outage_report = window_lines_handler(
     "report",
-    lambda a, s, start, end: reporting.outage_report(
-        s, start=start, end=end, site_code=a.site
-    ),
+    lambda a, s, start, end: reporting.outage_report(s, start=start, end=end, site_code=a.site),
     _outage_lines,
     "open_outages",
 )
@@ -188,12 +186,28 @@ def register(sub: Any) -> None:
         "performance reports",
         (
             cmd("site", "one site performance", _site_report, SITE_ARG, FROM_ARG, TO_ARG),
-            cmd("reconciliation", "settlement/billing reconciliation", _reconciliation_report,
-                arg("--site")),
-            cmd("asset", "one asset availability and MTBF/MTTR", _asset_report,
-                arg("--asset", required=True), FROM_ARG, TO_ARG),
-            cmd("outages", "outage Pareto by cause and asset", _outage_report, FROM_ARG, TO_ARG,
-                arg("--site")),
+            cmd(
+                "reconciliation",
+                "settlement/billing reconciliation",
+                _reconciliation_report,
+                arg("--site"),
+            ),
+            cmd(
+                "asset",
+                "one asset availability and MTBF/MTTR",
+                _asset_report,
+                arg("--asset", required=True),
+                FROM_ARG,
+                TO_ARG,
+            ),
+            cmd(
+                "outages",
+                "outage Pareto by cause and asset",
+                _outage_report,
+                FROM_ARG,
+                TO_ARG,
+                arg("--site"),
+            ),
             cmd("fleet", "all sites performance", _fleet_report, FROM_ARG, TO_ARG),
         ),
     )
@@ -225,10 +239,21 @@ def register(sub: Any) -> None:
         "user",
         "user accounts and roles",
         (
-            cmd("add", "add a user (first must be admin)", _user_add, CODE_ARG,
-                arg("--name", required=True), arg("--role", required=True, choices=access.ROLES)),
+            cmd(
+                "add",
+                "add a user (first must be admin)",
+                _user_add,
+                CODE_ARG,
+                arg("--name", required=True),
+                arg("--role", required=True, choices=access.ROLES),
+            ),
             cmd("list", "list users", _user_list),
-            cmd("status", "activate or disable a user", _user_status, CODE_ARG,
-                arg("status", choices=("active", "disabled"))),
+            cmd(
+                "status",
+                "activate or disable a user",
+                _user_status,
+                CODE_ARG,
+                arg("status", choices=("active", "disabled")),
+            ),
         ),
     )

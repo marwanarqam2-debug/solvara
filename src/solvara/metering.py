@@ -326,9 +326,7 @@ def asset_intervals_between(
     return _intervals_for_meters(store, meters, start_stamp, end_stamp)
 
 
-def _energy_payload(
-    intervals: list[Payload], start: datetime, end: datetime
-) -> Payload:
+def _energy_payload(intervals: list[Payload], start: datetime, end: datetime) -> Payload:
     per_meter: dict[str, Payload] = {}
     for interval in intervals:
         entry = per_meter.setdefault(
