@@ -22,7 +22,14 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_stamp, parse_day, parse_instant, require_period
+from solvara.timeutil import (
+    format_instant,
+    now_stamp,
+    parse_day,
+    parse_instant,
+    require_period,
+    window_stamps,
+)
 from solvara.units import format_kw, format_kwh, half_up_div, ratio_bp, require_non_negative
 
 _SELECT = (
@@ -332,7 +339,7 @@ def compliance_report(store: Store, *, site_code: str, start: datetime, end: dat
     is not averaged away. Intervals with no recorded ceiling are
     counted as unassessed rather than compliant.
     """
-    require_period(start, end, "compliance window")
+    start_stamp, end_stamp = window_stamps(start, end, "compliance window")
     site = get_site_row(store, site_code)
     intervals = metering.intervals_between(
         store, site_code=site_code, kind="export", start=start, end=end
@@ -385,8 +392,8 @@ def compliance_report(store: Store, *, site_code: str, start: datetime, end: dat
     assessed = len(intervals) - unassessed
     return {
         "site": site["code"],
-        "from": format_instant(start),
-        "to": format_instant(end),
+        "from": start_stamp,
+        "to": end_stamp,
         "intervals": len(intervals),
         "assessed_intervals": assessed,
         "unassessed_intervals": unassessed,
