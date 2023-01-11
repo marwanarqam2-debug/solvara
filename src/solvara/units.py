@@ -171,6 +171,54 @@ def escalated_cents(base_cents: int, applied_bp: int) -> int:
     return half_up_div(base_cents * (10_000 + applied_bp), 10_000)
 
 
+def require_bp(
+    value: int,
+    field: str,
+    *,
+    code: str = "percent_out_of_range",
+    message: str | None = None,
+    positive: bool = False,
+) -> int:
+    """A basis-point share: 0..10000, or 1..10000 when ``positive``."""
+    low = 1 if positive else 0
+    if not low <= value <= 10_000:
+        raise ValidationError(
+            message or f"{field} must be between 0% and 100%", code=code
+        )
+    return value
+
+
+def clamp_int(value: int, floor: int, cap: int) -> tuple[int, bool, bool]:
+    """Clamp ``value`` into [floor, cap]; report which bound bound."""
+    if value < floor:
+        return floor, True, False
+    if value > cap:
+        return cap, False, True
+    return value, False, False
+
+
+def exact_cents(numerator: int, denominator: int, field: str = "amount") -> int:
+    """Whole cents from an exact rational; fractional cents refused.
+
+    Trading and PPA money is never rounded silently: a numerator that
+    does not divide exactly is unusable input, not a rounding choice.
+    """
+    if denominator <= 0:
+        raise ValidationError("exact-cents denominator must be positive", code="bad_denominator")
+    if numerator % denominator != 0:
+        raise ValidationError(
+            f"{field} is not a whole number of cents and cannot be settled exactly",
+            code="fractional_cents",
+        )
+    return numerator // denominator
+
+
+def format_price_micro(micro_cents_per_kwh: int) -> str:
+    """USD per kWh from micro-cents, exact, trailing zeros trimmed."""
+    text = _format_scaled(micro_cents_per_kwh, 100_000_000, 8)
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
 def parse_optional_money_cents(text: str | None, field: str = "amount") -> int | None:
     """Parse an optional USD amount; blank means not supplied."""
     return parse_money_cents(text, field) if text else None

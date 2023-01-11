@@ -16,12 +16,18 @@ from __future__ import annotations
 
 from solvara import entity, validate, validity
 from solvara.contractors import contractor_row
-from solvara.errors import ConflictError, ValidationError
+from solvara.errors import ConflictError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import now_stamp, parse_day
-from solvara.units import format_bp, format_cents, require_non_negative, require_positive
+from solvara.units import (
+    format_bp,
+    format_cents,
+    require_bp,
+    require_non_negative,
+    require_positive,
+)
 
 GUARANTEE_STATUSES = ("draft", "active", "settled", "void")
 
@@ -109,11 +115,10 @@ def add_guarantee(
 ) -> Payload:
     code = validate.require_code(code)
     note = validate.optional_text(note, "note")
-    if not 0 <= guaranteed_bp <= 10_000:
-        raise ValidationError(
-            "guaranteed availability must be between 0 and 100 percent",
-            code="guarantee_out_of_range",
-        )
+    require_bp(
+        guaranteed_bp, "guaranteed", code="guarantee_out_of_range",
+        message="guaranteed availability must be between 0 and 100 percent",
+    )
     require_non_negative(ld_rate_cents_per_bp, "ld_rate")
     if ld_cap_cents is not None:
         require_positive(ld_cap_cents, "ld_cap")

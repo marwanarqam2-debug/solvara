@@ -34,6 +34,7 @@ from solvara.units import (
     format_kwh,
     half_up_div,
     ratio_bp,
+    require_bp,
     require_non_negative,
 )
 from solvara.validate import (
@@ -78,11 +79,6 @@ def _forecast_row(store: Store, code: str) -> Row:
     return require_row(row, "forecast", code)
 
 
-def _require_bp(value: int, field: str) -> None:
-    if not 0 <= value <= 10_000:
-        raise ValidationError(f"{field} must be between 0% and 100%", code="percent_out_of_range")
-
-
 def add_forecast(
     store: Store,
     actor: str,
@@ -113,8 +109,8 @@ def add_forecast(
         )
     require_non_negative(expected_wh, "expected_energy")
     require_non_negative(expected_peak_w, "expected_peak")
-    _require_bp(confidence_bp, "confidence")
-    _require_bp(availability_bp, "availability")
+    require_bp(confidence_bp, "confidence")
+    require_bp(availability_bp, "availability")
     note = optional_text(note, "note")
     start_stamp, end_stamp = format_instant(start), format_instant(end)
     seconds = period_seconds(start, end)

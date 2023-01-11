@@ -15,7 +15,13 @@ from solvara.render import Payload
 from solvara.stock import part_row
 from solvara.store import Row, Store
 from solvara.timeutil import now_stamp
-from solvara.units import format_bp, format_cents, require_non_negative, require_positive
+from solvara.units import (
+    format_bp,
+    format_cents,
+    require_bp,
+    require_non_negative,
+    require_positive,
+)
 
 SUPPLIER_KINDS = ("oem", "distributor", "manufacturer")
 SUPPLIER_STATUSES = ("active", "suspended", "terminated")
@@ -81,8 +87,9 @@ def add_supplier(
     name = validate.require_name(name, max_len=120)
     kind = validate.require_choice(kind, SUPPLIER_KINDS, "kind")
     require_lead_days(lead_time_days)
-    if rating_bp is not None and not 0 <= rating_bp <= 10_000:
-        raise ValidationError("rating must be between 0 and 100 percent", code="rating_range")
+    if rating_bp is not None:
+        require_bp(rating_bp, "rating", code="rating_range",
+                   message="rating must be between 0 and 100 percent")
     email = validate.optional_text(contact_email, "contact_email", max_len=160)
     if email and "@" not in email:
         raise ValidationError(f"contact_email is not an address: {email!r}", code="bad_email")

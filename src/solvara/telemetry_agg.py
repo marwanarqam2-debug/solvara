@@ -24,7 +24,7 @@ from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, parse_instant, require_period
-from solvara.units import format_milliunits, half_up_div, ratio_bp
+from solvara.units import format_milliunits, half_up_div, ratio_bp, require_bp
 
 BUCKETS = ("hour", "day")
 _BUCKET_SECONDS = {"hour": 3600, "day": 86_400}
@@ -257,8 +257,8 @@ def imbalance(
     window are reported as unassessed, not as zero.
     """
     kind = validate.require_choice(kind, telemetry.CHANNEL_KINDS, "kind")
-    if not 0 < threshold_bp <= 10_000:
-        raise ValidationError("threshold must be 1..10000 bp", code="bad_threshold")
+    require_bp(threshold_bp, "threshold", code="bad_threshold", positive=True,
+               message="threshold must be 1..10000 bp")
     start_stamp, end_stamp = _window(start, end)
     asset = get_asset_row(store, asset_code)
     channels = store.fetch_all(

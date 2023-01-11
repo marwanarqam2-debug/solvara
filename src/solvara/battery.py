@@ -35,17 +35,18 @@ from solvara.timeutil import (
     period_seconds,
     require_period,
 )
-from solvara.units import format_bp, format_kw, format_kwh, half_up_div, require_positive
+from solvara.units import (
+    format_bp,
+    format_kw,
+    format_kwh,
+    half_up_div,
+    require_bp,
+    require_positive,
+)
 
 DIRECTIONS = ("charge", "discharge")
 PLAN_STATUSES = ("scheduled", "completed", "cancelled")
 _DISPATCHABLE = ("operating", "curtailed")
-
-
-def _require_bp(value: int, field: str) -> int:
-    if not 0 <= value <= 10_000:
-        raise ValidationError(f"{field} must be between 0% and 100%", code="soc_out_of_range")
-    return value
 
 
 def projection(
@@ -157,15 +158,15 @@ def add_plan(
     end = parse_instant(ends_at, "ends_at")
     require_period(start, end, "dispatch window")
     require_positive(power_w, "power")
-    _require_bp(initial_soc_bp, "initial_soc")
-    _require_bp(min_soc_bp, "min_soc")
-    _require_bp(max_soc_bp, "max_soc")
+    require_bp(initial_soc_bp, "initial_soc", code="soc_out_of_range")
+    require_bp(min_soc_bp, "min_soc", code="soc_out_of_range")
+    require_bp(max_soc_bp, "max_soc", code="soc_out_of_range")
     if min_soc_bp > max_soc_bp:
         raise ValidationError("min_soc must not exceed max_soc", code="soc_out_of_range")
-    if not 0 < efficiency_bp <= 10_000:
-        raise ValidationError(
-            "efficiency must be above 0% and at most 100%", code="efficiency_out_of_range"
-        )
+    require_bp(
+        efficiency_bp, "efficiency", code="efficiency_out_of_range", positive=True,
+        message="efficiency must be above 0% and at most 100%",
+    )
     note = validate.optional_text(note, "note")
     if soc_reset and not note:
         raise ValidationError(
@@ -256,7 +257,7 @@ def add_plan(
 
 
 def complete_plan(store: Store, actor: str, code: str, *, final_soc_bp: int) -> Payload:
-    _require_bp(final_soc_bp, "final_soc")
+    require_bp(final_soc_bp, "final_soc", code="soc_out_of_range")
     with store.transaction():
         row = _plan_row(store, code)
         if row["status"] != "scheduled":
