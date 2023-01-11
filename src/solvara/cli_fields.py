@@ -1,0 +1,167 @@
+"""Field-spec command declarations for the CLI wiring layer.
+
+One declaration per argument drives both the argparse spec and the
+domain call, replacing the handler lambda and argument tuple that
+previously restated the same fields twice in each cli_* module.
+"""
+
+from __future__ import annotations
+
+import argparse
+from collections.abc import Callable
+from typing import Any
+
+from solvara.cli_common import (
+    ArgSpec,
+    Columns,
+    CommandSpec,
+    arg,
+    entity_handler,
+    list_handler,
+    read_handler,
+    report_handler,
+)
+from solvara.render import Payload
+
+FieldSpec = tuple[str, str | None, Callable[[Any], Any] | None, dict[str, Any]]
+
+
+def field(
+    flag: str,
+    *,
+    kw: str | None = None,
+    conv: Callable[[Any], Any] | None = None,
+    **kwargs: Any,
+) -> FieldSpec:
+    return (flag, kw, conv, kwargs)
+
+
+def _field_values(args: argparse.Namespace, fields: tuple[FieldSpec, ...]) -> dict[str, Any]:
+    values: dict[str, Any] = {}
+    for flag, kw, conv, kwargs in fields:
+        dest = str(kwargs.get("dest") or flag.lstrip("-").replace("-", "_"))
+        value = getattr(args, dest) if flag else None
+        values[kw or dest] = conv(value) if conv is not None else value
+    return values
+
+
+def _field_args(fields: tuple[FieldSpec, ...]) -> tuple[ArgSpec, ...]:
+    return tuple(arg(flag, **kwargs) for flag, _kw, _conv, kwargs in fields if flag)
+
+
+def entity_command(
+    name: str,
+    help_text: str,
+    key: str,
+    keys: Columns,
+    fn: Callable[..., Payload],
+    fields: tuple[FieldSpec, ...],
+) -> CommandSpec:
+    """Mutating command: ``fn(store, actor, **fields)`` presented by key."""
+    handler = entity_handler(
+        key, keys, lambda a, s, u: fn(s, u, **_field_values(a, fields))
+    )
+    return name, help_text, handler, _field_args(fields)
+
+
+def list_command(
+    name: str,
+    help_text: str,
+    key: str,
+    columns: Columns,
+    fn: Callable[..., list[Payload]],
+    fields: tuple[FieldSpec, ...] = (),
+) -> CommandSpec:
+    """Listing command: ``fn(store, **fields)`` as a table."""
+    handler = list_handler(key, columns, lambda a, s: fn(s, **_field_values(a, fields)))
+    return name, help_text, handler, _field_args(fields)
+
+
+def read_command(
+    name: str,
+    help_text: str,
+    key: str,
+    keys: Columns,
+    fn: Callable[..., Payload],
+    fields: tuple[FieldSpec, ...],
+) -> CommandSpec:
+    """Read command: ``fn(store, **fields)`` shown by key."""
+    handler = read_handler(key, keys, lambda a, s: fn(s, **_field_values(a, fields)))
+    return name, help_text, handler, _field_args(fields)
+
+
+def report_command(
+    name: str,
+    help_text: str,
+    key: str,
+    fn: Callable[..., Payload],
+    fields: tuple[FieldSpec, ...],
+    negative: Callable[[Payload], bool] | str | None = None,
+) -> CommandSpec:
+    """Report command: ``fn(store, **fields)``, exit 1 on bad news."""
+    handler = report_handler(
+        key, lambda a, s: fn(s, **_field_values(a, fields)), negative
+    )
+    return name, help_text, handler, _field_args(fields)
+
+
+# Converters for field specs: exact unit parsing under a field label,
+# declared once instead of at every handler call site.
+def _converter(parse: Callable[[str, str], Any], label: str) -> Callable[[Any], Any]:
+    return lambda value: parse(str(value), label)
+
+
+def money(label: str) -> Callable[[Any], Any]:
+    from solvara.units import parse_money_cents
+
+    return _converter(parse_money_cents, label)
+
+
+def opt_money(label: str) -> Callable[[Any], Any]:
+    from solvara.units import parse_optional_money_cents
+
+    return lambda value: parse_optional_money_cents(value, label)
+
+
+def price(label: str) -> Callable[[Any], Any]:
+    from solvara.units import parse_price_cents_per_kwh
+
+    return _converter(parse_price_cents_per_kwh, label)
+
+
+def energy(label: str) -> Callable[[Any], Any]:
+    from solvara.units import parse_energy_wh
+
+    return _converter(parse_energy_wh, label)
+
+
+def power(label: str) -> Callable[[Any], Any]:
+    from solvara.units import parse_power_w
+
+    return _converter(parse_power_w, label)
+
+
+def percent(label: str) -> Callable[[Any], Any]:
+    from solvara.units import parse_percent_bp
+
+    return _converter(parse_percent_bp, label)
+
+
+def milli(label: str) -> Callable[[Any], Any]:
+    from solvara.units import parse_milliunits
+
+    return _converter(parse_milliunits, label)
+
+
+def const(kw: str, value: Any) -> FieldSpec:
+    """A fixed domain argument with no CLI flag (approve=True and kin)."""
+    return ("", kw, lambda _ignored, fixed=value: fixed, {})
+
+
+def or_empty(value: Any) -> Any:
+    return value or ""
+
+
+def opt(conv: Callable[[Any], Any], default: Any) -> Callable[[Any], Any]:
+    """Apply ``conv`` when a value was supplied, else ``default``."""
+    return lambda value: conv(value) if value else default
