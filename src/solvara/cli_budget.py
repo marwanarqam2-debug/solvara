@@ -2,42 +2,18 @@
 
 from __future__ import annotations
 
-import argparse
-from collections.abc import Callable
-
 from solvara import budget_reports, budgets
 from solvara import cli_common as cc
-from solvara.render import Payload
-from solvara.store import Store
-from solvara.units import parse_money_cents
+from solvara import cli_fields as cf
 
 _BUDGET: cc.Columns = [
-    "code",
-    "site",
-    "year",
-    "amount_usd",
-    "allocated_cents",
-    "unallocated_cents",
-    "status",
-    "created_by",
-    "approved_by",
+    "code", "site", "year", "amount_usd", "allocated_cents",
+    "unallocated_cents", "status", "created_by", "approved_by",
 ]
-_REQ = cc.REQUIRED
-_E, _L, _S, _A, _C = (cc.entity_handler, cc.list_handler, cc.show_handler, cc.arg, cc.CODE_ARG)
-
-_AmountBuild = Callable[[argparse.Namespace, Store, str, int], Payload]
-
-
-def _amount_command(
-    name: str, help_text: str, build: _AmountBuild, specs: tuple[cc.ArgSpec, ...]
-) -> cc.CommandSpec:
-    """Budget mutation carrying a required --amount-usd, parsed once."""
-    handler = _E(
-        "budget",
-        _BUDGET,
-        lambda a, s, u: build(a, s, u, parse_money_cents(a.amount_usd, "amount")),
-    )
-    return name, help_text, handler, (*specs, _A("--amount-usd", **_REQ))
+_F, _E, _L, _R = cf.field, cf.entity_command, cf.list_command, cf.read_command
+_REQ = {"required": True}
+_AMOUNT = _F("--amount-usd", kw="amount_cents", conv=cf.money("amount"), **_REQ)
+_CATEGORY = _F("--category", choices=budgets.BUDGET_CATEGORIES, **_REQ)
 
 
 def register(sub: cc.SubParsers) -> None:
@@ -46,87 +22,39 @@ def register(sub: cc.SubParsers) -> None:
         "budget",
         "annual O&M budgets versus actuals",
         (
-            _amount_command(
-                "add",
-                "add a draft annual budget (fleet when no site)",
-                lambda a, s, u, cents: budgets.add_budget(
-                    s, u, code=a.code, year=a.year, amount_cents=cents, site_code=a.site
-                ),
-                (_C, _A("--year", type=int, **_REQ), _A("--site")),
+            _E("add", "add a draft annual budget (fleet when no site)", "budget",
+               _BUDGET, budgets.add_budget, (
+                   _F("code"), _F("--year", type=int, **_REQ),
+                   _F("--site", kw="site_code"), _AMOUNT,
+               )),
+            _L("list", "list budgets", "budgets", _BUDGET, budgets.list_budgets, (
+                _F("--site", kw="site_code"),
+                _F("--status", choices=budgets.BUDGET_STATUSES),
+                _F("--year", type=int),
+            )),
+            _R("show", "show one budget with allocations", "budget", _BUDGET,
+               budgets.get_budget, (_F("code"),)),
+            _E("allocate", "set one category/month allocation", "budget", _BUDGET,
+               budgets.allocate_budget, (
+                   _F("code"), _CATEGORY, _F("--month", type=int, **_REQ), _AMOUNT,
+               )),
+            _E("phase", "phase a category total evenly over twelve months",
+               "budget", _BUDGET, budgets.phase_budget,
+               (_F("code"), _CATEGORY, _AMOUNT)),
+            _E("approve", "approve a fully allocated budget (second person)",
+               "budget", _BUDGET, budgets.approve_budget, (_F("code"),)),
+            _E("lock", "lock an approved budget", "budget", _BUDGET,
+               budgets.lock_budget, (_F("code"),)),
+            cf.report_command(
+                "variance", "budget versus actual by category and month",
+                "variance", budget_reports.budget_variance,
+                (_F("code"), _F("--as-of", **_REQ)), negative="overspent",
             ),
-            (
-                "list",
-                "list budgets",
-                _L(
-                    "budgets",
-                    _BUDGET,
-                    lambda a, s: budgets.list_budgets(
-                        s, site_code=a.site, status=a.status, year=a.year
-                    ),
-                ),
-                (
-                    _A("--site"),
-                    _A("--status", choices=budgets.BUDGET_STATUSES),
-                    _A("--year", type=int),
-                ),
-            ),
-            (
-                "show",
-                "show one budget with allocations",
-                _S("budget", _BUDGET, budgets.get_budget),
-                (_C,),
-            ),
-            _amount_command(
-                "allocate",
-                "set one category/month allocation",
-                lambda a, s, u, cents: budgets.allocate_budget(
-                    s, u, a.code, category=a.category, month=a.month, amount_cents=cents
-                ),
-                (
-                    _C,
-                    _A("--category", choices=budgets.BUDGET_CATEGORIES, **_REQ),
-                    _A("--month", type=int, **_REQ),
-                ),
-            ),
-            _amount_command(
-                "phase",
-                "phase a category total evenly over twelve months",
-                lambda a, s, u, cents: budgets.phase_budget(
-                    s, u, a.code, category=a.category, amount_cents=cents
-                ),
-                (_C, _A("--category", choices=budgets.BUDGET_CATEGORIES, **_REQ)),
-            ),
-            (
-                "approve",
-                "approve a fully allocated budget (second person)",
-                _E("budget", _BUDGET, lambda a, s, u: budgets.approve_budget(s, u, a.code)),
-                (_C,),
-            ),
-            (
-                "lock",
-                "lock an approved budget",
-                _E("budget", _BUDGET, lambda a, s, u: budgets.lock_budget(s, u, a.code)),
-                (_C,),
-            ),
-            (
-                "variance",
-                "budget versus actual by category and month",
-                cc.report_handler(
-                    "variance",
-                    lambda a, s: budget_reports.budget_variance(s, a.code, as_of=a.as_of),
-                    negative="overspent",
-                ),
-                (_C, cc.AS_OF_ARG),
-            ),
-            (
-                "overspend",
-                "approved budgets with an overspent category",
-                cc.report_handler(
-                    "overspend",
-                    lambda a, s: budget_reports.overspend_report(s, year=a.year, as_of=a.as_of),
-                    negative="overspent",
-                ),
-                (_A("--year", type=int, **_REQ), cc.AS_OF_ARG),
+            cf.report_command(
+                "overspend", "approved budgets with an overspent category",
+                "overspend", budget_reports.overspend_report,
+                (_F("--year", type=int, **_REQ), _F("--as-of", **_REQ)),
+                negative="overspent",
             ),
         ),
     )

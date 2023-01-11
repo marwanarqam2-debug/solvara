@@ -6,76 +6,29 @@ import argparse
 from typing import Any
 
 from solvara import billing, contracts
-from solvara.cli_common import (
-    CODE_ARG,
-    NOTE_ARG,
-    SITE_ARG,
-    Columns,
-    arg,
-    command_group,
-    entity_handler,
-    list_handler,
-    showing,
-    status_handler,
-)
+from solvara import cli_common as cc
+from solvara import cli_fields as cf
 from solvara.render import Payload, table
 from solvara.store import Store
 from solvara.timeutil import parse_day
-from solvara.units import parse_money_cents
 from solvara.validate import require_actor
 
-_CONTRACT_KEYS: Columns = [
-    "code",
-    "site",
-    "counterparty",
-    "kind",
-    "status",
-    ("starts_on", "starts"),
-    ("ends_on", "ends"),
-    ("billing_cycle", "billing cycle"),
-    ("payment_terms_days", "payment terms days"),
-    ("fixed_fee_usd", "fixed fee USD"),
+_CONTRACT_KEYS: cc.Columns = [
+    "code", "site", "counterparty", "kind", "status", ("starts_on", "starts"),
+    ("ends_on", "ends"), ("billing_cycle", "billing cycle"),
+    ("payment_terms_days", "payment terms days"), ("fixed_fee_usd", "fixed fee USD"),
 ]
-_PERIOD_KEYS: Columns = [
-    "code",
-    "contract",
-    ("period_start", "period start"),
-    ("period_end", "period end"),
-    ("due_on", "due"),
-    "status",
-    ("amount_usd", "amount USD"),
-    ("paid_cents", "paid cents"),
-    "partial",
+_PERIOD_KEYS: cc.Columns = [
+    "code", "contract", ("period_start", "period start"),
+    ("period_end", "period end"), ("due_on", "due"), "status",
+    ("amount_usd", "amount USD"), ("paid_cents", "paid cents"), "partial",
 ]
-_PERIOD_COLUMNS: Columns = [
-    "code",
-    "contract",
-    ("period_start", "start"),
-    ("period_end", "end"),
-    ("due_on", "due"),
-    "status",
-    ("amount_usd", "amount USD"),
+_PERIOD_COLUMNS: cc.Columns = [
+    "code", "contract", ("period_start", "start"), ("period_end", "end"),
+    ("due_on", "due"), "status", ("amount_usd", "amount USD"),
 ]
-
-
-def _add_contract(args: argparse.Namespace, store: Store, actor: str) -> Payload:
-    return contracts.add_contract(
-        store,
-        actor,
-        code=args.code,
-        site_code=args.site,
-        counterparty=args.counterparty,
-        kind=args.kind,
-        starts_on=args.starts_on,
-        ends_on=args.ends_on,
-        billing_cycle=args.billing_cycle,
-        payment_terms_days=args.payment_terms_days,
-        fixed_fee_cents=parse_money_cents(args.fixed_fee_usd, "fixed_fee_usd"),
-        note=args.note or "",
-    )
-
-
-_contract_status = status_handler("contract", contracts.set_contract_status)
+_F, _E, _L, _R = cf.field, cf.entity_command, cf.list_command, cf.read_command
+_REQ = {"required": True}
 
 
 def _generate(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
@@ -90,20 +43,6 @@ def _generate(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str
     return {"billing": result}, lines, 0
 
 
-def _invoice(args: argparse.Namespace, store: Store, actor: str) -> Payload:
-    return billing.invoice_period(store, actor, args.code, accept_partial=bool(args.accept_partial))
-
-
-def _pay(args: argparse.Namespace, store: Store, actor: str) -> Payload:
-    return billing.pay_period(
-        store, actor, args.code, amount_cents=parse_money_cents(args.amount_usd, "amount_usd")
-    )
-
-
-def _void(args: argparse.Namespace, store: Store, actor: str) -> Payload:
-    return billing.void_period(store, actor, args.code)
-
-
 def _aging(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     report = billing.aging_report(store, as_of=parse_day(args.as_of, "as_of"))
     lines = [
@@ -116,11 +55,8 @@ def _aging(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], 
     )
     lines += table(
         list(report["by_counterparty"]),
-        [
-            "counterparty",
-            ("outstanding_cents", "cents"),
-            ("max_days_overdue", "max days overdue"),
-        ],
+        ["counterparty", ("outstanding_cents", "cents"),
+         ("max_days_overdue", "max days overdue")],
     )
     return {"aging": report}, lines, 1 if report["overdue_cents"] else 0
 
@@ -133,129 +69,72 @@ def _overdue(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str]
     ]
     lines += table(
         list(report["periods"]),
-        [*_PERIOD_COLUMNS, ("days_overdue", "days overdue"), ("outstanding_cents", "outstanding")],
+        [*_PERIOD_COLUMNS, ("days_overdue", "days overdue"),
+         ("outstanding_cents", "outstanding")],
     )
     return {"overdue": report}, lines, 1 if report["count"] else 0
 
 
 def register(sub: Any) -> None:
-    command_group(
+    cc.command_group(
         sub,
         "contract",
         "counterparty contracts",
         (
-            (
-                "add",
-                "add a draft contract",
-                entity_handler("contract", _CONTRACT_KEYS, _add_contract),
-                (
-                    CODE_ARG,
-                    SITE_ARG,
-                    arg("--counterparty", required=True),
-                    arg("--kind", required=True, choices=contracts.CONTRACT_KINDS),
-                    arg("--starts-on", required=True),
-                    arg("--ends-on", required=True),
-                    arg("--billing-cycle", default="monthly", choices=contracts.BILLING_CYCLES),
-                    arg("--payment-terms-days", type=int, default=30),
-                    arg("--fixed-fee-usd", default="0"),
-                    NOTE_ARG,
-                ),
-            ),
-            (
-                "list",
-                "list contracts",
-                list_handler(
-                    "contracts",
-                    [column for column in _CONTRACT_KEYS if column != "note"],
-                    lambda args, store: contracts.list_contracts(
-                        store, site_code=args.site, status=args.status, kind=args.kind
-                    ),
-                ),
-                (
-                    arg("--site"),
-                    arg("--status", choices=contracts.CONTRACT_STATUSES),
-                    arg("--kind", choices=contracts.CONTRACT_KINDS),
-                ),
-            ),
-            (
-                "show",
-                "show one contract",
-                lambda args, store: showing(
-                    "contract", contracts.get_contract(store, args.code), _CONTRACT_KEYS
-                ),
-                (CODE_ARG,),
-            ),
-            (
-                "status",
-                "move a contract through its lifecycle",
-                _contract_status,
-                (CODE_ARG, arg("status", choices=contracts.CONTRACT_STATUSES)),
-            ),
+            _E("add", "add a draft contract", "contract", _CONTRACT_KEYS,
+               contracts.add_contract, (
+                   _F("code"), _F("--site", kw="site_code", **_REQ),
+                   _F("--counterparty", **_REQ),
+                   _F("--kind", choices=contracts.CONTRACT_KINDS, **_REQ),
+                   _F("--starts-on", **_REQ), _F("--ends-on", **_REQ),
+                   _F("--billing-cycle", default="monthly",
+                      choices=contracts.BILLING_CYCLES),
+                   _F("--payment-terms-days", type=int, default=30),
+                   _F("--fixed-fee-usd", kw="fixed_fee_cents",
+                      conv=cf.money("fixed_fee_usd"), default="0"),
+                   _F("--note", conv=cf.or_empty),
+               )),
+            _L("list", "list contracts", "contracts",
+               [c for c in _CONTRACT_KEYS if c != "note"], contracts.list_contracts, (
+                   _F("--site", kw="site_code"),
+                   _F("--status", choices=contracts.CONTRACT_STATUSES),
+                   _F("--kind", choices=contracts.CONTRACT_KINDS),
+               )),
+            _R("show", "show one contract", "contract", _CONTRACT_KEYS,
+               contracts.get_contract, (_F("code"),)),
+            cf.status_command("status", "move a contract through its lifecycle",
+               "contract", contracts.set_contract_status,
+               (_F("code"), _F("status", choices=contracts.CONTRACT_STATUSES))),
         ),
     )
-    command_group(
+    cc.command_group(
         sub,
         "billing",
         "billing periods, invoicing and payment",
         (
-            (
-                "generate",
-                "generate missing billing periods for a contract",
-                _generate,
-                (arg("contract"), arg("--prefix")),
-            ),
-            (
-                "list",
-                "list billing periods",
-                list_handler(
-                    "billing_periods",
-                    _PERIOD_COLUMNS,
-                    lambda args, store: contracts.list_periods(
-                        store, contract_code=args.contract, status=args.status
-                    ),
-                ),
-                (
-                    arg("--contract"),
-                    arg("--status", choices=("open", "invoiced", "paid", "void")),
-                ),
-            ),
-            (
-                "show",
-                "show one billing period",
-                lambda args, store: showing(
-                    "billing_period", contracts.get_period(store, args.code), _PERIOD_KEYS
-                ),
-                (CODE_ARG,),
-            ),
-            (
-                "invoice",
-                "invoice a period from fixed fee plus finalized settlements",
-                entity_handler("billing_period", _PERIOD_KEYS, _invoice),
-                (CODE_ARG, arg("--accept-partial", action="store_true")),
-            ),
-            (
-                "pay",
-                "record a payment against an invoiced period",
-                entity_handler("billing_period", _PERIOD_KEYS, _pay),
-                (CODE_ARG, arg("--amount-usd", required=True)),
-            ),
-            (
-                "void",
-                "void an open billing period",
-                entity_handler("billing_period", _PERIOD_KEYS, _void),
-                (CODE_ARG,),
-            ),
-            (
-                "aging",
-                "receivables aging by days overdue",
-                _aging,
-                (arg("--as-of", required=True),),
-            ),
-            (
-                "overdue",
-                "invoiced periods past due",
-                _overdue,
-                (arg("--as-of", required=True),),
-            ),
+            ("generate", "generate missing billing periods for a contract",
+             _generate, (cc.arg("contract"), cc.arg("--prefix"))),
+            _L("list", "list billing periods", "billing_periods", _PERIOD_COLUMNS,
+               contracts.list_periods, (
+                   _F("--contract", kw="contract_code"),
+                   _F("--status", choices=("open", "invoiced", "paid", "void")),
+               )),
+            _R("show", "show one billing period", "billing_period", _PERIOD_KEYS,
+               contracts.get_period, (_F("code"),)),
+            _E("invoice", "invoice a period from fixed fee plus finalized settlements",
+               "billing_period", _PERIOD_KEYS, billing.invoice_period,
+               (_F("code"), _F("--accept-partial", action="store_true"))),
+            _E("pay", "record a payment against an invoiced period",
+               "billing_period", _PERIOD_KEYS, billing.pay_period, (
+                   _F("code"),
+                   _F("--amount-usd", kw="amount_cents",
+                      conv=cf.money("amount_usd"), **_REQ),
+               )),
+            _E("void", "void an open billing period", "billing_period",
+               _PERIOD_KEYS, billing.void_period, (_F("code"),)),
+            ("aging", "receivables aging by days overdue", _aging,
+             (cc.arg("--as-of", required=True),)),
+            ("overdue", "invoiced periods past due", _overdue,
+             (cc.arg("--as-of", required=True),)),
         ),
     )

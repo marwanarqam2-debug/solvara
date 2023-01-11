@@ -20,6 +20,7 @@ from solvara.cli_common import (
     list_handler,
     read_handler,
     report_handler,
+    status_change,
 )
 from solvara.render import Payload
 
@@ -61,6 +62,33 @@ def entity_command(
     handler = entity_handler(
         key, keys, lambda a, s, u: fn(s, u, **_field_values(a, fields))
     )
+    return name, help_text, handler, _field_args(fields)
+
+
+def status_command(
+    name: str,
+    help_text: str,
+    key: str,
+    fn: Callable[..., Payload],
+    fields: tuple[FieldSpec, ...],
+) -> CommandSpec:
+    """Lifecycle command keeping the ``code is now status`` text line.
+
+    ``fn(store, actor, code, status, **other fields)``; code and
+    status fields declare the argparse side only.
+    """
+    extra = tuple(f for f in fields if (f[1] or f[0].lstrip("-")) not in ("code", "status"))
+
+    def handler(args: argparse.Namespace, store: Any) -> tuple[Payload, list[str], int]:
+        return status_change(
+            key,
+            str(args.actor),
+            lambda actor: fn(
+                store, actor, str(args.code), str(args.status),
+                **_field_values(args, extra),
+            ),
+        )
+
     return name, help_text, handler, _field_args(fields)
 
 
