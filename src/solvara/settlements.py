@@ -17,8 +17,8 @@ from datetime import datetime
 from solvara import metering
 from solvara.entity import (
     Spec,
+    create_row,
     lister,
-    present,
     require_row,
     require_second_person,
     require_status_change,
@@ -78,21 +78,16 @@ def add_tariff(
                     f"tariff validity overlaps {row['code']} for {kind} at {site_code}",
                     code="tariff_overlap",
                 )
-        store.execute(
-            "INSERT INTO tariffs(code, site_id, kind, price_micro_cents_per_kwh,"
-            " valid_from, valid_to, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                site["id"],
-                kind,
-                price_micro_cents_per_kwh,
-                format_instant(start),
-                format_instant(end) if end else None,
-                now_stamp(),
-            ),
+        return create_row(
+            store, actor, table="tariffs", label="tariff",
+            values={"code": code, "site_id": site["id"], "kind": kind,
+                    "price_micro_cents_per_kwh": price_micro_cents_per_kwh,
+                    "valid_from": format_instant(start),
+                    "valid_to": format_instant(end) if end else None},
+            audit_action="tariff.add", entity="tariff",
+            detail=f"{kind} at {site_code}", lookup=_tariff_row,
+            spec=_TARIFF_SPEC, stamps=("created_at",),
         )
-        store.audit(actor, "tariff.add", "tariff", code, f"{kind} at {site_code}")
-        return present(_tariff_row(store, code), _TARIFF_SPEC)
 
 
 def _validity_overlaps(

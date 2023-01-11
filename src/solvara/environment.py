@@ -19,7 +19,7 @@ from solvara.metering import energy_between
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_stamp, parse_day, require_period
+from solvara.timeutil import format_instant, parse_day, require_period
 from solvara.units import format_milliunits, half_up_div
 
 _FACTOR_SELECT = "SELECT * FROM emission_factors"
@@ -48,22 +48,17 @@ def add_factor(
     if kg_per_mwh_milli < 0:
         raise ValidationError("emission factor must not be negative", code="negative_value")
     valid = parse_day(valid_from, "valid_from")
+    source_text = validate.optional_text(source, "source", max_len=200)
     with store.transaction():
-        entity.require_unique_code(store, "emission_factors", code, "emission factor")
-        store.execute(
-            "INSERT INTO emission_factors(code, region, kg_co2e_per_mwh_milli,"
-            " valid_from, source, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                region,
-                kg_per_mwh_milli,
-                valid.isoformat(),
-                validate.optional_text(source, "source", max_len=200),
-                now_stamp(),
-            ),
+        return entity.create_row(
+            store, actor, table="emission_factors", label="emission factor",
+            values={"code": code, "region": region,
+                    "kg_co2e_per_mwh_milli": kg_per_mwh_milli,
+                    "valid_from": valid.isoformat(), "source": source_text},
+            audit_action="environment.factor_add", entity="emission_factor",
+            detail=region, lookup=factor_row, spec=_FACTOR_SPEC,
+            stamps=("created_at",),
         )
-        store.audit(actor, "environment.factor_add", "emission_factor", code, region)
-        return entity.present(factor_row(store, code), _FACTOR_SPEC)
 
 
 list_factors = entity.lister(

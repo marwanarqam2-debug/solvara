@@ -64,13 +64,12 @@ def add_index(store: Store, actor: str, *, code: str, name: str, publisher: str 
     name = validate.require_name(name)
     publisher = validate.optional_text(publisher, "publisher", max_len=120)
     with store.transaction():
-        entity.require_unique_code(store, "price_indices", code, "price index")
-        store.execute(
-            "INSERT INTO price_indices(code, name, publisher, created_at)" " VALUES (?, ?, ?, ?)",
-            (code, name, publisher, now_stamp()),
+        return entity.create_row(
+            store, actor, table="price_indices", label="price index",
+            values={"code": code, "name": name, "publisher": publisher},
+            audit_action="index.add", entity="price_index", detail=name,
+            lookup=index_row, spec=_INDEX_SPEC, stamps=("created_at",),
         )
-        store.audit(actor, "index.add", "price_index", code, name)
-        return entity.present(index_row(store, code), _INDEX_SPEC)
 
 
 def list_indices(store: Store) -> list[Payload]:
