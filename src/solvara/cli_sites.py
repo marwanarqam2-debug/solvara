@@ -84,39 +84,33 @@ def register(sub: Any) -> None:
         "site",
         "generation sites",
         (
-            (
+            cc.cmd(
                 "add",
                 "add a site",
                 _add,
-                (
-                    cc.CODE_ARG,
-                    cc.arg("--name", required=True),
-                    cc.arg("--kind", required=True, choices=sites.SITE_KINDS),
-                    cc.arg("--grid-limit-kw", required=True),
-                    cc.arg("--timezone", default="UTC"),
-                    cc.arg("--commissioned-on"),
-                ),
+                cc.CODE_ARG,
+                cc.arg("--name", required=True),
+                cc.arg("--kind", required=True, choices=sites.SITE_KINDS),
+                cc.arg("--grid-limit-kw", required=True),
+                cc.arg("--timezone", default="UTC"),
+                cc.arg("--commissioned-on"),
             ),
-            (
+            cc.cmd(
                 "list",
                 "list sites",
                 _list,
-                (
-                    cc.arg("--status", choices=sites.SITE_STATUSES),
-                    cc.arg("--kind", choices=sites.SITE_KINDS),
-                    cc.arg("--search"),
-                ),
+                cc.arg("--status", choices=sites.SITE_STATUSES),
+                cc.arg("--kind", choices=sites.SITE_KINDS),
+                cc.arg("--search"),
             ),
-            ("show", "show one site", _show, (cc.CODE_ARG,)),
-            (
+            cc.cmd("show", "show one site", _show, cc.CODE_ARG),
+            cc.cmd(
                 "status",
                 "move a site through its lifecycle",
                 _status,
-                (
-                    cc.CODE_ARG,
-                    cc.arg("status", choices=sites.SITE_STATUSES),
-                ),
+                cc.CODE_ARG,
+                cc.arg("status", choices=sites.SITE_STATUSES),
             ),
-            ("capacity", "rated capacity vs grid limit", _capacity, (cc.CODE_ARG,)),
+            cc.cmd("capacity", "rated capacity vs grid limit", _capacity, cc.CODE_ARG),
         ),
     )

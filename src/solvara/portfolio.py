@@ -16,7 +16,7 @@ from datetime import datetime
 from solvara import competency_matrix
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import format_instant, parse_day, require_period
+from solvara.timeutil import parse_day, window_stamps
 from solvara.units import format_bp, format_cents, ratio_bp
 
 ASSET_KINDS = ("solar_array", "wind_turbine", "battery", "inverter")
@@ -251,8 +251,7 @@ def _fleet_totals(sites: list[Payload]) -> Payload:
 
 def audit_slice(store: Store, *, start: datetime, end: datetime) -> Payload:
     """Audit-trail counts by actor, action and entity in [start, end)."""
-    require_period(start, end, "audit window")
-    bounds = (format_instant(start), format_instant(end))
+    bounds = window_stamps(start, end, "audit window")
     grouped: dict[str, list[Payload]] = {}
     for dimension in ("actor", "action", "entity"):
         rows = store.fetch_all(

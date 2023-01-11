@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from solvara.entity import Spec, create_row, lifecycle_status, present, require_row
+from solvara.entity import Spec, create_row, lifecycle_status, presenter, row_lookup, row_presenter
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -37,13 +37,8 @@ _SPEC: Spec = (
 )
 
 
-def _present(row: Row) -> Payload:
-    return present(row, _SPEC)
-
-
-def get_site_row(store: Store, code: str) -> Row:
-    row = store.fetch_one("SELECT * FROM sites WHERE code = ?", (require_code(code),))
-    return require_row(row, "site", code)
+_present = row_presenter(_SPEC)
+get_site_row = row_lookup("SELECT * FROM sites", "sites", "site")
 
 
 def require_open_site(store: Store, code: str) -> Row:
@@ -145,8 +140,7 @@ def _require_all_assets_decommissioned(store: Store, site_id: int, code: str) ->
         )
 
 
-def get_site(store: Store, code: str) -> Payload:
-    return _present(get_site_row(store, code))
+get_site = presenter(get_site_row, _SPEC)
 
 
 def list_sites(

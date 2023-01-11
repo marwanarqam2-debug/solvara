@@ -214,8 +214,7 @@ _PERIOD_SELECT = (
 period_row = entity.row_lookup(_PERIOD_SELECT, "billing_periods", "billing period")
 
 
-def present_period(row: Row) -> Payload:
-    return entity.present(row, _PERIOD_SPEC)
+present_period = entity.row_presenter(_PERIOD_SPEC)
 
 
 def period_fixed_fee_cents(store: Store, contract: Row, window_start: date) -> int:

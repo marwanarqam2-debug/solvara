@@ -56,8 +56,7 @@ _AGREEMENT_SPEC: entity.Spec = (
 agreement_row = entity.row_lookup(_AGREEMENT_SELECT, "grid_agreements", "grid agreement")
 
 
-def _present_agreement(row: Row) -> Payload:
-    return entity.present(row, _AGREEMENT_SPEC)
+_present_agreement = entity.row_presenter(_AGREEMENT_SPEC)
 
 
 def add_agreement(
@@ -161,8 +160,7 @@ def set_agreement_status(store: Store, actor: str, code: str, status: str) -> Pa
     )
 
 
-def get_agreement(store: Store, code: str) -> Payload:
-    return _present_agreement(agreement_row(store, code))
+get_agreement = entity.presenter(agreement_row, _AGREEMENT_SPEC)
 
 
 list_agreements = entity.lister(

@@ -19,10 +19,10 @@ from solvara.entity import (
     Spec,
     lister,
     present,
-    require_row,
     require_second_person,
     require_status_change,
     require_unique_code,
+    row_lookup,
 )
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -105,13 +105,12 @@ def _validity_overlaps(
     return overlaps(a_start, a_end or far, b_start, b_end or far)
 
 
-def _tariff_row(store: Store, code: str) -> Row:
-    row = store.fetch_one(
-        "SELECT tariffs.*, sites.code AS site_code FROM tariffs"
-        " JOIN sites ON sites.id = tariffs.site_id WHERE tariffs.code = ?",
-        (require_code(code),),
-    )
-    return require_row(row, "tariff", code)
+_tariff_row = row_lookup(
+    "SELECT tariffs.*, sites.code AS site_code FROM tariffs"
+    " JOIN sites ON sites.id = tariffs.site_id",
+    "tariffs",
+    "tariff",
+)
 
 
 list_tariffs = lister(
@@ -174,13 +173,12 @@ def _present_settlement(store: Store, row: Row, lines: list[Payload] | None = No
     }
 
 
-def _settlement_row(store: Store, code: str) -> Row:
-    row = store.fetch_one(
-        "SELECT settlements.*, sites.code AS site_code FROM settlements"
-        " JOIN sites ON sites.id = settlements.site_id WHERE settlements.code = ?",
-        (require_code(code),),
-    )
-    return require_row(row, "settlement", code)
+_settlement_row = row_lookup(
+    "SELECT settlements.*, sites.code AS site_code FROM settlements"
+    " JOIN sites ON sites.id = settlements.site_id",
+    "settlements",
+    "settlement",
+)
 
 
 def get_settlement(store: Store, code: str) -> Payload:

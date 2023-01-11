@@ -19,7 +19,13 @@ from solvara.render import Payload
 from solvara.sites import require_open_site
 from solvara.store import Row, Store
 from solvara.timeutil import add_months, now_stamp, parse_day
-from solvara.units import format_cents, half_up_div, require_non_negative, require_positive
+from solvara.units import (
+    format_cents,
+    half_up_div,
+    require_bp,
+    require_non_negative,
+    require_positive,
+)
 
 LEASE_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
 PAYMENT_FREQUENCIES = ("monthly", "quarterly", "annual")
@@ -115,10 +121,7 @@ def add_lease(
     note = validate.optional_text(note, "note")
     require_positive(area_m2, "area_m2")
     require_non_negative(annual_rent_cents, "annual_rent")
-    if not 0 <= rent_escalation_bp <= 10_000:
-        raise ValidationError(
-            "rent escalation must be between 0 and 100 percent", code="escalation_out_of_range"
-        )
+    require_bp(rent_escalation_bp, "rent escalation", code="escalation_out_of_range")
     frequency = validate.require_choice(payment_frequency, PAYMENT_FREQUENCIES, "frequency")
     if not 0 <= notice_period_days <= 3650:
         raise ValidationError(

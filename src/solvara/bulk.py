@@ -6,10 +6,10 @@ rows land, bad rows roll back to their savepoint and are reported
 with their line number and the domain error code, and the answer is
 partial (exit 1 at the CLI) whenever any row failed. Nothing is
 silently skipped and a bad row never poisons its neighbours.
-Supported kinds: meter readings and telemetry samples (the two
-high-volume feeds), plus the land-lease, site-permit and insurance
-policy registers, which arrive as spreadsheet extracts when a site
-changes hands.
+Supported kinds: meter readings, telemetry samples and weather
+observations (the high-volume feeds), plus the land-lease,
+site-permit and insurance policy registers, which arrive as
+spreadsheet extracts when a site changes hands.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import io
 from collections.abc import Callable
 from pathlib import Path
 
-from solvara import insurance, leases, site_permits
+from solvara import insurance, leases, site_permits, weather
 from solvara.errors import SolvaraError, ValidationError
 from solvara.metering import add_reading
 from solvara.render import Payload
@@ -33,10 +33,11 @@ from solvara.units import (
     parse_percent_bp,
 )
 
-BULK_KINDS = ("readings", "samples", "leases", "sitepermits", "policies")
+BULK_KINDS = ("readings", "samples", "weather", "leases", "sitepermits", "policies")
 _COLUMNS: dict[str, tuple[str, ...]] = {
     "readings": ("meter", "at", "cumulative_kwh"),
     "samples": ("channel", "at", "value"),
+    "weather": ("code", "station", "at"),
     "leases": (
         "code",
         "site",
@@ -83,6 +84,29 @@ def _import_sample(store: Store, actor: str, row: dict[str, str]) -> None:
         value_milli=parse_milliunits(row["value"], "value"),
         quality=row.get("quality") or "good",
         source=row.get("source") or "",
+    )
+
+
+def _import_weather(store: Store, actor: str, row: dict[str, str]) -> None:
+    metrics: dict[str, int | None] = {}
+    for field, column in weather.METRIC_FIELDS.items():
+        text = row.get(field) or ""
+        if not text:
+            metrics[column] = None
+        elif column == "wind_dir_deg":
+            metrics[column] = _int_field(row, field, 0)
+        else:
+            metrics[column] = parse_milliunits(text, field)
+    weather.record_observation(
+        store,
+        actor,
+        code=row["code"],
+        station_code=row["station"],
+        at=row["at"],
+        quality=row.get("quality") or "actual",
+        source=row.get("source") or "",
+        note=row.get("note") or "",
+        **metrics,
     )
 
 
@@ -155,6 +179,7 @@ def _import_policy(store: Store, actor: str, row: dict[str, str]) -> None:
 _IMPORTERS: dict[str, Callable[[Store, str, dict[str, str]], None]] = {
     "readings": _import_reading,
     "samples": _import_sample,
+    "weather": _import_weather,
     "leases": _import_lease,
     "sitepermits": _import_site_permit,
     "policies": _import_policy,

@@ -9,10 +9,11 @@ from __future__ import annotations
 
 from solvara import entity, validate
 from solvara.assets import get_asset_row
-from solvara.errors import ConflictError, NotFoundError, ValidationError
+from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_stamp, now_utc, parse_instant
+from solvara.units import optional_bp
 
 PERMIT_STATUSES = ("requested", "issued", "active", "released", "cancelled")
 INSPECTION_RESULTS = ("pass", "conditional", "fail")
@@ -31,17 +32,13 @@ _PERMIT_SPEC: entity.Spec = (
 )
 
 
-def _permitasset_entity_row(store: Store, code: str) -> Row:
-    row = store.fetch_one(
-        "SELECT permits.*, assets.code AS asset_code, work_orders.code AS work_order_code"
-        " FROM permits JOIN assets ON assets.id = permits.asset_id"
-        " JOIN work_orders ON work_orders.id = permits.work_order_id"
-        " WHERE permits.code = ?",
-        (validate.require_code(code),),
-    )
-    if row is None:
-        raise NotFoundError(f"permit not found: {code}", code="permit_not_found")
-    return row
+_permitasset_entity_row = entity.row_lookup(
+    "SELECT permits.*, assets.code AS asset_code, work_orders.code AS work_order_code"
+    " FROM permits JOIN assets ON assets.id = permits.asset_id"
+    " JOIN work_orders ON work_orders.id = permits.work_order_id",
+    "permits",
+    "permit",
+)
 
 
 def request_permit(store: Store, actor: str, *, code: str, work_order_code: str) -> Payload:
@@ -186,8 +183,7 @@ def add_inspection(
     moment = parse_instant(at, "at")
     inspector = validate.require_name(inspector, "inspector", max_len=80)
     result = validate.require_choice(result, INSPECTION_RESULTS, "result")
-    if score_bp is not None and not 0 <= score_bp <= 10_000:
-        raise ValidationError("score must be 0-10000 basis points", code="bad_score")
+    score_bp = optional_bp(score_bp, "score", code="bad_score")
     if result == "fail" and not findings.strip():
         raise ValidationError("a failed inspection requires findings", code="note_required")
     with store.transaction():

@@ -13,6 +13,7 @@ from solvara.cli_common import (
     SITE_ARG,
     TO_ARG,
     arg,
+    cmd,
     command_group,
     entity_handler,
     lines_handler,
@@ -20,11 +21,11 @@ from solvara.cli_common import (
     path_handler,
     single_command,
     status_handler,
+    window_lines_handler,
     window_report_handler,
 )
 from solvara.render import Payload, kv, table
 from solvara.store import Store
-from solvara.timeutil import parse_instant
 from solvara.validate import require_actor
 
 _site_report = window_report_handler(
@@ -47,11 +48,9 @@ _asset_report = window_report_handler(
 )
 
 
-_fleet_report = lines_handler(
+_fleet_report = window_lines_handler(
     "report",
-    lambda a, s: reporting.fleet_performance(
-        s, start=parse_instant(a.from_at, "from"), end=parse_instant(a.to_at, "to")
-    ),
+    lambda a, s, start, end: reporting.fleet_performance(s, start=start, end=end),
     lambda report: table(
         list(report["sites"]),
         [
@@ -80,14 +79,9 @@ def _outage_lines(report: Payload) -> list[str]:
     return lines
 
 
-_outage_report = lines_handler(
+_outage_report = window_lines_handler(
     "report",
-    lambda a, s: reporting.outage_report(
-        s,
-        start=parse_instant(a.from_at, "from"),
-        end=parse_instant(a.to_at, "to"),
-        site_code=a.site,
-    ),
+    lambda a, s, start, end: reporting.outage_report(s, start=start, end=end, site_code=a.site),
     _outage_lines,
     "open_outages",
 )
@@ -191,43 +185,30 @@ def register(sub: Any) -> None:
         "report",
         "performance reports",
         (
-            (
-                "site",
-                "one site performance",
-                _site_report,
-                (
-                    SITE_ARG,
-                    FROM_ARG,
-                    TO_ARG,
-                ),
-            ),
-            (
+            cmd("site", "one site performance", _site_report, SITE_ARG, FROM_ARG, TO_ARG),
+            cmd(
                 "reconciliation",
                 "settlement/billing reconciliation",
                 _reconciliation_report,
-                (arg("--site"),),
+                arg("--site"),
             ),
-            (
+            cmd(
                 "asset",
                 "one asset availability and MTBF/MTTR",
                 _asset_report,
-                (arg("--asset", required=True), FROM_ARG, TO_ARG),
+                arg("--asset", required=True),
+                FROM_ARG,
+                TO_ARG,
             ),
-            (
+            cmd(
                 "outages",
                 "outage Pareto by cause and asset",
                 _outage_report,
-                (FROM_ARG, TO_ARG, arg("--site")),
+                FROM_ARG,
+                TO_ARG,
+                arg("--site"),
             ),
-            (
-                "fleet",
-                "all sites performance",
-                _fleet_report,
-                (
-                    FROM_ARG,
-                    TO_ARG,
-                ),
-            ),
+            cmd("fleet", "all sites performance", _fleet_report, FROM_ARG, TO_ARG),
         ),
     )
     single_command(sub, "export", "export all data as JSON", _export, (arg("path"),))
@@ -258,25 +239,21 @@ def register(sub: Any) -> None:
         "user",
         "user accounts and roles",
         (
-            (
+            cmd(
                 "add",
                 "add a user (first must be admin)",
                 _user_add,
-                (
-                    CODE_ARG,
-                    arg("--name", required=True),
-                    arg("--role", required=True, choices=access.ROLES),
-                ),
+                CODE_ARG,
+                arg("--name", required=True),
+                arg("--role", required=True, choices=access.ROLES),
             ),
-            ("list", "list users", _user_list, ()),
-            (
+            cmd("list", "list users", _user_list),
+            cmd(
                 "status",
                 "activate or disable a user",
                 _user_status,
-                (
-                    CODE_ARG,
-                    arg("status", choices=("active", "disabled")),
-                ),
+                CODE_ARG,
+                arg("status", choices=("active", "disabled")),
             ),
         ),
     )

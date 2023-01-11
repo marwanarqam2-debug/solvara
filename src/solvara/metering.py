@@ -19,7 +19,14 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_stamp, parse_day, parse_instant, require_period
+from solvara.timeutil import (
+    format_instant,
+    now_stamp,
+    optional_stamp,
+    parse_day,
+    parse_instant,
+    window_stamps,
+)
 from solvara.units import format_kwh, require_non_negative, require_positive
 
 METER_KINDS = ("generation", "export", "import", "charge", "discharge")
@@ -44,9 +51,7 @@ _METER_SPEC: entity.Spec = (
 )
 
 
-def get_meter_row(store: Store, code: str) -> Row:
-    row = store.fetch_one(f"{_SELECT} WHERE meters.code = ?", (validate.require_code(code),))
-    return entity.require_row(row, "meter", code)
+get_meter_row = entity.row_lookup(_SELECT, "meters", "meter")
 
 
 get_meter = entity.presenter(get_meter_row, _METER_SPEC)
@@ -257,31 +262,17 @@ def list_readings(
 ) -> list[Payload]:
     meter = get_meter_row(store, meter_code)
     presented = _with_deltas(_reading_rows(store, int(meter["id"])), int(meter["multiplier"]))
-    if since is not None:
-        start = format_instant(parse_instant(since, "since"))
-        presented = [item for item in presented if str(item["at"]) >= start]
-    if until is not None:
-        end = format_instant(parse_instant(until, "until"))
-        presented = [item for item in presented if str(item["at"]) < end]
-    return presented
+    start, end = optional_stamp(since, "since"), optional_stamp(until, "until")
+    return [
+        item
+        for item in presented
+        if (start is None or str(item["at"]) >= start) and (end is None or str(item["at"]) < end)
+    ]
 
 
-def intervals_between(
-    store: Store, *, site_code: str, kind: str, start: datetime, end: datetime
+def _intervals_for_meters(
+    store: Store, meters: list[Row], start_stamp: str, end_stamp: str
 ) -> list[Payload]:
-    """Meter intervals ending in [start, end), one entry per interval.
-
-    ``partial`` marks estimated/reset intervals and intervals that start
-    before the window, whose energy is not purely inside it.
-    """
-    require_period(start, end)
-    kind = validate.require_choice(kind, METER_KINDS, "kind")
-    site = get_site_row(store, site_code)
-    meters = store.fetch_all(
-        "SELECT * FROM meters WHERE site_id = ? AND kind = ? ORDER BY code",
-        (site["id"], kind),
-    )
-    start_stamp, end_stamp = format_instant(start), format_instant(end)
     intervals: list[Payload] = []
     for meter in meters:
         presented = _with_deltas(_reading_rows(store, int(meter["id"])), int(meter["multiplier"]))
@@ -303,6 +294,59 @@ def intervals_between(
     return intervals
 
 
+def intervals_between(
+    store: Store, *, site_code: str, kind: str, start: datetime, end: datetime
+) -> list[Payload]:
+    """Meter intervals ending in [start, end), one entry per interval.
+
+    ``partial`` marks estimated/reset intervals and intervals that start
+    before the window, whose energy is not purely inside it.
+    """
+    start_stamp, end_stamp = window_stamps(start, end)
+    kind = validate.require_choice(kind, METER_KINDS, "kind")
+    site = get_site_row(store, site_code)
+    meters = store.fetch_all(
+        "SELECT * FROM meters WHERE site_id = ? AND kind = ? ORDER BY code",
+        (site["id"], kind),
+    )
+    return _intervals_for_meters(store, meters, start_stamp, end_stamp)
+
+
+def asset_intervals_between(
+    store: Store, *, asset_code: str, kind: str, start: datetime, end: datetime
+) -> list[Payload]:
+    """Meter intervals for one asset ending in [start, end)."""
+    start_stamp, end_stamp = window_stamps(start, end)
+    kind = validate.require_choice(kind, METER_KINDS, "kind")
+    asset = get_asset_row(store, asset_code)
+    meters = store.fetch_all(
+        "SELECT * FROM meters WHERE asset_id = ? AND kind = ? ORDER BY code",
+        (asset["id"], kind),
+    )
+    return _intervals_for_meters(store, meters, start_stamp, end_stamp)
+
+
+def _energy_payload(intervals: list[Payload], start: datetime, end: datetime) -> Payload:
+    per_meter: dict[str, Payload] = {}
+    for interval in intervals:
+        entry = per_meter.setdefault(
+            str(interval["meter"]),
+            {"meter": interval["meter"], "energy_wh": 0, "partial": False},
+        )
+        entry["energy_wh"] = int(entry["energy_wh"]) + int(interval["energy_wh"])
+        entry["partial"] = bool(entry["partial"]) or bool(interval["partial"])
+    total_wh = sum(int(entry["energy_wh"]) for entry in per_meter.values())
+    return {
+        "from": format_instant(start),
+        "to": format_instant(end),
+        "energy_wh": total_wh,
+        "energy_kwh": format_kwh(total_wh),
+        "intervals": len(intervals),
+        "partial": any(bool(entry["partial"]) for entry in per_meter.values()),
+        "meters": [per_meter[code] for code in sorted(per_meter)],
+    }
+
+
 def energy_between(
     store: Store,
     *,
@@ -320,23 +364,25 @@ def energy_between(
     """
     site = get_site_row(store, site_code)
     intervals = intervals_between(store, site_code=site_code, kind=kind, start=start, end=end)
-    per_meter: dict[str, Payload] = {}
-    for interval in intervals:
-        entry = per_meter.setdefault(
-            str(interval["meter"]),
-            {"meter": interval["meter"], "energy_wh": 0, "partial": False},
-        )
-        entry["energy_wh"] = int(entry["energy_wh"]) + int(interval["energy_wh"])
-        entry["partial"] = bool(entry["partial"]) or bool(interval["partial"])
-    total_wh = sum(int(entry["energy_wh"]) for entry in per_meter.values())
+    return {"site": site["code"], "kind": kind, **_energy_payload(intervals, start, end)}
+
+
+def asset_energy_between(
+    store: Store, *, asset_code: str, kind: str, start: datetime, end: datetime
+) -> Payload:
+    """Energy of one meter kind on one asset over [start, end).
+
+    Same interval attribution and partial rules as ``energy_between``;
+    performance analytics score a turbine or array against its own
+    generation meters, not the whole site's.
+    """
+    asset = get_asset_row(store, asset_code)
+    intervals = asset_intervals_between(
+        store, asset_code=asset_code, kind=kind, start=start, end=end
+    )
     return {
-        "site": site["code"],
+        "asset": asset["code"],
+        "site": asset["site_code"],
         "kind": kind,
-        "from": format_instant(start),
-        "to": format_instant(end),
-        "energy_wh": total_wh,
-        "energy_kwh": format_kwh(total_wh),
-        "intervals": len(intervals),
-        "partial": any(bool(entry["partial"]) for entry in per_meter.values()),
-        "meters": [per_meter[code] for code in sorted(per_meter)],
+        **_energy_payload(intervals, start, end),
     }

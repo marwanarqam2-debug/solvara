@@ -78,7 +78,7 @@ def register(sub: cc.SubParsers) -> None:
         "warranty",
         "asset warranties",
         (
-            (
+            cc.cmd(
                 "add",
                 "add a warranty",
                 _E(
@@ -98,17 +98,15 @@ def register(sub: cc.SubParsers) -> None:
                         ),
                     ),
                 ),
-                (
-                    _C,
-                    _A("--asset", **_REQ),
-                    _A("--provider", **_REQ),
-                    _A("--kind", choices=wa.WARRANTY_KINDS, **_REQ),
-                    _A("--starts-on", **_REQ),
-                    _A("--ends-on", **_REQ),
-                    _A("--claim-limit-usd"),
-                ),
+                _C,
+                _A("--asset", **_REQ),
+                _A("--provider", **_REQ),
+                _A("--kind", choices=wa.WARRANTY_KINDS, **_REQ),
+                _A("--starts-on", **_REQ),
+                _A("--ends-on", **_REQ),
+                _A("--claim-limit-usd"),
             ),
-            (
+            cc.cmd(
                 "list",
                 "list warranties with remaining cover",
                 _L(
@@ -118,23 +116,26 @@ def register(sub: cc.SubParsers) -> None:
                         s, as_of=a.as_of, asset_code=a.asset, site_code=a.site
                     ),
                 ),
-                (_AS_OF, _A("--asset"), _A("--site")),
+                _AS_OF,
+                _A("--asset"),
+                _A("--site"),
             ),
-            (
+            cc.cmd(
                 "show",
                 "show one warranty",
                 _E(
                     "warranty", _WARRANTY, lambda a, s, u: wa.get_warranty(s, a.code, as_of=a.as_of)
                 ),
-                (_C, _AS_OF),
+                _C,
+                _AS_OF,
             ),
-            (
+            cc.cmd(
                 "void",
                 "void a warranty",
                 _E("warranty", _WARRANTY, lambda a, s, u: wa.void_warranty(s, u, a.code)),
-                (_C,),
+                _C,
             ),
-            (
+            cc.cmd(
                 "expiring",
                 "cover ending soon with unused limit",
                 _E(
@@ -144,7 +145,8 @@ def register(sub: cc.SubParsers) -> None:
                         s, as_of=a.as_of, within_days=a.within_days
                     ),
                 ),
-                (_AS_OF, cc.WITHIN_DAYS_ARG),
+                _AS_OF,
+                cc.WITHIN_DAYS_ARG,
             ),
         ),
     )
@@ -153,7 +155,7 @@ def register(sub: cc.SubParsers) -> None:
         "claim",
         "warranty claims",
         (
-            (
+            cc.cmd(
                 "add",
                 "draft a warranty claim",
                 _E(
@@ -169,15 +171,13 @@ def register(sub: cc.SubParsers) -> None:
                         fault_code=a.fault,
                     ),
                 ),
-                (
-                    _C,
-                    _A("--warranty", **_REQ),
-                    _A("--title", **_REQ),
-                    _A("--claimed-usd", **_REQ),
-                    _A("--fault"),
-                ),
+                _C,
+                _A("--warranty", **_REQ),
+                _A("--title", **_REQ),
+                _A("--claimed-usd", **_REQ),
+                _A("--fault"),
             ),
-            (
+            cc.cmd(
                 "list",
                 "list warranty claims",
                 _L(
@@ -187,16 +187,19 @@ def register(sub: cc.SubParsers) -> None:
                         s, warranty_code=a.warranty, asset_code=a.asset, status=a.status
                     ),
                 ),
-                (_A("--warranty"), _A("--asset"), _A("--status", choices=wa.CLAIM_STATUSES)),
+                _A("--warranty"),
+                _A("--asset"),
+                _A("--status", choices=wa.CLAIM_STATUSES),
             ),
-            ("show", "show one claim", _S("claim", _CLAIM, wa.get_claim), (_C,)),
-            (
+            cc.cmd("show", "show one claim", _S("claim", _CLAIM, wa.get_claim), _C),
+            cc.cmd(
                 "submit",
                 "submit inside the cover window",
                 _E("claim", _CLAIM, lambda a, s, u: wa.submit_claim(s, u, a.code, on=a.on)),
-                (_C, _A("--on", **_REQ)),
+                _C,
+                _A("--on", **_REQ),
             ),
-            (
+            cc.cmd(
                 "approve",
                 "approve a submitted claim",
                 _E(
@@ -211,9 +214,11 @@ def register(sub: cc.SubParsers) -> None:
                         note=a.note or "",
                     ),
                 ),
-                (_C, _A("--approved-usd"), _A("--note")),
+                _C,
+                _A("--approved-usd"),
+                _A("--note"),
             ),
-            (
+            cc.cmd(
                 "reject",
                 "reject a submitted claim",
                 _E(
@@ -221,7 +226,8 @@ def register(sub: cc.SubParsers) -> None:
                     _CLAIM,
                     lambda a, s, u: wa.decide_claim(s, u, a.code, approve=False, note=a.note or ""),
                 ),
-                (_C, _A("--note")),
+                _C,
+                _A("--note"),
             ),
             _claim_action("settle", "settle an approved claim", wa.settle_claim),
             _claim_action("withdraw", "withdraw a draft/submitted claim", wa.withdraw_claim),
@@ -232,7 +238,7 @@ def register(sub: cc.SubParsers) -> None:
         "environment",
         "emissions and certificates",
         (
-            (
+            cc.cmd(
                 "factor-add",
                 "add a regional emission factor",
                 _E(
@@ -248,31 +254,27 @@ def register(sub: cc.SubParsers) -> None:
                         source=a.source or "",
                     ),
                 ),
-                (
-                    _C,
-                    _A("--region", **_REQ),
-                    _A("--kg-per-mwh", **_REQ),
-                    _A("--valid-from", **_REQ),
-                    _A("--source"),
-                ),
+                _C,
+                _A("--region", **_REQ),
+                _A("--kg-per-mwh", **_REQ),
+                _A("--valid-from", **_REQ),
+                _A("--source"),
             ),
-            (
+            cc.cmd(
                 "factor-list",
                 "list emission factors",
                 _L("emission_factors", _FACTOR, lambda a, s: env.list_factors(s, region=a.region)),
-                (_A("--region"),),
+                _A("--region"),
             ),
-            (
+            cc.cmd(
                 "avoided",
                 "avoided emissions for one site",
                 _env_handler(site=True),
-                (_A("--site", **_REQ), *_WINDOW),
+                _A("--site", **_REQ),
+                *_WINDOW,
             ),
-            (
-                "fleet",
-                "avoided emissions across all sites",
-                _env_handler(site=False),
-                _WINDOW,
+            cc.cmd(
+                "fleet", "avoided emissions across all sites", _env_handler(site=False), *_WINDOW
             ),
         ),
     )

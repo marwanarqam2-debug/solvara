@@ -16,7 +16,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from solvara import metering
-from solvara.entity import Spec, lister, present, presenter, require_row, require_unique_code
+from solvara.entity import Spec, lister, present, presenter, require_unique_code, row_lookup
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
@@ -33,7 +33,9 @@ from solvara.units import (
     format_kw,
     format_kwh,
     half_up_div,
+    mean_int,
     ratio_bp,
+    require_bp,
     require_non_negative,
 )
 from solvara.validate import (
@@ -73,14 +75,7 @@ _SELECT = (
 )
 
 
-def _forecast_row(store: Store, code: str) -> Row:
-    row = store.fetch_one(f"{_SELECT} WHERE forecasts.code = ?", (require_code(code),))
-    return require_row(row, "forecast", code)
-
-
-def _require_bp(value: int, field: str) -> None:
-    if not 0 <= value <= 10_000:
-        raise ValidationError(f"{field} must be between 0% and 100%", code="percent_out_of_range")
+_forecast_row = row_lookup(_SELECT, "forecasts", "forecast")
 
 
 def add_forecast(
@@ -113,8 +108,8 @@ def add_forecast(
         )
     require_non_negative(expected_wh, "expected_energy")
     require_non_negative(expected_peak_w, "expected_peak")
-    _require_bp(confidence_bp, "confidence")
-    _require_bp(availability_bp, "availability")
+    require_bp(confidence_bp, "confidence")
+    require_bp(availability_bp, "availability")
     note = optional_text(note, "note")
     start_stamp, end_stamp = format_instant(start), format_instant(end)
     seconds = period_seconds(start, end)
@@ -301,12 +296,8 @@ def forecast_accuracy(
         "source": source,
         "forecasts": count,
         "partial": count == 0 or any(bool(s["partial"]) for s in scores),
-        "mean_abs_error_wh": (
-            half_up_div(sum(int(s["abs_error_wh"]) for s in scores), count) if count else None
-        ),
-        "bias_wh": (half_up_div(sum(int(s["error_wh"]) for s in scores), count) if count else None),
-        "mean_abs_error_bp": (
-            half_up_div(sum(mape_values), len(mape_values)) if mape_values else None
-        ),
+        "mean_abs_error_wh": mean_int([int(s["abs_error_wh"]) for s in scores]),
+        "bias_wh": mean_int([int(s["error_wh"]) for s in scores]),
+        "mean_abs_error_bp": mean_int(mape_values),
         "scores": scores,
     }

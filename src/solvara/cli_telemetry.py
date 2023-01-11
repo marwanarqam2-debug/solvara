@@ -9,7 +9,6 @@ from solvara import cli_common as cc
 from solvara import telemetry, telemetry_agg
 from solvara.render import Payload, kv, table
 from solvara.store import Store
-from solvara.timeutil import parse_instant
 from solvara.units import parse_milliunits
 
 _CHANNEL_KEYS: cc.Columns = [
@@ -52,14 +51,7 @@ def _record(args: argparse.Namespace, store: Store, actor: str) -> Payload:
     )
 
 
-def _summary(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = telemetry_agg.summary(
-        store,
-        channel_code=args.channel,
-        start=parse_instant(args.from_at, "from"),
-        end=parse_instant(args.to_at, "to"),
-        bucket=args.bucket,
-    )
+def _summary_lines(report: Payload) -> list[str]:
     lines = [
         f"{report['channel']} ({report['kind']} {report['unit']}):"
         f" {report['samples']}/{report['expected_samples']} samples,"
@@ -69,37 +61,37 @@ def _summary(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str]
         list(report["buckets"]),
         ["starts_at", "samples", "expected_samples", "average", "min_milli", "max_milli"],
     )
-    return {"summary": report}, lines, 1 if report["partial"] else 0
+    return lines
 
 
-def _gaps(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = telemetry_agg.gaps(
-        store,
-        channel_code=args.channel,
-        start=parse_instant(args.from_at, "from"),
-        end=parse_instant(args.to_at, "to"),
-    )
+_summary = cc.window_lines_handler(
+    "summary",
+    lambda a, s, start, end: telemetry_agg.summary(
+        s, channel_code=a.channel, start=start, end=end, bucket=a.bucket
+    ),
+    _summary_lines,
+    "partial",
+)
+
+
+def _gaps_lines(report: Payload) -> list[str]:
     lines = [
         f"{report['channel']}: {report['missing_samples']} missing of"
         f" {report['expected_samples']} expected samples"
     ]
     lines += table(list(report["gaps"]), ["starts_at", "ends_at", "missing_samples"])
-    return {"gaps": report}, lines, 1 if report["partial"] else 0
+    return lines
 
 
-def _quality(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = telemetry_agg.quality_report(
-        store,
-        channel_code=args.channel,
-        start=parse_instant(args.from_at, "from"),
-        end=parse_instant(args.to_at, "to"),
-        stuck_minimum=args.stuck_minimum,
-        spike_threshold_milli=(
-            parse_milliunits(args.spike_threshold, "spike_threshold")
-            if args.spike_threshold
-            else None
-        ),
-    )
+_gaps = cc.window_lines_handler(
+    "gaps",
+    lambda a, s, start, end: telemetry_agg.gaps(s, channel_code=a.channel, start=start, end=end),
+    _gaps_lines,
+    "partial",
+)
+
+
+def _quality_lines(report: Payload) -> list[str]:
     lines = kv(
         report,
         [
@@ -119,18 +111,27 @@ def _quality(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str]
         for run in report["stuck_runs"]
     ]
     lines += [f"spike at {spike['at']} delta {spike['delta_milli']}" for spike in report["spikes"]]
-    return {"quality": report}, lines, 0 if report["healthy"] else 1
+    return lines
 
 
-def _imbalance(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    report = telemetry_agg.imbalance(
-        store,
-        asset_code=args.asset,
-        kind=args.kind,
-        start=parse_instant(args.from_at, "from"),
-        end=parse_instant(args.to_at, "to"),
-        threshold_bp=args.threshold_bp,
-    )
+_quality = cc.window_lines_handler(
+    "quality",
+    lambda a, s, start, end: telemetry_agg.quality_report(
+        s,
+        channel_code=a.channel,
+        start=start,
+        end=end,
+        stuck_minimum=a.stuck_minimum,
+        spike_threshold_milli=(
+            parse_milliunits(a.spike_threshold, "spike_threshold") if a.spike_threshold else None
+        ),
+    ),
+    _quality_lines,
+    lambda report: not report["healthy"],
+)
+
+
+def _imbalance_lines(report: Payload) -> list[str]:
     lines = [
         f"{report['asset']} {report['kind']}: {report['flagged_channels']} flagged"
         f" of {report['assessed_channels']} assessed channels"
@@ -139,8 +140,22 @@ def _imbalance(args: argparse.Namespace, store: Store) -> tuple[Payload, list[st
         list(report["channels"]),
         ["channel", "group_label", "samples", "average_milli", "deviation_bp", "flagged"],
     )
-    negative = bool(report["flagged_channels"]) or bool(report["partial"])
-    return {"imbalance": report}, lines, 1 if negative else 0
+    return lines
+
+
+_imbalance = cc.window_lines_handler(
+    "imbalance",
+    lambda a, s, start, end: telemetry_agg.imbalance(
+        s,
+        asset_code=a.asset,
+        kind=a.kind,
+        start=start,
+        end=end,
+        threshold_bp=a.threshold_bp,
+    ),
+    _imbalance_lines,
+    lambda report: bool(report["flagged_channels"]) or bool(report["partial"]),
+)
 
 
 _channel_show = cc.show_handler("telemetry_channel", _CHANNEL_KEYS, telemetry.get_channel)
@@ -152,22 +167,20 @@ def register(sub: Any) -> None:
         "channel",
         "telemetry channels",
         (
-            (
+            cc.cmd(
                 "add",
                 "add a telemetry channel to an asset",
                 cc.entity_handler("telemetry_channel", _CHANNEL_KEYS, _add_channel),
-                (
-                    cc.CODE_ARG,
-                    cc.arg("--asset", required=True),
-                    cc.arg("--kind", required=True, choices=telemetry.CHANNEL_KINDS),
-                    cc.arg("--interval-seconds", type=int, default=300),
-                    cc.arg("--unit"),
-                    cc.arg("--group"),
-                    cc.arg("--min"),
-                    cc.arg("--max"),
-                ),
+                cc.CODE_ARG,
+                cc.arg("--asset", required=True),
+                cc.arg("--kind", required=True, choices=telemetry.CHANNEL_KINDS),
+                cc.arg("--interval-seconds", type=int, default=300),
+                cc.arg("--unit"),
+                cc.arg("--group"),
+                cc.arg("--min"),
+                cc.arg("--max"),
             ),
-            (
+            cc.cmd(
                 "list",
                 "list telemetry channels",
                 cc.list_handler(
@@ -177,14 +190,12 @@ def register(sub: Any) -> None:
                         s, asset_code=a.asset, kind=a.kind, status=a.status
                     ),
                 ),
-                (
-                    cc.arg("--asset"),
-                    cc.arg("--kind", choices=telemetry.CHANNEL_KINDS),
-                    cc.arg("--status", choices=("active", "retired")),
-                ),
+                cc.arg("--asset"),
+                cc.arg("--kind", choices=telemetry.CHANNEL_KINDS),
+                cc.arg("--status", choices=("active", "retired")),
             ),
-            ("show", "show one channel", _channel_show, (cc.CODE_ARG,)),
-            (
+            cc.cmd("show", "show one channel", _channel_show, cc.CODE_ARG),
+            cc.cmd(
                 "retire",
                 "retire a channel",
                 cc.entity_handler(
@@ -192,7 +203,7 @@ def register(sub: Any) -> None:
                     _CHANNEL_KEYS,
                     lambda a, s, actor: telemetry.retire_channel(s, actor, a.code),
                 ),
-                (cc.CODE_ARG,),
+                cc.CODE_ARG,
             ),
         ),
     )
@@ -201,7 +212,7 @@ def register(sub: Any) -> None:
         "sample",
         "telemetry samples",
         (
-            (
+            cc.cmd(
                 "add",
                 "record one sample",
                 cc.entity_handler(
@@ -209,15 +220,13 @@ def register(sub: Any) -> None:
                     ["channel", "at", "value", "unit", "quality", "out_of_range"],
                     _record,
                 ),
-                (
-                    cc.arg("channel"),
-                    cc.arg("--at", required=True),
-                    cc.arg("--value", required=True),
-                    cc.arg("--quality", default="good", choices=telemetry.SAMPLE_QUALITIES),
-                    cc.arg("--source"),
-                ),
+                cc.arg("channel"),
+                cc.arg("--at", required=True),
+                cc.arg("--value", required=True),
+                cc.arg("--quality", default="good", choices=telemetry.SAMPLE_QUALITIES),
+                cc.arg("--source"),
             ),
-            (
+            cc.cmd(
                 "list",
                 "list samples for a channel",
                 cc.list_handler(
@@ -227,12 +236,10 @@ def register(sub: Any) -> None:
                         s, a.channel, since=a.since, until=a.until, quality=a.quality
                     ),
                 ),
-                (
-                    cc.arg("channel"),
-                    cc.arg("--since"),
-                    cc.arg("--until"),
-                    cc.arg("--quality", choices=telemetry.SAMPLE_QUALITIES),
-                ),
+                cc.arg("channel"),
+                cc.arg("--since"),
+                cc.arg("--until"),
+                cc.arg("--quality", choices=telemetry.SAMPLE_QUALITIES),
             ),
         ),
     )
@@ -241,46 +248,42 @@ def register(sub: Any) -> None:
         "telemetry",
         "telemetry aggregation and data quality",
         (
-            (
+            cc.cmd(
                 "summary",
                 "bucketed averages with completeness",
                 _summary,
-                (
-                    cc.arg("--channel", required=True),
-                    cc.FROM_ARG,
-                    cc.TO_ARG,
-                    cc.arg("--bucket", default="hour", choices=telemetry_agg.BUCKETS),
-                ),
+                cc.arg("--channel", required=True),
+                cc.FROM_ARG,
+                cc.TO_ARG,
+                cc.arg("--bucket", default="hour", choices=telemetry_agg.BUCKETS),
             ),
-            (
+            cc.cmd(
                 "gaps",
                 "missing sample slots, coalesced",
                 _gaps,
-                (cc.arg("--channel", required=True), cc.FROM_ARG, cc.TO_ARG),
+                cc.arg("--channel", required=True),
+                cc.FROM_ARG,
+                cc.TO_ARG,
             ),
-            (
+            cc.cmd(
                 "quality",
                 "data-quality report for a channel",
                 _quality,
-                (
-                    cc.arg("--channel", required=True),
-                    cc.FROM_ARG,
-                    cc.TO_ARG,
-                    cc.arg("--stuck-minimum", type=int, default=5),
-                    cc.arg("--spike-threshold"),
-                ),
+                cc.arg("--channel", required=True),
+                cc.FROM_ARG,
+                cc.TO_ARG,
+                cc.arg("--stuck-minimum", type=int, default=5),
+                cc.arg("--spike-threshold"),
             ),
-            (
+            cc.cmd(
                 "imbalance",
                 "sibling channels against their mean",
                 _imbalance,
-                (
-                    cc.arg("--asset", required=True),
-                    cc.arg("--kind", required=True, choices=telemetry.CHANNEL_KINDS),
-                    cc.FROM_ARG,
-                    cc.TO_ARG,
-                    cc.arg("--threshold-bp", type=int, default=1000),
-                ),
+                cc.arg("--asset", required=True),
+                cc.arg("--kind", required=True, choices=telemetry.CHANNEL_KINDS),
+                cc.FROM_ARG,
+                cc.TO_ARG,
+                cc.arg("--threshold-bp", type=int, default=1000),
             ),
         ),
     )

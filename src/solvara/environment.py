@@ -19,7 +19,7 @@ from solvara.metering import energy_between
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_stamp, parse_day, require_period
+from solvara.timeutil import now_stamp, parse_day, window_stamps
 from solvara.units import format_milliunits, half_up_div
 
 _FACTOR_SELECT = "SELECT * FROM emission_factors"
@@ -108,7 +108,7 @@ def avoided_emissions(
     kind: str = "export",
 ) -> Payload:
     """Avoided CO2e and certificates for one site over a window."""
-    require_period(start, end)
+    start_stamp, end_stamp = window_stamps(start, end)
     site = get_site_row(store, site_code)
     factor = factor_for(store, region, start.date().isoformat())
     energy = energy_between(store, site_code=site_code, kind=kind, start=start, end=end)
@@ -121,8 +121,8 @@ def avoided_emissions(
         "site": site["code"],
         "region": region,
         "kind": kind,
-        "from": format_instant(start),
-        "to": format_instant(end),
+        "from": start_stamp,
+        "to": end_stamp,
         "energy_wh": energy_wh,
         "energy_kwh": energy["energy_kwh"],
         "factor_code": factor["code"],
@@ -139,7 +139,7 @@ def fleet_emissions(
     store: Store, *, region: str, start: datetime, end: datetime, kind: str = "export"
 ) -> Payload:
     """Avoided emissions across every site, partial sites flagged."""
-    require_period(start, end)
+    start_stamp, end_stamp = window_stamps(start, end)
     sites = store.fetch_all("SELECT code FROM sites ORDER BY code")
     reports = [
         avoided_emissions(
@@ -158,8 +158,8 @@ def fleet_emissions(
     return {
         "region": region,
         "kind": kind,
-        "from": format_instant(start),
-        "to": format_instant(end),
+        "from": start_stamp,
+        "to": end_stamp,
         "sites": reports,
         "energy_wh": total_wh,
         "avoided_co2e_kg": format_milliunits(avoided_milli_kg),

@@ -893,4 +893,73 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "CREATE INDEX pack_lines_pack_idx ON pack_lines(pack_id, section, metric)",
         ),
     ),
+    (
+        24,
+        (
+            """
+            CREATE TABLE weather_stations (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('met_mast','pyranometer','anemometer','combined')),
+                name TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('active','retired')),
+                sample_interval_seconds INTEGER NOT NULL DEFAULT 3600
+                    CHECK (sample_interval_seconds > 0
+                        AND sample_interval_seconds <= 86400),
+                installed_on TEXT,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX weather_stations_site_idx" " ON weather_stations(site_id, status, kind)",
+            """
+            CREATE TABLE weather_observations (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                station_id INTEGER NOT NULL REFERENCES weather_stations(id),
+                at TEXT NOT NULL,
+                irradiance_wm2_milli INTEGER
+                    CHECK (irradiance_wm2_milli IS NULL
+                        OR (irradiance_wm2_milli >= 0
+                            AND irradiance_wm2_milli <= 1500000)),
+                wind_speed_ms_milli INTEGER
+                    CHECK (wind_speed_ms_milli IS NULL
+                        OR (wind_speed_ms_milli >= 0
+                            AND wind_speed_ms_milli <= 75000)),
+                wind_dir_deg INTEGER
+                    CHECK (wind_dir_deg IS NULL
+                        OR (wind_dir_deg >= 0 AND wind_dir_deg <= 359)),
+                ambient_temp_c_milli INTEGER
+                    CHECK (ambient_temp_c_milli IS NULL
+                        OR (ambient_temp_c_milli >= -60000
+                            AND ambient_temp_c_milli <= 60000)),
+                module_temp_c_milli INTEGER
+                    CHECK (module_temp_c_milli IS NULL
+                        OR (module_temp_c_milli >= -40000
+                            AND module_temp_c_milli <= 110000)),
+                rainfall_mm_milli INTEGER
+                    CHECK (rainfall_mm_milli IS NULL
+                        OR (rainfall_mm_milli >= 0
+                            AND rainfall_mm_milli <= 500000)),
+                quality TEXT NOT NULL
+                    CHECK (quality IN ('actual','estimated','suspect')),
+                source TEXT NOT NULL DEFAULT '',
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE (station_id, at),
+                CHECK (irradiance_wm2_milli IS NOT NULL
+                    OR wind_speed_ms_milli IS NOT NULL
+                    OR ambient_temp_c_milli IS NOT NULL
+                    OR module_temp_c_milli IS NOT NULL
+                    OR rainfall_mm_milli IS NOT NULL)
+            )
+            """,
+            "CREATE INDEX weather_obs_station_at_idx" " ON weather_observations(station_id, at)",
+            "CREATE INDEX weather_obs_at_quality_idx" " ON weather_observations(at, quality)",
+        ),
+    ),
 )

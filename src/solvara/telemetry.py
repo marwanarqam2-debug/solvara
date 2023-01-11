@@ -80,8 +80,7 @@ _SPEC: entity.Spec = (
 channel_row = entity.row_lookup(_SELECT, "telemetry_channels", "telemetry channel")
 
 
-def _present(row: Row) -> Payload:
-    return entity.present(row, _SPEC)
+_present = entity.row_presenter(_SPEC)
 
 
 def add_channel(
@@ -159,8 +158,7 @@ def retire_channel(store: Store, actor: str, code: str) -> Payload:
         return _present(channel_row(store, code))
 
 
-def get_channel(store: Store, code: str) -> Payload:
-    return _present(channel_row(store, code))
+get_channel = entity.presenter(channel_row, _SPEC)
 
 
 list_channels = entity.lister(
@@ -286,8 +284,8 @@ def list_samples(
         if quality is not None
         else None
     )
-    since_stamp = timeutil.format_instant(timeutil.parse_instant(since, "since")) if since else None
-    until_stamp = timeutil.format_instant(timeutil.parse_instant(until, "until")) if until else None
+    since_stamp = timeutil.optional_stamp(since, "since")
+    until_stamp = timeutil.optional_stamp(until, "until")
     rows = store.fetch_all(
         f"{_SAMPLE_SELECT} WHERE telemetry_samples.channel_id = ?"
         " AND (? IS NULL OR telemetry_samples.at >= ?)"

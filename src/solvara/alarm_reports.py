@@ -21,7 +21,7 @@ from solvara.alarms import ALARM_STATUSES, ESCALATION_MINUTES, SEVERITIES
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Store
-from solvara.timeutil import format_instant, parse_instant, require_period
+from solvara.timeutil import format_instant, parse_instant, window_stamps
 from solvara.units import format_bp, ratio_bp, require_non_negative, require_positive
 from solvara.validate import optional_code
 
@@ -101,7 +101,7 @@ def flood_check(
     threshold: int = DEFAULT_FLOOD_THRESHOLD,
 ) -> Payload:
     """Raises plus re-raises at one site in [start, end) versus a threshold."""
-    require_period(start, end, "window")
+    start_stamp, end_stamp = window_stamps(start, end, "window")
     require_positive(threshold, "threshold")
     site = get_site_row(store, site_code)
     rows = store.fetch_all(
@@ -111,13 +111,13 @@ def flood_check(
         " WHERE alarms.site_id = ? AND alarm_events.kind IN ('raised', 're_raised')"
         " AND alarm_events.at >= ? AND alarm_events.at < ?"
         " GROUP BY alarm_rules.code ORDER BY raises DESC, alarm_rules.code",
-        (site["id"], format_instant(start), format_instant(end)),
+        (site["id"], start_stamp, end_stamp),
     )
     raises = sum(int(row["raises"]) for row in rows)
     return {
         "site": site["code"],
-        "from": format_instant(start),
-        "to": format_instant(end),
+        "from": start_stamp,
+        "to": end_stamp,
         "threshold": threshold,
         "raises": raises,
         "flooding": raises >= threshold,
@@ -174,9 +174,9 @@ def kpis(store: Store, *, site_code: str, start: datetime, end: datetime) -> Pay
     target and leave both sides of the ratio. Totals ride along
     with each mean so the arithmetic is checkable exactly.
     """
-    require_period(start, end, "window")
+    start_stamp, end_stamp = window_stamps(start, end, "window")
     site = get_site_row(store, site_code)
-    window = (site["id"], format_instant(start), format_instant(end))
+    window = (site["id"], start_stamp, end_stamp)
     raised_rows = store.fetch_all(
         f"{ALARM_SELECT} WHERE alarms.site_id = ?"
         " AND alarms.raised_at >= ? AND alarms.raised_at < ?"
@@ -230,8 +230,8 @@ def kpis(store: Store, *, site_code: str, start: datetime, end: datetime) -> Pay
     within_bp = ratio_bp(within, target_count)
     return {
         "site": site["code"],
-        "from": format_instant(start),
-        "to": format_instant(end),
+        "from": start_stamp,
+        "to": end_stamp,
         "raised": len(raised_rows),
         "cleared": int(cleared_row["n"]) if cleared_row else 0,
         "acked": ack_count,

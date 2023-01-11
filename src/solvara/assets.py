@@ -7,8 +7,9 @@ from solvara.entity import (
     create_row,
     lifecycle_status,
     lister,
-    present,
-    require_row,
+    presenter,
+    row_lookup,
+    row_presenter,
 )
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -69,8 +70,7 @@ _SPEC: Spec = (
 )
 
 
-def _present(row: Row) -> Payload:
-    return present(row, _SPEC)
+_present = row_presenter(_SPEC)
 
 
 _SELECT = (
@@ -79,9 +79,7 @@ _SELECT = (
 )
 
 
-def get_asset_row(store: Store, code: str) -> Row:
-    row = store.fetch_one(f"{_SELECT} WHERE assets.code = ?", (require_code(code),))
-    return require_row(row, "asset", code)
+get_asset_row = row_lookup(_SELECT, "assets", "asset")
 
 
 def resolve_site_asset(
@@ -192,8 +190,7 @@ def set_asset_status(store: Store, actor: str, code: str, status: str) -> Payloa
     )
 
 
-def get_asset(store: Store, code: str) -> Payload:
-    return _present(get_asset_row(store, code))
+get_asset = presenter(get_asset_row, _SPEC)
 
 
 list_assets = lister(

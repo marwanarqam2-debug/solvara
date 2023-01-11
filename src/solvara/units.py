@@ -116,6 +116,34 @@ def format_bp(bp: int | None) -> str:
     return f"{sign}{whole}.{frac:02d}%"
 
 
+def mean_int(values: list[int]) -> int | None:
+    """Half-up mean of integer values; None when there are none.
+
+    The one averaging rule for milli-unit samples and report figures,
+    so no module re-derives sum-over-count with its own rounding.
+    """
+    return half_up_div(sum(values), len(values)) if values else None
+
+
+def require_bp(value: int, field: str, *, code: str = "percent_out_of_range") -> int:
+    """A basis-point quantity inside 0..10000, with the caller's code."""
+    if not 0 <= value <= 10_000:
+        raise ValidationError(f"{field} must be between 0% and 100%", code=code)
+    return value
+
+
+def optional_bp(value: int | None, field: str, *, code: str = "percent_out_of_range") -> int | None:
+    """``require_bp`` for an optional quantity; None passes through."""
+    return require_bp(value, field, code=code) if value is not None else None
+
+
+def require_threshold_bp(value: int, field: str = "threshold") -> int:
+    """A deviation threshold in 1..10000 bp; zero would flag everything."""
+    if not 0 < value <= 10_000:
+        raise ValidationError(f"{field} must be 1..10000 bp", code="bad_threshold")
+    return value
+
+
 def require_non_negative(value: int, field: str) -> int:
     if value < 0:
         raise ValidationError(f"{field} must not be negative", code="negative_value")

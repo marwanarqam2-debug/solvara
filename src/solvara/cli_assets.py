@@ -11,6 +11,7 @@ from solvara.cli_common import (
     SITE_ARG,
     Columns,
     arg,
+    cmd,
     command_group,
     listing,
     show_handler,
@@ -73,39 +74,33 @@ def register(sub: Any) -> None:
         "asset",
         "generation and storage assets",
         (
-            (
+            cmd(
                 "add",
                 "add an asset",
                 _add,
-                (
-                    CODE_ARG,
-                    SITE_ARG,
-                    arg("--kind", required=True, choices=assets.ASSET_KINDS),
-                    arg("--name", required=True),
-                    arg("--rated-kw", required=True),
-                    arg("--capacity-kwh"),
-                    arg("--installed-on"),
-                ),
+                CODE_ARG,
+                SITE_ARG,
+                arg("--kind", required=True, choices=assets.ASSET_KINDS),
+                arg("--name", required=True),
+                arg("--rated-kw", required=True),
+                arg("--capacity-kwh"),
+                arg("--installed-on"),
             ),
-            (
+            cmd(
                 "list",
                 "list assets",
                 _list,
-                (
-                    arg("--site"),
-                    arg("--kind", choices=assets.ASSET_KINDS),
-                    arg("--status", choices=assets.ASSET_STATUSES),
-                ),
+                arg("--site"),
+                arg("--kind", choices=assets.ASSET_KINDS),
+                arg("--status", choices=assets.ASSET_STATUSES),
             ),
-            ("show", "show one asset", _show, (CODE_ARG,)),
-            (
+            cmd("show", "show one asset", _show, CODE_ARG),
+            cmd(
                 "status",
                 "move an asset through its lifecycle",
                 _status,
-                (
-                    CODE_ARG,
-                    arg("status", choices=assets.ASSET_STATUSES),
-                ),
+                CODE_ARG,
+                arg("status", choices=assets.ASSET_STATUSES),
             ),
         ),
     )

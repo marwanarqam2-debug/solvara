@@ -19,7 +19,7 @@ from solvara.assets import get_asset_row
 from solvara.render import Payload
 from solvara.sites import get_site_row, list_sites, site_capacity
 from solvara.store import Store
-from solvara.timeutil import format_instant, overlap_seconds, parse_instant, require_period
+from solvara.timeutil import format_instant, overlap_seconds, parse_instant, window_stamps
 from solvara.units import format_bp, format_kwh, ratio_bp
 
 
@@ -65,7 +65,7 @@ def outage_windows(
 
 
 def site_performance(store: Store, *, site_code: str, start: datetime, end: datetime) -> Payload:
-    require_period(start, end, "report window")
+    start_stamp, end_stamp = window_stamps(start, end, "report window")
     site = get_site_row(store, site_code)
     capacity = site_capacity(store, site_code)
     operating_w = int(capacity["operating_rated_w"])
@@ -109,8 +109,8 @@ def site_performance(store: Store, *, site_code: str, start: datetime, end: date
     partial = bool(generation["partial"] or export["partial"] or imported["partial"])
     return {
         "site": site["code"],
-        "from": format_instant(start),
-        "to": format_instant(end),
+        "from": start_stamp,
+        "to": end_stamp,
         "operating_rated_w": operating_w,
         "installed_rated_w": installed_w,
         "generation_wh": generation_wh,
@@ -129,13 +129,14 @@ def site_performance(store: Store, *, site_code: str, start: datetime, end: date
 
 
 def fleet_performance(store: Store, *, start: datetime, end: datetime) -> Payload:
+    start_stamp, end_stamp = window_stamps(start, end, "report window")
     sites = [
         site_performance(store, site_code=str(site["code"]), start=start, end=end)
         for site in list_sites(store)
     ]
     return {
-        "from": format_instant(start),
-        "to": format_instant(end),
+        "from": start_stamp,
+        "to": end_stamp,
         "sites": sites,
         "generation_wh": sum(int(site["generation_wh"]) for site in sites),
         "export_wh": sum(int(site["export_wh"]) for site in sites),
@@ -146,7 +147,7 @@ def fleet_performance(store: Store, *, start: datetime, end: datetime) -> Payloa
 
 def asset_performance(store: Store, *, asset_code: str, start: datetime, end: datetime) -> Payload:
     """One asset: availability, MTBF/MTTR, faults and open work."""
-    require_period(start, end, "report window")
+    start_stamp, end_stamp = window_stamps(start, end, "report window")
     asset = get_asset_row(store, asset_code)
     seconds = int((end - start).total_seconds())
     windows = outage_windows(store, start=start, end=end, asset_id=int(asset["id"]))
@@ -172,8 +173,8 @@ def asset_performance(store: Store, *, asset_code: str, start: datetime, end: da
         "kind": asset["kind"],
         "status": asset["status"],
         "rated_power_w": int(asset["rated_power_w"]),
-        "from": format_instant(start),
-        "to": format_instant(end),
+        "from": start_stamp,
+        "to": end_stamp,
         "window_seconds": seconds,
         "unplanned_outages": len(unplanned),
         "planned_outages": len(planned),
@@ -199,7 +200,7 @@ def outage_report(
     store: Store, *, start: datetime, end: datetime, site_code: str | None = None
 ) -> Payload:
     """Outage Pareto by cause and asset over the window."""
-    require_period(start, end, "report window")
+    start_stamp, end_stamp = window_stamps(start, end, "report window")
     site_id = int(get_site_row(store, site_code)["id"]) if site_code else None
     windows = outage_windows(store, start=start, end=end, site_id=site_id)
     by_cause: dict[str, dict[str, int]] = {}
@@ -217,8 +218,8 @@ def outage_report(
                 )
     unplanned = [window for window in windows if not window["planned"]]
     return {
-        "from": format_instant(start),
-        "to": format_instant(end),
+        "from": start_stamp,
+        "to": end_stamp,
         "site": site_code,
         "outages": len(windows),
         "unplanned_outages": len(unplanned),

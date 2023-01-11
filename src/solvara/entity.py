@@ -474,6 +474,15 @@ def insert_coded_row(
     store.audit(actor, audit_action, entity, str(values["code"]), detail)
 
 
+def row_presenter(spec: Spec) -> Callable[[Row], Payload]:
+    """Build the ``_present(row)`` presenter for one register spec."""
+
+    def present_row(row: Row) -> Payload:
+        return present(row, spec)
+
+    return present_row
+
+
 def presenter(lookup: Callable[[Store, str], Row], spec: Spec) -> Callable[[Store, str], Payload]:
     """Build the ``get_<entity>(store, code)`` presenter for one register.
 
