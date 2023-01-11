@@ -34,6 +34,21 @@ def observe(
     return run(*argv)
 
 
+def flag_suspects(run: Runner, *, as_json: bool = True) -> tuple[int, object, str]:
+    """Flag suspects over the seeded day window at SITE-01."""
+    return run(
+        "weather",
+        "flag-suspects",
+        "--site",
+        "SITE-01",
+        "--from",
+        "2026-06-01T00:00:00Z",
+        "--to",
+        "2026-06-02T00:00:00Z",
+        as_json=as_json,
+    )
+
+
 def test_station_register_lifecycle_and_errors(seeded: Runner) -> None:
     item = station(seeded)
     assert (item["site"], item["kind"], item["status"]) == ("SITE-01", "combined", "active")
@@ -420,32 +435,13 @@ def test_neighbour_suspects_and_flagging(seeded: Runner) -> None:
     )
     assert [f["metric"] for f in loose["flags"]] == ["ambient_temp_c_milli"]
     # Flagging marks suspect, audits, and is idempotent.
-    status, payload, _ = seeded(
-        "weather",
-        "flag-suspects",
-        "--site",
-        "SITE-01",
-        "--from",
-        "2026-06-01T00:00:00Z",
-        "--to",
-        "2026-06-02T00:00:00Z",
-    )
+    status, payload, _ = flag_suspects(seeded)
     assert status == 1
     assert payload["suspects"]["flagged_codes"] == ["OBS-D"]  # type: ignore[index]
     _, shown, _ = seeded("weather", "show", "OBS-D")
     assert shown["weather_observation"]["quality"] == "suspect"  # type: ignore[index]
     assert shown["weather_observation"]["irradiance_wm2_milli"] == 400_000  # type: ignore[index]
-    status, payload, text = seeded(
-        "weather",
-        "flag-suspects",
-        "--site",
-        "SITE-01",
-        "--from",
-        "2026-06-01T00:00:00Z",
-        "--to",
-        "2026-06-02T00:00:00Z",
-        as_json=False,
-    )
+    status, payload, text = flag_suspects(seeded, as_json=False)
     assert status == 0 and "flagged 0" in text
     _, audit, _ = seeded("audit", "--entity", "weather_observation", "--code", "OBS-D")
     actions = [entry["action"] for entry in audit["audit"]]  # type: ignore[index]

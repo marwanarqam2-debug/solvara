@@ -18,16 +18,21 @@ def _percent(text: str | None, field: str) -> int | None:
     return parse_percent_bp(text, field) if text else None
 
 
-_ratio = cc.window_lines_handler(
-    "performance",
-    lambda a, s, start, end: performance.performance_ratio(
+def _ratio_call(build: Any) -> Any:
+    """Ratio and summary share the site/station/min-PR window call."""
+    return lambda a, s, start, end: build(
         s,
         site_code=a.site,
         start=start,
         end=end,
         station_code=a.station,
         min_pr_bp=_percent(a.min_pr_percent, "min_pr_percent"),
-    ),
+    )
+
+
+_ratio = cc.window_lines_handler(
+    "performance",
+    _ratio_call(performance.performance_ratio),
     _kv_lines(
         [
             "site",
@@ -118,14 +123,7 @@ _baseline = cc.window_lines_handler(
 
 _summary = cc.window_lines_handler(
     "performance",
-    lambda a, s, start, end: performance_checks.site_summary(
-        s,
-        site_code=a.site,
-        start=start,
-        end=end,
-        station_code=a.station,
-        min_pr_bp=_percent(a.min_pr_percent, "min_pr_percent"),
-    ),
+    _ratio_call(performance_checks.site_summary),
     _kv_lines(
         [
             "site",
@@ -143,6 +141,13 @@ _summary = cc.window_lines_handler(
 )
 
 _STATION_ARG = cc.arg("--station", required=True)
+_RATIO_ARGS = (
+    cc.SITE_ARG,
+    cc.FROM_ARG,
+    cc.TO_ARG,
+    cc.arg("--station"),
+    cc.arg("--min-pr-percent"),
+)
 
 
 def register(sub: Any) -> None:
@@ -156,11 +161,7 @@ def register(sub: Any) -> None:
                 "ratio",
                 "performance ratio against irradiance",
                 _ratio,
-                cc.SITE_ARG,
-                cc.FROM_ARG,
-                cc.TO_ARG,
-                arg("--station"),
-                arg("--min-pr-percent"),
+                *_RATIO_ARGS,
             ),
             cmd(
                 "yield",
@@ -193,11 +194,7 @@ def register(sub: Any) -> None:
                 "summary",
                 "ratio, completeness and baseline",
                 _summary,
-                cc.SITE_ARG,
-                cc.FROM_ARG,
-                cc.TO_ARG,
-                arg("--station"),
-                arg("--min-pr-percent"),
+                *_RATIO_ARGS,
             ),
         ),
     )

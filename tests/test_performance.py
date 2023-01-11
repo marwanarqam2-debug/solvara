@@ -9,6 +9,21 @@ from tests.test_weather import observe, station
 WINDOW = "--from 2026-06-01T10:00:00Z --to 2026-06-01T12:00:00Z"
 
 
+def text_window(run: Runner, leaf: str) -> tuple[int, object, str]:
+    """Text-mode performance leaf over the seeded two-hour window."""
+    return run(
+        "performance",
+        leaf,
+        "--site",
+        "SITE-01",
+        "--from",
+        "2026-06-01T10:00:00Z",
+        "--to",
+        "2026-06-01T12:00:00Z",
+        as_json=False,
+    )
+
+
 def seed_ratio(run: Runner) -> None:
     """500 kWp array, mean irradiance 900 W/m2, 720 kWh over two hours."""
     station(run)
@@ -45,17 +60,7 @@ def test_performance_ratio_exact(seeded: Runner) -> None:
         f"performance ratio --site SITE-01 {WINDOW} --min-pr-percent 80",
         expect=0,
     )
-    status, _, text = seeded(
-        "performance",
-        "ratio",
-        "--site",
-        "SITE-01",
-        "--from",
-        "2026-06-01T10:00:00Z",
-        "--to",
-        "2026-06-01T12:00:00Z",
-        as_json=False,
-    )
+    status, _, text = text_window(seeded, "ratio")
     assert status == 0 and "80.00%" in text
 
 
@@ -165,17 +170,7 @@ def test_specific_yield_per_asset(seeded: Runner) -> None:
     assert first["specific_yield_wh_per_kwp"] == 1440
     assert first["capacity_factor_bp"] == 7200 and first["partial"] is False
     assert second["asset"] == "PV-02" and second["partial"] is True  # unmetered
-    status, _, text = seeded(
-        "performance",
-        "yield",
-        "--site",
-        "SITE-01",
-        "--from",
-        "2026-06-01T10:00:00Z",
-        "--to",
-        "2026-06-01T12:00:00Z",
-        as_json=False,
-    )
+    status, _, text = text_window(seeded, "yield")
     assert status == 1 and "PV-02" in text
 
 
@@ -302,29 +297,9 @@ def test_forecast_baseline_and_summary(seeded: Runner) -> None:
     assert summary["below_threshold_stations"] == 0
     assert summary["forecast_ratio_bp"] == 9000
     assert summary["partial"] is False
-    status, _, text = seeded(
-        "performance",
-        "summary",
-        "--site",
-        "SITE-01",
-        "--from",
-        "2026-06-01T10:00:00Z",
-        "--to",
-        "2026-06-01T12:00:00Z",
-        as_json=False,
-    )
+    status, _, text = text_window(seeded, "summary")
     assert status == 0 and "weather_completeness_bp" in text
-    status, _, text = seeded(
-        "performance",
-        "baseline",
-        "--site",
-        "SITE-01",
-        "--from",
-        "2026-06-01T10:00:00Z",
-        "--to",
-        "2026-06-01T12:00:00Z",
-        as_json=False,
-    )
+    status, _, text = text_window(seeded, "baseline")
     assert status == 0 and "90.00%" in text
 
 
