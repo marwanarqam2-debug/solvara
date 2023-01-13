@@ -130,10 +130,12 @@ WORK_ASSET_SITE_JOINS = (
 )
 
 
-def require_status_change(label: str, code: str, current: str, target: str) -> None:
+def require_status_change(
+    label: str, code: str, current: str, target: str, *, error_code: str = "already_in_status"
+) -> None:
     """Refuse a no-op status change; it is a conflict, not a success."""
     if target == current:
-        raise ConflictError(f"{label} {code} is already {target}", code="already_in_status")
+        raise ConflictError(f"{label} {code} is already {target}", code=error_code)
 
 
 def check_transition(
@@ -348,6 +350,7 @@ def set_status(
     audit_detail: str | None = None,
     extra: dict[str, object] | None = None,
     touch: bool = True,
+    error_code: str | None = None,
 ) -> None:
     """One-step status move inside the caller's transaction.
 
@@ -359,11 +362,18 @@ def set_status(
     if table not in CODED_TABLES:
         raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
     current = str(current_row["status"])
-    require_status_change(label, str(current_row["code"]), current, target)
+    if error_code is not None:
+        # Callers whose historical error code covers both the no-op
+        # and the wrong-state case (already_in_status, bad_transition).
+        require_status_change(
+            label, str(current_row["code"]), current, target, error_code=error_code
+        )
+    else:
+        require_status_change(label, str(current_row["code"]), current, target)
     if current not in allowed_from:
         raise ConflictError(
             f"{label} {current_row['code']} cannot move from {current} to {target}",
-            code="bad_transition",
+            code=error_code or "bad_transition",
         )
     if guard is not None:
         guard(current_row)
@@ -414,6 +424,8 @@ def transitioned(
     audit_detail: str | None = None,
     extra: dict[str, object] | Callable[[Row], dict[str, object]] | None = None,
     touch: bool = True,
+    error_code: str | None = None,
+    audit_detail_fn: Callable[[Row], str] | None = None,
 ) -> Payload:
     """Run ``set_status`` in a transaction and present the fresh row.
 
@@ -435,9 +447,10 @@ def transitioned(
             entity=entity,
             audit_action=audit_action,
             guard=guard,
-            audit_detail=audit_detail,
+            audit_detail=audit_detail_fn(row) if audit_detail_fn else audit_detail,
             extra=extra(row) if callable(extra) else extra,
             touch=touch,
+            error_code=error_code,
         )
         if present_row is not None:
             return present_row(store, code, row)

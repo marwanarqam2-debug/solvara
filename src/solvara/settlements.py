@@ -21,8 +21,8 @@ from solvara.entity import (
     lister,
     require_row,
     require_second_person,
-    require_status_change,
     require_unique_code,
+    transitioned,
 )
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -267,12 +267,7 @@ def create_settlement(
 def finalize_settlement(
     store: Store, actor: str, code: str, *, accept_partial: bool = False
 ) -> Payload:
-    with store.transaction():
-        row = _settlement_row(store, code)
-        if row["status"] != "draft":
-            raise ConflictError(
-                f"settlement {code} is {row['status']}, not draft", code="bad_transition"
-            )
+    def guard(row: Row) -> None:
         require_second_person(
             row["created_by"], actor, "the creator cannot finalize their own settlement"
         )
@@ -282,27 +277,30 @@ def finalize_settlement(
                 " to finalize anyway",
                 code="partial_settlement",
             )
-        store.execute(
-            "UPDATE settlements SET status = 'finalized', finalized_by = ? WHERE id = ?",
-            (actor, row["id"]),
-        )
-        store.audit(actor, "settlement.finalize", "settlement", str(row["code"]))
-        return _present_settlement(store, _settlement_row(store, code))
+
+    return transitioned(
+        store, actor, lookup=_settlement_row, code=code,
+        table="settlements", label="settlement", allowed_from=("draft",),
+        target="finalized", entity="settlement",
+        audit_action="settlement.finalize", audit_detail="", touch=False,
+        error_code="bad_transition", guard=guard,
+        extra={"finalized_by": actor},
+        present_row=lambda s, c, before: _present_settlement(s, _settlement_row(s, c)),
+    )
 
 
 def void_settlement(store: Store, actor: str, code: str, *, reason: str) -> Payload:
     reason = optional_text(reason, "reason")
     if not reason:
         raise ValidationError("voiding a settlement requires a reason", code="note_required")
-    with store.transaction():
-        row = _settlement_row(store, code)
-        require_status_change("settlement", code, str(row["status"]), "void")
-        store.execute(
-            "UPDATE settlements SET status = 'void', void_reason = ? WHERE id = ?",
-            (reason, row["id"]),
-        )
-        store.audit(actor, "settlement.void", "settlement", str(row["code"]), reason)
-        return _present_settlement(store, _settlement_row(store, code))
+    return transitioned(
+        store, actor, lookup=_settlement_row, code=code,
+        table="settlements", label="settlement",
+        allowed_from=("draft", "finalized"), target="void",
+        entity="settlement", audit_action="settlement.void",
+        audit_detail=reason, touch=False, extra={"void_reason": reason},
+        present_row=lambda s, c, before: _present_settlement(s, _settlement_row(s, c)),
+    )
 
 
 def list_settlements(store: Store, *, site_code: str | None = None) -> list[Payload]:

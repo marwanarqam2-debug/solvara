@@ -112,7 +112,6 @@ def add_channel(
     high = default_max if max_milli is None else max_milli
     if low is not None and high is not None and high <= low:
         raise ValidationError("channel max must exceed min", code="bad_bounds")
-    stamp = timeutil.format_instant(timeutil.now_utc())
     with store.transaction():
         asset = assets.get_asset_row(store, asset_code)
         allowed = KIND_ASSETS.get(kind)
@@ -123,40 +122,27 @@ def add_channel(
             )
         if asset["status"] == "decommissioned":
             raise ConflictError(f"asset {asset_code} is decommissioned", code="asset_closed")
-        entity.require_unique_code(store, "telemetry_channels", code, "telemetry channel")
-        store.execute(
-            "INSERT INTO telemetry_channels(code, asset_id, kind, unit, group_label,"
-            " sample_interval_seconds, min_milli, max_milli, status, created_at,"
-            " updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)",
-            (
-                code,
-                asset["id"],
-                kind,
-                unit,
-                group_label,
-                sample_interval_seconds,
-                low,
-                high,
-                stamp,
-                stamp,
-            ),
+        return entity.create_row(
+            store, actor, table="telemetry_channels", label="telemetry channel",
+            values={"code": code, "asset_id": asset["id"], "kind": kind,
+                    "unit": unit, "group_label": group_label,
+                    "sample_interval_seconds": sample_interval_seconds,
+                    "min_milli": low, "max_milli": high, "status": "active"},
+            audit_action="telemetry.channel_add", entity="telemetry_channel",
+            detail=f"{kind} on {asset_code}",
+            present_row=lambda s, c: _present(channel_row(s, c)),
         )
-        store.audit(
-            actor, "telemetry.channel_add", "telemetry_channel", code, f"{kind} on {asset_code}"
-        )
-        return _present(channel_row(store, code))
 
 
 def retire_channel(store: Store, actor: str, code: str) -> Payload:
-    with store.transaction():
-        row = channel_row(store, code)
-        entity.require_status_change("telemetry channel", code, str(row["status"]), "retired")
-        store.execute(
-            "UPDATE telemetry_channels SET status = 'retired', updated_at = ? WHERE id = ?",
-            (timeutil.format_instant(timeutil.now_utc()), row["id"]),
-        )
-        store.audit(actor, "telemetry.channel_retire", "telemetry_channel", str(row["code"]))
-        return _present(channel_row(store, code))
+    return entity.transitioned(
+        store, actor, lookup=channel_row, code=code,
+        table="telemetry_channels", label="telemetry channel",
+        allowed_from=("active",), target="retired",
+        entity="telemetry_channel", audit_action="telemetry.channel_retire",
+        audit_detail="",
+        present_row=lambda s, c, before: _present(channel_row(s, c)),
+    )
 
 
 def get_channel(store: Store, code: str) -> Payload:

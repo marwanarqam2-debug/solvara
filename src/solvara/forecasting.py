@@ -16,14 +16,20 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from solvara import metering
-from solvara.entity import Spec, lister, present, presenter, require_row, require_unique_code
+from solvara.entity import (
+    Spec,
+    create_row,
+    lister,
+    presenter,
+    require_row,
+    require_unique_code,
+)
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
 from solvara.store import Row, Store
 from solvara.timeutil import (
     format_instant,
-    now_stamp,
     parse_instant,
     period_seconds,
     require_period,
@@ -167,35 +173,19 @@ def add_forecast(
         for old_code in superseded:
             store.execute("UPDATE forecasts SET status = 'superseded' WHERE code = ?", (old_code,))
             store.audit(actor, "forecast.supersede", "forecast", old_code, f"by {code}")
-        store.execute(
-            "INSERT INTO forecasts(code, site_id, source, status, revision, issued_at,"
-            " valid_from, valid_to, expected_wh, expected_peak_w, confidence_bp,"
-            " availability_bp, note, created_at)"
-            " VALUES (?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                site["id"],
-                source,
-                revision,
-                format_instant(issued),
-                start_stamp,
-                end_stamp,
-                expected_wh,
-                expected_peak_w,
-                confidence_bp,
-                availability_bp,
-                note,
-                now_stamp(),
-            ),
+        return create_row(
+            store, actor, table="forecasts", label="forecast",
+            values={"code": code, "site_id": site["id"], "source": source,
+                    "status": "active", "revision": revision,
+                    "issued_at": format_instant(issued), "valid_from": start_stamp,
+                    "valid_to": end_stamp, "expected_wh": expected_wh,
+                    "expected_peak_w": expected_peak_w,
+                    "confidence_bp": confidence_bp,
+                    "availability_bp": availability_bp, "note": note},
+            audit_action="forecast.add", entity="forecast",
+            detail=f"{source} {site_code} {start_stamp}..{end_stamp} revision {revision}",
+            lookup=_forecast_row, spec=_SPEC, stamps=("created_at",),
         )
-        store.audit(
-            actor,
-            "forecast.add",
-            "forecast",
-            code,
-            f"{source} {site_code} {start_stamp}..{end_stamp} revision {revision}",
-        )
-        return present(_forecast_row(store, code), _SPEC)
 
 
 get_forecast = presenter(_forecast_row, _SPEC)

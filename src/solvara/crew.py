@@ -305,16 +305,12 @@ def add_shift(
 
 
 def cancel_shift(store: Store, actor: str, code: str) -> Payload:
-    with store.transaction():
-        found = store.fetch_one(
-            f"{_SHIFT_SELECT} WHERE shifts.code = ?", (validate.require_code(code),)
-        )
-        row = entity.require_row(found, "shift", code)
-        entity.require_status_change("shift", code, str(row["status"]), "cancelled")
-        store.execute("UPDATE shifts SET status = 'cancelled' WHERE id = ?", (row["id"],))
-        store.audit(actor, "shift.cancel", "shift", str(row["code"]))
-        updated = store.fetch_one(f"{_SHIFT_SELECT} WHERE shifts.code = ?", (code,))
-        return entity.present(entity.require_written(updated), _SHIFT_SPEC)
+    return entity.transitioned(
+        store, actor, lookup=shift_row, code=code, spec=_SHIFT_SPEC,
+        table="shifts", label="shift", allowed_from=("scheduled",),
+        target="cancelled", entity="shift", audit_action="shift.cancel",
+        audit_detail="", touch=False,
+    )
 
 
 list_shifts = entity.lister(

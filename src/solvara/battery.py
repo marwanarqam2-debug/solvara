@@ -173,7 +173,6 @@ def add_plan(
             "a state-of-charge reset requires a note explaining it", code="note_required"
         )
     start_stamp, end_stamp = format_instant(start), format_instant(end)
-    now = now_stamp()
     with store.transaction():
         asset = get_asset_row(store, asset_code)
         if asset["kind"] != "battery":
@@ -224,78 +223,45 @@ def add_plan(
                 f" band {format_bp(min_soc_bp)} to {format_bp(max_soc_bp)}",
                 code="soc_out_of_range",
             )
-        store.execute(
-            "INSERT INTO dispatch_plans(code, asset_id, direction, status, starts_at,"
-            " ends_at, power_w, efficiency_bp, initial_soc_bp, projected_soc_bp,"
-            " energy_wh, stored_wh, note, created_at, updated_at)"
-            " VALUES (?, ?, ?, 'scheduled', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                asset["id"],
-                direction,
-                start_stamp,
-                end_stamp,
-                power_w,
-                efficiency_bp,
-                initial_soc_bp,
-                projected,
-                energy_wh,
-                stored_wh,
-                note,
-                now,
-                now,
-            ),
+        return entity.create_row(
+            store, actor, table="dispatch_plans", label="dispatch plan",
+            values={"code": code, "asset_id": asset["id"], "direction": direction,
+                    "status": "scheduled", "starts_at": start_stamp,
+                    "ends_at": end_stamp, "power_w": power_w,
+                    "efficiency_bp": efficiency_bp, "initial_soc_bp": initial_soc_bp,
+                    "projected_soc_bp": projected, "energy_wh": energy_wh,
+                    "stored_wh": stored_wh, "note": note},
+            audit_action="battery.plan", entity="dispatch_plan",
+            detail=f"{direction} {asset_code} {start_stamp}..{end_stamp}",
+            lookup=_plan_row, spec=_SPEC,
         )
-        store.audit(
-            actor,
-            "battery.plan",
-            "dispatch_plan",
-            code,
-            f"{direction} {asset_code} {start_stamp}..{end_stamp}",
-        )
-        return entity.present(_plan_row(store, code), _SPEC)
 
 
 def complete_plan(store: Store, actor: str, code: str, *, final_soc_bp: int) -> Payload:
     require_bp(final_soc_bp, "final_soc", code="soc_out_of_range")
-    with store.transaction():
-        row = _plan_row(store, code)
-        if row["status"] != "scheduled":
-            raise ConflictError(
-                f"dispatch plan {code} is {row['status']} and cannot be completed",
-                code="already_in_status",
-            )
-        now = now_stamp()
-        store.execute(
-            "UPDATE dispatch_plans SET status = 'completed', final_soc_bp = ?,"
-            " completed_at = ?, completed_by = ?, updated_at = ? WHERE id = ?",
-            (final_soc_bp, now, actor, now, row["id"]),
-        )
-        variance = final_soc_bp - int(row["projected_soc_bp"])
-        store.audit(
-            actor,
-            "battery.complete",
-            "dispatch_plan",
-            str(row["code"]),
-            f"final_soc_bp={final_soc_bp} variance_bp={variance}",
-        )
-        return entity.present(_plan_row(store, code), _SPEC)
+    return entity.transitioned(
+        store, actor, lookup=_plan_row, code=code, spec=_SPEC,
+        table="dispatch_plans", label="dispatch plan",
+        allowed_from=("scheduled",), target="completed",
+        entity="dispatch_plan", audit_action="battery.complete",
+        error_code="already_in_status",
+        extra={"final_soc_bp": final_soc_bp, "completed_at": now_stamp(),
+               "completed_by": actor},
+        audit_detail_fn=lambda row: (
+            f"final_soc_bp={final_soc_bp} "
+            f"variance_bp={final_soc_bp - int(row['projected_soc_bp'])}"
+        ),
+    )
 
 
 def cancel_plan(store: Store, actor: str, code: str) -> Payload:
-    with store.transaction():
-        row = _plan_row(store, code)
-        if row["status"] != "scheduled":
-            raise ConflictError(
-                f"dispatch plan {code} is {row['status']} and cannot be cancelled",
-                code="already_in_status",
-            )
-        store.execute(
-            "UPDATE dispatch_plans SET status = 'cancelled', updated_at = ? WHERE id = ?",
-            (now_stamp(), row["id"]),
-        )
-        store.audit(actor, "battery.cancel", "dispatch_plan", str(row["code"]))
-        return entity.present(_plan_row(store, code), _SPEC)
+    return entity.transitioned(
+        store, actor, lookup=_plan_row, code=code, spec=_SPEC,
+        table="dispatch_plans", label="dispatch plan",
+        allowed_from=("scheduled",), target="cancelled",
+        entity="dispatch_plan", audit_action="battery.cancel",
+        error_code="already_in_status", audit_detail="",
+    )
 
 
 get_plan = entity.presenter(_plan_row, _SPEC)
