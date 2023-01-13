@@ -893,4 +893,112 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "CREATE INDEX pack_lines_pack_idx ON pack_lines(pack_id, section, metric)",
         ),
     ),
+    (
+        25,
+        (
+            """
+            CREATE TABLE market_prices (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                region TEXT NOT NULL,
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('day_ahead','intraday','balancing')),
+                period_start TEXT NOT NULL,
+                period_end TEXT NOT NULL,
+                price_micro_cents_per_kwh INTEGER NOT NULL,
+                source TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (period_end > period_start),
+                UNIQUE (region, kind, period_start)
+            )
+            """,
+            "CREATE INDEX market_prices_series_idx"
+            " ON market_prices(region, kind, period_start)",
+            """
+            CREATE TABLE trade_positions (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                region TEXT NOT NULL,
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('day_ahead','intraday','balancing')),
+                period_start TEXT NOT NULL,
+                period_end TEXT NOT NULL,
+                volume_wh INTEGER NOT NULL CHECK (volume_wh != 0),
+                price_micro_cents_per_kwh INTEGER NOT NULL,
+                counterparty TEXT NOT NULL,
+                status TEXT NOT NULL
+                    CHECK (status IN ('open','closed','settled')),
+                close_price_micro_cents_per_kwh INTEGER,
+                realized_pnl_cents INTEGER,
+                closed_by TEXT,
+                closed_at TEXT,
+                settled_by TEXT,
+                settled_at TEXT,
+                created_by TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (period_end > period_start),
+                CHECK ((status = 'open') = (close_price_micro_cents_per_kwh IS NULL)),
+                CHECK ((status = 'settled') = (settled_by IS NOT NULL))
+            )
+            """,
+            "CREATE INDEX trade_positions_site_idx"
+            " ON trade_positions(site_id, status, period_start)",
+            "CREATE INDEX trade_positions_series_idx"
+            " ON trade_positions(region, kind, period_start)",
+            """
+            CREATE TABLE ppa_terms (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                contract_id INTEGER NOT NULL UNIQUE REFERENCES contracts(id),
+                region TEXT NOT NULL,
+                price_kind TEXT NOT NULL CHECK (price_kind IN
+                    ('day_ahead','intraday','balancing')),
+                floor_micro_cents_per_kwh INTEGER NOT NULL,
+                cap_micro_cents_per_kwh INTEGER NOT NULL,
+                share_bp INTEGER NOT NULL
+                    CHECK (share_bp > 0 AND share_bp <= 10000),
+                settlement_kind TEXT NOT NULL
+                    CHECK (settlement_kind IN ('physical','financial')),
+                created_by TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (cap_micro_cents_per_kwh >= floor_micro_cents_per_kwh)
+            )
+            """,
+            "CREATE INDEX ppa_terms_region_idx ON ppa_terms(region, price_kind)",
+            """
+            CREATE TABLE ppa_settlements (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                ppa_id INTEGER NOT NULL REFERENCES ppa_terms(id),
+                period_start TEXT NOT NULL,
+                period_end TEXT NOT NULL,
+                export_wh INTEGER NOT NULL CHECK (export_wh >= 0),
+                slots INTEGER NOT NULL CHECK (slots > 0),
+                price_sum_micro_cents_per_kwh INTEGER NOT NULL,
+                floor_bound INTEGER NOT NULL CHECK (floor_bound IN (0, 1)),
+                cap_bound INTEGER NOT NULL CHECK (cap_bound IN (0, 1)),
+                amount_cents INTEGER NOT NULL,
+                partial INTEGER NOT NULL CHECK (partial IN (0, 1)),
+                status TEXT NOT NULL
+                    CHECK (status IN ('draft','finalized','void')),
+                created_by TEXT NOT NULL,
+                finalized_by TEXT,
+                void_reason TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (period_end > period_start),
+                CHECK (floor_bound + cap_bound <= 1)
+            )
+            """,
+            "CREATE INDEX ppa_settlements_ppa_idx"
+            " ON ppa_settlements(ppa_id, status, period_start)",
+        ),
+    ),
 )
