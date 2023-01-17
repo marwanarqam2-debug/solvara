@@ -31,6 +31,7 @@ from solvara import (
     cli_insurance,
     cli_lease,
     cli_maintenance,
+    cli_market,
     cli_metering,
     cli_parts,
     cli_planning,
@@ -88,6 +89,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_documents.register,
     cli_training.register,
     cli_portfolio.register,
+    cli_market.register,
 )
 
 
@@ -297,6 +299,14 @@ MUTATING = frozenset(
         "training record-add",
         "competency requirement-add",
         "competency requirement-status",
+        "market price-add",
+        "trade add",
+        "trade close",
+        "trade settle",
+        "ppa add",
+        "ppa settle",
+        "ppa finalize",
+        "ppa void",
         "pack add",
         "pack generate",
         "pack approve",
