@@ -826,6 +826,79 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `portfolio audit --from TIMESTAMP --to TIMESTAMP` — audit-trail
   slice counts by actor, action and entity over the window.
 
+## Market prices, trading and PPA settlement
+
+Prices are USD per kWh parsed exactly into micro-cents; volumes are
+kWh parsed exactly into watt-hours (negative volume is a short
+position). Market periods align to the hour and span whole hours.
+Money is exact USD cents: a P&L, imbalance charge or PPA amount
+that is not a whole number of cents is refused, never rounded.
+
+- `market price-add CODE --region REGION --kind day_ahead|intraday|balancing --period-start TIMESTAMP --period-end TIMESTAMP --price-usd-per-kwh USD --source TEXT [--note TEXT]`
+  — one hourly price slot in an uppercase region code (`GB`,
+  `DE-LU`); prices may be negative, overlapping slots in the same
+  series are refused. `market price-list [--region REGION]
+  [--kind KIND] [--from TIMESTAMP] [--to TIMESTAMP]`,
+  `market price-show CODE`.
+- `market completeness --region REGION --kind KIND --from TIMESTAMP --to TIMESTAMP`
+  — expected/present/missing hourly slots with the missing slot
+  starts listed; exits `1` while any slot is missing.
+- `market average --region REGION --kind KIND --from TIMESTAMP --to TIMESTAMP`
+  — exact price sum over slots, whole micro-cent average when it
+  divides exactly (null when fractional), min/max, and the same
+  completeness fields; exits `1` while incomplete.
+- `trade add CODE --site SITE --region REGION --kind KIND --from TIMESTAMP --to TIMESTAMP --volume-kwh KWH --price-usd-per-kwh USD --counterparty TEXT [--note TEXT]`
+  — open a signed position (positive long, negative short, zero
+  refused). Absolute open volume overlapping the period must stay
+  within the site's rated capacity hours (installed rated watts
+  times period hours); breaching the limit is refused.
+  `trade list [--site SITE] [--status open|closed|settled]
+  [--region REGION] [--kind KIND]`, `trade show CODE`.
+- `trade close CODE --close-price-usd-per-kwh USD` — close an open
+  position, realizing exact P&L (signed volume times close-minus-
+  trade price). `trade settle CODE` — a second person settles a
+  closed position; the closer cannot settle their own.
+- `trade pnl CODE` — realized P&L for closed/settled positions;
+  mark-to-market against the complete hourly series for open ones
+  (a missing slot is a conflict, not an estimate).
+- `trade limits --site SITE --from TIMESTAMP --to TIMESTAMP` —
+  rated watts, capacity-hour limit, absolute open volume,
+  headroom and utilization bp; exits `1` when over the limit.
+- `trade hedge --site SITE --from TIMESTAMP --to TIMESTAMP [--source TEXT]`
+  — net/gross open volume of positions inside the window against
+  active forecast generation in the window, hedge ratio in bp;
+  exits `1` when over-hedged (net long above forecast) or when no
+  forecast covers the window (partial).
+- `trade imbalance --site SITE --region REGION --from TIMESTAMP --to TIMESTAMP [--forecast-kwh KWH] [--actual-kwh KWH] [--source TEXT]`
+  — deviation (actual minus forecast) priced at the complete
+  balancing series: a shortfall is a positive charge, a surplus a
+  credit. Forecast defaults to active forecasts in the window,
+  actual to metered generation (partial metering exits `1`).
+- `trade report --from TIMESTAMP --to TIMESTAMP [--site SITE]` —
+  per-site and total position counts, long/short/net open volume,
+  realized and settled P&L, mark-to-market of priceable open
+  positions (unpriced ones counted), and finalized PPA settlement
+  counts/amounts; exits `1` while any open position is unpriced.
+- `ppa add CODE --contract CONTRACT --region REGION [--price-kind KIND] --floor-usd-per-kwh USD --cap-usd-per-kwh USD [--share-percent PCT] [--settlement-kind physical|financial] [--note TEXT]`
+  — attach floor/cap/share terms to a contract of kind `ppa`, once
+  per contract; cap must not be below floor, share in (0, 100].
+  `ppa list [--site SITE] [--contract CONTRACT] [--region REGION]
+  [--settlement-kind KIND]`, `ppa show CODE`.
+- `ppa settle CODE --ppa PPA --from TIMESTAMP --to TIMESTAMP` —
+  draft settlement for a period inside the active contract:
+  metered export priced at the clamped average of the complete
+  hourly series, floor/cap binding flagged. Physical terms pay
+  the shared export at the clamped price; financial terms settle
+  only the clamped-minus-market gap on the shared export
+  (positive at the floor, negative at the cap). Overlapping
+  non-void settlements are refused; partial metering is flagged.
+- `ppa settlements [--ppa PPA] [--status draft|finalized|void]`,
+  `ppa settlement-show CODE`.
+- `ppa finalize CODE [--accept-partial]` — a second person
+  finalizes; partial metering needs `--accept-partial`.
+  `ppa void CODE --reason TEXT` — void with a reason, freeing the
+  period for a corrected settlement.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,
