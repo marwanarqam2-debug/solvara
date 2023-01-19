@@ -26,6 +26,9 @@ from solvara.render import Payload
 
 FieldSpec = tuple[str, str | None, Callable[[Any], Any] | None, dict[str, Any]]
 
+# Shared required-flag kwargs, typed for unpacking into field().
+REQ: dict[str, Any] = {"required": True}
+
 
 def field(
     flag: str,
@@ -183,7 +186,8 @@ def milli(label: str) -> Callable[[Any], Any]:
 
 def const(kw: str, value: Any) -> FieldSpec:
     """A fixed domain argument with no CLI flag (approve=True and kin)."""
-    return ("", kw, lambda _ignored, fixed=value: fixed, {})
+    convert: Callable[[Any], Any] = lambda _ignored: value  # noqa: E731
+    return ("", kw, convert, {})
 
 
 def or_empty(value: Any) -> Any:

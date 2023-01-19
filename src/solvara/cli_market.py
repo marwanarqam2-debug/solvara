@@ -25,12 +25,11 @@ _SETTLEMENT: cc.Columns = [
     "export_kwh", "floor_bound", "cap_bound", "amount_usd", "partial", "status",
 ]
 _F, _E, _L, _R = cf.field, cf.entity_command, cf.list_command, cf.read_command
-_REQ = {"required": True}
-_FROM = _F("--from", kw="period_start", dest="from_at", **_REQ)
-_TO = _F("--to", kw="period_end", dest="to_at", **_REQ)
-_REGION = _F("--region", **_REQ)
-_KIND = _F("--kind", choices=market.PRICE_KINDS, **_REQ)
-_SITE = _F("--site", kw="site_code", **_REQ)
+_FROM = _F("--from", kw="period_start", dest="from_at", **cf.REQ)
+_TO = _F("--to", kw="period_end", dest="to_at", **cf.REQ)
+_REGION = _F("--region", **cf.REQ)
+_KIND = _F("--kind", choices=market.PRICE_KINDS, **cf.REQ)
+_SITE = _F("--site", kw="site_code", **cf.REQ)
 _SERIES = (_REGION, _KIND, _FROM, _TO)
 
 
@@ -41,10 +40,10 @@ def _market_group(sub: cc.SubParsers) -> None:
             _E("price-add", "record one hourly price slot", "market_price",
                _PRICE, market.add_price, (
                    _F("code"), _REGION, _KIND,
-                   _F("--period-start", **_REQ), _F("--period-end", **_REQ),
+                   _F("--period-start", **cf.REQ), _F("--period-end", **cf.REQ),
                    _F("--price-usd-per-kwh", kw="price_micro_cents_per_kwh",
-                      conv=cf.price("price"), **_REQ),
-                   _F("--source", **_REQ), _F("--note", conv=cf.or_empty),
+                      conv=cf.price("price"), **cf.REQ),
+                   _F("--source", **cf.REQ), _F("--note", conv=cf.or_empty),
                )),
             _L("price-list", "list market prices", "market_prices", _PRICE,
                market.list_prices, (
@@ -76,10 +75,10 @@ def _trade_group(sub: cc.SubParsers) -> None:
                _POSITION, trading.add_position, (
                    _F("code"), _SITE, _REGION, _KIND, _FROM, _TO,
                    _F("--volume-kwh", kw="volume_wh", conv=cf.energy("volume_kwh"),
-                      **_REQ),
+                      **cf.REQ),
                    _F("--price-usd-per-kwh", kw="price_micro_cents_per_kwh",
-                      conv=cf.price("price"), **_REQ),
-                   _F("--counterparty", **_REQ), _F("--note", conv=cf.or_empty),
+                      conv=cf.price("price"), **cf.REQ),
+                   _F("--counterparty", **cf.REQ), _F("--note", conv=cf.or_empty),
                )),
             _L("list", "list trade positions", "trade_positions", _POSITION,
                trading.list_positions, (
@@ -94,7 +93,7 @@ def _trade_group(sub: cc.SubParsers) -> None:
                    _F("code"),
                    _F("--close-price-usd-per-kwh",
                       kw="close_price_micro_cents_per_kwh",
-                      conv=cf.price("close_price"), **_REQ),
+                      conv=cf.price("close_price"), **cf.REQ),
                )),
             _E("settle", "settle a closed position (second person)",
                "trade_position", _POSITION, trading.settle_position, (_F("code"),)),
@@ -140,14 +139,14 @@ def _ppa_group(sub: cc.SubParsers) -> None:
         (
             _E("add", "attach floor/cap/share terms to a ppa contract", "ppa",
                _TERMS, ppa.add_terms, (
-                   _F("code"), _F("--contract", kw="contract_code", **_REQ),
+                   _F("code"), _F("--contract", kw="contract_code", **cf.REQ),
                    _REGION,
                    _F("--price-kind", choices=market.PRICE_KINDS,
                       default="day_ahead"),
                    _F("--floor-usd-per-kwh", kw="floor_micro_cents_per_kwh",
-                      conv=cf.price("floor_price"), **_REQ),
+                      conv=cf.price("floor_price"), **cf.REQ),
                    _F("--cap-usd-per-kwh", kw="cap_micro_cents_per_kwh",
-                      conv=cf.price("cap_price"), **_REQ),
+                      conv=cf.price("cap_price"), **cf.REQ),
                    _F("--share-percent", kw="share_bp", conv=cf.percent("share"),
                       default="100"),
                    _F("--settlement-kind", choices=ppa.SETTLEMENT_KINDS,
@@ -163,7 +162,7 @@ def _ppa_group(sub: cc.SubParsers) -> None:
                ppa.get_terms, (_F("code"),)),
             _E("settle", "create a draft PPA settlement for a period",
                "ppa_settlement", _SETTLEMENT, ppa_settlements.settle_ppa, (
-                   _F("code"), _F("--ppa", kw="ppa_code", **_REQ), _FROM, _TO,
+                   _F("code"), _F("--ppa", kw="ppa_code", **cf.REQ), _FROM, _TO,
                )),
             _L("settlements", "list PPA settlements", "ppa_settlements",
                _SETTLEMENT, ppa_settlements.list_settlements, (
@@ -178,7 +177,7 @@ def _ppa_group(sub: cc.SubParsers) -> None:
                (_F("code"), _F("--accept-partial", action="store_true"))),
             _E("void", "void a PPA settlement with a reason", "ppa_settlement",
                _SETTLEMENT, ppa_settlements.void_settlement,
-               (_F("code"), _F("--reason", **_REQ))),
+               (_F("code"), _F("--reason", **cf.REQ))),
         ),
     )
 

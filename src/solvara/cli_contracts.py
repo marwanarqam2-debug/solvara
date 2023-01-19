@@ -28,7 +28,6 @@ _PERIOD_COLUMNS: cc.Columns = [
     ("due_on", "due"), "status", ("amount_usd", "amount USD"),
 ]
 _F, _E, _L, _R = cf.field, cf.entity_command, cf.list_command, cf.read_command
-_REQ = {"required": True}
 
 
 def _generate(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
@@ -83,10 +82,10 @@ def register(sub: Any) -> None:
         (
             _E("add", "add a draft contract", "contract", _CONTRACT_KEYS,
                contracts.add_contract, (
-                   _F("code"), _F("--site", kw="site_code", **_REQ),
-                   _F("--counterparty", **_REQ),
-                   _F("--kind", choices=contracts.CONTRACT_KINDS, **_REQ),
-                   _F("--starts-on", **_REQ), _F("--ends-on", **_REQ),
+                   _F("code"), _F("--site", kw="site_code", **cf.REQ),
+                   _F("--counterparty", **cf.REQ),
+                   _F("--kind", choices=contracts.CONTRACT_KINDS, **cf.REQ),
+                   _F("--starts-on", **cf.REQ), _F("--ends-on", **cf.REQ),
                    _F("--billing-cycle", default="monthly",
                       choices=contracts.BILLING_CYCLES),
                    _F("--payment-terms-days", type=int, default=30),
@@ -128,7 +127,7 @@ def register(sub: Any) -> None:
                "billing_period", _PERIOD_KEYS, billing.pay_period, (
                    _F("code"),
                    _F("--amount-usd", kw="amount_cents",
-                      conv=cf.money("amount_usd"), **_REQ),
+                      conv=cf.money("amount_usd"), **cf.REQ),
                )),
             _E("void", "void an open billing period", "billing_period",
                _PERIOD_KEYS, billing.void_period, (_F("code"),)),

@@ -11,9 +11,8 @@ _BUDGET: cc.Columns = [
     "unallocated_cents", "status", "created_by", "approved_by",
 ]
 _F, _E, _L, _R = cf.field, cf.entity_command, cf.list_command, cf.read_command
-_REQ = {"required": True}
-_AMOUNT = _F("--amount-usd", kw="amount_cents", conv=cf.money("amount"), **_REQ)
-_CATEGORY = _F("--category", choices=budgets.BUDGET_CATEGORIES, **_REQ)
+_AMOUNT = _F("--amount-usd", kw="amount_cents", conv=cf.money("amount"), **cf.REQ)
+_CATEGORY = _F("--category", choices=budgets.BUDGET_CATEGORIES, **cf.REQ)
 
 
 def register(sub: cc.SubParsers) -> None:
@@ -24,7 +23,7 @@ def register(sub: cc.SubParsers) -> None:
         (
             _E("add", "add a draft annual budget (fleet when no site)", "budget",
                _BUDGET, budgets.add_budget, (
-                   _F("code"), _F("--year", type=int, **_REQ),
+                   _F("code"), _F("--year", type=int, **cf.REQ),
                    _F("--site", kw="site_code"), _AMOUNT,
                )),
             _L("list", "list budgets", "budgets", _BUDGET, budgets.list_budgets, (
@@ -36,7 +35,7 @@ def register(sub: cc.SubParsers) -> None:
                budgets.get_budget, (_F("code"),)),
             _E("allocate", "set one category/month allocation", "budget", _BUDGET,
                budgets.allocate_budget, (
-                   _F("code"), _CATEGORY, _F("--month", type=int, **_REQ), _AMOUNT,
+                   _F("code"), _CATEGORY, _F("--month", type=int, **cf.REQ), _AMOUNT,
                )),
             _E("phase", "phase a category total evenly over twelve months",
                "budget", _BUDGET, budgets.phase_budget,
@@ -48,12 +47,12 @@ def register(sub: cc.SubParsers) -> None:
             cf.report_command(
                 "variance", "budget versus actual by category and month",
                 "variance", budget_reports.budget_variance,
-                (_F("code"), _F("--as-of", **_REQ)), negative="overspent",
+                (_F("code"), _F("--as-of", **cf.REQ)), negative="overspent",
             ),
             cf.report_command(
                 "overspend", "approved budgets with an overspent category",
                 "overspend", budget_reports.overspend_report,
-                (_F("--year", type=int, **_REQ), _F("--as-of", **_REQ)),
+                (_F("--year", type=int, **cf.REQ), _F("--as-of", **cf.REQ)),
                 negative="overspent",
             ),
         ),

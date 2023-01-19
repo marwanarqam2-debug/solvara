@@ -22,7 +22,7 @@ _COLUMNS: cc.Columns = [
     "code", "site", "source", "status", ("revision", "rev"),
     ("valid_from", "valid from"), ("expected_kwh", "expected kWh"), "confidence",
 ]
-_F, _REQ = cf.field, {"required": True}
+_F = cf.field
 
 
 def _accuracy(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
@@ -60,11 +60,11 @@ def register(sub: Any) -> None:
             cf.entity_command(
                 "add", "record a generation forecast", "forecast", _KEYS,
                 forecasting.add_forecast, (
-                    _F("code"), _F("--site", kw="site_code", **_REQ),
-                    _F("--source", **_REQ), _F("--issued-at", **_REQ),
-                    _F("--valid-from", **_REQ), _F("--valid-to", **_REQ),
+                    _F("code"), _F("--site", kw="site_code", **cf.REQ),
+                    _F("--source", **cf.REQ), _F("--issued-at", **cf.REQ),
+                    _F("--valid-from", **cf.REQ), _F("--valid-to", **cf.REQ),
                     _F("--expected-kwh", kw="expected_wh",
-                       conv=cf.energy("expected_kwh"), **_REQ),
+                       conv=cf.energy("expected_kwh"), **cf.REQ),
                     _F("--expected-peak-kw", kw="expected_peak_w",
                        conv=cf.opt(cf.power("expected_peak_kw"), 0)),
                     _F("--confidence-percent", kw="confidence_bp",
