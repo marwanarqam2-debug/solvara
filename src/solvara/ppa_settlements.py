@@ -9,12 +9,14 @@ a second person finalizing the draft.
 
 from __future__ import annotations
 
+from datetime import datetime, time
+
 from solvara import entity, market, metering, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.ppa import terms_row
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, parse_day
+from solvara.timeutil import UTC, format_instant, parse_day
 from solvara.units import exact_cents, format_cents, format_kwh
 
 SETTLEMENT_STATUSES = ("draft", "finalized", "void")
@@ -133,9 +135,10 @@ def settle_ppa(
                 " PPA settlement requires an active contract",
                 code="contract_not_active",
             )
-        if start.date() < parse_day(str(terms["starts_on"])) or end.date() > parse_day(
-            str(terms["ends_on"])
-        ):
+        contract_end = datetime.combine(
+            parse_day(str(terms["ends_on"])), time.min, tzinfo=UTC
+        )
+        if start.date() < parse_day(str(terms["starts_on"])) or end > contract_end:
             raise ValidationError(
                 f"settlement period is outside contract {terms['contract_code']}"
                 f" ({terms['starts_on']}..{terms['ends_on']})",
