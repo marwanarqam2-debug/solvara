@@ -134,15 +134,13 @@ def add_channel(
         )
 
 
-def retire_channel(store: Store, actor: str, code: str) -> Payload:
-    return entity.transitioned(
-        store, actor, lookup=channel_row, code=code,
-        table="telemetry_channels", label="telemetry channel",
-        allowed_from=("active",), target="retired",
-        entity="telemetry_channel", audit_action="telemetry.channel_retire",
-        audit_detail="",
-        present_row=lambda s, c, before: _present(channel_row(s, c)),
-    )
+retire_channel = entity.transitioner(
+    "retire_channel", channel_row, table="telemetry_channels",
+    label="telemetry channel", allowed_from=("active",), target="retired",
+    entity="telemetry_channel", audit_action="telemetry.channel_retire",
+    audit_detail="",
+    present_row=lambda s, c, before: _present(channel_row(s, c)),
+)
 
 
 def get_channel(store: Store, code: str) -> Payload:

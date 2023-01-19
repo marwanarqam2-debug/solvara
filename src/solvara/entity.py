@@ -459,6 +459,54 @@ def transitioned(
         return present(lookup(store, code), spec)
 
 
+def transitioner(
+    name: str,
+    lookup: Callable[[Store, str], Row],
+    *,
+    spec: Spec | None = None,
+    table: str,
+    label: str,
+    allowed_from: tuple[str, ...],
+    target: str,
+    entity: str,
+    audit_action: str,
+    present_row: Callable[[Store, str, Row], Payload] | None = None,
+    audit_detail: str | None = None,
+    touch: bool = True,
+    error_code: str | None = None,
+) -> Callable[[Store, str, str], Payload]:
+    """Build a fixed-target lifecycle function from a declaration.
+
+    Domain modules declare ``cancel_x = entity.transitioner(...)``
+    instead of repeating the same ``transitioned`` wrapper body for
+    every cancel/retire/void leaf; the generated function takes
+    ``(store, actor, code)`` like the hand-written wrappers did.
+    """
+
+    def transition(store: Store, actor: str, code: str) -> Payload:
+        return transitioned(
+            store,
+            actor,
+            lookup=lookup,
+            code=code,
+            spec=spec,
+            table=table,
+            label=label,
+            allowed_from=allowed_from,
+            target=target,
+            entity=entity,
+            audit_action=audit_action,
+            present_row=present_row,
+            audit_detail=audit_detail,
+            touch=touch,
+            error_code=error_code,
+        )
+
+    transition.__name__ = name
+    transition.__qualname__ = name
+    return transition
+
+
 def overlapping_code(
     store: Store,
     table: str,

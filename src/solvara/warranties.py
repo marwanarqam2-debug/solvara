@@ -87,20 +87,11 @@ def add_warranty(
         return entity.present(warranty_row(store, code), _WARRANTY_SPEC)
 
 
-def void_warranty(store: Store, actor: str, code: str) -> Payload:
-    return entity.transitioned(
-        store,
-        actor,
-        lookup=warranty_row,
-        code=code,
-        spec=_WARRANTY_SPEC,
-        table="warranties",
-        label="warranty",
-        allowed_from=("active",),
-        target="void",
-        entity="warranty",
-        audit_action="warranty.void",
-    )
+void_warranty = entity.transitioner(
+    "void_warranty", warranty_row, spec=_WARRANTY_SPEC, table="warranties",
+    label="warranty", allowed_from=("active",), target="void",
+    entity="warranty", audit_action="warranty.void",
+)
 
 
 def _committed_cents(store: Store, warranty_id: int) -> int:

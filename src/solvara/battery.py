@@ -254,14 +254,12 @@ def complete_plan(store: Store, actor: str, code: str, *, final_soc_bp: int) -> 
     )
 
 
-def cancel_plan(store: Store, actor: str, code: str) -> Payload:
-    return entity.transitioned(
-        store, actor, lookup=_plan_row, code=code, spec=_SPEC,
-        table="dispatch_plans", label="dispatch plan",
-        allowed_from=("scheduled",), target="cancelled",
-        entity="dispatch_plan", audit_action="battery.cancel",
-        error_code="already_in_status", audit_detail="",
-    )
+cancel_plan = entity.transitioner(
+    "cancel_plan", _plan_row, spec=_SPEC, table="dispatch_plans",
+    label="dispatch plan", allowed_from=("scheduled",), target="cancelled",
+    entity="dispatch_plan", audit_action="battery.cancel",
+    error_code="already_in_status", audit_detail="",
+)
 
 
 get_plan = entity.presenter(_plan_row, _SPEC)

@@ -86,13 +86,12 @@ def add_curtailment(
         )
 
 
-def cancel_curtailment(store: Store, actor: str, code: str) -> Payload:
-    return entity.transitioned(
-        store, actor, lookup=curtailment_row, code=code, spec=_CURTAILMENT_SPEC,
-        table="curtailments", label="curtailment", allowed_from=("active",),
-        target="cancelled", entity="curtailment",
-        audit_action="curtailment.cancel", audit_detail="", touch=False,
-    )
+cancel_curtailment = entity.transitioner(
+    "cancel_curtailment", curtailment_row, spec=_CURTAILMENT_SPEC,
+    table="curtailments", label="curtailment", allowed_from=("active",),
+    target="cancelled", entity="curtailment",
+    audit_action="curtailment.cancel", audit_detail="", touch=False,
+)
 
 
 list_curtailments = entity.lister(

@@ -304,13 +304,11 @@ def add_shift(
         )
 
 
-def cancel_shift(store: Store, actor: str, code: str) -> Payload:
-    return entity.transitioned(
-        store, actor, lookup=shift_row, code=code, spec=_SHIFT_SPEC,
-        table="shifts", label="shift", allowed_from=("scheduled",),
-        target="cancelled", entity="shift", audit_action="shift.cancel",
-        audit_detail="", touch=False,
-    )
+cancel_shift = entity.transitioner(
+    "cancel_shift", shift_row, spec=_SHIFT_SPEC, table="shifts", label="shift",
+    allowed_from=("scheduled",), target="cancelled", entity="shift",
+    audit_action="shift.cancel", audit_detail="", touch=False,
+)
 
 
 list_shifts = entity.lister(
