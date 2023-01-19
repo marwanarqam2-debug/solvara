@@ -97,3 +97,18 @@ in force, in integer milli-units, and states certificate remainders
 instead of rounding them away. Bulk import (`bulk.py`) is one
 transaction with a savepoint per row, so a bad spreadsheet row is
 itemised by line and error code while its neighbours land.
+
+Market trading (`market.py`, `trading.py`, `trading_reports.py`,
+`ppa.py`, `ppa_settlements.py`) prices energy in micro-cents per
+kWh over hourly slots. A price series is complete only when every
+slot in the period is present, and money calculations refuse to
+price over a gap rather than estimating one. Position P&L,
+imbalance charges and PPA amounts are exact cents or refused: the
+clamped PPA average is carried as a price sum over slots so the
+only division is the final exact-cents one. Open position volume
+is limited by rated capacity hours, hedge ratios compare net open
+volume with forecast generation in basis points, and PPA terms
+attach floor/cap/share to an existing `ppa` contract instead of
+duplicating its lifecycle. CLI commands increasingly declare their
+fields once in `cli_fields.py`, driving both argparse and the
+domain call from the same declaration.
