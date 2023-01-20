@@ -53,19 +53,53 @@ def _field_args(fields: tuple[FieldSpec, ...]) -> tuple[ArgSpec, ...]:
     return tuple(arg(flag, **kwargs) for flag, _kw, _conv, kwargs in fields if flag)
 
 
-def entity_command(
-    name: str,
-    help_text: str,
-    key: str,
-    keys: Columns,
-    fn: Callable[..., Payload],
-    fields: tuple[FieldSpec, ...],
-) -> CommandSpec:
-    """Mutating command: ``fn(store, actor, **fields)`` presented by key."""
-    handler = entity_handler(
-        key, keys, lambda a, s, u: fn(s, u, **_field_values(a, fields))
-    )
-    return name, help_text, handler, _field_args(fields)
+def _spec_command(
+    make_handler: Callable[[str, Columns, Callable[..., Any], tuple[FieldSpec, ...]], Any],
+) -> Callable[..., CommandSpec]:
+    """Build a field-spec command declaration from its handler maker.
+
+    The generated command takes ``(name, help_text, key, columns, fn,
+    fields=())``; ``make_handler`` decides how ``fn`` is invoked
+    (mutating with actor, listing, or plain read) and presented.
+    """
+
+    def command(
+        name: str,
+        help_text: str,
+        key: str,
+        keys: Columns,
+        fn: Callable[..., Any],
+        fields: tuple[FieldSpec, ...] = (),
+    ) -> CommandSpec:
+        return name, help_text, make_handler(key, keys, fn, fields), _field_args(fields)
+
+    return command
+
+
+def _entity_handler(
+    key: str, keys: Columns, fn: Callable[..., Payload], fields: tuple[FieldSpec, ...]
+) -> Any:
+    return entity_handler(key, keys, lambda a, s, u: fn(s, u, **_field_values(a, fields)))
+
+
+def _list_handler(
+    key: str, keys: Columns, fn: Callable[..., list[Payload]], fields: tuple[FieldSpec, ...]
+) -> Any:
+    return list_handler(key, keys, lambda a, s: fn(s, **_field_values(a, fields)))
+
+
+def _read_handler(
+    key: str, keys: Columns, fn: Callable[..., Payload], fields: tuple[FieldSpec, ...]
+) -> Any:
+    return read_handler(key, keys, lambda a, s: fn(s, **_field_values(a, fields)))
+
+
+# Mutating command: ``fn(store, actor, **fields)`` presented by key.
+entity_command = _spec_command(_entity_handler)
+# Listing command: ``fn(store, **fields)`` as a table.
+list_command = _spec_command(_list_handler)
+# Read command: ``fn(store, **fields)`` shown by key.
+read_command = _spec_command(_read_handler)
 
 
 def status_command(
@@ -92,32 +126,6 @@ def status_command(
             ),
         )
 
-    return name, help_text, handler, _field_args(fields)
-
-
-def list_command(
-    name: str,
-    help_text: str,
-    key: str,
-    columns: Columns,
-    fn: Callable[..., list[Payload]],
-    fields: tuple[FieldSpec, ...] = (),
-) -> CommandSpec:
-    """Listing command: ``fn(store, **fields)`` as a table."""
-    handler = list_handler(key, columns, lambda a, s: fn(s, **_field_values(a, fields)))
-    return name, help_text, handler, _field_args(fields)
-
-
-def read_command(
-    name: str,
-    help_text: str,
-    key: str,
-    keys: Columns,
-    fn: Callable[..., Payload],
-    fields: tuple[FieldSpec, ...],
-) -> CommandSpec:
-    """Read command: ``fn(store, **fields)`` shown by key."""
-    handler = read_handler(key, keys, lambda a, s: fn(s, **_field_values(a, fields)))
     return name, help_text, handler, _field_args(fields)
 
 
