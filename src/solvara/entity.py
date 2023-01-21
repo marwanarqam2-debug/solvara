@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 
 from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
@@ -459,21 +460,28 @@ def transitioned(
         return present(lookup(store, code), spec)
 
 
+
+@dataclass(frozen=True, kw_only=True)
+class TransitionSpec:
+    """Declaration for one fixed-target lifecycle transition."""
+
+    allowed_from: tuple[str, ...]
+    audit_action: str
+    entity: str
+    label: str
+    table: str
+    target: str
+    audit_detail: str | None = None
+    error_code: str | None = None
+    present_row: Callable[[Store, str, Row], Payload] | None = None
+    spec: Spec | None = None
+    touch: bool = True
+
+
 def transitioner(
     name: str,
     lookup: Callable[[Store, str], Row],
-    *,
-    spec: Spec | None = None,
-    table: str,
-    label: str,
-    allowed_from: tuple[str, ...],
-    target: str,
-    entity: str,
-    audit_action: str,
-    present_row: Callable[[Store, str, Row], Payload] | None = None,
-    audit_detail: str | None = None,
-    touch: bool = True,
-    error_code: str | None = None,
+    options: TransitionSpec,
 ) -> Callable[[Store, str, str], Payload]:
     """Build a fixed-target lifecycle function from a declaration.
 
@@ -489,17 +497,17 @@ def transitioner(
             actor,
             lookup=lookup,
             code=code,
-            spec=spec,
-            table=table,
-            label=label,
-            allowed_from=allowed_from,
-            target=target,
-            entity=entity,
-            audit_action=audit_action,
-            present_row=present_row,
-            audit_detail=audit_detail,
-            touch=touch,
-            error_code=error_code,
+            spec=options.spec,
+            table=options.table,
+            label=options.label,
+            allowed_from=options.allowed_from,
+            target=options.target,
+            entity=options.entity,
+            audit_action=options.audit_action,
+            present_row=options.present_row,
+            audit_detail=options.audit_detail,
+            touch=options.touch,
+            error_code=options.error_code,
         )
 
     transition.__name__ = name

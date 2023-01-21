@@ -87,10 +87,12 @@ def add_curtailment(
 
 
 cancel_curtailment = entity.transitioner(
-    "cancel_curtailment", curtailment_row, spec=_CURTAILMENT_SPEC,
-    table="curtailments", label="curtailment", allowed_from=("active",),
-    target="cancelled", entity="curtailment",
-    audit_action="curtailment.cancel", audit_detail="", touch=False,
+    "cancel_curtailment", curtailment_row, entity.TransitionSpec(
+        spec=_CURTAILMENT_SPEC,
+        table="curtailments", label="curtailment", allowed_from=("active",),
+        target="cancelled", entity="curtailment",
+        audit_action="curtailment.cancel", audit_detail="", touch=False,
+    ),
 )
 
 

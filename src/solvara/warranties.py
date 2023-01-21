@@ -88,9 +88,11 @@ def add_warranty(
 
 
 void_warranty = entity.transitioner(
-    "void_warranty", warranty_row, spec=_WARRANTY_SPEC, table="warranties",
-    label="warranty", allowed_from=("active",), target="void",
-    entity="warranty", audit_action="warranty.void",
+    "void_warranty", warranty_row, entity.TransitionSpec(
+        spec=_WARRANTY_SPEC, table="warranties",
+        label="warranty", allowed_from=("active",), target="void",
+        entity="warranty", audit_action="warranty.void",
+    ),
 )
 
 

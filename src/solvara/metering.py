@@ -114,9 +114,11 @@ def add_meter(
 
 
 retire_meter = entity.transitioner(
-    "retire_meter", get_meter_row, spec=_METER_SPEC, table="meters",
-    label="meter", allowed_from=("active",), target="retired",
-    entity="meter", audit_action="meter.retire", audit_detail="",
+    "retire_meter", get_meter_row, entity.TransitionSpec(
+        spec=_METER_SPEC, table="meters",
+        label="meter", allowed_from=("active",), target="retired",
+        entity="meter", audit_action="meter.retire", audit_detail="",
+    ),
 )
 
 
