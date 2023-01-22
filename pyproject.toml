@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "solvara"
-version = "0.30.0"
+version = "0.32.0"
 description = "Operations CLI for renewable-energy generation fleets"
 readme = "README.md"
 license = { text = "MIT" }
@@ -20,7 +20,7 @@ classifiers = [
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
-  "Topic :: Scientific/Engineering"
+  "Topic :: Scientific/Engineering",
 ]
 dependencies = []
 
@@ -34,12 +34,25 @@ solvara = "solvara.cli:main"
 dev = [
   "pytest>=7.2",
   "pytest-cov>=4.0",
+  "ruff>=0.0.254,<0.9",
   "mypy>=0.991",
-  "pip-audit>=2.4"
+  "pip-audit>=2.4",
 ]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/solvara"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S311", "S603", "S607"]  # S311: seeded fuzz RNG, not crypto
+"tools/**" = ["S603", "S607"]
 
 [tool.mypy]
 python_version = "3.10"

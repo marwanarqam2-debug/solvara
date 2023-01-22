@@ -5,6 +5,19 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.32.0] - 2023-12-24
+
+### Added
+
+- Weather and performance (schema v24): weather stations and
+  observations with range/quality rules and bulk import, aggregates,
+  performance ratio, specific yield, capacity factor, wind
+  underperformance and data-completeness reporting.
+- Market trading and PPA (schema v25): market price series with
+  completeness checks, trade positions with exact P&L and limits,
+  PPA settlement with floor/cap clamping, imbalance charges and
+  trading reports.
+
 ## [0.30.0] - 2023-12-24
 
 ### Added
