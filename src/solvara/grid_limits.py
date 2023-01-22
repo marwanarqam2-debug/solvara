@@ -18,7 +18,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_stamp, parse_instant, require_period
+from solvara.timeutil import format_instant, parse_instant, require_period
 from solvara.units import format_kw, format_kwh, require_non_negative
 
 _CURTAILMENT_SPEC: entity.Spec = (
@@ -74,31 +74,44 @@ def add_curtailment(
                 f" {agreement['code']} ceiling {agreement['export_limit_w']} W",
                 code="curtailment_above_agreement",
             )
-        entity.require_unique_code(store, "curtailments", code, "curtailment")
-        store.execute(
-            "INSERT INTO curtailments(code, site_id, starts_at, ends_at, limit_w, reason,"
-            " status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'active', ?)",
-            (
-                code,
-                site["id"],
-                format_instant(start),
-                format_instant(end),
-                limit_w,
-                reason,
-                now_stamp(),
-            ),
+        return entity.create_row(
+            store,
+            actor,
+            table="curtailments",
+            label="curtailment",
+            values={
+                "code": code,
+                "site_id": site["id"],
+                "starts_at": format_instant(start),
+                "ends_at": format_instant(end),
+                "limit_w": limit_w,
+                "reason": reason,
+                "status": "active",
+            },
+            audit_action="curtailment.add",
+            entity="curtailment",
+            detail=f"at {site_code}",
+            lookup=curtailment_row,
+            spec=_CURTAILMENT_SPEC,
+            stamps=("created_at",),
         )
-        store.audit(actor, "curtailment.add", "curtailment", code, f"at {site_code}")
-        return entity.present(curtailment_row(store, code), _CURTAILMENT_SPEC)
 
 
-def cancel_curtailment(store: Store, actor: str, code: str) -> Payload:
-    with store.transaction():
-        row = curtailment_row(store, code)
-        entity.require_status_change("curtailment", code, str(row["status"]), "cancelled")
-        store.execute("UPDATE curtailments SET status = 'cancelled' WHERE id = ?", (row["id"],))
-        store.audit(actor, "curtailment.cancel", "curtailment", str(row["code"]))
-        return entity.present(curtailment_row(store, code), _CURTAILMENT_SPEC)
+cancel_curtailment = entity.transitioner(
+    "cancel_curtailment",
+    curtailment_row,
+    entity.TransitionSpec(
+        spec=_CURTAILMENT_SPEC,
+        table="curtailments",
+        label="curtailment",
+        allowed_from=("active",),
+        target="cancelled",
+        entity="curtailment",
+        audit_action="curtailment.cancel",
+        audit_detail="",
+        touch=False,
+    ),
+)
 
 
 list_curtailments = entity.lister(

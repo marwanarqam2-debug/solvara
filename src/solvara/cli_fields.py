@@ -1,0 +1,205 @@
+"""Field-spec command declarations for the CLI wiring layer.
+
+One declaration per argument drives both the argparse spec and the
+domain call, replacing the handler lambda and argument tuple that
+previously restated the same fields twice in each cli_* module.
+"""
+
+from __future__ import annotations
+
+import argparse
+from collections.abc import Callable
+from typing import Any
+
+from solvara.cli_common import (
+    ArgSpec,
+    Columns,
+    CommandSpec,
+    arg,
+    entity_handler,
+    list_handler,
+    read_handler,
+    report_handler,
+    status_change,
+)
+from solvara.render import Payload
+
+FieldSpec = tuple[str, str | None, Callable[[Any], Any] | None, dict[str, Any]]
+
+# Shared required-flag kwargs, typed for unpacking into field().
+REQ: dict[str, Any] = {"required": True}
+
+
+def field(
+    flag: str,
+    *,
+    kw: str | None = None,
+    conv: Callable[[Any], Any] | None = None,
+    **kwargs: Any,
+) -> FieldSpec:
+    return (flag, kw, conv, kwargs)
+
+
+def _field_values(args: argparse.Namespace, fields: tuple[FieldSpec, ...]) -> dict[str, Any]:
+    values: dict[str, Any] = {}
+    for flag, kw, conv, kwargs in fields:
+        dest = str(kwargs.get("dest") or flag.lstrip("-").replace("-", "_"))
+        value = getattr(args, dest) if flag else None
+        values[kw or dest] = conv(value) if conv is not None else value
+    return values
+
+
+def _field_args(fields: tuple[FieldSpec, ...]) -> tuple[ArgSpec, ...]:
+    return tuple(arg(flag, **kwargs) for flag, _kw, _conv, kwargs in fields if flag)
+
+
+def _spec_command(
+    make_handler: Callable[[str, Columns, Callable[..., Any], tuple[FieldSpec, ...]], Any],
+) -> Callable[..., CommandSpec]:
+    """Build a field-spec command declaration from its handler maker.
+
+    The generated command takes ``(name, help_text, key, columns, fn,
+    fields=())``; ``make_handler`` decides how ``fn`` is invoked
+    (mutating with actor, listing, or plain read) and presented.
+    """
+
+    def command(
+        name: str,
+        help_text: str,
+        key: str,
+        keys: Columns,
+        fn: Callable[..., Any],
+        fields: tuple[FieldSpec, ...] = (),
+    ) -> CommandSpec:
+        return name, help_text, make_handler(key, keys, fn, fields), _field_args(fields)
+
+    return command
+
+
+def _field_handler(factory: Callable[..., Any], *, with_actor: bool) -> Callable[..., Any]:
+    """Adapt a cli_common handler factory to field-spec declarations.
+
+    Mutating commands call ``fn(store, actor, **fields)``; listing
+    and read commands call ``fn(store, **fields)``.
+    """
+
+    def make(key: str, keys: Columns, fn: Callable[..., Any], fields: tuple[FieldSpec, ...]) -> Any:
+        if with_actor:
+            return factory(key, keys, lambda a, s, u: fn(s, u, **_field_values(a, fields)))
+        return factory(key, keys, lambda a, s: fn(s, **_field_values(a, fields)))
+
+    return make
+
+
+# Mutating command: ``fn(store, actor, **fields)`` presented by key.
+entity_command = _spec_command(_field_handler(entity_handler, with_actor=True))
+# Listing command: ``fn(store, **fields)`` as a table.
+list_command = _spec_command(_field_handler(list_handler, with_actor=False))
+# Read command: ``fn(store, **fields)`` shown by key.
+read_command = _spec_command(_field_handler(read_handler, with_actor=False))
+
+
+def status_command(
+    name: str,
+    help_text: str,
+    key: str,
+    fn: Callable[..., Payload],
+    fields: tuple[FieldSpec, ...],
+) -> CommandSpec:
+    """Lifecycle command keeping the ``code is now status`` text line.
+
+    ``fn(store, actor, code, status, **other fields)``; code and
+    status fields declare the argparse side only.
+    """
+    extra = tuple(f for f in fields if (f[1] or f[0].lstrip("-")) not in ("code", "status"))
+
+    def handler(args: argparse.Namespace, store: Any) -> tuple[Payload, list[str], int]:
+        return status_change(
+            key,
+            str(args.actor),
+            lambda actor: fn(
+                store,
+                actor,
+                str(args.code),
+                str(args.status),
+                **_field_values(args, extra),
+            ),
+        )
+
+    return name, help_text, handler, _field_args(fields)
+
+
+def report_command(
+    name: str,
+    help_text: str,
+    key: str,
+    fn: Callable[..., Payload],
+    fields: tuple[FieldSpec, ...],
+    negative: Callable[[Payload], bool] | str | None = None,
+) -> CommandSpec:
+    """Report command: ``fn(store, **fields)``, exit 1 on bad news."""
+    handler = report_handler(key, lambda a, s: fn(s, **_field_values(a, fields)), negative)
+    return name, help_text, handler, _field_args(fields)
+
+
+# Converters for field specs: exact unit parsing under a field label,
+# declared once instead of at every handler call site.
+def _converter(parse: Callable[[str, str], Any], label: str) -> Callable[[Any], Any]:
+    return lambda value: parse(str(value), label)
+
+
+def money(label: str) -> Callable[[Any], Any]:
+    from solvara.units import parse_money_cents
+
+    return _converter(parse_money_cents, label)
+
+
+def opt_money(label: str) -> Callable[[Any], Any]:
+    from solvara.units import parse_optional_money_cents
+
+    return lambda value: parse_optional_money_cents(value, label)
+
+
+def price(label: str) -> Callable[[Any], Any]:
+    from solvara.units import parse_price_cents_per_kwh
+
+    return _converter(parse_price_cents_per_kwh, label)
+
+
+def energy(label: str) -> Callable[[Any], Any]:
+    from solvara.units import parse_energy_wh
+
+    return _converter(parse_energy_wh, label)
+
+
+def power(label: str) -> Callable[[Any], Any]:
+    from solvara.units import parse_power_w
+
+    return _converter(parse_power_w, label)
+
+
+def percent(label: str) -> Callable[[Any], Any]:
+    from solvara.units import parse_percent_bp
+
+    return _converter(parse_percent_bp, label)
+
+
+def milli(label: str) -> Callable[[Any], Any]:
+    from solvara.units import parse_milliunits
+
+    return _converter(parse_milliunits, label)
+
+
+def const(kw: str, value: Any) -> FieldSpec:
+    """A fixed domain argument with no CLI flag (approve=True and kin)."""
+    convert: Callable[[Any], Any] = lambda _ignored: value  # noqa: E731
+    return ("", kw, convert, {})
+
+
+def or_empty(value: Any) -> Any:
+    return value or ""
+
+
+def opt(conv: Callable[[Any], Any], default: Any) -> Callable[[Any], Any]:
+    """Apply ``conv`` when a value was supplied, else ``default``."""
+    return lambda value: conv(value) if value else default

@@ -38,15 +38,19 @@ def add_part(
     if reorder_point < 0:
         raise ValidationError("reorder_point must not be negative", code="bad_quantity")
     with store.transaction():
-        entity.require_unique_code(store, "spare_parts", code, "part")
-        store.execute(
-            "INSERT INTO spare_parts(code, name, unit, reorder_point, created_at)"
-            " VALUES (?, ?, ?, ?, ?)",
-            (code, name, unit, reorder_point, now_stamp()),
+        return entity.create_row(
+            store,
+            actor,
+            table="spare_parts",
+            label="part",
+            values={"code": code, "name": name, "unit": unit, "reorder_point": reorder_point},
+            audit_action="part.add",
+            entity="part",
+            detail=name,
+            lookup=stock.part_row,
+            spec=_PART_SPEC,
+            stamps=("created_at",),
         )
-        store.audit(actor, "part.add", "part", code, name)
-        row = store.fetch_one("SELECT * FROM spare_parts WHERE code = ?", (code,))
-        return entity.present(entity.require_written(row), _PART_SPEC)
 
 
 def list_parts(store: Store) -> list[Payload]:

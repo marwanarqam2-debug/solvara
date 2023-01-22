@@ -1,4 +1,4 @@
-from tests.conftest import Runner
+from tests.conftest import Runner, add_asset
 
 
 def test_site_and_asset_happy_path(seeded: Runner) -> None:
@@ -15,19 +15,7 @@ def test_site_and_asset_happy_path(seeded: Runner) -> None:
 
 def test_capacity_over_grid_limit_is_negative_answer(run: Runner) -> None:
     run("site", "add", "SITE-01", "--name", "Small", "--kind", "solar", "--grid-limit-kw", "100")
-    run(
-        "asset",
-        "add",
-        "PV-01",
-        "--site",
-        "SITE-01",
-        "--kind",
-        "solar_array",
-        "--name",
-        "Array",
-        "--rated-kw",
-        "500",
-    )
+    add_asset(run, "PV-01", "solar_array", "Array", "500")
     run("asset", "status", "PV-01", "installed")
     run("asset", "status", "PV-01", "operating")
     status, payload, _ = run("site", "capacity", "SITE-01")
@@ -47,19 +35,7 @@ def test_duplicate_and_mismatch_refused(run: Runner) -> None:
     )
     assert status == 1
     assert payload["error"] == "duplicate_code"  # type: ignore[index]
-    status, payload, _ = run(
-        "asset",
-        "add",
-        "PV-01",
-        "--site",
-        "SITE-01",
-        "--kind",
-        "solar_array",
-        "--name",
-        "Wrong",
-        "--rated-kw",
-        "10",
-    )
+    status, payload, _ = add_asset(run, "PV-01", "solar_array", "Wrong", "10")
     assert status == 1
     assert payload["error"] == "asset_site_mismatch"  # type: ignore[index]
 

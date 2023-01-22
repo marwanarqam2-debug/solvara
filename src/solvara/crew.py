@@ -16,7 +16,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_stamp, overlaps, parse_day, parse_instant
+from solvara.timeutil import format_instant, overlaps, parse_day, parse_instant
 from solvara.units import require_positive
 
 CREW_ROLES = ("operator", "electrician", "technician", "supervisor")
@@ -120,6 +120,11 @@ list_crew = entity.lister(
 )
 
 
+_CERT_SELECT = (
+    "SELECT certifications.*, crew_members.code AS crew_code FROM certifications"
+    " JOIN crew_members ON crew_members.id = certifications.crew_id"
+)
+cert_row = entity.row_lookup(_CERT_SELECT, "certifications", "certification")
 _CERT_SPEC: entity.Spec = (
     "code",
     ("crew", "crew_code"),
@@ -157,32 +162,30 @@ def add_certification(
                 f"{kind} certification overlaps {clash['code']} for {crew_code}",
                 code="certification_overlap",
             )
-        store.execute(
-            "INSERT INTO certifications(code, crew_id, kind, issued_on, expires_on, created_at)"
-            " VALUES (?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                crew["id"],
-                kind,
-                issued.isoformat(),
-                expires.isoformat(),
-                now_stamp(),
-            ),
+        return entity.create_row(
+            store,
+            actor,
+            table="certifications",
+            label="certification",
+            values={
+                "code": code,
+                "crew_id": crew["id"],
+                "kind": kind,
+                "issued_on": issued.isoformat(),
+                "expires_on": expires.isoformat(),
+            },
+            audit_action="cert.add",
+            entity="certification",
+            detail=f"{kind} for {crew_code}",
+            lookup=cert_row,
+            spec=_CERT_SPEC,
+            stamps=("created_at",),
         )
-        store.audit(actor, "cert.add", "certification", code, f"{kind} for {crew_code}")
-        row = store.fetch_one(
-            "SELECT certifications.*, crew_members.code AS crew_code FROM certifications"
-            " JOIN crew_members ON crew_members.id = certifications.crew_id"
-            " WHERE certifications.code = ?",
-            (code,),
-        )
-        return entity.present(entity.require_written(row), _CERT_SPEC)
 
 
 list_certifications = entity.lister(
     "list_certifications",
-    "SELECT certifications.*, crew_members.code AS crew_code FROM certifications"
-    " JOIN crew_members ON crew_members.id = certifications.crew_id",
+    _CERT_SELECT,
     _CERT_SPEC,
     "certifications.expires_on",
     (("crew_code", "crew_members.code", validate.optional_code),),
@@ -217,6 +220,7 @@ _SHIFT_SELECT = (
     " FROM shifts JOIN crew_members ON crew_members.id = shifts.crew_id"
     " JOIN sites ON sites.id = shifts.site_id"
 )
+shift_row = entity.row_lookup(_SHIFT_SELECT, "shifts", "shift")
 
 
 def shift_conflicts(
@@ -299,35 +303,43 @@ def add_shift(
         conflicts = shift_conflicts(store, int(crew["id"]), crew_code, start, end)
         if conflicts:
             raise ConflictError(conflicts[0][1], code=conflicts[0][0])
-        store.execute(
-            "INSERT INTO shifts(code, crew_id, site_id, duty, starts_at, ends_at, status,"
-            " created_at) VALUES (?, ?, ?, ?, ?, ?, 'scheduled', ?)",
-            (
-                code,
-                crew["id"],
-                site["id"],
-                duty,
-                format_instant(start),
-                format_instant(end),
-                now_stamp(),
-            ),
+        return entity.create_row(
+            store,
+            actor,
+            table="shifts",
+            label="shift",
+            values={
+                "code": code,
+                "crew_id": crew["id"],
+                "site_id": site["id"],
+                "duty": duty,
+                "starts_at": format_instant(start),
+                "ends_at": format_instant(end),
+                "status": "scheduled",
+            },
+            audit_action="shift.add",
+            entity="shift",
+            detail=f"{crew_code} {duty}",
+            present_row=lambda s, c: entity.present(shift_row(s, c), _SHIFT_SPEC),
+            stamps=("created_at",),
         )
-        store.audit(actor, "shift.add", "shift", code, f"{crew_code} {duty}")
-        created = store.fetch_one(f"{_SHIFT_SELECT} WHERE shifts.code = ?", (code,))
-        return entity.present(entity.require_written(created), _SHIFT_SPEC)
 
 
-def cancel_shift(store: Store, actor: str, code: str) -> Payload:
-    with store.transaction():
-        found = store.fetch_one(
-            f"{_SHIFT_SELECT} WHERE shifts.code = ?", (validate.require_code(code),)
-        )
-        row = entity.require_row(found, "shift", code)
-        entity.require_status_change("shift", code, str(row["status"]), "cancelled")
-        store.execute("UPDATE shifts SET status = 'cancelled' WHERE id = ?", (row["id"],))
-        store.audit(actor, "shift.cancel", "shift", str(row["code"]))
-        updated = store.fetch_one(f"{_SHIFT_SELECT} WHERE shifts.code = ?", (code,))
-        return entity.present(entity.require_written(updated), _SHIFT_SPEC)
+cancel_shift = entity.transitioner(
+    "cancel_shift",
+    shift_row,
+    entity.TransitionSpec(
+        spec=_SHIFT_SPEC,
+        table="shifts",
+        label="shift",
+        allowed_from=("scheduled",),
+        target="cancelled",
+        entity="shift",
+        audit_action="shift.cancel",
+        audit_detail="",
+        touch=False,
+    ),
+)
 
 
 list_shifts = entity.lister(

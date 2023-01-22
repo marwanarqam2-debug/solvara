@@ -94,127 +94,128 @@ def single_command(
 
 
 # Handler factories: the recurring add/list/message handler shapes are
-# declared once here; cli_* modules supply only the domain call.
+# declared once here; cli_* modules supply only the domain call. Every
+# factory is built by _handler_factory from a result function taking
+# the factory arguments plus (args, store), so the handler closure
+# itself exists exactly once.
 Build = Callable[[argparse.Namespace, Store, str], Payload]
 BuildList = Callable[[argparse.Namespace, Store], list[Payload]]
+BuildOne = Callable[[argparse.Namespace, Store], Payload]
+Getter = Callable[[Store, str], Payload]
+Setter = Callable[[Store, str, str, str], Payload]
+WindowBuild = Callable[[argparse.Namespace, Store, datetime, datetime], Payload]
+HandlerResult = tuple[Payload, list[str], int]
 
 
-def entity_handler(key: str, keys: Columns, build: Build) -> HandlerFn:
-    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-        item = build(args, store, require_actor(str(args.actor)))
-        return {key: item}, kv(item, keys or all_keys(item)), 0
-
-    return handler
-
-
-def list_handler(key: str, columns: Columns, build: BuildList) -> HandlerFn:
-    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-        return listing(key, build(args, store), columns)
-
-    return handler
-
-
-def message_handler(key: str, build: Build, message: Callable[[Payload], str]) -> HandlerFn:
-    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-        item = build(args, store, require_actor(str(args.actor)))
-        return {key: item}, [message(item)], 0
+def _make_handler(
+    run: Callable[[argparse.Namespace, Store], HandlerResult],
+) -> HandlerFn:
+    def handler(args: argparse.Namespace, store: Store) -> HandlerResult:
+        return run(args, store)
 
     return handler
+
+
+def _handler_factory(
+    result: Callable[..., HandlerResult],
+) -> Callable[..., HandlerFn]:
+    def factory(*factory_args: Any) -> HandlerFn:
+        return _make_handler(lambda args, store: result(*factory_args, args, store))
+
+    return factory
 
 
 def all_keys(item: Payload) -> Columns:
     return [(key, key) for key in item]
 
 
-Getter = Callable[[Store, str], Payload]
-Setter = Callable[[Store, str, str, str], Payload]
+def _actor_item(build: Build, args: argparse.Namespace, store: Store) -> Payload:
+    return build(args, store, require_actor(str(args.actor)))
 
 
-def show_handler(key: str, keys: Columns, get: Getter) -> HandlerFn:
-    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-        return showing(key, get(store, str(args.code)), keys)
-
-    return handler
-
-
-def status_handler(key: str, set_status: Setter) -> HandlerFn:
-    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-        return status_change(
-            key,
-            str(args.actor),
-            lambda actor: set_status(store, actor, str(args.code), str(args.status)),
-        )
-
-    return handler
+def _one_result(key: str, keys: Columns, produce: Callable[[], Payload]) -> HandlerResult:
+    """Show one produced record; all columns when ``keys`` is empty."""
+    item = produce()
+    return showing(key, item, keys or all_keys(item))
 
 
-WindowBuild = Callable[[argparse.Namespace, Store, datetime, datetime], Payload]
+def _list_result(
+    key: str, columns: Columns, build: BuildList, args: argparse.Namespace, store: Store
+) -> HandlerResult:
+    return listing(key, build(args, store), columns)
 
 
-def window_report_handler(build: WindowBuild, negative_key: str) -> HandlerFn:
+def _message_result(
+    key: str,
+    build: Build,
+    message: Callable[[Payload], str],
+    args: argparse.Namespace,
+    store: Store,
+) -> HandlerResult:
+    item = _actor_item(build, args, store)
+    return {key: item}, [message(item)], 0
+
+
+def _show_result(
+    key: str, keys: Columns, get: Getter, args: argparse.Namespace, store: Store
+) -> HandlerResult:
+    return showing(key, get(store, str(args.code)), keys)
+
+
+def _status_result(
+    key: str, set_status: Setter, args: argparse.Namespace, store: Store
+) -> HandlerResult:
+    return status_change(
+        key,
+        str(args.actor),
+        lambda actor: set_status(store, actor, str(args.code), str(args.status)),
+    )
+
+
+def _window_result(
+    build: WindowBuild, negative_key: str, args: argparse.Namespace, store: Store
+) -> HandlerResult:
     """Report over a --from/--to window; exit 1 when ``negative_key`` is set."""
-
-    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-        report = build(
-            args,
-            store,
-            parse_instant(str(args.from_at), "from"),
-            parse_instant(str(args.to_at), "to"),
-        )
-        return {"report": report}, kv(report, all_keys(report)), 1 if report[negative_key] else 0
-
-    return handler
+    report = build(
+        args,
+        store,
+        parse_instant(str(args.from_at), "from"),
+        parse_instant(str(args.to_at), "to"),
+    )
+    return {"report": report}, kv(report, all_keys(report)), 1 if report[negative_key] else 0
 
 
-def status_note_handler(
+def _status_note_result(
     key: str,
     set_status: Callable[..., Payload],
     note_attr: str,
     note_kwarg: str,
-) -> HandlerFn:
+    args: argparse.Namespace,
+    store: Store,
+) -> HandlerResult:
     """Status change carrying one optional text argument (note/resolution)."""
-
-    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-        return status_change(
-            key,
-            str(args.actor),
-            lambda actor: set_status(
-                store,
-                actor,
-                str(args.code),
-                str(args.status),
-                **{note_kwarg: getattr(args, note_attr) or ""},
-            ),
-        )
-
-    return handler
+    return status_change(
+        key,
+        str(args.actor),
+        lambda actor: set_status(
+            store,
+            actor,
+            str(args.code),
+            str(args.status),
+            **{note_kwarg: getattr(args, note_attr) or ""},
+        ),
+    )
 
 
-def path_handler(
+def _path_result(
     key: str,
-    build: Callable[[argparse.Namespace, Store], Payload],
+    build: BuildOne,
     message: Callable[[Payload], str],
-) -> HandlerFn:
-    """File-path command returning one result payload and a message."""
-
-    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-        result = build(args, store)
-        return {key: result}, [message(result)], 0
-
-    return handler
-
-
-BuildOne = Callable[[argparse.Namespace, Store], Payload]
-
-
-def read_handler(key: str, columns: Columns, build: BuildOne) -> HandlerFn:
-    """Show one record without requiring an actor; reads never mutate."""
-
-    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-        item = build(args, store)
-        return showing(key, item, columns or all_keys(item))
-
-    return handler
+    args: argparse.Namespace,
+    store: Store,
+) -> HandlerResult:
+    result = build(args, store)
+    return {key: result}, [message(result)], 0
 
 
 def _report_bad_news(report: Payload, negative: Callable[[Payload], bool] | str | None) -> bool:
@@ -239,46 +240,65 @@ def _report_lines(key: str, report: Payload) -> list[str]:
     return [f"{key} as of {report['as_of']}", *headlines]
 
 
-def report_handler(
+def _report_result(
     key: str,
-    build: Callable[[argparse.Namespace, Store], Payload],
-    negative: Callable[[Payload], bool] | str | None = None,
-) -> HandlerFn:
-    """Read-only report handler; exit 1 when the report has bad news.
+    build: BuildOne,
+    render_lines: Callable[[Payload], list[str]],
+    negative: Callable[[Payload], bool] | str | None,
+    args: argparse.Namespace,
+    store: Store,
+) -> HandlerResult:
+    """Report payload with rendered lines; exit 1 on bad news.
 
-    ``negative`` is either a predicate over the report or the name
-    of a truthy report field (overdue money, lapsed consent, stale
-    claims, overspend). Reports carrying ``as_of`` render their
-    headline counts as text lines; others render key/value pairs.
+    ``negative`` is either a predicate over the report or the name of
+    a truthy report field (overdue money, lapsed consent, stale
+    claims, overspend).
     """
+    report = build(args, store)
+    status = 1 if _report_bad_news(report, negative) else 0
+    return {key: report}, render_lines(report), status
 
-    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-        report = build(args, store)
-        status = 1 if _report_bad_news(report, negative) else 0
-        return {key: report}, _report_lines(key, report), status
 
-    return handler
+entity_handler: Callable[[str, Columns, Build], HandlerFn] = _handler_factory(
+    lambda key, keys, build, a, s: _one_result(key, keys, lambda: _actor_item(build, a, s))
+)
+list_handler: Callable[[str, Columns, BuildList], HandlerFn] = _handler_factory(_list_result)
+message_handler: Callable[[str, Build, Callable[[Payload], str]], HandlerFn] = _handler_factory(
+    _message_result
+)
+show_handler: Callable[[str, Columns, Getter], HandlerFn] = _handler_factory(_show_result)
+status_handler: Callable[[str, Setter], HandlerFn] = _handler_factory(_status_result)
+window_report_handler: Callable[[WindowBuild, str], HandlerFn] = _handler_factory(_window_result)
+status_note_handler: Callable[[str, Callable[..., Payload], str, str], HandlerFn] = (
+    _handler_factory(_status_note_result)
+)
+path_handler: Callable[[str, BuildOne, Callable[[Payload], str]], HandlerFn] = _handler_factory(
+    _path_result
+)
+# Reads never mutate and do not require an actor.
+read_handler: Callable[[str, Columns, BuildOne], HandlerFn] = _handler_factory(
+    lambda key, keys, build, a, s: _one_result(key, keys, lambda: build(a, s))
+)
 
 
 def lines_handler(
     key: str,
-    build: Callable[[argparse.Namespace, Store], Payload],
+    build: BuildOne,
     render_lines: Callable[[Payload], list[str]],
     negative: Callable[[Payload], bool] | str | None = None,
 ) -> HandlerFn:
-    """Report handler with caller-rendered text lines.
+    return _make_handler(
+        lambda args, store: _report_result(key, build, render_lines, negative, args, store)
+    )
 
-    ``build`` computes the report payload, ``render_lines`` turns it
-    into text, and ``negative`` (predicate or truthy field name)
-    decides the exit-1 case — the shape most report commands share.
-    """
 
-    def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-        report = build(args, store)
-        status = 1 if _report_bad_news(report, negative) else 0
-        return {key: report}, render_lines(report), status
-
-    return handler
+class _ReportHandlerFactory(Protocol):
+    def __call__(
+        self,
+        key: str,
+        build: BuildOne,
+        negative: Callable[[Payload], bool] | str | None = None,
+    ) -> HandlerFn: ...
 
 
 def window_lines_handler(
@@ -303,3 +323,9 @@ def window_lines_handler(
         return {key: report}, render_lines(report), status
 
     return handler
+
+
+# Report handler rendering headline counts / key-value pairs by default.
+report_handler: _ReportHandlerFactory = lambda key, build, negative=None: lines_handler(  # noqa: E731
+    key, build, lambda report: _report_lines(key, report), negative
+)

@@ -118,12 +118,10 @@ def add_meter(
         )
 
 
-def retire_meter(store: Store, actor: str, code: str) -> Payload:
-    return entity.transitioned(
-        store,
-        actor,
-        lookup=get_meter_row,
-        code=code,
+retire_meter = entity.transitioner(
+    "retire_meter",
+    get_meter_row,
+    entity.TransitionSpec(
         spec=_METER_SPEC,
         table="meters",
         label="meter",
@@ -132,7 +130,8 @@ def retire_meter(store: Store, actor: str, code: str) -> Payload:
         entity="meter",
         audit_action="meter.retire",
         audit_detail="",
-    )
+    ),
+)
 
 
 list_meters = entity.lister(

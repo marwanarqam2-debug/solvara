@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 
 from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
@@ -130,10 +131,12 @@ WORK_ASSET_SITE_JOINS = (
 )
 
 
-def require_status_change(label: str, code: str, current: str, target: str) -> None:
+def require_status_change(
+    label: str, code: str, current: str, target: str, *, error_code: str = "already_in_status"
+) -> None:
     """Refuse a no-op status change; it is a conflict, not a success."""
     if target == current:
-        raise ConflictError(f"{label} {code} is already {target}", code="already_in_status")
+        raise ConflictError(f"{label} {code} is already {target}", code=error_code)
 
 
 def check_transition(
@@ -244,6 +247,36 @@ DRAFT_LIFECYCLE: dict[str, tuple[str, ...]] = {
 }
 
 
+def update_row(
+    store: Store,
+    table: str,
+    row_id: object,
+    values: dict[str, object],
+    *,
+    touch: bool = True,
+) -> None:
+    """Update literal columns of one coded row by id, bound values.
+
+    The shared write behind status moves and field updates alike:
+    column names are call-site literals checked against the coded
+    allowlist and column pattern; ``touch`` stamps ``updated_at``
+    for tables that carry it.
+    """
+    if table not in CODED_TABLES:
+        raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
+    if not values or not all(_COLUMN_RE.match(column) for column in values):
+        raise ValidationError("unknown update column", code="unknown_column")
+    assignments = [f"{column} = ?" for column in values]
+    params: list[object] = list(values.values())
+    if touch:
+        assignments.append("updated_at = ?")
+        params.append(now_stamp())
+    store.execute(
+        f"UPDATE {table} SET {', '.join(assignments)} WHERE id = ?",  # noqa: S608
+        (*params, row_id),
+    )
+
+
 def _update_status(
     store: Store,
     actor: str,
@@ -254,11 +287,10 @@ def _update_status(
     audit_action: str,
     entity: str,
     audit_detail: str | None = None,
+    extra: dict[str, object] | None = None,
+    touch: bool = True,
 ) -> None:
-    store.execute(
-        f"UPDATE {table} SET status = ?, updated_at = ? WHERE id = ?",  # noqa: S608
-        (target, now_stamp(), row["id"]),
-    )
+    update_row(store, table, row["id"], {"status": target, **(extra or {})}, touch=touch)
     detail = audit_detail if audit_detail is not None else f"{current}->{target}"
     store.audit(actor, audit_action, entity, str(row["code"]), detail)
 
@@ -277,6 +309,8 @@ def apply_status_change(
     guard: Callable[[], None] | None = None,
     expires_on: str | None = None,
     audit_detail: str | None = None,
+    extra: dict[str, object] | None = None,
+    touch: bool = True,
 ) -> None:
     """Move one coded row through its lifecycle inside the caller's tx.
 
@@ -296,7 +330,19 @@ def apply_status_change(
         )
     if guard is not None:
         guard()
-    _update_status(store, actor, table, row, current, target, audit_action, entity, audit_detail)
+    _update_status(
+        store,
+        actor,
+        table,
+        row,
+        current,
+        target,
+        audit_action,
+        entity,
+        audit_detail,
+        extra=extra,
+        touch=touch,
+    )
 
 
 def set_status(
@@ -312,6 +358,9 @@ def set_status(
     audit_action: str,
     guard: Callable[[Row], None] | None = None,
     audit_detail: str | None = None,
+    extra: dict[str, object] | None = None,
+    touch: bool = True,
+    error_code: str | None = None,
 ) -> None:
     """One-step status move inside the caller's transaction.
 
@@ -323,16 +372,33 @@ def set_status(
     if table not in CODED_TABLES:
         raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
     current = str(current_row["status"])
-    require_status_change(label, str(current_row["code"]), current, target)
+    if error_code is not None:
+        # Callers whose historical error code covers both the no-op
+        # and the wrong-state case (already_in_status, bad_transition).
+        require_status_change(
+            label, str(current_row["code"]), current, target, error_code=error_code
+        )
+    else:
+        require_status_change(label, str(current_row["code"]), current, target)
     if current not in allowed_from:
         raise ConflictError(
             f"{label} {current_row['code']} cannot move from {current} to {target}",
-            code="bad_transition",
+            code=error_code or "bad_transition",
         )
     if guard is not None:
         guard(current_row)
     _update_status(
-        store, actor, table, current_row, current, target, audit_action, entity, audit_detail
+        store,
+        actor,
+        table,
+        current_row,
+        current,
+        target,
+        audit_action,
+        entity,
+        audit_detail,
+        extra=extra,
+        touch=touch,
     )
 
 
@@ -355,11 +421,7 @@ def approve_row(
     if table not in CODED_TABLES:
         raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
     require_second_person(row["created_by"], actor, segregation_message)
-    store.execute(
-        f"UPDATE {table} SET status = 'approved', approved_by = ?,"  # noqa: S608
-        " updated_at = ? WHERE id = ?",
-        (actor, now_stamp(), row["id"]),
-    )
+    update_row(store, table, row["id"], {"status": "approved", "approved_by": actor})
     store.audit(actor, audit_action, entity, str(row["code"]))
 
 
@@ -379,8 +441,18 @@ def transitioned(
     present_row: Callable[[Store, str, Row], Payload] | None = None,
     guard: Callable[[Row], None] | None = None,
     audit_detail: str | None = None,
+    extra: dict[str, object] | Callable[[Row], dict[str, object]] | None = None,
+    touch: bool = True,
+    error_code: str | None = None,
+    audit_detail_fn: Callable[[Row], str] | None = None,
 ) -> Payload:
-    """Run ``set_status`` in a transaction and present the fresh row."""
+    """Run ``set_status`` in a transaction and present the fresh row.
+
+    ``extra`` carries companion columns written with the status
+    (closer, timestamps, realized amounts), as a dict or built from
+    the current row; ``touch=False`` serves tables without
+    ``updated_at``.
+    """
     with store.transaction():
         row = lookup(store, code)
         set_status(
@@ -394,13 +466,70 @@ def transitioned(
             entity=entity,
             audit_action=audit_action,
             guard=guard,
-            audit_detail=audit_detail,
+            audit_detail=audit_detail_fn(row) if audit_detail_fn else audit_detail,
+            extra=extra(row) if callable(extra) else extra,
+            touch=touch,
+            error_code=error_code,
         )
         if present_row is not None:
             return present_row(store, code, row)
         if spec is None:  # pragma: no cover - call-site contract
             raise ValidationError("transitioned needs a presenter", code="unknown_presenter")
         return present(lookup(store, code), spec)
+
+
+@dataclass(frozen=True, kw_only=True)
+class TransitionSpec:
+    """Declaration for one fixed-target lifecycle transition."""
+
+    allowed_from: tuple[str, ...]
+    audit_action: str
+    entity: str
+    label: str
+    table: str
+    target: str
+    audit_detail: str | None = None
+    error_code: str | None = None
+    present_row: Callable[[Store, str, Row], Payload] | None = None
+    spec: Spec | None = None
+    touch: bool = True
+
+
+def transitioner(
+    name: str,
+    lookup: Callable[[Store, str], Row],
+    options: TransitionSpec,
+) -> Callable[[Store, str, str], Payload]:
+    """Build a fixed-target lifecycle function from a declaration.
+
+    Domain modules declare ``cancel_x = entity.transitioner(...)``
+    instead of repeating the same ``transitioned`` wrapper body for
+    every cancel/retire/void leaf; the generated function takes
+    ``(store, actor, code)`` like the hand-written wrappers did.
+    """
+
+    def transition(store: Store, actor: str, code: str) -> Payload:
+        return transitioned(
+            store,
+            actor,
+            lookup=lookup,
+            code=code,
+            spec=options.spec,
+            table=options.table,
+            label=options.label,
+            allowed_from=options.allowed_from,
+            target=options.target,
+            entity=options.entity,
+            audit_action=options.audit_action,
+            present_row=options.present_row,
+            audit_detail=options.audit_detail,
+            touch=options.touch,
+            error_code=options.error_code,
+        )
+
+    transition.__name__ = name
+    transition.__qualname__ = name
+    return transition
 
 
 def overlapping_code(
@@ -452,24 +581,26 @@ def insert_coded_row(
     audit_action: str,
     entity: str,
     detail: str = "",
+    stamps: tuple[str, ...] = ("created_at", "updated_at"),
 ) -> None:
     """Insert one coded register row and audit it, inside the caller's tx.
 
     Column names are literal identifiers from call sites, checked
     against the coded-table allowlist and the column pattern; values
-    are bound parameters. ``created_at``/``updated_at`` stamps are
-    supplied here so every register row is stamped identically.
+    are bound parameters. Stamp columns are supplied here so every
+    register row is stamped identically; ``stamps`` names the ones
+    the table carries (some registers have ``created_at`` only).
     """
     if table not in CODED_TABLES:
         raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
-    if not all(_COLUMN_RE.match(column) for column in values):
+    if not all(_COLUMN_RE.match(column) for column in (*values, *stamps)):
         raise ValidationError("unknown insert column", code="unknown_column")
     stamp = now_stamp()
-    columns = [*values, "created_at", "updated_at"]
+    columns = [*values, *stamps]
     placeholders = ", ".join("?" for _ in columns)
     store.execute(
         f"INSERT INTO {table}({', '.join(columns)}) VALUES ({placeholders})",  # noqa: S608
-        (*values.values(), stamp, stamp),
+        (*values.values(), *(stamp for _ in stamps)),
     )
     store.audit(actor, audit_action, entity, str(values["code"]), detail)
 
@@ -509,6 +640,7 @@ def create_row(
     lookup: Callable[[Store, str], Row] | None = None,
     spec: Spec | None = None,
     present_row: Callable[[Store, str], Payload] | None = None,
+    stamps: tuple[str, ...] = ("created_at", "updated_at"),
 ) -> Payload:
     """Unique-check, insert, audit and present one coded row.
 
@@ -525,6 +657,7 @@ def create_row(
         audit_action=audit_action,
         entity=entity,
         detail=detail,
+        stamps=stamps,
     )
     if present_row is not None:
         return present_row(store, str(values["code"]))

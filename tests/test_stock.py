@@ -1,6 +1,6 @@
 """Site spare-part stock ledger: receipts, issues, returns, adjustments."""
 
-from tests.conftest import Runner
+from tests.conftest import Runner, consume_part
 
 
 def _setup(run: Runner) -> None:
@@ -23,17 +23,7 @@ def _receive(run: Runner, code: str, quantity: str):
     )
 
 
-def _consume(run: Runner, quantity: str):
-    return run(
-        "part",
-        "consume",
-        "--work-order",
-        "WO-01",
-        "--part",
-        "PART-FUSE",
-        "--quantity",
-        quantity,
-    )
+_consume = consume_part
 
 
 def test_tracked_stock_draws_down_and_refuses_overissue(seeded: Runner) -> None:
