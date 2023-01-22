@@ -76,30 +76,29 @@ def _spec_command(
     return command
 
 
-def _entity_handler(
-    key: str, keys: Columns, fn: Callable[..., Payload], fields: tuple[FieldSpec, ...]
-) -> Any:
-    return entity_handler(key, keys, lambda a, s, u: fn(s, u, **_field_values(a, fields)))
+def _field_handler(factory: Callable[..., Any], *, with_actor: bool) -> Callable[..., Any]:
+    """Adapt a cli_common handler factory to field-spec declarations.
 
+    Mutating commands call ``fn(store, actor, **fields)``; listing
+    and read commands call ``fn(store, **fields)``.
+    """
 
-def _list_handler(
-    key: str, keys: Columns, fn: Callable[..., list[Payload]], fields: tuple[FieldSpec, ...]
-) -> Any:
-    return list_handler(key, keys, lambda a, s: fn(s, **_field_values(a, fields)))
+    def make(
+        key: str, keys: Columns, fn: Callable[..., Any], fields: tuple[FieldSpec, ...]
+    ) -> Any:
+        if with_actor:
+            return factory(key, keys, lambda a, s, u: fn(s, u, **_field_values(a, fields)))
+        return factory(key, keys, lambda a, s: fn(s, **_field_values(a, fields)))
 
-
-def _read_handler(
-    key: str, keys: Columns, fn: Callable[..., Payload], fields: tuple[FieldSpec, ...]
-) -> Any:
-    return read_handler(key, keys, lambda a, s: fn(s, **_field_values(a, fields)))
+    return make
 
 
 # Mutating command: ``fn(store, actor, **fields)`` presented by key.
-entity_command = _spec_command(_entity_handler)
+entity_command = _spec_command(_field_handler(entity_handler, with_actor=True))
 # Listing command: ``fn(store, **fields)`` as a table.
-list_command = _spec_command(_list_handler)
+list_command = _spec_command(_field_handler(list_handler, with_actor=False))
 # Read command: ``fn(store, **fields)`` shown by key.
-read_command = _spec_command(_read_handler)
+read_command = _spec_command(_field_handler(read_handler, with_actor=False))
 
 
 def status_command(

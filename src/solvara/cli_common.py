@@ -128,10 +128,9 @@ def _actor_item(build: Build, args: argparse.Namespace, store: Store) -> Payload
     return build(args, store, require_actor(str(args.actor)))
 
 
-def _entity_result(
-    key: str, keys: Columns, build: Build, args: argparse.Namespace, store: Store
-) -> HandlerResult:
-    item = _actor_item(build, args, store)
+def _one_result(key: str, keys: Columns, produce: Callable[[], Payload]) -> HandlerResult:
+    """Show one produced record; all columns when ``keys`` is empty."""
+    item = produce()
     return showing(key, item, keys or all_keys(item))
 
 
@@ -214,14 +213,6 @@ def _path_result(
     return {key: result}, [message(result)], 0
 
 
-def _read_result(
-    key: str, columns: Columns, build: BuildOne, args: argparse.Namespace, store: Store
-) -> HandlerResult:
-    """Show one record without requiring an actor; reads never mutate."""
-    item = build(args, store)
-    return showing(key, item, columns or all_keys(item))
-
-
 def _report_bad_news(report: Payload, negative: Callable[[Payload], bool] | str | None) -> bool:
     if callable(negative):
         return negative(report)
@@ -247,7 +238,7 @@ def _report_lines(key: str, report: Payload) -> list[str]:
 def _report_result(
     key: str,
     build: BuildOne,
-    render_lines: Callable[[Payload], list[str]] | None,
+    render_lines: Callable[[Payload], list[str]],
     negative: Callable[[Payload], bool] | str | None,
     args: argparse.Namespace,
     store: Store,
@@ -256,16 +247,16 @@ def _report_result(
 
     ``negative`` is either a predicate over the report or the name of
     a truthy report field (overdue money, lapsed consent, stale
-    claims, overspend). Without ``render_lines`` the report renders
-    its headline counts (``as_of`` reports) or key/value pairs.
+    claims, overspend).
     """
     report = build(args, store)
     status = 1 if _report_bad_news(report, negative) else 0
-    lines = render_lines(report) if render_lines else _report_lines(key, report)
-    return {key: report}, lines, status
+    return {key: report}, render_lines(report), status
 
 
-entity_handler: Callable[[str, Columns, Build], HandlerFn] = _handler_factory(_entity_result)
+entity_handler: Callable[[str, Columns, Build], HandlerFn] = _handler_factory(
+    lambda key, keys, build, a, s: _one_result(key, keys, lambda: _actor_item(build, a, s))
+)
 list_handler: Callable[[str, Columns, BuildList], HandlerFn] = _handler_factory(_list_result)
 message_handler: Callable[[str, Build, Callable[[Payload], str]], HandlerFn] = _handler_factory(
     _message_result
@@ -279,17 +270,10 @@ status_note_handler: Callable[[str, Callable[..., Payload], str, str], HandlerFn
 path_handler: Callable[[str, BuildOne, Callable[[Payload], str]], HandlerFn] = _handler_factory(
     _path_result
 )
-read_handler: Callable[[str, Columns, BuildOne], HandlerFn] = _handler_factory(_read_result)
-
-
-def report_handler(
-    key: str,
-    build: BuildOne,
-    negative: Callable[[Payload], bool] | str | None = None,
-) -> HandlerFn:
-    return _make_handler(
-        lambda args, store: _report_result(key, build, None, negative, args, store)
-    )
+# Reads never mutate and do not require an actor.
+read_handler: Callable[[str, Columns, BuildOne], HandlerFn] = _handler_factory(
+    lambda key, keys, build, a, s: _one_result(key, keys, lambda: build(a, s))
+)
 
 
 def lines_handler(
@@ -301,3 +285,17 @@ def lines_handler(
     return _make_handler(
         lambda args, store: _report_result(key, build, render_lines, negative, args, store)
     )
+
+class _ReportHandlerFactory(Protocol):
+    def __call__(
+        self,
+        key: str,
+        build: BuildOne,
+        negative: Callable[[Payload], bool] | str | None = None,
+    ) -> HandlerFn: ...
+
+
+# Report handler rendering headline counts / key-value pairs by default.
+report_handler: _ReportHandlerFactory = lambda key, build, negative=None: lines_handler(  # noqa: E731
+    key, build, lambda report: _report_lines(key, report), negative
+)
