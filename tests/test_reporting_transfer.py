@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 from solvara.schema import SCHEMA_VERSION
-from tests.conftest import Runner
+from tests.conftest import Runner, add_outage
 
 
 def _generation(run: Runner) -> None:
@@ -16,19 +16,7 @@ def _generation(run: Runner) -> None:
 def test_site_performance_math(seeded: Runner) -> None:
     _generation(seeded)
     # 6h unplanned outage on PV-01 (500 of 750 kW installed).
-    seeded(
-        "outage",
-        "add",
-        "OUT-01",
-        "--asset",
-        "PV-01",
-        "--starts-at",
-        "2026-01-01T00:00:00Z",
-        "--ends-at",
-        "2026-01-01T06:00:00Z",
-        "--cause",
-        "fault",
-    )
+    add_outage(seeded, "2026-01-01T00:00:00Z", "fault", ends_at="2026-01-01T06:00:00Z")
     status, payload, _ = seeded(
         "report",
         "site",

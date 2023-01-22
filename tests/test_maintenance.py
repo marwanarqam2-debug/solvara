@@ -1,4 +1,4 @@
-from tests.conftest import Runner, add_inspection, issue_permit
+from tests.conftest import Runner, add_fault, add_inspection, add_outage, issue_permit
 
 FUTURE = "2027-01-01T00:00:00Z"
 
@@ -76,19 +76,7 @@ def test_permit_clash_and_cancel(seeded: Runner) -> None:
 
 
 def test_fault_moves_asset_and_resolves(seeded: Runner) -> None:
-    status, payload, _ = seeded(
-        "fault",
-        "add",
-        "FLT-01",
-        "--asset",
-        "PV-01",
-        "--detected-at",
-        "2026-01-05T08:00:00Z",
-        "--severity",
-        "major",
-        "--description",
-        "String fuse blown",
-    )
+    status, payload, _ = add_fault(seeded, "2026-01-05T08:00:00Z", "String fuse blown")
     assert status == 0
     status, payload, _ = seeded("asset", "show", "PV-01")
     assert payload["asset"]["status"] == "faulted"  # type: ignore[index]
@@ -120,20 +108,7 @@ def test_inspection_and_outage(seeded: Runner) -> None:
         **{"--at": "2026-01-07T09:00:00Z", "--inspector": "tech.b", "--result": "fail"},
     )
     assert payload["error"] == "note_required"  # type: ignore[index]
-    assert (
-        seeded(
-            "outage",
-            "add",
-            "OUT-01",
-            "--asset",
-            "PV-01",
-            "--starts-at",
-            "2026-01-08T00:00:00Z",
-            "--cause",
-            "grid",
-        )[0]
-        == 0
-    )
+    assert add_outage(seeded, "2026-01-08T00:00:00Z", "grid")[0] == 0
     status, payload, _ = seeded(
         "outage", "add", "OUT-02", "--asset", "PV-01", "--starts-at", "2026-01-09T00:00:00Z"
     )

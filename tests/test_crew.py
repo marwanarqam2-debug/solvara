@@ -4,7 +4,13 @@ Repeated CLI shapes go through the ``_shift``/``_cert`` builders so each
 test states only what varies: duty, window, expiry, expected error.
 """
 
-from tests.conftest import Runner, add_certification_cmd, add_crew_member, add_shift_cmd
+from tests.conftest import (
+    Runner,
+    add_certification_cmd,
+    add_crew_member,
+    add_shift_cmd,
+    consume_part,
+)
 
 
 def test_shift_requires_certification(seeded: Runner) -> None:
@@ -62,16 +68,7 @@ def test_spare_part_consumption(seeded: Runner) -> None:
     assert seeded("part", "add", "PART-FUSE", "--name", "String fuse 15A")[0] == 0
 
     def consume(quantity: str):
-        return seeded(
-            "part",
-            "consume",
-            "--work-order",
-            "WO-01",
-            "--part",
-            "PART-FUSE",
-            "--quantity",
-            quantity,
-        )
+        return consume_part(seeded, quantity)
 
     status, payload, _ = consume("4")
     assert status == 0

@@ -8,10 +8,14 @@ from pathlib import Path
 from tests.conftest import (
     Runner,
     active_lease,
+    add_asset,
     add_crew_member,
+    add_fault,
+    add_requirement,
     add_second_site,
     command_factory,
     january_settlement,
+    report_incident,
 )
 from tests.conftest import err_status as err
 
@@ -49,34 +53,8 @@ def test_rollup_capacity_open_items_and_flags(seeded: Runner) -> None:
         "200",
     )
     seeded("work", "add", "WO-01", "--asset", "PV-01", "--title", "Inspect")
-    seeded(
-        "fault",
-        "add",
-        "FLT-01",
-        "--asset",
-        "PV-01",
-        "--detected-at",
-        "2026-01-05T00:00:00Z",
-        "--severity",
-        "major",
-        "--description",
-        "StringDown",
-    )
-    seeded(
-        "incident",
-        "report",
-        "INC-01",
-        "--site",
-        "SITE-01",
-        "--kind",
-        "near_miss",
-        "--severity",
-        "critical",
-        "--occurred-at",
-        "2026-01-10T00:00:00Z",
-        "--description",
-        "ArcFlashNearMiss",
-    )
+    add_fault(seeded, "2026-01-05T00:00:00Z", "StringDown")
+    report_incident(seeded, "near_miss", "ArcFlashNearMiss")
     seeded(
         "alarm-rule",
         "add",
@@ -108,17 +86,7 @@ def test_rollup_capacity_open_items_and_flags(seeded: Runner) -> None:
     active_lease(seeded)
     seeded("lease", "schedule", "LSE-01")
     add_crew_member(seeded)
-    seeded(
-        "competency",
-        "requirement-add",
-        "REQ-01",
-        "--role",
-        "electrician",
-        "--kind",
-        "electrical",
-        "--level",
-        "3",
-    )
+    add_requirement(seeded)
     status, payload, _ = seeded("portfolio", "rollup", "--as-of", "2026-03-15")
     rollup = payload["rollup"]  # type: ignore[index]
     assert status == 1 and rollup["negative"] is True and rollup["site_count"] == 2
@@ -213,21 +181,7 @@ def _january_pack_data(seeded: Runner) -> None:
     january_settlement(seeded)
     active_lease(seeded)
     seeded("lease", "schedule", "LSE-01")
-    seeded(
-        "incident",
-        "report",
-        "INC-01",
-        "--site",
-        "SITE-01",
-        "--kind",
-        "injury",
-        "--severity",
-        "critical",
-        "--occurred-at",
-        "2026-01-10T00:00:00Z",
-        "--description",
-        "FallFromLadder",
-    )
+    report_incident(seeded, "injury", "FallFromLadder")
     seeded("budget", "add", "BUD-01", "--year", "2026", "--amount-usd", "250", "--site", "SITE-01")
     seeded(
         "budget",
@@ -242,17 +196,7 @@ def _january_pack_data(seeded: Runner) -> None:
     )
     seeded("budget", "approve", "BUD-01", actor="finance.lead")
     add_crew_member(seeded)
-    seeded(
-        "competency",
-        "requirement-add",
-        "REQ-01",
-        "--role",
-        "electrician",
-        "--kind",
-        "electrical",
-        "--level",
-        "3",
-    )
+    add_requirement(seeded)
 
 
 def test_pack_snapshot_exact_lines(seeded: Runner) -> None:
@@ -323,19 +267,7 @@ def test_pack_regenerate_replaces_snapshot(seeded: Runner) -> None:
     pack(seeded)
     _, first, _ = seeded("pack", "generate", "PACK-01")
     assert lines_by_metric(first)[("capacity", "assets_total")] == 2
-    seeded(
-        "asset",
-        "add",
-        "INV-01",
-        "--site",
-        "SITE-01",
-        "--kind",
-        "inverter",
-        "--name",
-        "Inverter1",
-        "--rated-kw",
-        "100",
-    )
+    add_asset(seeded, "INV-01", "inverter", "Inverter1", "100")
     seeded("asset", "status", "INV-01", "installed")
     _, second, _ = seeded("pack", "generate", "PACK-01", actor="gen.lead")
     values = lines_by_metric(second)

@@ -1,24 +1,11 @@
 """Tariffs, curtailment and settlements through shared CLI builders."""
 
-from tests.conftest import Runner, january_metering
+from tests.conftest import Runner, add_tariff, january_metering
 
 JAN = ("2026-01-01T00:00:00Z", "2026-02-01T00:00:00Z")
 
 
-def _tariff(run: Runner, code: str, kind: str, price: str, valid_from: str = JAN[0]):
-    return run(
-        "tariff",
-        "add",
-        code,
-        "--site",
-        "SITE-01",
-        "--kind",
-        kind,
-        "--price-usd-per-kwh",
-        price,
-        "--valid-from",
-        valid_from,
-    )
+_tariff = add_tariff
 
 
 def _settlement(run: Runner, code: str, starts: str = JAN[0], ends: str = JAN[1]):

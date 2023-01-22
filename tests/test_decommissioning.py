@@ -1,7 +1,7 @@
 """Decommissioning: blockers, ordered steps, approval, site guard."""
 
 from solvara.decommissioning import STEPS
-from tests.conftest import Runner, add_generation_meter, command
+from tests.conftest import Runner, add_fault, add_generation_meter, command
 
 
 def _start(run: Runner, code: str = "DEC-01", asset: str = "PV-01", **over: str):
@@ -69,22 +69,7 @@ def test_start_blockers(seeded: Runner) -> None:
     assert (status, payload["error"]) == (1, "decommission_blocked")  # type: ignore[index]
     assert seeded("outage", "close", "OUT-01", "--ends-at", "2026-01-02T00:00:00Z")[0] == 0
     # Unresolved fault blocks (and moves the asset to faulted).
-    assert (
-        seeded(
-            "fault",
-            "add",
-            "FLT-01",
-            "--asset",
-            "PV-01",
-            "--detected-at",
-            "2026-01-03T00:00:00Z",
-            "--severity",
-            "major",
-            "--description",
-            "inverter trip",
-        )[0]
-        == 0
-    )
+    assert add_fault(seeded, "2026-01-03T00:00:00Z", "inverter trip")[0] == 0
     status, payload, _ = _start(seeded)
     assert (status, payload["error"]) == (1, "decommission_blocked")  # type: ignore[index]
     assert seeded("fault", "status", "FLT-01", "resolved", "--resolution", "replaced")[0] == 0

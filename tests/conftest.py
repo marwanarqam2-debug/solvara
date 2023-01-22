@@ -168,20 +168,7 @@ def january_metering(run: Runner) -> None:
     assert run("meter", "add", "M-EXP-01", "--site", "SITE-01", "--kind", "export")[0] == 0
     assert run("meter", "add", "M-IMP-01", "--site", "SITE-01", "--kind", "import")[0] == 0
     for code, kind, price in (("T-EXP-01", "export", "0.10"), ("T-IMP-01", "import", "0.20")):
-        argv = (
-            "tariff",
-            "add",
-            code,
-            "--site",
-            "SITE-01",
-            "--kind",
-            kind,
-            "--price-usd-per-kwh",
-            price,
-            "--valid-from",
-            "2026-01-01T00:00:00Z",
-        )
-        assert run(*argv)[0] == 0
+        assert add_tariff(run, code, kind, price)[0] == 0
     for meter, start, end in (("M-EXP-01", "1000", "3400"), ("M-IMP-01", "500", "700")):
         for at, value in (("2026-01-01T00:00:00Z", start), ("2026-01-31T00:00:00Z", end)):
             assert run("reading", "add", meter, "--at", at, "--cumulative-kwh", value)[0] == 0
@@ -404,3 +391,56 @@ def add_second_site(run: Runner) -> None:
         "500",
     )
     assert status == 0, payload
+
+
+def add_tariff(
+    run: Runner, code: str, kind: str, price: str, valid_from: str = "2026-01-01T00:00:00Z"
+) -> tuple[int, object, str]:
+    """One SITE-01 tariff of ``kind`` at ``price`` USD/kWh from ``valid_from``."""
+    argv = ("tariff", "add", code, "--site", "SITE-01", "--kind", kind)
+    return run(*argv, "--price-usd-per-kwh", price, "--valid-from", valid_from)
+
+
+def add_fault(
+    run: Runner, detected_at: str, description: str, severity: str = "major"
+) -> tuple[int, object, str]:
+    """FLT-01 on PV-01, detected at ``detected_at``."""
+    argv = ("fault", "add", "FLT-01", "--asset", "PV-01", "--detected-at", detected_at)
+    return run(*argv, "--severity", severity, "--description", description)
+
+
+def report_incident(run: Runner, kind: str, description: str) -> None:
+    """INC-01 at SITE-01, critical, occurred 2026-01-10."""
+    argv = ("incident", "report", "INC-01", "--site", "SITE-01", "--kind", kind)
+    assert run(*argv, "--severity", "critical", "--occurred-at", "2026-01-10T00:00:00Z",
+               "--description", description)[0] == 0
+
+
+def add_requirement(run: Runner) -> None:
+    """REQ-01: electricians need electrical competency at level 3."""
+    argv = ("competency", "requirement-add", "REQ-01", "--role", "electrician")
+    assert run(*argv, "--kind", "electrical", "--level", "3")[0] == 0
+
+
+def add_outage(
+    run: Runner, starts_at: str, cause: str, ends_at: str | None = None
+) -> tuple[int, object, str]:
+    """OUT-01 on PV-01 from ``starts_at``; open-ended unless ``ends_at``."""
+    argv = ["outage", "add", "OUT-01", "--asset", "PV-01", "--starts-at", starts_at]
+    if ends_at is not None:
+        argv += ["--ends-at", ends_at]
+    return run(*argv, "--cause", cause)
+
+
+def consume_part(run: Runner, quantity: str) -> tuple[int, object, str]:
+    """Consume ``quantity`` of PART-FUSE against work order WO-01."""
+    argv = ("part", "consume", "--work-order", "WO-01", "--part", "PART-FUSE")
+    return run(*argv, "--quantity", quantity)
+
+
+def add_asset(
+    run: Runner, code: str, kind: str, name: str, rated_kw: str
+) -> tuple[int, object, str]:
+    """One asset at SITE-01 with the given kind, name and rating."""
+    argv = ("asset", "add", code, "--site", "SITE-01", "--kind", kind, "--name", name)
+    return run(*argv, "--rated-kw", rated_kw)

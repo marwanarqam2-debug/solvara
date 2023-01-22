@@ -99,31 +99,22 @@ def test_soc_reset_requires_note(seeded: Runner) -> None:
     assert _plan(seeded)[0] == 0
     assert seeded("battery", "complete", "DP-01", "--final-soc-percent", "57")[0] == 0
     later = {"--starts-at": "2026-01-02T00:00:00Z", "--ends-at": "2026-01-02T01:00:00Z"}
-    status, payload, _ = _plan(
-        seeded,
-        "DP-02",
-        **{
+
+    def reset_plan(**extra: str | None) -> tuple[int, object, str]:
+        overrides = {
             **later,
             "--power-kw": "50",
             "--initial-soc-percent": "30",
             "--soc-reset": None,
             "--efficiency-percent": "",
-        },
-    )
+            **extra,
+        }
+        return _plan(seeded, "DP-02", **overrides)  # type: ignore[arg-type]
+
+    status, payload, _ = reset_plan()
     assert status == 2
     assert payload["error"] == "note_required"  # type: ignore[index]
-    status, payload, _ = _plan(
-        seeded,
-        "DP-02",
-        **{
-            **later,
-            "--power-kw": "50",
-            "--initial-soc-percent": "30",
-            "--soc-reset": None,
-            "--note": "BMS recalibrated",
-            "--efficiency-percent": "",
-        },
-    )
+    status, payload, _ = reset_plan(**{"--note": "BMS recalibrated"})
     assert status == 0
 
 
