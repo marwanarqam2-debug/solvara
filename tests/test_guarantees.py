@@ -7,6 +7,7 @@ The standard period is ten days, 2026-02-01 to 2026-02-11.
 
 from __future__ import annotations
 
+from solvara.schema import SCHEMA_VERSION
 from tests.conftest import Runner, add_second_site, command_factory, entity_factory
 from tests.test_topology import add_asset, error_of
 
@@ -458,13 +459,13 @@ def test_new_tables_export_and_schema_version(seeded: Runner, tmp_path) -> None:
     )
     assert status == 0, payload
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 25  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == SCHEMA_VERSION  # type: ignore[index]
     assert payload["counts"]["asset_links"] == 1  # type: ignore[index]
     assert payload["counts"]["availability_guarantees"] == 1  # type: ignore[index]
     export_path = tmp_path / "export.json"
     assert seeded("export", str(export_path))[0] == 0
     document = json.loads(export_path.read_text())
-    assert document["schema_version"] == 25
+    assert document["schema_version"] == SCHEMA_VERSION
     assert document["tables"]["asset_links"][0]["code"] == "LNK-01"
     assert document["tables"]["availability_guarantees"][0]["code"] == "GUA-01"
     assert seeded("verify", str(export_path))[0] == 0

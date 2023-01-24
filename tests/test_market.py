@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from solvara.errors import ValidationError
+from solvara.schema import SCHEMA_VERSION
 from solvara.units import clamp_int, exact_cents, format_price_micro, require_bp
 from tests.conftest import Runner, add_second_site, err_status, ok, report_payload
 
@@ -576,7 +577,7 @@ def test_market_mutations_require_authorized_actor(seeded: Runner, tmp_path: Pat
     import json
 
     document = json.loads(export_path.read_text())
-    assert document["schema_version"] == 25
+    assert document["schema_version"] == SCHEMA_VERSION
     assert document["tables"]["market_prices"][0]["code"] == "MP-0"
     assert document["tables"]["trade_positions"][0]["code"] == "TR-01"
     assert document["tables"]["ppa_terms"] == []
