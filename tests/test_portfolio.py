@@ -386,14 +386,14 @@ def test_pack_audit_and_export_round_trip(seeded: Runner, tmp_path: Path) -> Non
     actions = {item["name"]: item["count"] for item in audit["by_action"]}
     assert actions["pack.add"] == 1 and actions["pack.generate"] == 1
     _, status_payload, _ = seeded("status")
-    assert status_payload["schema_version"] == 24  # type: ignore[index]
+    assert status_payload["schema_version"] == 26  # type: ignore[index]
     counts = status_payload["counts"]  # type: ignore[index]
     assert counts["report_packs"] == 1 and counts["pack_lines"] > 40
     assert counts["training_courses"] == 0 and counts["competency_requirements"] == 0
     export_path = tmp_path / "export.json"
     assert seeded("export", str(export_path))[0] == 0
     document = json.loads(export_path.read_text())
-    assert document["schema_version"] == 24
+    assert document["schema_version"] == 26
     assert document["tables"]["report_packs"][0]["code"] == "PACK-YEAR"
     assert document["tables"]["pack_lines"]
     assert seeded("verify", str(export_path))[0] == 0
