@@ -5,6 +5,12 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.32.1] - 2023-12-24
+
+### Fixed
+
+- Export/status schema-version assertions track the live schema.
+
 ## [0.32.0] - 2023-12-24
 
 ### Added
