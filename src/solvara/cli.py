@@ -14,6 +14,7 @@ from typing import Any
 from solvara import (
     __version__,
     cli_alarms,
+    cli_ancillary,
     cli_assets,
     cli_battery,
     cli_budget,
@@ -94,6 +95,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_weather.register,
     cli_performance.register,
     cli_market.register,
+    cli_ancillary.register,
 )
 
 
@@ -304,6 +306,14 @@ MUTATING = frozenset(
         "competency requirement-add",
         "competency requirement-status",
         "market price-add",
+        "ancillary add",
+        "ancillary status",
+        "enrollment add",
+        "enrollment status",
+        "serviceevent add",
+        "serviceevent deliver",
+        "serviceevent fail",
+        "serviceevent verify",
         "trade add",
         "trade close",
         "trade settle",
