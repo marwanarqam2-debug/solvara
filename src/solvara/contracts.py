@@ -148,7 +148,7 @@ def set_contract_status(store: Store, actor: str, code: str, status: str) -> Pay
         expires_on=lambda r: str(r["ends_on"]),
         lookup=contract_row,
         code=code,
-        present_row=lambda s, c, before: entity.present(contract_row(s, c), _SPEC),
+        spec=_SPEC,
     )
 
 

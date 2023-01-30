@@ -100,7 +100,8 @@ def add_course(
             audit_action="training.course_add",
             entity="training_course",
             detail=f"{kind} level {level} from {provider}",
-            present_row=lambda s, c: entity.present(course_row(s, c), _COURSE_SPEC),
+            lookup=course_row,
+            spec=_COURSE_SPEC,
         )
 
 

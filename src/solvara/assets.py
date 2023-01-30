@@ -11,7 +11,6 @@ from solvara.entity import (
     lister,
     presenter,
     row_lookup,
-    row_presenter,
 )
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -70,9 +69,6 @@ _SPEC: Spec = (
     kwh_field("capacity_kwh", "capacity_wh"),
     "installed_on",
 )
-
-
-_present = row_presenter(_SPEC)
 
 
 _SELECT = (
@@ -156,7 +152,8 @@ def add_asset(
             audit_action="asset.add",
             entity="asset",
             detail=f"{kind} at {site_code}",
-            present_row=lambda s, c: _present(get_asset_row(s, c)),
+            lookup=get_asset_row,
+            spec=_SPEC,
         )
 
 
@@ -188,7 +185,7 @@ def set_asset_status(store: Store, actor: str, code: str, status: str) -> Payloa
         guard=guard,
         lookup=get_asset_row,
         code=code,
-        present_row=lambda s, c, before: _present(get_asset_row(s, c)),
+        spec=_SPEC,
     )
 
 

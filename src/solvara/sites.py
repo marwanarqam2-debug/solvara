@@ -94,7 +94,8 @@ def add_site(
             audit_action="site.add",
             entity="site",
             detail=f"{kind} grid_limit_w={grid_limit_w}",
-            present_row=lambda s, c: _present(get_site_row(s, c)),
+            lookup=get_site_row,
+            spec=_SPEC,
         )
 
 
@@ -119,7 +120,7 @@ def set_site_status(store: Store, actor: str, code: str, status: str) -> Payload
         guard=guard,
         lookup=get_site_row,
         code=code,
-        present_row=lambda s, c, before: _present(get_site_row(s, c)),
+        spec=_SPEC,
     )
 
 

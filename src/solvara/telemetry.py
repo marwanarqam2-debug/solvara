@@ -80,9 +80,6 @@ _SPEC: entity.Spec = (
 channel_row = entity.row_lookup(_SELECT, "telemetry_channels", "telemetry channel")
 
 
-_present = entity.row_presenter(_SPEC)
-
-
 def add_channel(
     store: Store,
     actor: str,
@@ -140,7 +137,8 @@ def add_channel(
             audit_action="telemetry.channel_add",
             entity="telemetry_channel",
             detail=f"{kind} on {asset_code}",
-            present_row=lambda s, c: _present(channel_row(s, c)),
+            lookup=channel_row,
+            spec=_SPEC,
         )
 
 
@@ -155,7 +153,7 @@ retire_channel = entity.transitioner(
         entity="telemetry_channel",
         audit_action="telemetry.channel_retire",
         audit_detail="",
-        present_row=lambda s, c, before: _present(channel_row(s, c)),
+        spec=_SPEC,
     ),
 )
 

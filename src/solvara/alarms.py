@@ -137,7 +137,8 @@ def add_rule(
                 f"{metric} {comparator} {format_milliunits(threshold_milli)}"
                 f" at {site_code} severity={severity}"
             ),
-            present_row=lambda s, c: entity.present(rule_row(s, c), _RULE_SPEC),
+            lookup=rule_row,
+            spec=_RULE_SPEC,
         )
 
 

@@ -56,9 +56,6 @@ _AGREEMENT_SPEC: entity.Spec = (
 agreement_row = entity.row_lookup(_AGREEMENT_SELECT, "grid_agreements", "grid agreement")
 
 
-_present_agreement = entity.row_presenter(_AGREEMENT_SPEC)
-
-
 def add_agreement(
     store: Store,
     actor: str,
@@ -109,7 +106,8 @@ def add_agreement(
             audit_action="grid.agreement_add",
             entity="grid_agreement",
             detail=f"at {site_code}",
-            present_row=lambda s, c: _present_agreement(agreement_row(s, c)),
+            lookup=agreement_row,
+            spec=_AGREEMENT_SPEC,
         )
 
 
@@ -156,7 +154,7 @@ def set_agreement_status(store: Store, actor: str, code: str, status: str) -> Pa
         expires_on=lambda r: str(r["ends_on"]),
         lookup=agreement_row,
         code=code,
-        present_row=lambda s, c, before: _present_agreement(agreement_row(s, c)),
+        spec=_AGREEMENT_SPEC,
     )
 
 

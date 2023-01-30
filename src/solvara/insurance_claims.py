@@ -90,7 +90,8 @@ def add_claim(
             audit_action="insclaim.add",
             entity="insurance_claim",
             detail=f"on {policy_code}",
-            present_row=lambda s, c: entity.present(claim_row(s, c), _SPEC),
+            lookup=claim_row,
+            spec=_SPEC,
         )
 
 

@@ -320,7 +320,8 @@ def add_shift(
             audit_action="shift.add",
             entity="shift",
             detail=f"{crew_code} {duty}",
-            present_row=lambda s, c: entity.present(shift_row(s, c), _SHIFT_SPEC),
+            lookup=shift_row,
+            spec=_SHIFT_SPEC,
             stamps=("created_at",),
         )
 
