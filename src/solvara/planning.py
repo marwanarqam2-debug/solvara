@@ -49,8 +49,8 @@ _PLAN_SPEC: entity.Spec = (
     "ends_on",
     "lead_days",
     "priority",
-    ("requires_permit", lambda r: bool(r["requires_permit"])),
-    ("estimated_hours", lambda r: format_milliunits(int(r["estimated_hours_milli"]))),
+    entity.bool_field("requires_permit"),
+    entity.milli_field("estimated_hours", "estimated_hours_milli"),
     "assigned_to",
     "status",
 )

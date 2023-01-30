@@ -21,7 +21,7 @@ from solvara.render import Payload
 from solvara.sites import require_open_site, site_capacity
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_stamp
-from solvara.units import exact_cents, format_cents, format_kwh, format_price_micro
+from solvara.units import exact_cents, format_cents, format_price_micro
 
 POSITION_STATUSES = ("open", "closed", "settled")
 # Wh in one kWh times micro-cents in one cent: the exact divisor
@@ -40,10 +40,10 @@ _SPEC: entity.Spec = (
     "period_start",
     "period_end",
     "volume_wh",
-    ("volume_kwh", lambda r: format_kwh(int(r["volume_wh"]))),
+    entity.kwh_field("volume_kwh", "volume_wh"),
     ("direction", lambda r: "long" if int(r["volume_wh"]) > 0 else "short"),
     "price_micro_cents_per_kwh",
-    ("price_usd_per_kwh", lambda r: format_price_micro(int(r["price_micro_cents_per_kwh"]))),
+    entity.price_field("price_usd_per_kwh", "price_micro_cents_per_kwh"),
     "counterparty",
     "status",
     "close_price_micro_cents_per_kwh",

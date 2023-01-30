@@ -1143,8 +1143,7 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             """,
             "CREATE INDEX service_events_enrollment_idx"
             " ON service_events(enrollment_id, status, starts_at)",
-            "CREATE INDEX service_events_window_idx"
-            " ON service_events(starts_at, status)",
+            "CREATE INDEX service_events_window_idx" " ON service_events(starts_at, status)",
         ),
     ),
 )

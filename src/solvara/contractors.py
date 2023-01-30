@@ -19,7 +19,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_stamp, parse_day
-from solvara.units import format_cents, optional_bp, require_non_negative
+from solvara.units import optional_bp, require_non_negative
 
 CONTRACTOR_KINDS = ("oem", "epc", "om_provider", "specialist", "general")
 CONTRACTOR_STATUSES = ("active", "suspended", "terminated")
@@ -39,9 +39,9 @@ _SPEC: entity.Spec = (
     "contact_email",
     "status",
     "day_rate_cents",
-    ("day_rate_usd", lambda r: format_cents(int(r["day_rate_cents"]))),
+    entity.cents_field("day_rate_usd", "day_rate_cents"),
     "hourly_rate_cents",
-    ("hourly_rate_usd", lambda r: format_cents(int(r["hourly_rate_cents"]))),
+    entity.cents_field("hourly_rate_usd", "hourly_rate_cents"),
     "insurance_expiry_on",
     "rating_bp",
 )

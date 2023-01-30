@@ -18,7 +18,7 @@ from solvara.render import Payload
 from solvara.sites import require_open_site
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_stamp, parse_day, parse_instant, require_period
-from solvara.units import format_kw, require_non_negative
+from solvara.units import require_non_negative
 
 AGREEMENT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
 INSTRUCTION_KINDS = ("curtailment", "limit_change", "disconnect", "reconnect")
@@ -43,7 +43,7 @@ _AGREEMENT_SPEC: entity.Spec = (
     "operator",
     "status",
     "export_limit_w",
-    ("export_limit_kw", lambda r: format_kw(int(r["export_limit_w"]))),
+    entity.kw_field("export_limit_kw", "export_limit_w"),
     "import_limit_w",
     "ramp_limit_w_per_min",
     "voltage_v",
@@ -198,7 +198,7 @@ _SCHEDULE_SPEC: entity.Spec = (
     "starts_at",
     "ends_at",
     "export_limit_w",
-    ("export_limit_kw", lambda r: format_kw(int(r["export_limit_w"]))),
+    entity.kw_field("export_limit_kw", "export_limit_w"),
 )
 
 

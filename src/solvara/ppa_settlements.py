@@ -17,7 +17,7 @@ from solvara.ppa import terms_row
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import UTC, format_instant, parse_day
-from solvara.units import exact_cents, format_cents, format_kwh
+from solvara.units import exact_cents
 
 SETTLEMENT_STATUSES = ("draft", "finalized", "void")
 
@@ -38,7 +38,7 @@ _SETTLEMENT_SPEC: entity.Spec = (
     "period_start",
     "period_end",
     "export_wh",
-    ("export_kwh", lambda r: format_kwh(int(r["export_wh"]))),
+    entity.kwh_field("export_kwh", "export_wh"),
     "slots",
     "price_sum_micro_cents_per_kwh",
     (
@@ -49,13 +49,13 @@ _SETTLEMENT_SPEC: entity.Spec = (
             else None
         ),
     ),
-    ("floor_bound", lambda r: bool(r["floor_bound"])),
-    ("cap_bound", lambda r: bool(r["cap_bound"])),
+    entity.bool_field("floor_bound"),
+    entity.bool_field("cap_bound"),
     "share_bp",
     "settlement_kind",
     "amount_cents",
-    ("amount_usd", lambda r: format_cents(int(r["amount_cents"]))),
-    ("partial", lambda r: bool(r["partial"])),
+    entity.cents_field("amount_usd", "amount_cents"),
+    entity.bool_field("partial"),
     "status",
     "created_by",
     "finalized_by",

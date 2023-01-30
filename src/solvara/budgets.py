@@ -19,7 +19,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_stamp
-from solvara.units import format_cents, require_non_negative
+from solvara.units import require_non_negative
 
 BUDGET_CATEGORIES = ("labour", "parts", "contractors", "insurance", "land", "other")
 BUDGET_STATUSES = ("draft", "approved", "locked")
@@ -34,7 +34,7 @@ _SPEC: entity.Spec = (
     ("site", "site_code"),
     "year",
     "amount_cents",
-    ("amount_usd", lambda r: format_cents(int(r["amount_cents"]))),
+    entity.cents_field("amount_usd", "amount_cents"),
     "status",
     "created_by",
     "approved_by",

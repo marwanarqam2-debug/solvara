@@ -40,7 +40,7 @@ _ACCESS_SPEC: entity.Spec = (
     "kind",
     "host",
     "escort_name",
-    ("induction_completed", lambda r: bool(r["induction_completed"])),
+    entity.bool_field("induction_completed"),
     "valid_from",
     "valid_to",
     "status",

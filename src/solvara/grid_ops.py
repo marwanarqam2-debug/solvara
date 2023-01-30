@@ -30,7 +30,7 @@ from solvara.timeutil import (
     require_period,
     window_stamps,
 )
-from solvara.units import format_kw, format_kwh, half_up_div, ratio_bp, require_non_negative
+from solvara.units import format_kwh, half_up_div, ratio_bp, require_non_negative
 
 _SELECT = (
     "SELECT grid_instructions.*, sites.code AS site_code,"
@@ -48,10 +48,7 @@ _SPEC: entity.Spec = (
     "starts_at",
     "ends_at",
     "limit_w",
-    (
-        "limit_kw",
-        lambda r: format_kw(int(r["limit_w"])) if r["limit_w"] is not None else None,
-    ),
+    entity.kw_field("limit_kw", "limit_w", optional=True),
     "reason",
     "acknowledged_by",
     "acknowledged_at",

@@ -22,8 +22,6 @@ from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import now_stamp, parse_day
 from solvara.units import (
-    format_bp,
-    format_cents,
     require_bp,
     require_non_negative,
     require_positive,
@@ -44,23 +42,17 @@ _SPEC: entity.Spec = (
     "period_start",
     "period_end",
     "guaranteed_bp",
-    ("guaranteed_percent", lambda r: format_bp(int(r["guaranteed_bp"]))),
+    entity.bp_field("guaranteed_percent", "guaranteed_bp"),
     "ld_rate_cents_per_bp",
-    ("ld_rate_usd_per_bp", lambda r: format_cents(int(r["ld_rate_cents_per_bp"]))),
+    entity.cents_field("ld_rate_usd_per_bp", "ld_rate_cents_per_bp"),
     "ld_cap_cents",
-    (
-        "ld_cap_usd",
-        lambda r: format_cents(int(r["ld_cap_cents"])) if r["ld_cap_cents"] is not None else None,
-    ),
+    entity.cents_field("ld_cap_usd", "ld_cap_cents", optional=True),
     "status",
     "measured_bp",
-    (
-        "measured_percent",
-        lambda r: format_bp(int(r["measured_bp"])) if r["measured_bp"] is not None else None,
-    ),
+    entity.bp_field("measured_percent", "measured_bp", optional=True),
     "shortfall_bp",
     "ld_cents",
-    ("ld_usd", lambda r: format_cents(int(r["ld_cents"])) if r["ld_cents"] is not None else None),
+    entity.cents_field("ld_usd", "ld_cents", optional=True),
     "created_by",
     "measured_by",
     "measured_on",

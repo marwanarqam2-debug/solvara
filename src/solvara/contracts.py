@@ -18,7 +18,7 @@ from solvara.render import Payload
 from solvara.sites import require_open_site
 from solvara.store import Row, Store
 from solvara.timeutil import add_months, now_stamp, parse_day
-from solvara.units import escalated_cents, escalation_bp, format_cents, require_non_negative
+from solvara.units import escalated_cents, escalation_bp, require_non_negative
 
 CONTRACT_KINDS = ("ppa", "offtake", "lease", "service")
 CONTRACT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
@@ -36,7 +36,7 @@ _SPEC: entity.Spec = (
     "billing_cycle",
     "payment_terms_days",
     "fixed_fee_cents",
-    ("fixed_fee_usd", lambda r: format_cents(int(r["fixed_fee_cents"]))),
+    entity.cents_field("fixed_fee_usd", "fixed_fee_cents"),
     "note",
 )
 
@@ -191,12 +191,9 @@ _PERIOD_SPEC: entity.Spec = (
     "fixed_fee_cents",
     "settlement_cents",
     "amount_cents",
-    (
-        "amount_usd",
-        lambda r: format_cents(int(r["amount_cents"])) if r["amount_cents"] is not None else None,
-    ),
+    entity.cents_field("amount_usd", "amount_cents", optional=True),
     "paid_cents",
-    ("partial", lambda r: bool(r["partial"])),
+    entity.bool_field("partial"),
     "invoiced_at",
     "invoiced_by",
     "paid_at",

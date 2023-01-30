@@ -20,7 +20,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import add_months, parse_day
-from solvara.units import format_bp, format_milliunits, optional_bp
+from solvara.units import optional_bp
 
 COMPETENCY_KINDS = CERT_KINDS + tuple(duty for duty in DUTIES if duty not in CERT_KINDS)
 COURSE_STATUSES = ("active", "retired")
@@ -35,7 +35,7 @@ _COURSE_SPEC: entity.Spec = (
     "kind",
     "level",
     "duration_hours_milli",
-    ("duration_hours", lambda r: format_milliunits(int(r["duration_hours_milli"]))),
+    entity.milli_field("duration_hours", "duration_hours_milli"),
     "validity_months",
     "status",
     "created_by",
@@ -166,7 +166,7 @@ _RECORD_SPEC: entity.Spec = (
     "assessor",
     "result",
     "score_bp",
-    ("score", lambda r: format_bp(r["score_bp"]) if r["score_bp"] is not None else None),
+    entity.bp_field("score", "score_bp", optional=True),
     "created_by",
     "note",
 )

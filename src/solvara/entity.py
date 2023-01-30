@@ -18,6 +18,14 @@ from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.tables import CODED_TABLES
 from solvara.timeutil import now_stamp, now_utc, parse_day
+from solvara.units import (
+    format_bp,
+    format_cents,
+    format_kw,
+    format_kwh,
+    format_milliunits,
+    format_price_micro,
+)
 from solvara.validate import require_code
 
 # A field is either a bare column name (payload key equals the
@@ -39,6 +47,59 @@ def present(row: Row, spec: Spec) -> Payload:
 
 def present_all(rows: list[Row], spec: Spec) -> list[Payload]:
     return [present(row, spec) for row in rows]
+
+
+def formatted_field(
+    key: str,
+    column: str,
+    formatter: Callable[[int], str],
+    *,
+    optional: bool = False,
+) -> Field:
+    """Spec field formatting one integer column; optional keeps nulls.
+
+    The one derivation behind every ``*_usd``/``*_kw``/``*_percent``
+    presentation field, instead of a lambda per register restating
+    the column, the cast and the null rule.
+    """
+
+    def derive(row: Row) -> str | None:
+        value = row[column]
+        if value is None and optional:
+            return None
+        return formatter(int(value))
+
+    return (key, derive)
+
+
+def cents_field(key: str, column: str, *, optional: bool = False) -> Field:
+    return formatted_field(key, column, format_cents, optional=optional)
+
+
+def kw_field(key: str, column: str, *, optional: bool = False) -> Field:
+    return formatted_field(key, column, format_kw, optional=optional)
+
+
+def kwh_field(key: str, column: str, *, optional: bool = False) -> Field:
+    return formatted_field(key, column, format_kwh, optional=optional)
+
+
+def price_field(key: str, column: str, *, optional: bool = False) -> Field:
+    return formatted_field(key, column, format_price_micro, optional=optional)
+
+
+def bp_field(key: str, column: str, *, optional: bool = False) -> Field:
+    return formatted_field(key, column, lambda bp: format_bp(bp), optional=optional)
+
+
+def milli_field(key: str, column: str, *, optional: bool = False) -> Field:
+    return formatted_field(key, column, format_milliunits, optional=optional)
+
+
+def bool_field(key: str, column: str | None = None) -> Field:
+    """Spec field presenting a 0/1 column as a boolean."""
+    source = column or key
+    return (key, lambda row: bool(row[source]))
 
 
 def row_lookup(

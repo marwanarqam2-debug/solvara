@@ -63,7 +63,7 @@ _LINE_SPEC: entity.Spec = (
     "unit",
     "quantity",
     "unit_price_cents",
-    ("unit_price_usd", lambda r: format_cents(int(r["unit_price_cents"]))),
+    entity.cents_field("unit_price_usd", "unit_price_cents"),
     (
         "line_total_cents",
         lambda r: int(r["quantity"]) * int(r["unit_price_cents"]),

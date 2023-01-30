@@ -117,7 +117,7 @@ _OUTAGE_SPEC: entity.Spec = (
     "starts_at",
     "ends_at",
     "cause",
-    ("planned", lambda r: bool(r["planned"])),
+    entity.bool_field("planned"),
     "note",
 )
 

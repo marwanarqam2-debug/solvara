@@ -16,7 +16,7 @@ from solvara.render import Payload
 from solvara.sites import require_open_site
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
-from solvara.units import format_bp, format_kw, format_price_micro, require_bp, require_positive
+from solvara.units import require_bp, require_positive
 
 ENROLLMENT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
 _LIVE = ("draft", "active", "suspended")
@@ -37,19 +37,13 @@ _ENROLLMENT_SPEC: entity.Spec = (
     "product_kind",
     "region",
     "capacity_w",
-    ("capacity_kw", lambda r: format_kw(int(r["capacity_w"]))),
+    entity.kw_field("capacity_kw", "capacity_w"),
     "availability_price_micro_cents_per_kw_h",
-    (
-        "availability_usd_per_kw_h",
-        lambda r: format_price_micro(int(r["availability_price_micro_cents_per_kw_h"])),
-    ),
+    entity.price_field("availability_usd_per_kw_h", "availability_price_micro_cents_per_kw_h"),
     "utilisation_price_micro_cents_per_kw_h",
-    (
-        "utilisation_usd_per_kw_h",
-        lambda r: format_price_micro(int(r["utilisation_price_micro_cents_per_kw_h"])),
-    ),
+    entity.price_field("utilisation_usd_per_kw_h", "utilisation_price_micro_cents_per_kw_h"),
     "penalty_bp",
-    ("penalty_percent", lambda r: format_bp(int(r["penalty_bp"]))),
+    entity.bp_field("penalty_percent", "penalty_bp"),
     "starts_on",
     "ends_on",
     "status",

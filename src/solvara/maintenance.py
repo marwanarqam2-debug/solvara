@@ -32,7 +32,7 @@ _WORK_SPEC: entity.Spec = (
     "kind",
     "priority",
     "status",
-    ("requires_permit", lambda r: bool(r["requires_permit"])),
+    entity.bool_field("requires_permit"),
     "scheduled_start",
     "scheduled_end",
     "assigned_to",

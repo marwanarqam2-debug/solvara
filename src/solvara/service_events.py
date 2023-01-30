@@ -19,7 +19,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_stamp, parse_day, parse_instant, require_period
-from solvara.units import format_bp, format_kw, ratio_bp, require_positive
+from solvara.units import format_bp, ratio_bp, require_positive
 
 EVENT_STATUSES = ("instructed", "delivered", "failed", "verified")
 
@@ -48,12 +48,9 @@ _SPEC: entity.Spec = (
     "starts_at",
     "ends_at",
     "instructed_w",
-    ("instructed_kw", lambda r: format_kw(int(r["instructed_w"]))),
+    entity.kw_field("instructed_kw", "instructed_w"),
     "delivered_w",
-    (
-        "delivered_kw",
-        lambda r: format_kw(int(r["delivered_w"])) if r["delivered_w"] is not None else None,
-    ),
+    entity.kw_field("delivered_kw", "delivered_w", optional=True),
     ("performance_bp", _performance_bp),
     ("performance_percent", lambda r: format_bp(_performance_bp(r))),
     "status",

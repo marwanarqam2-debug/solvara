@@ -16,7 +16,6 @@ from solvara.stock import part_row
 from solvara.store import Row, Store
 from solvara.timeutil import now_stamp
 from solvara.units import (
-    format_bp,
     format_cents,
     optional_bp,
     require_non_negative,
@@ -40,7 +39,7 @@ _SPEC: entity.Spec = (
     "lead_time_days",
     "status",
     "rating_bp",
-    ("rating", lambda r: format_bp(r["rating_bp"]) if r["rating_bp"] is not None else None),
+    entity.bp_field("rating", "rating_bp", optional=True),
     "contact_email",
     "created_by",
     "note",
@@ -192,7 +191,7 @@ _CATALOG_SPEC: entity.Spec = (
         else r["supplier_lead_days"],
     ),
     "unit_price_cents",
-    ("unit_price_usd", lambda r: format_cents(int(r["unit_price_cents"]))),
+    entity.cents_field("unit_price_usd", "unit_price_cents"),
     "min_order_quantity",
     "supplier_status",
 )
