@@ -34,9 +34,6 @@ _EVENT: cc.Columns = [
     "verified_by",
 ]
 _F, _E, _L, _R = cf.field, cf.entity_command, cf.list_command, cf.read_command
-_CODE = _F("code")
-_NOTE = _F("--note", conv=cf.or_empty)
-_SITE = _F("--site", kw="site_code", **cf.REQ)
 _PRODUCT_REF = _F("--product", kw="product_code", **cf.REQ)
 
 
@@ -53,11 +50,11 @@ def _ancillary_group(sub: cc.SubParsers) -> None:
                 _PRODUCT,
                 ancillary.add_product,
                 (
-                    _CODE,
+                    cf.CODE_FIELD,
                     _F("--kind", choices=ancillary.PRODUCT_KINDS, **cf.REQ),
                     _F("--region", **cf.REQ),
                     _F("--name", **cf.REQ),
-                    _NOTE,
+                    cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -78,14 +75,14 @@ def _ancillary_group(sub: cc.SubParsers) -> None:
                 "ancillary_product",
                 _PRODUCT,
                 ancillary.get_product,
-                (_CODE,),
+                (cf.CODE_FIELD,),
             ),
             cf.status_command(
                 "status",
                 "retire or reactivate an ancillary product",
                 "ancillary_product",
                 ancillary.set_product_status,
-                (_CODE, _F("status", choices=ancillary.PRODUCT_STATUSES)),
+                (cf.CODE_FIELD, _F("status", choices=ancillary.PRODUCT_STATUSES)),
             ),
             cf.report_command(
                 "report",
@@ -94,7 +91,7 @@ def _ancillary_group(sub: cc.SubParsers) -> None:
                 ancillary_reports.monthly_revenue,
                 (
                     _F("--month", **cf.REQ),
-                    _F("--site", kw="site_code"),
+                    cf.SITE_FILTER_FIELD,
                     _F("--product", kw="product_code"),
                 ),
                 negative="partial",
@@ -116,8 +113,8 @@ def _enrollment_group(sub: cc.SubParsers) -> None:
                 _ENROLLMENT,
                 enrollments.add_enrollment,
                 (
-                    _CODE,
-                    _SITE,
+                    cf.CODE_FIELD,
+                    cf.SITE_FIELD,
                     _PRODUCT_REF,
                     _F("--capacity-kw", kw="capacity_w", conv=cf.power("capacity"), **cf.REQ),
                     _F(
@@ -140,7 +137,7 @@ def _enrollment_group(sub: cc.SubParsers) -> None:
                     ),
                     _F("--starts-on", **cf.REQ),
                     _F("--ends-on", **cf.REQ),
-                    _NOTE,
+                    cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -150,7 +147,7 @@ def _enrollment_group(sub: cc.SubParsers) -> None:
                 _ENROLLMENT,
                 enrollments.list_enrollments,
                 (
-                    _F("--site", kw="site_code"),
+                    cf.SITE_FILTER_FIELD,
                     _F("--product", kw="product_code"),
                     _F("--status", choices=enrollments.ENROLLMENT_STATUSES),
                 ),
@@ -161,14 +158,14 @@ def _enrollment_group(sub: cc.SubParsers) -> None:
                 "enrollment",
                 _ENROLLMENT,
                 enrollments.get_enrollment,
-                (_CODE,),
+                (cf.CODE_FIELD,),
             ),
             cf.status_command(
                 "status",
                 "move an enrollment through its lifecycle",
                 "enrollment",
                 enrollments.set_enrollment_status,
-                (_CODE, _F("status", choices=enrollments.ENROLLMENT_STATUSES)),
+                (cf.CODE_FIELD, _F("status", choices=enrollments.ENROLLMENT_STATUSES)),
             ),
             cf.report_command(
                 "expiring",
@@ -183,7 +180,7 @@ def _enrollment_group(sub: cc.SubParsers) -> None:
                 "verified performance and event money for one enrollment",
                 "enrollment_performance",
                 ancillary_reports.enrollment_performance,
-                (_CODE,),
+                (cf.CODE_FIELD,),
                 negative=lambda r: bool(
                     r["pending_events"]
                     or (r["performance_bp"] is not None and int(r["performance_bp"]) < 10_000)  # type: ignore[arg-type]
@@ -206,12 +203,12 @@ def _event_group(sub: cc.SubParsers) -> None:
                 _EVENT,
                 service_events.add_event,
                 (
-                    _CODE,
+                    cf.CODE_FIELD,
                     _F("--enrollment", kw="enrollment_code", **cf.REQ),
                     _F("--starts-at", **cf.REQ),
                     _F("--ends-at", **cf.REQ),
                     _F("--instructed-kw", kw="instructed_w", conv=cf.power("instructed"), **cf.REQ),
-                    _NOTE,
+                    cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -222,7 +219,7 @@ def _event_group(sub: cc.SubParsers) -> None:
                 service_events.list_events,
                 (
                     _F("--enrollment", kw="enrollment_code"),
-                    _F("--site", kw="site_code"),
+                    cf.SITE_FILTER_FIELD,
                     _F("--status", choices=service_events.EVENT_STATUSES),
                 ),
             ),
@@ -232,7 +229,7 @@ def _event_group(sub: cc.SubParsers) -> None:
                 "service_event",
                 _EVENT,
                 service_events.get_event,
-                (_CODE,),
+                (cf.CODE_FIELD,),
             ),
             _E(
                 "deliver",
@@ -241,7 +238,7 @@ def _event_group(sub: cc.SubParsers) -> None:
                 _EVENT,
                 service_events.deliver_event,
                 (
-                    _CODE,
+                    cf.CODE_FIELD,
                     _F("--delivered-kw", kw="delivered_w", conv=cf.power("delivered"), **cf.REQ),
                 ),
             ),
@@ -251,7 +248,7 @@ def _event_group(sub: cc.SubParsers) -> None:
                 "service_event",
                 _EVENT,
                 service_events.fail_event,
-                (_CODE,),
+                (cf.CODE_FIELD,),
             ),
             _E(
                 "verify",
@@ -259,7 +256,7 @@ def _event_group(sub: cc.SubParsers) -> None:
                 "service_event",
                 _EVENT,
                 service_events.verify_event,
-                (_CODE,),
+                (cf.CODE_FIELD,),
             ),
         ),
     )

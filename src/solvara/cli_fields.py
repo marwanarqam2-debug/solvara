@@ -203,3 +203,10 @@ def or_empty(value: Any) -> Any:
 def opt(conv: Callable[[Any], Any], default: Any) -> Callable[[Any], Any]:
     """Apply ``conv`` when a value was supplied, else ``default``."""
     return lambda value: conv(value) if value else default
+
+
+# Field specs shared by several command groups, declared once.
+CODE_FIELD = field("code")
+NOTE_FIELD = field("--note", conv=or_empty)
+SITE_FIELD = field("--site", kw="site_code", required=True)
+SITE_FILTER_FIELD = field("--site", kw="site_code")

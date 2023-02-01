@@ -103,8 +103,8 @@ def register(sub: Any) -> None:
                 _CONTRACT_KEYS,
                 contracts.add_contract,
                 (
-                    _F("code"),
-                    _F("--site", kw="site_code", **cf.REQ),
+                    cf.CODE_FIELD,
+                    cf.SITE_FIELD,
                     _F("--counterparty", **cf.REQ),
                     _F("--kind", choices=contracts.CONTRACT_KINDS, **cf.REQ),
                     _F("--starts-on", **cf.REQ),
@@ -117,7 +117,7 @@ def register(sub: Any) -> None:
                         conv=cf.money("fixed_fee_usd"),
                         default="0",
                     ),
-                    _F("--note", conv=cf.or_empty),
+                    cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -127,7 +127,7 @@ def register(sub: Any) -> None:
                 [c for c in _CONTRACT_KEYS if c != "note"],
                 contracts.list_contracts,
                 (
-                    _F("--site", kw="site_code"),
+                    cf.SITE_FILTER_FIELD,
                     _F("--status", choices=contracts.CONTRACT_STATUSES),
                     _F("--kind", choices=contracts.CONTRACT_KINDS),
                 ),
@@ -138,14 +138,14 @@ def register(sub: Any) -> None:
                 "contract",
                 _CONTRACT_KEYS,
                 contracts.get_contract,
-                (_F("code"),),
+                (cf.CODE_FIELD,),
             ),
             cf.status_command(
                 "status",
                 "move a contract through its lifecycle",
                 "contract",
                 contracts.set_contract_status,
-                (_F("code"), _F("status", choices=contracts.CONTRACT_STATUSES)),
+                (cf.CODE_FIELD, _F("status", choices=contracts.CONTRACT_STATUSES)),
             ),
         ),
     )
@@ -177,7 +177,7 @@ def register(sub: Any) -> None:
                 "billing_period",
                 _PERIOD_KEYS,
                 contracts.get_period,
-                (_F("code"),),
+                (cf.CODE_FIELD,),
             ),
             _E(
                 "invoice",
@@ -185,7 +185,7 @@ def register(sub: Any) -> None:
                 "billing_period",
                 _PERIOD_KEYS,
                 billing.invoice_period,
-                (_F("code"), _F("--accept-partial", action="store_true")),
+                (cf.CODE_FIELD, _F("--accept-partial", action="store_true")),
             ),
             _E(
                 "pay",
@@ -194,7 +194,7 @@ def register(sub: Any) -> None:
                 _PERIOD_KEYS,
                 billing.pay_period,
                 (
-                    _F("code"),
+                    cf.CODE_FIELD,
                     _F("--amount-usd", kw="amount_cents", conv=cf.money("amount_usd"), **cf.REQ),
                 ),
             ),
@@ -204,7 +204,7 @@ def register(sub: Any) -> None:
                 "billing_period",
                 _PERIOD_KEYS,
                 billing.void_period,
-                (_F("code"),),
+                (cf.CODE_FIELD,),
             ),
             (
                 "aging",
