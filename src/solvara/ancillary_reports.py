@@ -19,7 +19,7 @@ import re
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 
-from solvara import validate
+from solvara import validate, validity
 from solvara.enrollments import enrollment_row
 from solvara.errors import ValidationError
 from solvara.render import Payload
@@ -280,8 +280,7 @@ def enrollment_performance(store: Store, *, code: str) -> Payload:
 def expiring_enrollments(store: Store, *, as_of: str, within_days: int = 30) -> Payload:
     """Live enrollments ending by ``as_of + within_days``, overdue first."""
     day = parse_day(as_of, "as_of")
-    if not 0 <= within_days <= 3650:
-        raise ValidationError("within_days must be 0..3650", code="days_out_of_range")
+    validity.require_within_days(within_days, 3650)
     horizon = day + timedelta(days=within_days)
     rows = store.fetch_all(
         "SELECT service_enrollments.code, service_enrollments.capacity_w,"

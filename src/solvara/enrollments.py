@@ -9,7 +9,7 @@ neighbouring enrollments may have moved since drafting.
 
 from __future__ import annotations
 
-from solvara import entity, market, validate
+from solvara import entity, market, validate, validity
 from solvara.ancillary import product_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -144,8 +144,7 @@ def add_enrollment(
     penalty_bp = require_bp(penalty_bp, "penalty")
     start = parse_day(starts_on, "starts_on")
     end = parse_day(ends_on, "ends_on")
-    if end <= start:
-        raise ValidationError("enrollment end must be after start", code="bad_period")
+    validity.require_window(start, end, "enrollment")
     note = validate.optional_text(note, "note")
     with store.transaction():
         site = require_open_site(store, site_code)

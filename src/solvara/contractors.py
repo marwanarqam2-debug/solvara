@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from solvara import entity, validate
+from solvara import entity, validate, validity
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -226,8 +226,7 @@ def update_contractor(
 
 def expiring_insurance(store: Store, *, as_of: str, within_days: int = 90) -> Payload:
     """Live contractors whose insurance expires soon or already has."""
-    if within_days < 0:
-        raise ValidationError("within_days must not be negative", code="negative_value")
+    validity.require_within_days(within_days)
     day = parse_day(as_of, "as_of")
     horizon = day + timedelta(days=within_days)
     rows = store.fetch_all(

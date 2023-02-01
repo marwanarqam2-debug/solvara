@@ -4,16 +4,15 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from solvara import documents
+from solvara import documents, validity
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import parse_day
-from solvara.units import require_non_negative
 
 
 def review_report(store: Store, *, as_of: str, within_days: int = 90) -> Payload:
     """Approved documents past review, and those falling due soon."""
-    require_non_negative(within_days, "within_days")
+    validity.require_within_days(within_days)
     day = parse_day(as_of, "as_of")
     horizon = day + timedelta(days=within_days)
     approved = documents.list_documents(store, status="approved")
