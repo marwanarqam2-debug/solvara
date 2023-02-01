@@ -151,7 +151,7 @@ def set_agreement_status(store: Store, actor: str, code: str, status: str) -> Pa
         audit_action="grid.agreement_status",
         entity="grid_agreement",
         guard=guard,
-        expires_on=lambda r: str(r["ends_on"]),
+        expires_on="ends_on",
         lookup=agreement_row,
         code=code,
         spec=_AGREEMENT_SPEC,

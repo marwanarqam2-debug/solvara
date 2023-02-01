@@ -237,7 +237,7 @@ def set_enrollment_status(store: Store, actor: str, code: str, status: str) -> P
         audit_action="enrollment.status",
         entity="service_enrollment",
         guard=guard,
-        expires_on=lambda r: str(r["ends_on"]),
+        expires_on="ends_on",
         lookup=enrollment_row,
         code=code,
         spec=_ENROLLMENT_SPEC,

@@ -803,13 +803,14 @@ def lifecycle_status(
     spec: Spec | None = None,
     present_row: Callable[[Store, str, Row], Payload] | None = None,
     guard: Callable[[Row], None] | None = None,
-    expires_on: Callable[[Row], str | None] | None = None,
+    expires_on: Callable[[Row], str | None] | str | None = None,
     audit_detail: str | None = None,
 ) -> Payload:
     """Run one lifecycle transition in a transaction and present it.
 
     The guard receives the current row (for overlap/unpaid checks);
-    ``expires_on`` extracts the row's end date for the expire guard.
+    ``expires_on`` names the row's end-date column (or extracts it)
+    for the expire guard.
     This replaces the transaction/lookup/apply/present body repeated
     by every ``set_<entity>_status``.
     """
@@ -826,7 +827,13 @@ def lifecycle_status(
             audit_action=audit_action,
             entity=entity,
             guard=(lambda: guard(row)) if guard is not None else None,
-            expires_on=expires_on(row) if expires_on is not None else None,
+            expires_on=(
+                str(row[expires_on])
+                if isinstance(expires_on, str)
+                else expires_on(row)
+                if expires_on is not None
+                else None
+            ),
             audit_detail=audit_detail,
         )
         if present_row is not None:

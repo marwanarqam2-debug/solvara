@@ -145,7 +145,7 @@ def set_contract_status(store: Store, actor: str, code: str, status: str) -> Pay
         audit_action="contract.status",
         entity="contract",
         guard=guard,
-        expires_on=lambda r: str(r["ends_on"]),
+        expires_on="ends_on",
         lookup=contract_row,
         code=code,
         spec=_SPEC,
