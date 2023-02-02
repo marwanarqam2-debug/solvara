@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tests.conftest import Runner, err_status, ok, report_payload
+from tests.conftest import Runner, command_error, created_entity, err_status, ok, report_payload
 
 PRODUCT = "ancillary add FR-GB --kind frequency_response --region GB --name FreqResp"
 ENROLL = (
@@ -25,44 +25,32 @@ def add_product(run: Runner, code: str = "FR-GB", kind: str = "frequency_respons
     ]
 
 
+ENROLLMENT_DEFAULTS: dict[str, str | None] = {
+    "--site": "SITE-01",
+    "--product": "FR-GB",
+    "--capacity-kw": "100",
+    "--availability-usd-per-kw-h": "0.01",
+    "--utilisation-usd-per-kw-h": "0.05",
+    "--penalty-percent": "50",
+    "--starts-on": "2026-01-01",
+    "--ends-on": "2026-04-01",
+}
+EVENT_DEFAULTS: dict[str, str | None] = {
+    "--enrollment": "ENR-01",
+    "--starts-at": "2026-01-10T00:00:00Z",
+    "--ends-at": "2026-01-10T02:00:00Z",
+    "--instructed-kw": "100",
+}
+
+
 def add_enrollment(run: Runner, code: str = "ENR-01", **over: str) -> dict:  # type: ignore[type-arg]
-    fields = {
-        "--site": "SITE-01",
-        "--product": "FR-GB",
-        "--capacity-kw": "100",
-        "--availability-usd-per-kw-h": "0.01",
-        "--utilisation-usd-per-kw-h": "0.05",
-        "--penalty-percent": "50",
-        "--starts-on": "2026-01-01",
-        "--ends-on": "2026-04-01",
-    }
-    fields.update(over)
-    argv = ["enrollment", "add", code]
-    for flag, value in fields.items():
-        if value:
-            argv += [flag, value]
-    status, payload, _ = run(*argv)
-    assert status == 0, payload
-    return payload["enrollment"]  # type: ignore[index,return-value]
+    return created_entity(
+        run, ("enrollment", "add"), ENROLLMENT_DEFAULTS, code, "enrollment", **over
+    )
 
 
 def enrollment_error(run: Runner, code: str = "ENR-99", **over: str) -> tuple[int, str]:
-    fields = {
-        "--site": "SITE-01",
-        "--product": "FR-GB",
-        "--capacity-kw": "100",
-        "--availability-usd-per-kw-h": "0.01",
-        "--utilisation-usd-per-kw-h": "0.05",
-        "--starts-on": "2026-01-01",
-        "--ends-on": "2026-04-01",
-    }
-    fields.update(over)
-    argv = ["enrollment", "add", code]
-    for flag, value in fields.items():
-        argv += [flag, value]
-    status, payload, _ = run(*argv)
-    assert status in (1, 2), payload
-    return status, payload["error"]  # type: ignore[index,return-value]
+    return command_error(run, ("enrollment", "add"), ENROLLMENT_DEFAULTS, code, **over)
 
 
 def active_enrollment(run: Runner, code: str = "ENR-01", **over: str) -> dict:  # type: ignore[type-arg]
@@ -71,19 +59,9 @@ def active_enrollment(run: Runner, code: str = "ENR-01", **over: str) -> dict:  
 
 
 def add_event(run: Runner, code: str = "EV-01", **over: str) -> dict:  # type: ignore[type-arg]
-    fields = {
-        "--enrollment": "ENR-01",
-        "--starts-at": "2026-01-10T00:00:00Z",
-        "--ends-at": "2026-01-10T02:00:00Z",
-        "--instructed-kw": "100",
-    }
-    fields.update(over)
-    argv = ["serviceevent", "add", code]
-    for flag, value in fields.items():
-        argv += [flag, value]
-    status, payload, _ = run(*argv)
-    assert status == 0, payload
-    return payload["service_event"]  # type: ignore[index,return-value]
+    return created_entity(
+        run, ("serviceevent", "add"), EVENT_DEFAULTS, code, "service_event", **over
+    )
 
 
 def verified_event(run: Runner, code: str = "EV-01", delivered: str = "80", **over: str) -> dict:  # type: ignore[type-arg]
