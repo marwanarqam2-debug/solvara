@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 
 from solvara import validate, validity
+from solvara.ancillary import PRODUCT_KINDS
 from solvara.enrollments import enrollment_row
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -99,11 +100,13 @@ def monthly_revenue(
     month: str,
     site_code: str | None = None,
     product_code: str | None = None,
+    kind: str | None = None,
 ) -> Payload:
     """One month's ancillary revenue grouped by site and product."""
     start_day, end_day = parse_month(month)
     site_code = validate.optional_code(site_code, "site")
     product_code = validate.optional_code(product_code, "product")
+    kind = validate.optional_choice(kind, PRODUCT_KINDS, "kind")
     month_start, month_end = _midnight(start_day), _midnight(end_day)
     groups: dict[tuple[str, str], _Group] = {}
 
@@ -116,8 +119,9 @@ def monthly_revenue(
         " ancillary_products.kind AS kind, ancillary_products.region AS region"
         + _ENROLLMENT_JOIN
         + " WHERE (? IS NULL OR sites.code = ?) AND (? IS NULL OR ancillary_products.code = ?)"
+        " AND (? IS NULL OR ancillary_products.kind = ?)"
         " ORDER BY sites.code, ancillary_products.code",
-        (site_code, site_code, product_code, product_code),
+        (site_code, site_code, product_code, product_code, kind, kind),
     )
     for row in enrollments:
         if row["status"] not in _EARNING:
@@ -150,6 +154,7 @@ def monthly_revenue(
         " JOIN ancillary_products ON ancillary_products.id = service_enrollments.product_id"
         " WHERE service_events.starts_at >= ? AND service_events.starts_at < ?"
         " AND (? IS NULL OR sites.code = ?) AND (? IS NULL OR ancillary_products.code = ?)"
+        " AND (? IS NULL OR ancillary_products.kind = ?)"
         " ORDER BY sites.code, ancillary_products.code, service_events.starts_at",
         (
             month_start.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -158,6 +163,8 @@ def monthly_revenue(
             site_code,
             product_code,
             product_code,
+            kind,
+            kind,
         ),
     )
     for row in events:

@@ -93,6 +93,7 @@ def _ancillary_group(sub: cc.SubParsers) -> None:
                     _F("--month", **cf.REQ),
                     cf.SITE_FILTER_FIELD,
                     _F("--product", kw="product_code"),
+                    _F("--kind", choices=ancillary.PRODUCT_KINDS),
                 ),
                 negative="partial",
             ),

@@ -1015,7 +1015,7 @@ cents or refused, never rounded.
   instruction is allowed). `serviceevent fail CODE` — record zero
   delivery. `serviceevent verify CODE` — a second person verifies;
   neither instructor nor recorder may verify their own event.
-- `ancillary report --month YYYY-MM [--site SITE] [--product PRODUCT]`
+- `ancillary report --month YYYY-MM [--site SITE] [--product PRODUCT] [--kind KIND]`
   — monthly revenue by site and product: availability for enrolled
   capacity over the month overlap (draft/terminated earn nothing),
   utilisation and penalties from verified events starting in the

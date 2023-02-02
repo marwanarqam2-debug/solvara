@@ -521,3 +521,17 @@ def test_ancillary_text_output_and_audit_trail(seeded: Runner) -> None:
     event_audit = ok(seeded, "audit --entity service_event")["audit"]
     verify = [row for row in event_audit if row["action"] == "serviceevent.verify"]
     assert verify[0]["actor"] == "ops.three"
+
+
+def test_monthly_revenue_kind_filter(seeded: Runner) -> None:
+    add_product(seeded)
+    add_product(seeded, "RES-GB", "reserve")
+    active_enrollment(seeded)
+    active_enrollment(seeded, "ENR-02", **{"--product": "RES-GB"})
+    reserve = report_payload(
+        seeded, "ancillary_revenue", "ancillary report --month 2026-01 --kind reserve"
+    )
+    assert [group["product"] for group in reserve["groups"]] == ["RES-GB"]
+    assert reserve["availability_cents"] == 74_400
+    both = report_payload(seeded, "ancillary_revenue", "ancillary report --month 2026-01")
+    assert both["availability_cents"] == 148_800
