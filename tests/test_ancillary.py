@@ -490,3 +490,34 @@ def test_ancillary_mutations_require_authorized_actor(seeded: Runner, tmp_path: 
     assert any(row["action"] == "serviceevent.add" for row in audit)
     audit = ok(seeded, "audit --entity service_enrollment", actor="ADMIN1")["audit"]
     assert {row["action"] for row in audit} >= {"enrollment.add", "enrollment.status"}
+
+
+def test_ancillary_text_output_and_audit_trail(seeded: Runner) -> None:
+    add_product(seeded)
+    active_enrollment(seeded)
+    verified_event(seeded)
+    status, _payload, text = seeded("ancillary", "list", as_json=False)
+    assert status == 0 and "FR-GB" in text and "frequency_response" in text
+    status, _payload, text = seeded("enrollment", "show", "ENR-01", as_json=False)
+    assert status == 0 and "capacity_kw" in text and "100.000" in text
+    status, _payload, text = seeded("serviceevent", "show", "EV-01", as_json=False)
+    assert status == 0 and "verified" in text and "80.00%" in text
+    status, _payload, text = seeded("ancillary", "report", "--month", "2026-01", as_json=False)
+    assert status == 0 and "751.80" in text
+    status, _payload, text = seeded("enrollment", "status", "ENR-01", "suspended", as_json=False)
+    assert status == 0 and "ENR-01 is now suspended" in text
+    # Every mutation left an audit entry naming its actor.
+    for entity, actions in (
+        ("ancillary_product", {"ancillary.add"}),
+        ("service_enrollment", {"enrollment.add", "enrollment.status"}),
+        (
+            "service_event",
+            {"serviceevent.add", "serviceevent.delivered", "serviceevent.verify"},
+        ),
+    ):
+        audit = ok(seeded, f"audit --entity {entity}")["audit"]
+        assert actions <= {row["action"] for row in audit}, entity
+        assert all(row["actor"] for row in audit)
+    event_audit = ok(seeded, "audit --entity service_event")["audit"]
+    verify = [row for row in event_audit if row["action"] == "serviceevent.verify"]
+    assert verify[0]["actor"] == "ops.three"
