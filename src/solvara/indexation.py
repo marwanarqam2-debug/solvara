@@ -14,7 +14,6 @@ the cap or floor bound.
 
 from __future__ import annotations
 
-import re
 from datetime import date
 
 from solvara import entity, validate
@@ -22,7 +21,7 @@ from solvara.contracts import contract_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import add_months, now_stamp, parse_day
+from solvara.timeutil import add_months, now_stamp, parse_day, parse_month
 from solvara.units import (
     escalated_cents,
     escalation_bp,
@@ -32,17 +31,14 @@ from solvara.units import (
     ratio_bp,
 )
 
-_PERIOD_RE = re.compile(r"^(\d{4})-(\d{2})$")
 APPLIES_TO = ("fixed_fee", "tariff_price")
 CLAUSE_STATUSES = ("active", "ended")
 
 
 def parse_period(text: str, field: str = "period") -> str:
     """Validate a YYYY-MM index period; returns it normalised."""
-    match = _PERIOD_RE.match(text.strip())
-    if match is None or not 1 <= int(match.group(2)) <= 12:
-        raise ValidationError(f"{field} must be YYYY-MM: {text!r}", code="bad_period")
-    return f"{match.group(1)}-{match.group(2)}"
+    start, _end = parse_month(text, field, code="bad_period")
+    return period_of(start)
 
 
 def period_of(day: date) -> str:

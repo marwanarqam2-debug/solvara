@@ -15,22 +15,19 @@ answer partial (exit 1), never silently priced.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 
 from solvara import validate, validity
 from solvara.enrollments import enrollment_row
-from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import add_months, overlap_seconds, parse_day, parse_instant
+from solvara.timeutil import overlap_seconds, parse_day, parse_instant, parse_month
 from solvara.units import exact_cents, format_bp, format_cents, ratio_bp
 
 # W->kW (1000) x seconds->hours (3600) x micro-cents->cents (1e6):
 # power_w * seconds * price_micro_cents_per_kw_h over this is cents.
 _CENT_DIVISOR = 3_600_000_000_000
-_MONTH_RE = re.compile(r"^(\d{4})-(\d{2})$")
 _EARNING = ("active", "suspended", "expired")
 
 _ENROLLMENT_JOIN = (
@@ -38,17 +35,6 @@ _ENROLLMENT_JOIN = (
     " JOIN sites ON sites.id = service_enrollments.site_id"
     " JOIN ancillary_products ON ancillary_products.id = service_enrollments.product_id"
 )
-
-
-def _month_window(month: str) -> tuple[date, date]:
-    match = _MONTH_RE.match(month.strip())
-    if match is None:
-        raise ValidationError(f"month must be YYYY-MM: {month!r}", code="bad_month")
-    try:
-        start = date(int(match.group(1)), int(match.group(2)), 1)
-    except ValueError:
-        raise ValidationError(f"month must be YYYY-MM: {month!r}", code="bad_month") from None
-    return start, add_months(start, 1)
 
 
 def _midnight(day: date) -> datetime:
@@ -115,7 +101,7 @@ def monthly_revenue(
     product_code: str | None = None,
 ) -> Payload:
     """One month's ancillary revenue grouped by site and product."""
-    start_day, end_day = _month_window(month)
+    start_day, end_day = parse_month(month)
     site_code = validate.optional_code(site_code, "site")
     product_code = validate.optional_code(product_code, "product")
     month_start, month_end = _midnight(start_day), _midnight(end_day)
