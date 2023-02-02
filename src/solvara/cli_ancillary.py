@@ -184,7 +184,7 @@ def _enrollment_group(sub: cc.SubParsers) -> None:
                 (cf.CODE_FIELD,),
                 negative=lambda r: bool(
                     r["pending_events"]
-                    or (r["performance_bp"] is not None and int(r["performance_bp"]) < 10_000)  # type: ignore[arg-type]
+                    or (r["performance_bp"] is not None and int(r["performance_bp"]) < 10_000)
                 ),
             ),
         ),
