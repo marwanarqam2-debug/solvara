@@ -6,7 +6,7 @@ from solvara import ancillary, ancillary_reports, enrollments, service_events
 from solvara import cli_common as cc
 from solvara import cli_fields as cf
 
-_PRODUCT: cc.Columns = ["code", "kind", "region", "name", "status"]
+_PRODUCT: cc.Columns = ["code", "kind", "region", "name", "status", "live_enrollments"]
 _ENROLLMENT: cc.Columns = [
     "code",
     "site",

@@ -535,3 +535,19 @@ def test_monthly_revenue_kind_filter(seeded: Runner) -> None:
     assert reserve["availability_cents"] == 74_400
     both = report_payload(seeded, "ancillary_revenue", "ancillary report --month 2026-01")
     assert both["availability_cents"] == 148_800
+
+
+def test_product_reports_live_enrolled_capacity(seeded: Runner) -> None:
+    add_product(seeded)
+    product = ok(seeded, "ancillary show FR-GB")["ancillary_product"]
+    assert product["live_enrollments"] == 0 and product["enrolled_capacity_kw"] == "0.000"
+    add_enrollment(seeded)  # draft does not count as live
+    product = ok(seeded, "ancillary show FR-GB")["ancillary_product"]
+    assert product["live_enrollments"] == 0
+    ok(seeded, "enrollment status ENR-01 active")
+    product = ok(seeded, "ancillary show FR-GB")["ancillary_product"]
+    assert product["live_enrollments"] == 1
+    assert product["enrolled_capacity_w"] == 100_000
+    assert product["enrolled_capacity_kw"] == "100.000"
+    ok(seeded, "enrollment status ENR-01 suspended")
+    assert ok(seeded, "ancillary list")["ancillary_products"][0]["live_enrollments"] == 1

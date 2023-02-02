@@ -21,13 +21,25 @@ from solvara.store import Row, Store
 PRODUCT_KINDS = ("frequency_response", "reserve", "reactive_power", "black_start")
 PRODUCT_STATUSES = ("active", "retired")
 
-_PRODUCT_SELECT = "SELECT * FROM ancillary_products"
+_PRODUCT_SELECT = (
+    "SELECT ancillary_products.*, "
+    "(SELECT COUNT(*) FROM service_enrollments"
+    " WHERE product_id = ancillary_products.id"
+    " AND status IN ('active', 'suspended')) AS live_enrollments, "
+    "(SELECT COALESCE(SUM(capacity_w), 0) FROM service_enrollments"
+    " WHERE product_id = ancillary_products.id"
+    " AND status IN ('active', 'suspended')) AS enrolled_capacity_w"
+    " FROM ancillary_products"
+)
 _PRODUCT_SPEC: entity.Spec = (
     "code",
     "kind",
     "region",
     "name",
     "status",
+    "live_enrollments",
+    "enrolled_capacity_w",
+    entity.kw_field("enrolled_capacity_kw", "enrolled_capacity_w"),
     "created_by",
     "note",
 )
