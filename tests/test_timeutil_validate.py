@@ -7,6 +7,7 @@ from solvara.timeutil import (
     overlaps,
     parse_day,
     parse_instant,
+    parse_month,
     require_period,
 )
 from solvara.validate import escape_like, require_actor, require_choice, require_code
@@ -56,3 +57,37 @@ def test_actor_required_and_like_escaped() -> None:
         require_actor("  ")
     assert require_actor(" ops.lead ") == "ops.lead"
     assert escape_like("50%_x\\") == "50\\%\\_x\\\\"
+
+
+def test_parse_month_windows_and_refusals() -> None:
+    start, end = parse_month("2026-01")
+    assert (start.isoformat(), end.isoformat()) == ("2026-01-01", "2026-02-01")
+    start, end = parse_month("2026-12")
+    assert (start.isoformat(), end.isoformat()) == ("2026-12-01", "2027-01-01")
+    start, end = parse_month("2028-02")  # leap February
+    assert (end - start).days == 29
+    for bad in ("2026-13", "2026-00", "Jan", "2026-1", "0000-01"):
+        with pytest.raises(ValidationError) as exc:
+            parse_month(bad)
+        assert exc.value.code == "bad_month"
+    with pytest.raises(ValidationError) as exc:
+        parse_month("2026-13", "period", code="bad_period")
+    assert exc.value.code == "bad_period"
+
+
+def test_validity_within_days_bounds() -> None:
+    from solvara.validity import require_window, require_within_days
+
+    assert require_within_days(0) == 0
+    assert require_within_days(3650, 3650) == 3650
+    with pytest.raises(ValidationError) as exc:
+        require_within_days(-1)
+    assert exc.value.code == "negative_value"
+    with pytest.raises(ValidationError) as exc:
+        require_within_days(3651, 3650)
+    assert exc.value.code == "days_out_of_range"
+    day = parse_day("2026-01-01")
+    require_window(day, parse_day("2026-02-01"), "enrollment")
+    with pytest.raises(ValidationError) as exc:
+        require_window(day, day, "enrollment")
+    assert exc.value.code == "bad_period"
