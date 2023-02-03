@@ -114,6 +114,23 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+_PARSER: argparse.ArgumentParser | None = None
+
+
+def _cached_parser() -> argparse.ArgumentParser:
+    """The process-wide parser, built once.
+
+    Registering 400+ leaves costs far more than running one command,
+    and the declaration never changes within a process, so ``main``
+    reuses one parser instead of rebuilding it per invocation. The
+    ``--db``/``--actor`` environment defaults are read on first use.
+    """
+    global _PARSER
+    if _PARSER is None:
+        _PARSER = build_parser()
+    return _PARSER
+
+
 def leaf_commands(parser: argparse.ArgumentParser) -> list[str]:
     """All leaf command paths, e.g. ``site add``; used by docs guard tests."""
     found: list[str] = []
@@ -217,8 +234,7 @@ def command_path(args: argparse.Namespace) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = build_parser()
-    args = parser.parse_args(argv)
+    args = _cached_parser().parse_args(argv)
     handler: Handler = args.handler
     started = time.monotonic()
     configure_logging()
