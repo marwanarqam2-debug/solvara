@@ -1021,6 +1021,10 @@ cents or refused, never rounded.
   utilisation and penalties from verified events starting in the
   month, performance bp, and net cents; exits `1` while events in
   the month are unverified (partial, never priced).
+- `ancillary capacity [--site SITE]` — live enrolled capacity by
+  site and product against operating rated power, with headroom and
+  utilization bp; exits `1` when a product is over-committed (plant
+  left service after enrollment).
 - `enrollment performance CODE` — verified instructed/delivered
   totals, performance bp, utilisation, penalty and event net;
   exits `1` while events are pending or performance is under 100%.

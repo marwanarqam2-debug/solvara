@@ -16,7 +16,7 @@ from solvara.render import Payload
 from solvara.sites import require_open_site
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
-from solvara.units import require_bp, require_positive
+from solvara.units import format_bp, format_kw, ratio_bp, require_bp, require_positive
 
 ENROLLMENT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
 _LIVE = ("draft", "active", "suspended")
@@ -242,3 +242,58 @@ def set_enrollment_status(store: Store, actor: str, code: str, status: str) -> P
         code=code,
         spec=_ENROLLMENT_SPEC,
     )
+
+
+def capacity_report(store: Store, *, site_code: str | None = None) -> Payload:
+    """Live enrolled capacity against operating rated power, by product.
+
+    The same plant may enrol in several products, so headroom is
+    stated per site and product rather than netted across products.
+    Plant leaving service after enrollment can push a product over
+    the operating ceiling; that is flagged, never hidden.
+    """
+    site_code = validate.optional_code(site_code, "site")
+    rows = store.fetch_all(
+        "SELECT sites.code AS site_code, sites.id AS site_id,"
+        " ancillary_products.code AS product_code,"
+        " ancillary_products.kind AS kind, ancillary_products.region AS region,"
+        " COUNT(*) AS live_enrollments,"
+        " COALESCE(SUM(service_enrollments.capacity_w), 0) AS enrolled_w"
+        " FROM service_enrollments"
+        " JOIN sites ON sites.id = service_enrollments.site_id"
+        " JOIN ancillary_products ON ancillary_products.id = service_enrollments.product_id"
+        " WHERE service_enrollments.status IN ('active', 'suspended')"
+        " AND (? IS NULL OR sites.code = ?)"
+        " GROUP BY sites.code, ancillary_products.code"
+        " ORDER BY sites.code, ancillary_products.code",
+        (site_code, site_code),
+    )
+    lines: list[Payload] = []
+    for row in rows:
+        operating = operating_rated_w(store, row["site_id"])
+        enrolled = int(row["enrolled_w"])
+        utilization = ratio_bp(enrolled, operating)
+        lines.append(
+            {
+                "site": row["site_code"],
+                "product": row["product_code"],
+                "kind": row["kind"],
+                "region": row["region"],
+                "live_enrollments": row["live_enrollments"],
+                "enrolled_capacity_w": enrolled,
+                "enrolled_capacity_kw": format_kw(enrolled),
+                "operating_rated_w": operating,
+                "operating_rated_kw": format_kw(operating),
+                "headroom_w": operating - enrolled,
+                "headroom_kw": format_kw(operating - enrolled),
+                "utilization_bp": utilization,
+                "utilization_percent": format_bp(utilization),
+                "over_committed": enrolled > operating,
+            }
+        )
+    return {
+        "groups": lines,
+        "count": len(lines),
+        "live_enrollments": sum(int(str(line["live_enrollments"])) for line in lines),
+        "over_committed": sum(1 for line in lines if line["over_committed"]),
+    }

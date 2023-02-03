@@ -440,6 +440,7 @@ def test_ancillary_mutations_require_authorized_actor(seeded: Runner, tmp_path: 
         "ancillary list",
         "ancillary show",
         "ancillary report",
+        "ancillary capacity",
         "enrollment list",
         "enrollment show",
         "enrollment expiring",
@@ -529,3 +530,29 @@ def test_product_reports_live_enrolled_capacity(seeded: Runner) -> None:
     assert product["enrolled_capacity_kw"] == "100.000"
     ok(seeded, "enrollment status ENR-01 suspended")
     assert ok(seeded, "ancillary list")["ancillary_products"][0]["live_enrollments"] == 1
+
+
+def test_ancillary_capacity_report_and_overcommit(seeded: Runner) -> None:
+    add_product(seeded)
+    add_product(seeded, "RES-GB", "reserve")
+    active_enrollment(seeded)  # 100 kW frequency response
+    active_enrollment(seeded, "ENR-02", **{"--product": "RES-GB", "--capacity-kw": "300"})
+    add_enrollment(seeded, "ENR-03", **{"--starts-on": "2026-04-01", "--ends-on": "2026-07-01"})
+    report = report_payload(seeded, "ancillary_capacity", "ancillary capacity --site SITE-01")
+    assert report["count"] == 2 and report["live_enrollments"] == 2
+    assert report["over_committed"] == 0
+    by_product = {group["product"]: group for group in report["groups"]}
+    # Seeded operating rated power is 750 kW.
+    assert by_product["FR-GB"]["operating_rated_w"] == 750_000
+    assert by_product["FR-GB"]["headroom_w"] == 650_000
+    assert by_product["FR-GB"]["utilization_bp"] == 1333
+    assert by_product["RES-GB"]["enrolled_capacity_kw"] == "300.000"
+    assert by_product["RES-GB"]["utilization_percent"] == "40.00%"
+    # Plant leaving service can over-commit a product; it is flagged.
+    ok(seeded, "asset status PV-01 maintenance")
+    report = report_payload(seeded, "ancillary_capacity", "ancillary capacity", expect=1)
+    assert report["over_committed"] == 1
+    reserve = {group["product"]: group for group in report["groups"]}["RES-GB"]
+    assert reserve["over_committed"] is True and reserve["headroom_w"] == -50_000
+    empty = report_payload(seeded, "ancillary_capacity", "ancillary capacity --site NOPE-01")
+    assert empty["count"] == 0 and empty["groups"] == []

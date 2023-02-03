@@ -97,6 +97,14 @@ def _ancillary_group(sub: cc.SubParsers) -> None:
                 ),
                 negative="partial",
             ),
+            cf.report_command(
+                "capacity",
+                "live enrolled capacity against operating rated power",
+                "ancillary_capacity",
+                enrollments.capacity_report,
+                (cf.SITE_FILTER_FIELD,),
+                negative=lambda r: bool(r["over_committed"]),
+            ),
         ),
     )
 
