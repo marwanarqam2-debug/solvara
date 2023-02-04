@@ -230,6 +230,8 @@ def _event_group(sub: cc.SubParsers) -> None:
                     _F("--enrollment", kw="enrollment_code"),
                     cf.SITE_FILTER_FIELD,
                     _F("--status", choices=service_events.EVENT_STATUSES),
+                    _F("--from", kw="period_from", dest="from_at"),
+                    _F("--to", kw="period_to", dest="to_at"),
                 ),
             ),
             _R(

@@ -1008,7 +1008,8 @@ cents or refused, never rounded.
   — instruct an active enrollment for a window inside its dates;
   instructed power may not exceed enrolled capacity and events on
   one enrollment may not overlap. `serviceevent list
-  [--enrollment ENROLLMENT] [--site SITE] [--status STATUS]`,
+  [--enrollment ENROLLMENT] [--site SITE] [--status STATUS]
+  [--from TIMESTAMP] [--to TIMESTAMP]`,
   `serviceevent show CODE`.
 - `serviceevent deliver CODE --delivered-kw KW` — record positive
   delivery (at most enrolled capacity; over-delivery against the

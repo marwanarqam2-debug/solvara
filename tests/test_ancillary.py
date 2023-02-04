@@ -556,3 +556,27 @@ def test_ancillary_capacity_report_and_overcommit(seeded: Runner) -> None:
     assert reserve["over_committed"] is True and reserve["headroom_w"] == -50_000
     empty = report_payload(seeded, "ancillary_capacity", "ancillary capacity --site NOPE-01")
     assert empty["count"] == 0 and empty["groups"] == []
+
+
+def test_service_event_list_window_filter(seeded: Runner) -> None:
+    add_product(seeded)
+    active_enrollment(seeded)
+    verified_event(seeded)
+    add_event(
+        seeded,
+        "EV-02",
+        **{"--starts-at": "2026-02-10T00:00:00Z", "--ends-at": "2026-02-10T01:00:00Z"},
+    )
+    january = ok(
+        seeded,
+        "serviceevent list --from 2026-01-01T00:00:00Z --to 2026-02-01T00:00:00Z",
+    )
+    assert [row["code"] for row in january["service_events"]] == ["EV-01"]
+    february = ok(seeded, "serviceevent list --from 2026-02-01T00:00:00Z")
+    assert [row["code"] for row in february["service_events"]] == ["EV-02"]
+    verified = ok(seeded, "serviceevent list --status verified")
+    assert [row["code"] for row in verified["service_events"]] == ["EV-01"]
+    assert err_status(
+        seeded,
+        "serviceevent list --from 2026-02-01T00:00:00Z --to 2026-01-01T00:00:00Z",
+    ) == (2, "bad_period")

@@ -63,17 +63,45 @@ _SPEC: entity.Spec = (
 event_row = entity.row_lookup(_SELECT, "service_events", "service event")
 get_event = entity.presenter(event_row, _SPEC)
 
-list_events = entity.lister(
-    "list_events",
-    _SELECT,
-    _SPEC,
-    "service_events.starts_at, service_events.code",
-    (
-        ("enrollment_code", "service_enrollments.code", validate.optional_code),
-        ("site_code", "sites.code", validate.optional_code),
-        ("status", "service_events.status", validate.choice_filter(EVENT_STATUSES, "status")),
-    ),
-)
+
+def list_events(
+    store: Store,
+    *,
+    enrollment_code: str | None = None,
+    site_code: str | None = None,
+    status: str | None = None,
+    period_from: str | None = None,
+    period_to: str | None = None,
+) -> list[Payload]:
+    """Service events, optionally only those starting in a window."""
+    enrollment_code = validate.optional_code(enrollment_code, "enrollment")
+    site_code = validate.optional_code(site_code, "site")
+    status = validate.optional_choice(status, EVENT_STATUSES, "status")
+    start = parse_instant(period_from, "from") if period_from else None
+    end = parse_instant(period_to, "to") if period_to else None
+    if start is not None and end is not None:
+        require_period(start, end, "service event list period")
+    rows = store.fetch_all(
+        f"{_SELECT} WHERE (? IS NULL OR service_enrollments.code = ?)"
+        " AND (? IS NULL OR sites.code = ?)"
+        " AND (? IS NULL OR service_events.status = ?)"
+        " AND (? IS NULL OR service_events.starts_at >= ?)"
+        " AND (? IS NULL OR service_events.starts_at < ?)"
+        " ORDER BY service_events.starts_at, service_events.code",
+        (
+            enrollment_code,
+            enrollment_code,
+            site_code,
+            site_code,
+            status,
+            status,
+            format_instant(start) if start else None,
+            format_instant(start) if start else None,
+            format_instant(end) if end else None,
+            format_instant(end) if end else None,
+        ),
+    )
+    return entity.present_all(rows, _SPEC)
 
 
 def _day_start(day_text: str) -> datetime:
