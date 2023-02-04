@@ -19,7 +19,7 @@ from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, parse_instant, require_period
-from solvara.units import format_kw, format_kwh, require_non_negative
+from solvara.units import format_kwh, require_non_negative
 
 _CURTAILMENT_SPEC: entity.Spec = (
     "code",
@@ -27,7 +27,7 @@ _CURTAILMENT_SPEC: entity.Spec = (
     "starts_at",
     "ends_at",
     "limit_w",
-    ("limit_kw", lambda r: format_kw(int(r["limit_w"]))),
+    entity.kw_field("limit_kw", "limit_w"),
     "reason",
     "status",
 )

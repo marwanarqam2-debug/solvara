@@ -19,7 +19,7 @@ from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
-from solvara.units import format_cents, require_non_negative, require_positive
+from solvara.units import require_non_negative, require_positive
 
 POLICY_KINDS = ("property", "business_interruption", "liability", "cyber")
 POLICY_STATUSES = ("active", "void", "expired")
@@ -41,10 +41,10 @@ _SPEC: entity.Spec = (
     "starts_on",
     "ends_on",
     "premium_cents",
-    ("premium_usd", lambda r: format_cents(int(r["premium_cents"]))),
+    entity.cents_field("premium_usd", "premium_cents"),
     "deductible_cents",
     "cover_limit_cents",
-    ("cover_limit_usd", lambda r: format_cents(int(r["cover_limit_cents"]))),
+    entity.cents_field("cover_limit_usd", "cover_limit_cents"),
     "status",
     "created_by",
 )

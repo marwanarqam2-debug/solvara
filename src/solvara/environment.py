@@ -26,7 +26,7 @@ _FACTOR_SELECT = "SELECT * FROM emission_factors"
 _FACTOR_SPEC: entity.Spec = (
     "code",
     "region",
-    ("kg_co2e_per_mwh", lambda r: format_milliunits(int(r["kg_co2e_per_mwh_milli"]))),
+    entity.milli_field("kg_co2e_per_mwh", "kg_co2e_per_mwh_milli"),
     "valid_from",
     "source",
 )

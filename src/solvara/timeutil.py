@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import calendar
+import re
 from datetime import date, datetime, timedelta, timezone
 
 from solvara.errors import ValidationError
@@ -105,3 +106,18 @@ def add_months(day: date, months: int) -> date:
             f"adding {months} months to {day} is out of range", code="out_of_range"
         )
     return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
+
+
+_MONTH_RE = re.compile(r"^(\d{4})-(\d{2})$")
+
+
+def parse_month(text: str, field: str = "month", *, code: str = "bad_month") -> tuple[date, date]:
+    """Parse a YYYY-MM month into its half-open [start, end) day window."""
+    match = _MONTH_RE.match(text.strip())
+    if match is None:
+        raise ValidationError(f"{field} must be YYYY-MM: {text!r}", code=code)
+    try:
+        start = date(int(match.group(1)), int(match.group(2)), 1)
+    except ValueError:
+        raise ValidationError(f"{field} must be YYYY-MM: {text!r}", code=code) from None
+    return start, add_months(start, 1)

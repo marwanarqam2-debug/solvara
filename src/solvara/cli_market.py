@@ -61,7 +61,6 @@ _FROM = _F("--from", kw="period_start", dest="from_at", **cf.REQ)
 _TO = _F("--to", kw="period_end", dest="to_at", **cf.REQ)
 _REGION = _F("--region", **cf.REQ)
 _KIND = _F("--kind", choices=market.PRICE_KINDS, **cf.REQ)
-_SITE = _F("--site", kw="site_code", **cf.REQ)
 _SERIES = (_REGION, _KIND, _FROM, _TO)
 
 
@@ -78,7 +77,7 @@ def _market_group(sub: cc.SubParsers) -> None:
                 _PRICE,
                 market.add_price,
                 (
-                    _F("code"),
+                    cf.CODE_FIELD,
                     _REGION,
                     _KIND,
                     _F("--period-start", **cf.REQ),
@@ -90,7 +89,7 @@ def _market_group(sub: cc.SubParsers) -> None:
                         **cf.REQ,
                     ),
                     _F("--source", **cf.REQ),
-                    _F("--note", conv=cf.or_empty),
+                    cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -112,7 +111,7 @@ def _market_group(sub: cc.SubParsers) -> None:
                 "market_price",
                 _PRICE,
                 market.get_price,
-                (_F("code"),),
+                (cf.CODE_FIELD,),
             ),
             cf.report_command(
                 "completeness",
@@ -147,8 +146,8 @@ def _trade_group(sub: cc.SubParsers) -> None:
                 _POSITION,
                 trading.add_position,
                 (
-                    _F("code"),
-                    _SITE,
+                    cf.CODE_FIELD,
+                    cf.SITE_FIELD,
                     _REGION,
                     _KIND,
                     _FROM,
@@ -161,7 +160,7 @@ def _trade_group(sub: cc.SubParsers) -> None:
                         **cf.REQ,
                     ),
                     _F("--counterparty", **cf.REQ),
-                    _F("--note", conv=cf.or_empty),
+                    cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -171,7 +170,7 @@ def _trade_group(sub: cc.SubParsers) -> None:
                 _POSITION,
                 trading.list_positions,
                 (
-                    _F("--site", kw="site_code"),
+                    cf.SITE_FILTER_FIELD,
                     _F("--status", choices=trading.POSITION_STATUSES),
                     _F("--region"),
                     _F("--kind", choices=market.PRICE_KINDS),
@@ -183,7 +182,7 @@ def _trade_group(sub: cc.SubParsers) -> None:
                 "trade_position",
                 _POSITION,
                 trading.get_position,
-                (_F("code"),),
+                (cf.CODE_FIELD,),
             ),
             _E(
                 "close",
@@ -192,7 +191,7 @@ def _trade_group(sub: cc.SubParsers) -> None:
                 _POSITION,
                 trading.close_position,
                 (
-                    _F("code"),
+                    cf.CODE_FIELD,
                     _F(
                         "--close-price-usd-per-kwh",
                         kw="close_price_micro_cents_per_kwh",
@@ -207,7 +206,7 @@ def _trade_group(sub: cc.SubParsers) -> None:
                 "trade_position",
                 _POSITION,
                 trading.settle_position,
-                (_F("code"),),
+                (cf.CODE_FIELD,),
             ),
             _R(
                 "pnl",
@@ -225,14 +224,14 @@ def _trade_group(sub: cc.SubParsers) -> None:
                     "complete",
                 ],
                 trading.position_pnl,
-                (_F("code"),),
+                (cf.CODE_FIELD,),
             ),
             cf.report_command(
                 "hedge",
                 "net open position against forecast generation",
                 "hedge",
                 trading_reports.hedge_report,
-                (_SITE, _FROM, _TO, _F("--source")),
+                (cf.SITE_FIELD, _FROM, _TO, _F("--source")),
                 negative=lambda r: bool(r["over_hedged"] or r["partial"]),
             ),
             cf.report_command(
@@ -241,7 +240,7 @@ def _trade_group(sub: cc.SubParsers) -> None:
                 "imbalance",
                 trading_reports.imbalance_report,
                 (
-                    _SITE,
+                    cf.SITE_FIELD,
                     _REGION,
                     _FROM,
                     _TO,
@@ -264,7 +263,7 @@ def _trade_group(sub: cc.SubParsers) -> None:
                 "position and PPA totals by site over a period",
                 "trading_report",
                 trading_reports.trading_report,
-                (_FROM, _TO, _F("--site", kw="site_code")),
+                (_FROM, _TO, cf.SITE_FILTER_FIELD),
                 negative="partial",
             ),
             cf.report_command(
@@ -272,7 +271,7 @@ def _trade_group(sub: cc.SubParsers) -> None:
                 "open volume against the capacity-hour limit",
                 "limits",
                 trading_reports.position_limits,
-                (_SITE, _FROM, _TO),
+                (cf.SITE_FIELD, _FROM, _TO),
                 negative="over_limit",
             ),
         ),
@@ -292,7 +291,7 @@ def _ppa_group(sub: cc.SubParsers) -> None:
                 _TERMS,
                 ppa.add_terms,
                 (
-                    _F("code"),
+                    cf.CODE_FIELD,
                     _F("--contract", kw="contract_code", **cf.REQ),
                     _REGION,
                     _F("--price-kind", choices=market.PRICE_KINDS, default="day_ahead"),
@@ -310,7 +309,7 @@ def _ppa_group(sub: cc.SubParsers) -> None:
                     ),
                     _F("--share-percent", kw="share_bp", conv=cf.percent("share"), default="100"),
                     _F("--settlement-kind", choices=ppa.SETTLEMENT_KINDS, default="physical"),
-                    _F("--note", conv=cf.or_empty),
+                    cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -320,13 +319,13 @@ def _ppa_group(sub: cc.SubParsers) -> None:
                 _TERMS,
                 ppa.list_terms,
                 (
-                    _F("--site", kw="site_code"),
+                    cf.SITE_FILTER_FIELD,
                     _F("--contract", kw="contract_code"),
                     _F("--region"),
                     _F("--settlement-kind", choices=ppa.SETTLEMENT_KINDS),
                 ),
             ),
-            _R("show", "show one PPA terms record", "ppa", _TERMS, ppa.get_terms, (_F("code"),)),
+            _R("show", "show one PPA terms record", "ppa", _TERMS, ppa.get_terms, (cf.CODE_FIELD,)),
             _E(
                 "settle",
                 "create a draft PPA settlement for a period",
@@ -334,7 +333,7 @@ def _ppa_group(sub: cc.SubParsers) -> None:
                 _SETTLEMENT,
                 ppa_settlements.settle_ppa,
                 (
-                    _F("code"),
+                    cf.CODE_FIELD,
                     _F("--ppa", kw="ppa_code", **cf.REQ),
                     _FROM,
                     _TO,
@@ -357,7 +356,7 @@ def _ppa_group(sub: cc.SubParsers) -> None:
                 "ppa_settlement",
                 _SETTLEMENT,
                 ppa_settlements.get_settlement,
-                (_F("code"),),
+                (cf.CODE_FIELD,),
             ),
             _E(
                 "finalize",
@@ -365,7 +364,7 @@ def _ppa_group(sub: cc.SubParsers) -> None:
                 "ppa_settlement",
                 _SETTLEMENT,
                 ppa_settlements.finalize_settlement,
-                (_F("code"), _F("--accept-partial", action="store_true")),
+                (cf.CODE_FIELD, _F("--accept-partial", action="store_true")),
             ),
             _E(
                 "void",
@@ -373,7 +372,7 @@ def _ppa_group(sub: cc.SubParsers) -> None:
                 "ppa_settlement",
                 _SETTLEMENT,
                 ppa_settlements.void_settlement,
-                (_F("code"), _F("--reason", **cf.REQ)),
+                (cf.CODE_FIELD, _F("--reason", **cf.REQ)),
             ),
         ),
     )

@@ -1069,4 +1069,81 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             " ON ppa_settlements(ppa_id, status, period_start)",
         ),
     ),
+    (
+        26,
+        (
+            """
+            CREATE TABLE ancillary_products (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('frequency_response','reserve','reactive_power','black_start')),
+                region TEXT NOT NULL,
+                name TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('active','retired')),
+                created_by TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX ancillary_products_region_idx"
+            " ON ancillary_products(region, kind, status)",
+            """
+            CREATE TABLE service_enrollments (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                product_id INTEGER NOT NULL REFERENCES ancillary_products(id),
+                capacity_w INTEGER NOT NULL CHECK (capacity_w > 0),
+                availability_price_micro_cents_per_kw_h INTEGER NOT NULL
+                    CHECK (availability_price_micro_cents_per_kw_h >= 0),
+                utilisation_price_micro_cents_per_kw_h INTEGER NOT NULL
+                    CHECK (utilisation_price_micro_cents_per_kw_h >= 0),
+                penalty_bp INTEGER NOT NULL DEFAULT 0
+                    CHECK (penalty_bp >= 0 AND penalty_bp <= 10000),
+                starts_on TEXT NOT NULL,
+                ends_on TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN
+                    ('draft','active','suspended','expired','terminated')),
+                created_by TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (ends_on > starts_on)
+            )
+            """,
+            "CREATE INDEX service_enrollments_site_idx"
+            " ON service_enrollments(site_id, product_id, status, starts_on)",
+            "CREATE INDEX service_enrollments_product_idx"
+            " ON service_enrollments(product_id, status, ends_on)",
+            """
+            CREATE TABLE service_events (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                enrollment_id INTEGER NOT NULL REFERENCES service_enrollments(id),
+                starts_at TEXT NOT NULL,
+                ends_at TEXT NOT NULL,
+                instructed_w INTEGER NOT NULL CHECK (instructed_w > 0),
+                delivered_w INTEGER CHECK (delivered_w IS NULL OR delivered_w >= 0),
+                status TEXT NOT NULL CHECK (status IN
+                    ('instructed','delivered','failed','verified')),
+                created_by TEXT NOT NULL,
+                recorded_by TEXT,
+                verified_by TEXT,
+                verified_at TEXT,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (ends_at > starts_at),
+                CHECK ((status = 'instructed') = (delivered_w IS NULL)),
+                CHECK ((status = 'verified') = (verified_by IS NOT NULL)),
+                CHECK (status != 'failed' OR delivered_w = 0)
+            )
+            """,
+            "CREATE INDEX service_events_enrollment_idx"
+            " ON service_events(enrollment_id, status, starts_at)",
+            "CREATE INDEX service_events_window_idx" " ON service_events(starts_at, status)",
+        ),
+    ),
 )

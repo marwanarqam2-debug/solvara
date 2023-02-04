@@ -18,7 +18,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_stamp, parse_day
-from solvara.units import format_cents, require_positive
+from solvara.units import require_positive
 
 WARRANTY_KINDS = ("parts", "labour", "full", "performance")
 CLAIM_STATUSES = ("draft", "submitted", "approved", "rejected", "settled", "withdrawn")
@@ -182,7 +182,7 @@ _CLAIM_SPEC: entity.Spec = (
     "title",
     "status",
     "claimed_cents",
-    ("claimed_usd", lambda r: format_cents(int(r["claimed_cents"]))),
+    entity.cents_field("claimed_usd", "claimed_cents"),
     "approved_cents",
     "submitted_by",
     "decided_by",

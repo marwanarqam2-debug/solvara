@@ -49,8 +49,8 @@ def _policy_group(sub: cc.SubParsers) -> None:
                 _POLICY,
                 insurance.add_policy,
                 (
-                    _F("code"),
-                    _F("--site", kw="site_code"),
+                    cf.CODE_FIELD,
+                    cf.SITE_FILTER_FIELD,
                     _F("--asset", kw="asset_code"),
                     _F("--insurer", **cf.REQ),
                     _F("--kind", choices=insurance.POLICY_KINDS, **cf.REQ),
@@ -79,7 +79,7 @@ def _policy_group(sub: cc.SubParsers) -> None:
                 insurance.list_policies,
                 (
                     _F("--as-of", **cf.REQ),
-                    _F("--site", kw="site_code"),
+                    cf.SITE_FILTER_FIELD,
                     _F("--asset", kw="asset_code"),
                     _F("--kind", choices=insurance.POLICY_KINDS),
                     _F("--status", choices=insurance.POLICY_STATUSES),
@@ -91,7 +91,7 @@ def _policy_group(sub: cc.SubParsers) -> None:
                 "policy",
                 _POLICY,
                 insurance.get_policy,
-                (_F("code"), _F("--as-of", **cf.REQ)),
+                (cf.CODE_FIELD, _F("--as-of", **cf.REQ)),
             ),
             _E(
                 "status",
@@ -100,7 +100,7 @@ def _policy_group(sub: cc.SubParsers) -> None:
                 _POLICY,
                 insurance.set_policy_status,
                 (
-                    _F("code"),
+                    cf.CODE_FIELD,
                     _F("status", choices=insurance.POLICY_STATUSES),
                     _F("--on"),
                 ),
@@ -139,7 +139,7 @@ def _claim_group(sub: cc.SubParsers) -> None:
                 _CLAIM,
                 insurance_claims.add_claim,
                 (
-                    _F("code"),
+                    cf.CODE_FIELD,
                     _F("--policy", kw="policy_code", **cf.REQ),
                     _F("--title", **cf.REQ),
                     _F("--claimed-usd", kw="claimed_cents", conv=cf.money("claimed"), **cf.REQ),
@@ -163,7 +163,7 @@ def _claim_group(sub: cc.SubParsers) -> None:
                 "insclaim",
                 _CLAIM,
                 insurance_claims.get_claim,
-                (_F("code"),),
+                (cf.CODE_FIELD,),
             ),
             _E(
                 "submit",
@@ -171,7 +171,7 @@ def _claim_group(sub: cc.SubParsers) -> None:
                 "insclaim",
                 _CLAIM,
                 insurance_claims.submit_claim,
-                (_F("code"), _F("--on", **cf.REQ)),
+                (cf.CODE_FIELD, _F("--on", **cf.REQ)),
             ),
             _E(
                 "approve",
@@ -180,11 +180,11 @@ def _claim_group(sub: cc.SubParsers) -> None:
                 _CLAIM,
                 insurance_claims.decide_claim,
                 (
-                    _F("code"),
+                    cf.CODE_FIELD,
                     cf.const("approve", True),
                     _F("--on", kw="decided_on", **cf.REQ),
                     _F("--approved-usd", kw="approved_cents", conv=cf.opt_money("approved")),
-                    _F("--note", conv=cf.or_empty),
+                    cf.NOTE_FIELD,
                 ),
             ),
             _E(
@@ -194,10 +194,10 @@ def _claim_group(sub: cc.SubParsers) -> None:
                 _CLAIM,
                 insurance_claims.decide_claim,
                 (
-                    _F("code"),
+                    cf.CODE_FIELD,
                     cf.const("approve", False),
                     _F("--on", kw="decided_on", **cf.REQ),
-                    _F("--note", conv=cf.or_empty),
+                    cf.NOTE_FIELD,
                 ),
             ),
             _E(
@@ -206,7 +206,7 @@ def _claim_group(sub: cc.SubParsers) -> None:
                 "insclaim",
                 _CLAIM,
                 insurance_claims.settle_claim,
-                (_F("code"), _F("--on")),
+                (cf.CODE_FIELD, _F("--on")),
             ),
             cf.report_command(
                 "ageing",
@@ -222,7 +222,7 @@ def _claim_group(sub: cc.SubParsers) -> None:
                 "insclaim",
                 _CLAIM,
                 insurance_claims.withdraw_claim,
-                (_F("code"),),
+                (cf.CODE_FIELD,),
             ),
         ),
     )

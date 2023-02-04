@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
-from solvara.entity import Spec, create_row, lifecycle_status, presenter, row_lookup, row_presenter
+from solvara.entity import (
+    Spec,
+    create_row,
+    kw_field,
+    lifecycle_status,
+    presenter,
+    row_lookup,
+    row_presenter,
+)
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
-from solvara.units import format_kw, require_non_negative
+from solvara.units import require_non_negative
 from solvara.validate import escape_like, optional_text, require_choice, require_code, require_name
 
 SITE_KINDS = ("solar", "wind", "hybrid", "storage")
@@ -29,7 +37,7 @@ _SPEC: Spec = (
     "kind",
     "status",
     "grid_limit_w",
-    ("grid_limit_kw", lambda r: format_kw(int(r["grid_limit_w"]))),
+    kw_field("grid_limit_kw", "grid_limit_w"),
     "timezone",
     "commissioned_on",
     "created_at",
@@ -86,7 +94,8 @@ def add_site(
             audit_action="site.add",
             entity="site",
             detail=f"{kind} grid_limit_w={grid_limit_w}",
-            present_row=lambda s, c: _present(get_site_row(s, c)),
+            lookup=get_site_row,
+            spec=_SPEC,
         )
 
 
@@ -111,7 +120,7 @@ def set_site_status(store: Store, actor: str, code: str, status: str) -> Payload
         guard=guard,
         lookup=get_site_row,
         code=code,
-        present_row=lambda s, c, before: _present(get_site_row(s, c)),
+        spec=_SPEC,
     )
 
 

@@ -22,9 +22,11 @@ def require_window(start: date, end: date, label: str) -> None:
         raise ValidationError(f"{label} ends_on must be after starts_on", code="bad_period")
 
 
-def require_within_days(within_days: int) -> int:
+def require_within_days(within_days: int, max_days: int | None = None) -> int:
     if within_days < 0:
         raise ValidationError("within_days must not be negative", code="negative_value")
+    if max_days is not None and within_days > max_days:
+        raise ValidationError(f"within_days must be 0..{max_days}", code="days_out_of_range")
     return within_days
 
 

@@ -37,7 +37,6 @@ from solvara.timeutil import (
 )
 from solvara.units import (
     format_bp,
-    format_kw,
     format_kwh,
     half_up_div,
     require_bp,
@@ -83,21 +82,18 @@ _SPEC: entity.Spec = (
     "starts_at",
     "ends_at",
     "power_w",
-    ("power_kw", lambda r: format_kw(int(r["power_w"]))),
+    entity.kw_field("power_kw", "power_w"),
     "efficiency_bp",
-    ("efficiency", lambda r: format_bp(int(r["efficiency_bp"]))),
+    entity.bp_field("efficiency", "efficiency_bp"),
     "initial_soc_bp",
-    ("initial_soc", lambda r: format_bp(int(r["initial_soc_bp"]))),
+    entity.bp_field("initial_soc", "initial_soc_bp"),
     "projected_soc_bp",
-    ("projected_soc", lambda r: format_bp(int(r["projected_soc_bp"]))),
+    entity.bp_field("projected_soc", "projected_soc_bp"),
     "energy_wh",
-    ("energy_kwh", lambda r: format_kwh(int(r["energy_wh"]))),
+    entity.kwh_field("energy_kwh", "energy_wh"),
     "stored_wh",
     "final_soc_bp",
-    (
-        "final_soc",
-        lambda r: format_bp(int(r["final_soc_bp"])) if r["final_soc_bp"] is not None else None,
-    ),
+    entity.bp_field("final_soc", "final_soc_bp", optional=True),
     (
         "variance_bp",
         lambda r: (

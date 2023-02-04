@@ -5,18 +5,19 @@ from __future__ import annotations
 from solvara.entity import (
     Spec,
     create_row,
+    kw_field,
+    kwh_field,
     lifecycle_status,
     lister,
     presenter,
     row_lookup,
-    row_presenter,
 )
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
-from solvara.units import format_kw, format_kwh, require_non_negative, require_positive
+from solvara.units import require_non_negative, require_positive
 from solvara.validate import (
     choice_filter,
     optional_code,
@@ -63,14 +64,11 @@ _SPEC: Spec = (
     "name",
     "status",
     "rated_power_w",
-    ("rated_kw", lambda r: format_kw(int(r["rated_power_w"]))),
+    kw_field("rated_kw", "rated_power_w"),
     "capacity_wh",
-    ("capacity_kwh", lambda r: format_kwh(int(r["capacity_wh"]))),
+    kwh_field("capacity_kwh", "capacity_wh"),
     "installed_on",
 )
-
-
-_present = row_presenter(_SPEC)
 
 
 _SELECT = (
@@ -154,7 +152,8 @@ def add_asset(
             audit_action="asset.add",
             entity="asset",
             detail=f"{kind} at {site_code}",
-            present_row=lambda s, c: _present(get_asset_row(s, c)),
+            lookup=get_asset_row,
+            spec=_SPEC,
         )
 
 
@@ -186,7 +185,7 @@ def set_asset_status(store: Store, actor: str, code: str, status: str) -> Payloa
         guard=guard,
         lookup=get_asset_row,
         code=code,
-        present_row=lambda s, c, before: _present(get_asset_row(s, c)),
+        spec=_SPEC,
     )
 
 

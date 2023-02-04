@@ -102,7 +102,8 @@ def add_assignment(
             audit_action="assignment.add",
             entity="work_assignment",
             detail=f"{contractor_code} on {work_order_code}",
-            present_row=lambda s, c: entity.present(assignment_row(s, c), _SPEC),
+            lookup=assignment_row,
+            spec=_SPEC,
         )
 
 

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from solvara import entity, validate
+from solvara import entity, validate, validity
 from solvara.assets import get_asset_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.maintenance import PRIORITIES, add_work_order, set_work_status
@@ -49,8 +49,8 @@ _PLAN_SPEC: entity.Spec = (
     "ends_on",
     "lead_days",
     "priority",
-    ("requires_permit", lambda r: bool(r["requires_permit"])),
-    ("estimated_hours", lambda r: format_milliunits(int(r["estimated_hours_milli"]))),
+    entity.bool_field("requires_permit"),
+    entity.milli_field("estimated_hours", "estimated_hours_milli"),
     "assigned_to",
     "status",
 )
@@ -312,8 +312,7 @@ def due_report(
     store: Store, *, as_of: str, within_days: int = 30, site_code: str | None = None
 ) -> Payload:
     """Open occurrences due by ``as_of + within_days``, overdue first."""
-    if within_days < 0:
-        raise ValidationError("within_days must not be negative", code="negative_value")
+    validity.require_within_days(within_days)
     day = parse_day(as_of, "as_of")
     limit = day + timedelta(days=within_days)
     items: list[Payload] = []

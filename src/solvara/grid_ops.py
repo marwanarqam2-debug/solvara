@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from solvara import entity, grid, grid_limits, metering, validate
+from solvara import entity, grid, grid_limits, metering, validate, validity
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
@@ -30,7 +30,7 @@ from solvara.timeutil import (
     require_period,
     window_stamps,
 )
-from solvara.units import format_kw, format_kwh, half_up_div, ratio_bp, require_non_negative
+from solvara.units import format_kwh, half_up_div, ratio_bp, require_non_negative
 
 _SELECT = (
     "SELECT grid_instructions.*, sites.code AS site_code,"
@@ -48,10 +48,7 @@ _SPEC: entity.Spec = (
     "starts_at",
     "ends_at",
     "limit_w",
-    (
-        "limit_kw",
-        lambda r: format_kw(int(r["limit_w"])) if r["limit_w"] is not None else None,
-    ),
+    entity.kw_field("limit_kw", "limit_w", optional=True),
     "reason",
     "acknowledged_by",
     "acknowledged_at",
@@ -445,8 +442,7 @@ def agreement_outlook(store: Store, *, as_of: str, within_days: int) -> Payload:
     whether another agreement at the same site starts on or before
     the day this one ends. ``uncovered`` counts the ones that do not.
     """
-    if within_days < 0:
-        raise ValidationError("within_days must not be negative", code="negative_value")
+    validity.require_within_days(within_days)
     start = parse_day(as_of, "as_of")
     horizon = start + timedelta(days=within_days)
     rows = store.fetch_all(

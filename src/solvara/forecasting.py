@@ -16,7 +16,17 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from solvara import metering
-from solvara.entity import Spec, lister, present, presenter, require_unique_code, row_lookup
+from solvara.entity import (
+    Spec,
+    bp_field,
+    kw_field,
+    kwh_field,
+    lister,
+    present,
+    presenter,
+    require_unique_code,
+    row_lookup,
+)
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
@@ -30,8 +40,6 @@ from solvara.timeutil import (
 )
 from solvara.units import (
     format_bp,
-    format_kw,
-    format_kwh,
     half_up_div,
     mean_int,
     ratio_bp,
@@ -59,13 +67,13 @@ _SPEC: Spec = (
     "valid_from",
     "valid_to",
     "expected_wh",
-    ("expected_kwh", lambda r: format_kwh(int(r["expected_wh"]))),
+    kwh_field("expected_kwh", "expected_wh"),
     "expected_peak_w",
-    ("expected_peak_kw", lambda r: format_kw(int(r["expected_peak_w"]))),
+    kw_field("expected_peak_kw", "expected_peak_w"),
     "confidence_bp",
-    ("confidence", lambda r: format_bp(int(r["confidence_bp"]))),
+    bp_field("confidence", "confidence_bp"),
     "availability_bp",
-    ("availability", lambda r: format_bp(int(r["availability_bp"]))),
+    bp_field("availability", "availability_bp"),
     "note",
 )
 

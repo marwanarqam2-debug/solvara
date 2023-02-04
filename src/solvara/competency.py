@@ -89,7 +89,8 @@ def add_requirement(
             audit_action="competency.requirement_add",
             entity="competency_requirement",
             detail=f"{role} {kind} level {level_required}",
-            present_row=lambda s, c: entity.present(requirement_row(s, c), _SPEC),
+            lookup=requirement_row,
+            spec=_SPEC,
         )
 
 

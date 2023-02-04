@@ -70,11 +70,11 @@ _RULE_SPEC: entity.Spec = (
     "metric",
     "comparator",
     "threshold_milli",
-    ("threshold", lambda r: format_milliunits(int(r["threshold_milli"]))),
+    entity.milli_field("threshold", "threshold_milli"),
     "severity",
     "deadband_milli",
     "delay_seconds",
-    ("enabled", lambda r: bool(r["enabled"])),
+    entity.bool_field("enabled"),
     "status",
     "pending_since",
     "created_at",
@@ -137,7 +137,8 @@ def add_rule(
                 f"{metric} {comparator} {format_milliunits(threshold_milli)}"
                 f" at {site_code} severity={severity}"
             ),
-            present_row=lambda s, c: entity.present(rule_row(s, c), _RULE_SPEC),
+            lookup=rule_row,
+            spec=_RULE_SPEC,
         )
 
 

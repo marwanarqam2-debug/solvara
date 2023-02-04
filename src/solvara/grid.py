@@ -18,7 +18,7 @@ from solvara.render import Payload
 from solvara.sites import require_open_site
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_stamp, parse_day, parse_instant, require_period
-from solvara.units import format_kw, require_non_negative
+from solvara.units import require_non_negative
 
 AGREEMENT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
 INSTRUCTION_KINDS = ("curtailment", "limit_change", "disconnect", "reconnect")
@@ -43,7 +43,7 @@ _AGREEMENT_SPEC: entity.Spec = (
     "operator",
     "status",
     "export_limit_w",
-    ("export_limit_kw", lambda r: format_kw(int(r["export_limit_w"]))),
+    entity.kw_field("export_limit_kw", "export_limit_w"),
     "import_limit_w",
     "ramp_limit_w_per_min",
     "voltage_v",
@@ -54,9 +54,6 @@ _AGREEMENT_SPEC: entity.Spec = (
 
 
 agreement_row = entity.row_lookup(_AGREEMENT_SELECT, "grid_agreements", "grid agreement")
-
-
-_present_agreement = entity.row_presenter(_AGREEMENT_SPEC)
 
 
 def add_agreement(
@@ -109,7 +106,8 @@ def add_agreement(
             audit_action="grid.agreement_add",
             entity="grid_agreement",
             detail=f"at {site_code}",
-            present_row=lambda s, c: _present_agreement(agreement_row(s, c)),
+            lookup=agreement_row,
+            spec=_AGREEMENT_SPEC,
         )
 
 
@@ -153,10 +151,10 @@ def set_agreement_status(store: Store, actor: str, code: str, status: str) -> Pa
         audit_action="grid.agreement_status",
         entity="grid_agreement",
         guard=guard,
-        expires_on=lambda r: str(r["ends_on"]),
+        expires_on="ends_on",
         lookup=agreement_row,
         code=code,
-        present_row=lambda s, c, before: _present_agreement(agreement_row(s, c)),
+        spec=_AGREEMENT_SPEC,
     )
 
 
@@ -198,7 +196,7 @@ _SCHEDULE_SPEC: entity.Spec = (
     "starts_at",
     "ends_at",
     "export_limit_w",
-    ("export_limit_kw", lambda r: format_kw(int(r["export_limit_w"]))),
+    entity.kw_field("export_limit_kw", "export_limit_w"),
 )
 
 

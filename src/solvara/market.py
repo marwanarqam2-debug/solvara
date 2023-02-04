@@ -37,7 +37,7 @@ _SPEC: entity.Spec = (
     "period_start",
     "period_end",
     "price_micro_cents_per_kwh",
-    ("price_usd_per_kwh", lambda r: format_price_micro(int(r["price_micro_cents_per_kwh"]))),
+    entity.price_field("price_usd_per_kwh", "price_micro_cents_per_kwh"),
     "source",
     "note",
 )

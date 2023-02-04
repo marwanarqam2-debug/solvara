@@ -979,6 +979,60 @@ that is not a whole number of cents is refused, never rounded.
   `ppa void CODE --reason TEXT` — void with a reason, freeing the
   period for a corrected settlement.
 
+## Ancillary grid services
+
+Products are purchasable grid services in a region; sites enrol
+capacity against a product at an availability price (per kW-hour
+enrolled) and a utilisation price (per kW-hour delivered during an
+instructed event), both USD parsed exactly into micro-cents. A
+shortfall against an instruction incurs a penalty share of the
+shortfall valued at the availability price. Revenue is exact USD
+cents or refused, never rounded.
+
+- `ancillary add CODE --kind frequency_response|reserve|reactive_power|black_start --region REGION --name NAME [--note TEXT]`
+  — register a product, active on creation. `ancillary list
+  [--region REGION] [--kind KIND] [--status active|retired]`,
+  `ancillary show CODE`, `ancillary status CODE active|retired` —
+  retirement is refused while live enrollments remain.
+- `enrollment add CODE --site SITE --product PRODUCT --capacity-kw KW --availability-usd-per-kw-h USD --utilisation-usd-per-kw-h USD [--penalty-percent PCT] --starts-on DATE --ends-on DATE [--note TEXT]`
+  — draft enrollment; capacity may not exceed the site's operating
+  rated power, the product must be active, and no other live
+  enrollment for the same site and product may overlap the window.
+  `enrollment list [--site SITE] [--product PRODUCT] [--status STATUS]`,
+  `enrollment show CODE`.
+- `enrollment status CODE draft|active|suspended|expired|terminated`
+  — activation re-checks product, capacity and overlap; expiry
+  refuses before the window ends; termination refuses while
+  unverified service events are outstanding.
+- `serviceevent add CODE --enrollment ENROLLMENT --starts-at TIMESTAMP --ends-at TIMESTAMP --instructed-kw KW [--note TEXT]`
+  — instruct an active enrollment for a window inside its dates;
+  instructed power may not exceed enrolled capacity and events on
+  one enrollment may not overlap. `serviceevent list
+  [--enrollment ENROLLMENT] [--site SITE] [--status STATUS]
+  [--from TIMESTAMP] [--to TIMESTAMP]`,
+  `serviceevent show CODE`.
+- `serviceevent deliver CODE --delivered-kw KW` — record positive
+  delivery (at most enrolled capacity; over-delivery against the
+  instruction is allowed). `serviceevent fail CODE` — record zero
+  delivery. `serviceevent verify CODE` — a second person verifies;
+  neither instructor nor recorder may verify their own event.
+- `ancillary report --month YYYY-MM [--site SITE] [--product PRODUCT] [--kind KIND]`
+  — monthly revenue by site and product: availability for enrolled
+  capacity over the month overlap (draft/terminated earn nothing),
+  utilisation and penalties from verified events starting in the
+  month, performance bp, and net cents; exits `1` while events in
+  the month are unverified (partial, never priced).
+- `ancillary capacity [--site SITE]` — live enrolled capacity by
+  site and product against operating rated power, with headroom and
+  utilization bp; exits `1` when a product is over-committed (plant
+  left service after enrollment).
+- `enrollment performance CODE` — verified instructed/delivered
+  totals, performance bp, utilisation, penalty and event net;
+  exits `1` while events are pending or performance is under 100%.
+- `enrollment expiring --as-of DATE [--within-days N]` — live
+  enrollments ending by the horizon, overdue first; exits `1` when
+  any are listed.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,

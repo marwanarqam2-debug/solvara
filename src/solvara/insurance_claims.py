@@ -17,7 +17,7 @@ from solvara.insurance import net_committed_cents, policy_row
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_stamp, parse_day
-from solvara.units import format_cents, require_positive
+from solvara.units import require_positive
 
 CLAIM_STATUSES = ("draft", "submitted", "approved", "rejected", "settled", "withdrawn")
 
@@ -37,16 +37,11 @@ _SPEC: entity.Spec = (
     "title",
     "status",
     "claimed_cents",
-    ("claimed_usd", lambda r: format_cents(int(r["claimed_cents"]))),
+    entity.cents_field("claimed_usd", "claimed_cents"),
     "approved_cents",
     "deductible_cents",
     "net_payable_cents",
-    (
-        "net_payable_usd",
-        lambda r: format_cents(int(r["net_payable_cents"]))
-        if r["net_payable_cents"] is not None
-        else None,
-    ),
+    entity.cents_field("net_payable_usd", "net_payable_cents", optional=True),
     "created_by",
     "submitted_by",
     "submitted_on",
@@ -95,7 +90,8 @@ def add_claim(
             audit_action="insclaim.add",
             entity="insurance_claim",
             detail=f"on {policy_code}",
-            present_row=lambda s, c: entity.present(claim_row(s, c), _SPEC),
+            lookup=claim_row,
+            spec=_SPEC,
         )
 
 

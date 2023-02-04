@@ -18,7 +18,7 @@ from solvara.contracts import contract_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.units import format_bp, format_price_micro, require_bp
+from solvara.units import require_bp
 
 SETTLEMENT_KINDS = ("physical", "financial")
 
@@ -41,11 +41,11 @@ _SPEC: entity.Spec = (
     "region",
     "price_kind",
     "floor_micro_cents_per_kwh",
-    ("floor_usd_per_kwh", lambda r: format_price_micro(int(r["floor_micro_cents_per_kwh"]))),
+    entity.price_field("floor_usd_per_kwh", "floor_micro_cents_per_kwh"),
     "cap_micro_cents_per_kwh",
-    ("cap_usd_per_kwh", lambda r: format_price_micro(int(r["cap_micro_cents_per_kwh"]))),
+    entity.price_field("cap_usd_per_kwh", "cap_micro_cents_per_kwh"),
     "share_bp",
-    ("share", lambda r: format_bp(int(r["share_bp"]))),
+    entity.bp_field("share", "share_bp"),
     "settlement_kind",
     "created_by",
     "note",
