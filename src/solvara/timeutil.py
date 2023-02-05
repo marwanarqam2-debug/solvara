@@ -105,3 +105,18 @@ def add_months(day: date, months: int) -> date:
             f"adding {months} months to {day} is out of range", code="out_of_range"
         )
     return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
+
+
+def whole_months_between(start: date, end: date) -> int:
+    """Whole calendar months from ``start`` to ``end`` (negative before).
+
+    Anchored like ``add_months``: Jan 31 to Feb 28 is one whole month
+    (the clamped anniversary), Jan 31 to Mar 30 is still one, and
+    Mar 31 is two. Asset age and tenure both count this way.
+    """
+    if end < start:
+        return -whole_months_between(end, start)
+    months = (end.year - start.year) * 12 + end.month - start.month
+    if add_months(start, months) > end:
+        months -= 1
+    return months

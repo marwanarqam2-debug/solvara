@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from solvara.errors import ValidationError
-from solvara.timeutil import add_months
+from solvara.timeutil import whole_months_between
 from solvara.units import half_up_div
 
 
@@ -55,12 +55,7 @@ def days_until(day: date | None, as_of: date) -> int | None:
 
 def completed_years(start: date, as_of: date) -> int:
     """Whole anniversaries of ``start`` reached by ``as_of`` (0 before)."""
-    if as_of < start:
-        return 0
-    years = as_of.year - start.year
-    if add_months(start, 12 * years) > as_of:
-        years -= 1
-    return max(0, years)
+    return max(0, whole_months_between(start, as_of) // 12)
 
 
 def escalated_annual_cents(base_cents: int, escalation_bp: int, years: int) -> int:
