@@ -44,7 +44,7 @@ _SPEC: entity.Spec = (
     "starts_on",
     "ends_on",
     "annual_rent_cents",
-    ("annual_rent_usd", lambda r: format_cents(int(r["annual_rent_cents"]))),
+    entity.cents_field("annual_rent_usd", "annual_rent_cents"),
     "rent_escalation_bp",
     "payment_frequency",
     "status",

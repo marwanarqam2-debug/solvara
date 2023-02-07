@@ -44,9 +44,9 @@ _SPEC: entity.Spec = (
     "period_start",
     "period_end",
     "guaranteed_bp",
-    ("guaranteed_percent", lambda r: format_bp(int(r["guaranteed_bp"]))),
+    entity.bp_field("guaranteed_percent", "guaranteed_bp"),
     "ld_rate_cents_per_bp",
-    ("ld_rate_usd_per_bp", lambda r: format_cents(int(r["ld_rate_cents_per_bp"]))),
+    entity.cents_field("ld_rate_usd_per_bp", "ld_rate_cents_per_bp"),
     "ld_cap_cents",
     (
         "ld_cap_usd",

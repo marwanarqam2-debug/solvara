@@ -18,6 +18,7 @@ from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.tables import CODED_TABLES
 from solvara.timeutil import now_stamp, now_utc, parse_day
+from solvara.units import format_bp, format_cents, format_kw, format_kwh, format_milliunits
 from solvara.validate import require_code
 
 # A field is either a bare column name (payload key equals the
@@ -35,6 +36,43 @@ def present(row: Row, spec: Spec) -> Payload:
             key, source = field
             payload[key] = source(row) if callable(source) else row[source]
     return payload
+
+
+def _formatted_field(
+    key: str, column: str, formatter: Callable[[int], str], *, nullable: bool = False
+) -> Field:
+    """One spec field presenting an integer column in display units."""
+
+    def derive(row: Row) -> object:
+        value = row[column]
+        return None if nullable and value is None else formatter(int(value))
+
+    return (key, derive)
+
+
+def cents_field(key: str, column: str, *, nullable: bool = False) -> Field:
+    """Spec field: USD cents column presented as a decimal string."""
+    return _formatted_field(key, column, format_cents, nullable=nullable)
+
+
+def kw_field(key: str, column: str, *, nullable: bool = False) -> Field:
+    """Spec field: watts column presented as kilowatts."""
+    return _formatted_field(key, column, format_kw, nullable=nullable)
+
+
+def kwh_field(key: str, column: str, *, nullable: bool = False) -> Field:
+    """Spec field: watt-hours column presented as kilowatt-hours."""
+    return _formatted_field(key, column, format_kwh, nullable=nullable)
+
+
+def bp_field(key: str, column: str, *, nullable: bool = False) -> Field:
+    """Spec field: basis-points column presented as a percent string."""
+    return _formatted_field(key, column, format_bp, nullable=nullable)
+
+
+def milli_field(key: str, column: str, *, nullable: bool = False) -> Field:
+    """Spec field: milli-units column presented as a decimal string."""
+    return _formatted_field(key, column, format_milliunits, nullable=nullable)
 
 
 def present_all(rows: list[Row], spec: Spec) -> list[Payload]:

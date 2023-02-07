@@ -37,7 +37,7 @@ _SPEC: entity.Spec = (
     "title",
     "status",
     "claimed_cents",
-    ("claimed_usd", lambda r: format_cents(int(r["claimed_cents"]))),
+    entity.cents_field("claimed_usd", "claimed_cents"),
     "approved_cents",
     "deductible_cents",
     "net_payable_cents",

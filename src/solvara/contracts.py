@@ -36,7 +36,7 @@ _SPEC: entity.Spec = (
     "billing_cycle",
     "payment_terms_days",
     "fixed_fee_cents",
-    ("fixed_fee_usd", lambda r: format_cents(int(r["fixed_fee_cents"]))),
+    entity.cents_field("fixed_fee_usd", "fixed_fee_cents"),
     "note",
 )
 
