@@ -2,12 +2,22 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from solvara import entity
 from solvara.errors import ConflictError
 from solvara.render import Payload
 from solvara.repowering import present_project, project_row
 from solvara.store import Row, Store
-from solvara.timeutil import now_stamp, now_utc, parse_day
+from solvara.timeutil import (
+    add_months,
+    day_bounds,
+    format_instant,
+    now_stamp,
+    now_utc,
+    parse_day,
+)
+from solvara.units import ceil_div, format_cents, half_up_div
 
 
 def _project_in(store: Store, code: str, allowed: tuple[str, ...], verb: str) -> Row:
@@ -141,3 +151,57 @@ def complete_project(store: Store, actor: str, code: str, *, on: str | None = No
         result["retired_meters"] = retired_meters
         result["completed_on"] = day.isoformat()
         return result
+
+
+def project_payback(store: Store, code: str, *, as_of: str) -> Payload:
+    """Payback months from uplift on trailing export revenue.
+
+    Revenue is the site's finalized settlement ``export_cents``
+    whose period-end date falls in ``(as_of - 12 months, as_of]``.
+    Monthly uplift is that revenue times the expected uplift spread
+    over twelve months; payback is ``ceil(capex / monthly uplift)``
+    on the exact rational, while the monthly figure shown is
+    half-up cents. Zero revenue or zero uplift is partial with a
+    null payback, never a fabricated horizon.
+    """
+    day = parse_day(as_of, "as_of")
+    row = project_row(store, code)
+    window_start = add_months(day, -12)
+    start_stamp = format_instant(day_bounds(window_start + timedelta(days=1))[0])
+    end_stamp = format_instant(day_bounds(day + timedelta(days=1))[0])
+    revenue_row = store.fetch_one(
+        "SELECT COALESCE(SUM(export_cents), 0) AS cents, COUNT(*) AS n FROM settlements"
+        " WHERE site_id = ? AND status = 'finalized'"
+        " AND period_end >= ? AND period_end < ?",
+        (row["site_id"], start_stamp, end_stamp),
+    )
+    revenue = int(revenue_row["cents"]) if revenue_row else 0
+    settlements = int(revenue_row["n"]) if revenue_row else 0
+    uplift_bp = int(row["expected_uplift_bp"])
+    capex = int(row["capex_cents"])
+    monthly_uplift = half_up_div(revenue * uplift_bp, 10_000 * 12)
+    payback = (
+        ceil_div(capex * 10_000 * 12, revenue * uplift_bp)
+        if revenue > 0 and uplift_bp > 0
+        else None
+    )
+    presented = present_project(store, row)
+    return {
+        "code": code,
+        "site": row["site_code"],
+        "status": row["status"],
+        "as_of": day.isoformat(),
+        "window_start": window_start.isoformat(),
+        "capex_cents": capex,
+        "capex_usd": format_cents(capex),
+        "expected_uplift_bp": uplift_bp,
+        "recent_export_revenue_cents": revenue,
+        "recent_export_revenue_usd": format_cents(revenue),
+        "finalized_settlements": settlements,
+        "monthly_uplift_cents": monthly_uplift,
+        "monthly_uplift_usd": format_cents(monthly_uplift),
+        "payback_months": payback,
+        "capacity_delta_w": presented["capacity_delta_w"],
+        "capacity_delta_bp": presented["capacity_delta_bp"],
+        "partial": payback is None,
+    }
