@@ -16,7 +16,9 @@ from __future__ import annotations
 
 from datetime import date
 
+from solvara import validate
 from solvara.assets import get_asset_row
+from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import add_months, parse_day, whole_months_between
@@ -141,3 +143,108 @@ def asset_events(store: Store, asset_code: str) -> Payload:
             )
     events.sort(key=lambda event: (str(event["at"]), str(event["kind"]), str(event["code"])))
     return {"asset": asset_code, "site": asset["site_code"], "events": events, "count": len(events)}
+
+
+def _fleet_views(store: Store, day: date, site_code: str | None) -> list[Payload]:
+    site_filter = validate.optional_code(site_code, "site")
+    rows = store.fetch_all(
+        "SELECT assets.*, sites.code AS site_code FROM assets"
+        " JOIN sites ON sites.id = assets.site_id"
+        " WHERE assets.status != 'decommissioned'"
+        " AND (? IS NULL OR sites.code = ?) ORDER BY sites.code, assets.code",
+        (site_filter, site_filter),
+    )
+    return [_asset_view(store, row, day) for row in rows]
+
+
+def _aggregate(views: list[Payload], key: str) -> list[Payload]:
+    groups: dict[str, Payload] = {}
+    for view in views:
+        name = str(view[key])
+        group = groups.setdefault(
+            name,
+            {
+                key: name,
+                "assets": 0,
+                "valued_assets": 0,
+                "book_value_cents": 0,
+                "impairment_cents": 0,
+                "past_end_of_life": 0,
+            },
+        )
+        group["assets"] = int(group["assets"]) + 1
+        if view["book_value_cents"] is not None:
+            group["valued_assets"] = int(group["valued_assets"]) + 1
+            group["book_value_cents"] = int(group["book_value_cents"]) + int(
+                view["book_value_cents"]  # type: ignore[arg-type]
+            )
+            group["impairment_cents"] = int(group["impairment_cents"]) + int(
+                view["impairment_cents"] or 0  # type: ignore[arg-type]
+            )
+        if view["past_end_of_life"]:
+            group["past_end_of_life"] = int(group["past_end_of_life"]) + 1
+    result = [groups[name] for name in sorted(groups)]
+    for group in result:
+        group["book_value_usd"] = format_cents(int(group["book_value_cents"]))
+    return result
+
+
+def portfolio_value(store: Store, *, as_of: str, site_code: str | None = None) -> Payload:
+    """Book value by site and kind from each asset's latest valuation.
+
+    Decommissioned assets are excluded. Unvalued assets contribute
+    no book value and are counted, so the total is never silently
+    understated; ``flagged`` (unvalued or past end of life) drives
+    the CLI exit status.
+    """
+    day = parse_day(as_of, "as_of")
+    views = _fleet_views(store, day, site_code)
+    valued = [view for view in views if view["book_value_cents"] is not None]
+    book = sum(int(view["book_value_cents"]) for view in valued)  # type: ignore[arg-type]
+    impairment = sum(int(view["impairment_cents"] or 0) for view in valued)  # type: ignore[arg-type]
+    past = sum(1 for view in views if view["past_end_of_life"])
+    unvalued = len(views) - len(valued)
+    return {
+        "as_of": day.isoformat(),
+        "site": site_code,
+        "assets": len(views),
+        "valued_assets": len(valued),
+        "unvalued_assets": unvalued,
+        "past_end_of_life": past,
+        "book_value_cents": book,
+        "book_value_usd": format_cents(book),
+        "impairment_cents": impairment,
+        "by_site": _aggregate(views, "site"),
+        "by_kind": _aggregate(views, "kind"),
+        "flagged": bool(unvalued or past),
+    }
+
+
+def end_of_life_report(
+    store: Store, *, as_of: str, site_code: str | None = None, within_months: int = 0
+) -> Payload:
+    """Assets past useful life (or due within the horizon), exit-1 news.
+
+    Remaining life uses the latest valuation's useful life, else
+    the per-kind default; assets with no installed-on date cannot
+    be aged and are counted separately instead of guessed.
+    """
+    if within_months < 0:
+        raise ValidationError("within_months must not be negative", code="negative_value")
+    day = parse_day(as_of, "as_of")
+    views = _fleet_views(store, day, site_code)
+    due = [
+        view
+        for view in views
+        if view["remaining_months"] is not None and int(view["remaining_months"]) <= within_months  # type: ignore[arg-type]
+    ]
+    due.sort(key=lambda view: (int(view["remaining_months"]), str(view["asset"])))  # type: ignore[arg-type]
+    return {
+        "as_of": day.isoformat(),
+        "site": site_code,
+        "within_months": within_months,
+        "assets": due,
+        "count": len(due),
+        "past_end_of_life": sum(1 for view in due if view["past_end_of_life"]),
+        "unaged_assets": sum(1 for view in views if view["age_months"] is None),
+    }
