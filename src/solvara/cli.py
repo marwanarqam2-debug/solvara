@@ -14,6 +14,7 @@ from typing import Any
 from solvara import (
     __version__,
     cli_alarms,
+    cli_asset_life,
     cli_assets,
     cli_battery,
     cli_budget,
@@ -94,6 +95,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_weather.register,
     cli_performance.register,
     cli_market.register,
+    cli_asset_life.register,
 )
 
 
@@ -311,6 +313,14 @@ MUTATING = frozenset(
         "ppa settle",
         "ppa finalize",
         "ppa void",
+        "valuation add",
+        "repower add",
+        "repower asset-add",
+        "repower asset-remove",
+        "repower approve",
+        "repower start",
+        "repower complete",
+        "repower cancel",
         "pack add",
         "pack generate",
         "pack approve",
