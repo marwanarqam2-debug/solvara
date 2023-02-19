@@ -486,13 +486,13 @@ def test_bulk_weather_import_partial(seeded: Runner, tmp_path: Path) -> None:
 def test_weather_export_schema_and_mutation_auth(seeded: Runner, tmp_path: Path) -> None:
     seed_neighbours(seeded)
     _, status_payload, _ = seeded("status")
-    assert status_payload["schema_version"] == 24  # type: ignore[index]
+    assert status_payload["schema_version"] == 27  # type: ignore[index]
     assert status_payload["counts"]["weather_stations"] == 4  # type: ignore[index]
     assert status_payload["counts"]["weather_observations"] == 4  # type: ignore[index]
     export_path = tmp_path / "export.json"
     assert seeded("export", str(export_path))[0] == 0
     document = json.loads(export_path.read_text())
-    assert document["schema_version"] == 24
+    assert document["schema_version"] == 27
     assert document["tables"]["weather_stations"][0]["code"] == "WS-A"
     assert seeded("verify", str(export_path))[0] == 0
     seeded("user", "add", "ADMIN1", "--name", "Ada", "--role", "admin", actor="ADMIN1")
