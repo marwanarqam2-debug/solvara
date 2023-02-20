@@ -112,3 +112,20 @@ attach floor/cap/share to an existing `ppa` contract instead of
 duplicating its lifecycle. CLI commands increasingly declare their
 fields once in `cli_fields.py`, driving both argparse and the
 domain call from the same declaration.
+
+Asset lifecycle (`valuations.py`, `repowering.py`,
+`repowering_ops.py`, `lifecycle.py`, schema v27) keeps book value
+as dated, method-stated snapshots rather than a mutable asset
+field: depreciation schedules allocate `cost - residual` in exact
+monthly cents by largest remainder, impairment is a stated rule
+(open fault at least 90 days, 10% of book, floored at residual)
+with its evidence stored, and portfolio value reads each asset's
+latest valuation while counting the unvalued. Repowering is a
+project with asset lines, second-person approval and a completer
+who is not the approver; completion is the one place ratings,
+status, installed-on age and meter retirement change together.
+Payback divides capex by uplift on trailing finalized export
+revenue and says partial instead of inventing a horizon. The
+lifecycle timeline reuses inspections, faults, valuations and
+completed repowering lines instead of a parallel events table, so
+it cannot disagree with the registers it summarises.
