@@ -2,27 +2,23 @@
 
 from __future__ import annotations
 
-import argparse
 from typing import Any
 
 from solvara import assets
-from solvara.cli_common import (
-    CODE_ARG,
-    SITE_ARG,
-    Columns,
-    arg,
-    cmd,
-    command_group,
-    listing,
-    show_handler,
-    status_handler,
+from solvara.cli_common import Columns, command_group
+from solvara.cli_fields import (
+    REQ,
+    energy,
+    entity_command,
+    field,
+    list_command,
+    opt,
+    power,
+    read_command,
+    status_command,
 )
-from solvara.render import Payload, kv
-from solvara.store import Store
-from solvara.units import parse_energy_wh, parse_power_w
-from solvara.validate import require_actor
 
-_ASSET_KEYS: Columns = [
+_KEYS: Columns = [
     "code",
     "site",
     "kind",
@@ -32,40 +28,15 @@ _ASSET_KEYS: Columns = [
     ("capacity_kwh", "capacity kWh"),
     ("installed_on", "installed"),
 ]
-
-
-def _add(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    asset = assets.add_asset(
-        store,
-        require_actor(args.actor),
-        code=args.code,
-        site_code=args.site,
-        kind=args.kind,
-        name=args.name,
-        rated_power_w=parse_power_w(args.rated_kw, "rated_kw"),
-        capacity_wh=parse_energy_wh(args.capacity_kwh, "capacity_kwh") if args.capacity_kwh else 0,
-        installed_on=args.installed_on,
-    )
-    return {"asset": asset}, kv(asset, _ASSET_KEYS), 0
-
-
-def _list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    rows = assets.list_assets(store, site_code=args.site, kind=args.kind, status=args.status)
-    columns: Columns = [
-        "code",
-        "site",
-        "kind",
-        "status",
-        ("rated_kw", "rated kW"),
-        ("capacity_kwh", "capacity kWh"),
-    ]
-    return listing("assets", rows, columns)
-
-
-_show = show_handler("asset", _ASSET_KEYS, assets.get_asset)
-
-
-_status = status_handler("asset", assets.set_asset_status)
+_LIST_KEYS: Columns = [
+    "code",
+    "site",
+    "kind",
+    "status",
+    ("rated_kw", "rated kW"),
+    ("capacity_kwh", "capacity kWh"),
+]
+_E, _L, _R, _F = entity_command, list_command, read_command, field
 
 
 def register(sub: Any) -> None:
@@ -74,33 +45,41 @@ def register(sub: Any) -> None:
         "asset",
         "generation and storage assets",
         (
-            cmd(
+            _E(
                 "add",
                 "add an asset",
-                _add,
-                CODE_ARG,
-                SITE_ARG,
-                arg("--kind", required=True, choices=assets.ASSET_KINDS),
-                arg("--name", required=True),
-                arg("--rated-kw", required=True),
-                arg("--capacity-kwh"),
-                arg("--installed-on"),
+                "asset",
+                _KEYS,
+                assets.add_asset,
+                (
+                    _F("code"),
+                    _F("--site", kw="site_code", **REQ),
+                    _F("--kind", choices=assets.ASSET_KINDS, **REQ),
+                    _F("--name", **REQ),
+                    _F("--rated-kw", kw="rated_power_w", conv=power("rated_kw"), **REQ),
+                    _F("--capacity-kwh", kw="capacity_wh", conv=opt(energy("capacity_kwh"), 0)),
+                    _F("--installed-on"),
+                ),
             ),
-            cmd(
+            _L(
                 "list",
                 "list assets",
-                _list,
-                arg("--site"),
-                arg("--kind", choices=assets.ASSET_KINDS),
-                arg("--status", choices=assets.ASSET_STATUSES),
+                "assets",
+                _LIST_KEYS,
+                assets.list_assets,
+                (
+                    _F("--site", kw="site_code"),
+                    _F("--kind", choices=assets.ASSET_KINDS),
+                    _F("--status", choices=assets.ASSET_STATUSES),
+                ),
             ),
-            cmd("show", "show one asset", _show, CODE_ARG),
-            cmd(
+            _R("show", "show one asset", "asset", _KEYS, assets.get_asset, (_F("code"),)),
+            status_command(
                 "status",
                 "move an asset through its lifecycle",
-                _status,
-                CODE_ARG,
-                arg("status", choices=assets.ASSET_STATUSES),
+                "asset",
+                assets.set_asset_status,
+                (_F("code"), _F("status", choices=assets.ASSET_STATUSES)),
             ),
         ),
     )
