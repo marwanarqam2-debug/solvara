@@ -5,6 +5,17 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.34.0] - 2023-12-24
+
+### Added
+
+- Grid services (schema v26): ancillary products, enrollments and
+  service events with exact availability/utilisation revenue,
+  penalties and performance reporting.
+- Asset lifecycle (schema v27): valuations with exact depreciation
+  schedules and impairment, repowering projects with payback, and
+  end-of-life reporting.
+
 ## [0.32.1] - 2023-12-24
 
 ### Fixed
