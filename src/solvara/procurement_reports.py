@@ -13,7 +13,7 @@ from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import parse_day
-from solvara.units import mean_int, ratio_bp
+from solvara.units import ceil_div, mean_int, ratio_bp
 
 
 def overdue_orders(store: Store, *, as_of: str, supplier_code: str | None = None) -> Payload:
@@ -116,10 +116,6 @@ def supplier_performance(store: Store, *, as_of: str, supplier_code: str | None 
     return {"as_of": day.isoformat(), "suppliers": performance, "count": len(performance)}
 
 
-def _ceil_div(numerator: int, denominator: int) -> int:
-    return -(-numerator // denominator)
-
-
 def reorder_suggestions(store: Store, *, as_of: str, site_code: str | None = None) -> Payload:
     """Order suggestions for tracked stock at or below reorder point.
 
@@ -177,11 +173,11 @@ def reorder_suggestions(store: Store, *, as_of: str, site_code: str | None = Non
         on_order = int(on_order_row["qty"]) if on_order_row else 0
         balance = int(row["balance"])
         reorder_point = int(row["reorder_point"])
-        lead_demand = _ceil_div(reorder_point * lead, 30)
+        lead_demand = ceil_div(reorder_point * lead, 30)
         gross = max(0, reorder_point + lead_demand - balance)
         net = max(0, gross - on_order)
         minimum = int(catalog["min_order_quantity"]) if catalog is not None else 1
-        suggested = _ceil_div(net, minimum) * minimum if net > 0 else 0
+        suggested = ceil_div(net, minimum) * minimum if net > 0 else 0
         suggestions.append(
             {
                 "part": row["part"],

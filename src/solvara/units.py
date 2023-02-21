@@ -99,6 +99,13 @@ def half_up_div(numerator: int, denominator: int) -> int:
     return quotient if numerator >= 0 else -quotient
 
 
+def ceil_div(numerator: int, denominator: int) -> int:
+    """Ceiling division for positive denominators (payback, reorder)."""
+    if denominator <= 0:
+        raise ValidationError("ceil-div denominator must be positive", code="bad_denominator")
+    return -(-numerator // denominator)
+
+
 def ratio_bp(numerator: int, denominator: int) -> int | None:
     """Ratio in basis points, half-up; None when the denominator is zero."""
     if denominator == 0:

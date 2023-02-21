@@ -6,23 +6,21 @@ import argparse
 from typing import Any
 
 from solvara import battery
-from solvara.cli_common import (
-    CODE_ARG,
-    ENDS_ARG,
-    NOTE_ARG,
-    STARTS_ARG,
-    Columns,
-    arg,
-    command_group,
-    entity_handler,
-    list_handler,
-    show_handler,
+from solvara.cli_common import Columns, arg, cmd, command_group
+from solvara.cli_fields import (
+    REQ,
+    entity_command,
+    field,
+    list_command,
+    or_empty,
+    percent,
+    power,
+    read_command,
 )
 from solvara.render import Payload, kv
 from solvara.store import Store
-from solvara.units import parse_percent_bp, parse_power_w
 
-_PLAN_KEYS: Columns = [
+_KEYS: Columns = [
     "code",
     "asset",
     "direction",
@@ -37,7 +35,7 @@ _PLAN_KEYS: Columns = [
     ("final_soc", "final SoC"),
     ("variance_bp", "variance bp"),
 ]
-_PLAN_COLUMNS: Columns = [
+_COLUMNS: Columns = [
     "code",
     "asset",
     "direction",
@@ -46,63 +44,27 @@ _PLAN_COLUMNS: Columns = [
     ("power_kw", "kW"),
     ("projected_soc", "proj SoC"),
 ]
-
-
-def _plan(args: argparse.Namespace, store: Store, actor: str) -> Payload:
-    return battery.add_plan(
-        store,
-        actor,
-        code=args.code,
-        asset_code=args.asset,
-        direction=args.direction,
-        starts_at=args.starts_at,
-        ends_at=args.ends_at,
-        power_w=parse_power_w(args.power_kw, "power_kw"),
-        initial_soc_bp=parse_percent_bp(args.initial_soc_percent, "initial_soc_percent"),
-        efficiency_bp=parse_percent_bp(args.efficiency_percent, "efficiency_percent"),
-        min_soc_bp=parse_percent_bp(args.min_soc_percent, "min_soc_percent"),
-        max_soc_bp=parse_percent_bp(args.max_soc_percent, "max_soc_percent"),
-        soc_reset=bool(args.soc_reset),
-        note=args.note or "",
-    )
-
-
-def _complete(args: argparse.Namespace, store: Store, actor: str) -> Payload:
-    return battery.complete_plan(
-        store,
-        actor,
-        args.code,
-        final_soc_bp=parse_percent_bp(args.final_soc_percent, "final_soc_percent"),
-    )
-
-
-def _cancel(args: argparse.Namespace, store: Store, actor: str) -> Payload:
-    return battery.cancel_plan(store, actor, args.code)
-
-
-_show = show_handler("dispatch_plan", _PLAN_KEYS, battery.get_plan)
+_SOC_KEYS: Columns = [
+    "asset",
+    "status",
+    ("capacity_kwh", "capacity kWh"),
+    ("known", "SoC known"),
+    ("soc", "state of charge"),
+    ("last_completed_plan", "last completed plan"),
+    ("scheduled_plans", "scheduled plans"),
+    ("scheduled_stored_wh", "scheduled stored Wh"),
+    ("charged_wh", "charged Wh"),
+    ("discharged_wh", "discharged Wh"),
+    ("equivalent_cycles_bp", "equivalent cycles bp"),
+]
+_E, _L, _R, _F = entity_command, list_command, read_command, field
+_PLAN = ("dispatch_plan", _KEYS)
 
 
 def _soc(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     report = battery.soc_report(store, args.asset)
-    lines = kv(
-        report,
-        [
-            "asset",
-            "status",
-            ("capacity_kwh", "capacity kWh"),
-            ("known", "SoC known"),
-            ("soc", "state of charge"),
-            ("last_completed_plan", "last completed plan"),
-            ("scheduled_plans", "scheduled plans"),
-            ("scheduled_stored_wh", "scheduled stored Wh"),
-            ("charged_wh", "charged Wh"),
-            ("discharged_wh", "discharged Wh"),
-            ("equivalent_cycles_bp", "equivalent cycles bp"),
-        ],
-    )
     # Unknown state of charge is a partial answer, never a success.
-    return {"battery_soc": report}, lines, 0 if report["known"] else 1
+    return {"battery_soc": report}, kv(report, _SOC_KEYS), 0 if report["known"] else 1
 
 
 def register(sub: Any) -> None:
@@ -111,54 +73,81 @@ def register(sub: Any) -> None:
         "battery",
         "battery dispatch and state of charge",
         (
-            (
+            _E(
                 "plan",
                 "schedule a charge or discharge window",
-                entity_handler("dispatch_plan", _PLAN_KEYS, _plan),
+                *_PLAN,
+                battery.add_plan,
                 (
-                    CODE_ARG,
-                    arg("--asset", required=True),
-                    arg("--direction", required=True, choices=battery.DIRECTIONS),
-                    STARTS_ARG,
-                    ENDS_ARG,
-                    arg("--power-kw", required=True),
-                    arg("--initial-soc-percent", required=True),
-                    arg("--efficiency-percent", default="100"),
-                    arg("--min-soc-percent", default="0"),
-                    arg("--max-soc-percent", default="100"),
-                    arg("--soc-reset", action="store_true"),
-                    NOTE_ARG,
+                    _F("code"),
+                    _F("--asset", kw="asset_code", **REQ),
+                    _F("--direction", choices=battery.DIRECTIONS, **REQ),
+                    _F("--starts-at", **REQ),
+                    _F("--ends-at", **REQ),
+                    _F("--power-kw", kw="power_w", conv=power("power_kw"), **REQ),
+                    _F(
+                        "--initial-soc-percent",
+                        kw="initial_soc_bp",
+                        conv=percent("initial_soc_percent"),
+                        **REQ,
+                    ),
+                    _F(
+                        "--efficiency-percent",
+                        kw="efficiency_bp",
+                        conv=percent("efficiency_percent"),
+                        default="100",
+                    ),
+                    _F(
+                        "--min-soc-percent",
+                        kw="min_soc_bp",
+                        conv=percent("min_soc_percent"),
+                        default="0",
+                    ),
+                    _F(
+                        "--max-soc-percent",
+                        kw="max_soc_bp",
+                        conv=percent("max_soc_percent"),
+                        default="100",
+                    ),
+                    _F("--soc-reset", action="store_true"),
+                    _F("--note", conv=or_empty),
                 ),
             ),
-            (
+            _L(
                 "list",
                 "list dispatch plans",
-                list_handler(
-                    "dispatch_plans",
-                    _PLAN_COLUMNS,
-                    lambda args, store: battery.list_plans(
-                        store, asset_code=args.asset, status=args.status, direction=args.direction
-                    ),
-                ),
+                "dispatch_plans",
+                _COLUMNS,
+                battery.list_plans,
                 (
-                    arg("--asset"),
-                    arg("--status", choices=battery.PLAN_STATUSES),
-                    arg("--direction", choices=battery.DIRECTIONS),
+                    _F("--asset", kw="asset_code"),
+                    _F("--status", choices=battery.PLAN_STATUSES),
+                    _F("--direction", choices=battery.DIRECTIONS),
                 ),
             ),
-            ("show", "show one dispatch plan", _show, (CODE_ARG,)),
-            (
+            _R("show", "show one dispatch plan", *_PLAN, battery.get_plan, (_F("code"),)),
+            _E(
                 "complete",
                 "record the measured final state of charge",
-                entity_handler("dispatch_plan", _PLAN_KEYS, _complete),
-                (CODE_ARG, arg("--final-soc-percent", required=True)),
+                *_PLAN,
+                battery.complete_plan,
+                (
+                    _F("code"),
+                    _F(
+                        "--final-soc-percent",
+                        kw="final_soc_bp",
+                        conv=percent("final_soc_percent"),
+                        **REQ,
+                    ),
+                ),
             ),
-            (
+            _E(
                 "cancel",
                 "cancel a scheduled dispatch plan",
-                entity_handler("dispatch_plan", _PLAN_KEYS, _cancel),
-                (CODE_ARG,),
+                *_PLAN,
+                battery.cancel_plan,
+                (_F("code"),),
             ),
-            ("soc", "state-of-charge and throughput report", _soc, (arg("asset"),)),
+            cmd("soc", "state-of-charge and throughput report", _soc, arg("asset")),
         ),
     )

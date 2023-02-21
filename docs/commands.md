@@ -1032,6 +1032,64 @@ cents or refused, never rounded.
 - `enrollment expiring --as-of DATE [--within-days N]` — live
   enrollments ending by the horizon, overdue first; exits `1` when
   any are listed.
+## Asset valuations, repowering and lifecycle
+
+Money is USD cents. A valuation ages the asset in whole calendar
+months from `installed_on` to `--as-of` and spreads
+`cost - residual` over the useful life in exact monthly cents
+(largest-remainder allocation, so the schedule sums to the
+depreciable amount and ends exactly at the residual).
+`straight_line` charges equally (remainder cents earliest),
+`declining_balance` weights months by remaining life
+(life, life-1, ..., 1), and `replacement_cost` depreciates today's
+replacement cost straight-line by age. An asset with an open fault
+at least 90 days old at `--as-of` is impaired by 10% of its
+pre-impairment book value, never below the residual; the fault age
+behind the decision is stored.
+
+- `valuation add CODE --asset ASSET --as-of DATE --method straight_line|declining_balance|replacement_cost --cost-usd USD [--residual-usd USD] --useful-life-months N [--note TEXT]`
+  — one valuation per asset/date/method; the asset must have an
+  `installed_on` date on or before `--as-of`.
+  `valuation list [--asset ASSET] [--site SITE] [--method METHOD]`,
+  `valuation show CODE`.
+- `valuation schedule CODE` — the full monthly charge, accumulated
+  depreciation and book value behind one valuation.
+- `repower add CODE --site SITE --title TEXT --capex-usd USD --expected-uplift-percent PCT [--note TEXT]`
+  — draft a repowering project (uplift up to 500%).
+  `repower list [--site SITE] [--status STATUS]`,
+  `repower show CODE` (asset lines, capacity delta in watts and bp).
+- `repower asset-add CODE --asset ASSET --action replace|refurbish|retire [--new-rated-kw KW] [--note TEXT]`
+  — draft only; replace requires the new rating, refurbish defaults
+  to the current rating, retire takes none. An asset may be in only
+  one non-terminal project. `repower asset-remove CODE --asset ASSET`.
+- `repower approve CODE` — a second person approves a non-empty
+  draft. `repower start CODE`. `repower complete CODE [--on DATE]`
+  — not the approver; applies every line in one transaction:
+  replace/refurbish set the new rating, move the asset to
+  `maintenance` for recommissioning and restart `installed_on`;
+  retire decommissions the asset and retires its active meters.
+  `repower cancel CODE`.
+- `repower payback CODE --as-of DATE` — monthly uplift is the
+  site's finalized export revenue for settlements ending in
+  `(as_of - 12 months, as_of]` times the expected uplift over
+  twelve months; payback months is the ceiling of capex over that
+  monthly uplift on the exact rational. No revenue or no uplift is
+  partial (null payback) and exits `1`.
+- `lifecycle show ASSET --as-of DATE` — age, useful life (latest
+  valuation, else the per-kind default: solar 300, wind 240,
+  battery 120, inverter 180 months; the source is named),
+  remaining months, end-of-life date, book value, open faults and
+  last inspection.
+- `lifecycle events ASSET` — merged timeline reusing inspections,
+  faults, valuations and completed repowering lines.
+- `lifecycle report --as-of DATE [--site SITE]` — portfolio book
+  value by site and kind from each asset's latest valuation;
+  unvalued assets are counted, not silently zeroed; exits `1`
+  while any asset is unvalued or past end of life.
+- `lifecycle end-of-life --as-of DATE [--site SITE] [--within-months N]`
+  — assets past useful life (or due within the horizon); exits `1`
+  while any are due. Assets without `installed_on` are counted as
+  unaged, never guessed.
 
 ## Reports, transfer, health, users
 

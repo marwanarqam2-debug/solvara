@@ -121,3 +121,18 @@ def parse_month(text: str, field: str = "month", *, code: str = "bad_month") -> 
     except ValueError:
         raise ValidationError(f"{field} must be YYYY-MM: {text!r}", code=code) from None
     return start, add_months(start, 1)
+
+
+def whole_months_between(start: date, end: date) -> int:
+    """Whole calendar months from ``start`` to ``end`` (negative before).
+
+    Anchored like ``add_months``: Jan 31 to Feb 28 is one whole month
+    (the clamped anniversary), Jan 31 to Mar 30 is still one, and
+    Mar 31 is two. Asset age and tenure both count this way.
+    """
+    if end < start:
+        return -whole_months_between(end, start)
+    months = (end.year - start.year) * 12 + end.month - start.month
+    if add_months(start, months) > end:
+        months -= 1
+    return months
