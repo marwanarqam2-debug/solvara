@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from tests.conftest import Runner, err_status, ok
 from solvara.valuations import impairment_cents, schedule_charges
+from tests.conftest import Runner, err_status, ok
 
 
 def add_pv(run: Runner, code: str = "PV-02", installed: str = "2024-01-15") -> None:

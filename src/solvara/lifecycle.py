@@ -176,10 +176,10 @@ def _aggregate(views: list[Payload], key: str) -> list[Payload]:
         if view["book_value_cents"] is not None:
             group["valued_assets"] = int(group["valued_assets"]) + 1
             group["book_value_cents"] = int(group["book_value_cents"]) + int(
-                view["book_value_cents"]  # type: ignore[arg-type]
+                view["book_value_cents"]
             )
             group["impairment_cents"] = int(group["impairment_cents"]) + int(
-                view["impairment_cents"] or 0  # type: ignore[arg-type]
+                view["impairment_cents"] or 0
             )
         if view["past_end_of_life"]:
             group["past_end_of_life"] = int(group["past_end_of_life"]) + 1
@@ -200,8 +200,8 @@ def portfolio_value(store: Store, *, as_of: str, site_code: str | None = None) -
     day = parse_day(as_of, "as_of")
     views = _fleet_views(store, day, site_code)
     valued = [view for view in views if view["book_value_cents"] is not None]
-    book = sum(int(view["book_value_cents"]) for view in valued)  # type: ignore[arg-type]
-    impairment = sum(int(view["impairment_cents"] or 0) for view in valued)  # type: ignore[arg-type]
+    book = sum(int(view["book_value_cents"]) for view in valued)
+    impairment = sum(int(view["impairment_cents"] or 0) for view in valued)
     past = sum(1 for view in views if view["past_end_of_life"])
     unvalued = len(views) - len(valued)
     return {
@@ -236,9 +236,9 @@ def end_of_life_report(
     due = [
         view
         for view in views
-        if view["remaining_months"] is not None and int(view["remaining_months"]) <= within_months  # type: ignore[arg-type]
+        if view["remaining_months"] is not None and int(view["remaining_months"]) <= within_months
     ]
-    due.sort(key=lambda view: (int(view["remaining_months"]), str(view["asset"])))  # type: ignore[arg-type]
+    due.sort(key=lambda view: (int(view["remaining_months"]), str(view["asset"])))
     return {
         "as_of": day.isoformat(),
         "site": site_code,
