@@ -142,39 +142,19 @@ def test_valuation_validation_and_conflicts(seeded: Runner) -> None:
     add_pv(seeded)
     value(seeded)
     # Same asset/date/method again is a conflict, not a second row.
-    status, payload, _ = seeded(
-        "valuation",
-        "add",
-        "VAL-02",
-        "--asset",
-        "PV-02",
-        "--as-of",
-        "2026-01-15",
-        "--method",
-        "straight_line",
-        "--cost-usd",
-        "1200",
-        "--useful-life-months",
-        "100",
+    base = (
+        "valuation add {code} --asset PV-02 --as-of {day} --method straight_line"
+        " --cost-usd 1200 --useful-life-months 100"
     )
-    assert (status, payload["error"]) == (1, "duplicate_valuation")  # type: ignore[index]
+    assert err_status(seeded, base.format(code="VAL-02", day="2026-01-15")) == (
+        1,
+        "duplicate_valuation",
+    )
     # Duplicate code.
-    status, payload, _ = seeded(
-        "valuation",
-        "add",
-        "VAL-01",
-        "--asset",
-        "PV-02",
-        "--as-of",
-        "2026-02-15",
-        "--method",
-        "straight_line",
-        "--cost-usd",
-        "1200",
-        "--useful-life-months",
-        "100",
+    assert err_status(seeded, base.format(code="VAL-01", day="2026-02-15")) == (
+        1,
+        "duplicate_code",
     )
-    assert (status, payload["error"]) == (1, "duplicate_code")  # type: ignore[index]
     # Residual above cost, bad life, as-of before installation: exit 2.
     for over, code in (
         ({"--residual-usd": "1300"}, "residual_above_cost"),
