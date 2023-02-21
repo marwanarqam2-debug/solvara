@@ -4,12 +4,21 @@ from __future__ import annotations
 
 from typing import Any
 
-from solvara import cli_common as cc
 from solvara import sites
+from solvara.cli_common import CODE_ARG, Columns, cmd, command_group, lines_handler
+from solvara.cli_fields import (
+    REQ,
+    entity_command,
+    field,
+    list_command,
+    or_empty,
+    power,
+    read_command,
+    status_command,
+)
 from solvara.render import Payload, table
-from solvara.units import parse_power_w
 
-_SITE_KEYS: cc.Columns = [
+_KEYS: Columns = [
     "code",
     "name",
     "kind",
@@ -18,35 +27,8 @@ _SITE_KEYS: cc.Columns = [
     "timezone",
     ("commissioned_on", "commissioned"),
 ]
-_LIST_KEYS: cc.Columns = [
-    "code",
-    "name",
-    "kind",
-    "status",
-    ("grid_limit_kw", "grid kW"),
-]
-
-_add = cc.entity_handler(
-    "site",
-    _SITE_KEYS,
-    lambda a, s, actor: sites.add_site(
-        s,
-        actor,
-        code=a.code,
-        name=a.name,
-        kind=a.kind,
-        grid_limit_w=parse_power_w(a.grid_limit_kw, "grid_limit_kw"),
-        timezone=a.timezone,
-        commissioned_on=a.commissioned_on,
-    ),
-)
-_list = cc.list_handler(
-    "sites",
-    _LIST_KEYS,
-    lambda a, s: sites.list_sites(s, status=a.status, kind=a.kind, search=a.search or ""),
-)
-_show = cc.show_handler("site", _SITE_KEYS, sites.get_site)
-_status = cc.status_handler("site", sites.set_site_status)
+_LIST_KEYS: Columns = ["code", "name", "kind", "status", ("grid_limit_kw", "grid kW")]
+_E, _L, _R, _F = entity_command, list_command, read_command, field
 
 
 def _capacity_lines(report: Payload) -> list[str]:
@@ -59,58 +41,57 @@ def _capacity_lines(report: Payload) -> list[str]:
     ]
     lines += table(
         list(report["breakdown"]),
-        [
-            "kind",
-            "status",
-            "assets",
-            ("rated_w", "rated W"),
-            ("capacity_wh", "capacity Wh"),
-        ],
+        ["kind", "status", "assets", ("rated_w", "rated W"), ("capacity_wh", "capacity Wh")],
     )
     return lines
 
 
-_capacity = cc.lines_handler(
-    "capacity",
-    lambda a, s: sites.site_capacity(s, a.code),
-    _capacity_lines,
-    "over_grid_limit",
+_capacity = lines_handler(
+    "capacity", lambda a, s: sites.site_capacity(s, a.code), _capacity_lines, "over_grid_limit"
 )
 
 
 def register(sub: Any) -> None:
-    cc.command_group(
+    command_group(
         sub,
         "site",
         "generation sites",
         (
-            cc.cmd(
+            _E(
                 "add",
                 "add a site",
-                _add,
-                cc.CODE_ARG,
-                cc.arg("--name", required=True),
-                cc.arg("--kind", required=True, choices=sites.SITE_KINDS),
-                cc.arg("--grid-limit-kw", required=True),
-                cc.arg("--timezone", default="UTC"),
-                cc.arg("--commissioned-on"),
+                "site",
+                _KEYS,
+                sites.add_site,
+                (
+                    _F("code"),
+                    _F("--name", **REQ),
+                    _F("--kind", choices=sites.SITE_KINDS, **REQ),
+                    _F("--grid-limit-kw", kw="grid_limit_w", conv=power("grid_limit_kw"), **REQ),
+                    _F("--timezone", default="UTC"),
+                    _F("--commissioned-on"),
+                ),
             ),
-            cc.cmd(
+            _L(
                 "list",
                 "list sites",
-                _list,
-                cc.arg("--status", choices=sites.SITE_STATUSES),
-                cc.arg("--kind", choices=sites.SITE_KINDS),
-                cc.arg("--search"),
+                "sites",
+                _LIST_KEYS,
+                sites.list_sites,
+                (
+                    _F("--status", choices=sites.SITE_STATUSES),
+                    _F("--kind", choices=sites.SITE_KINDS),
+                    _F("--search", conv=or_empty),
+                ),
             ),
-            cc.cmd("show", "show one site", _show, cc.CODE_ARG),
-            cc.cmd(
+            _R("show", "show one site", "site", _KEYS, sites.get_site, (_F("code"),)),
+            status_command(
                 "status",
                 "move a site through its lifecycle",
-                _status,
-                cc.CODE_ARG,
-                cc.arg("status", choices=sites.SITE_STATUSES),
+                "site",
+                sites.set_site_status,
+                (_F("code"), _F("status", choices=sites.SITE_STATUSES)),
             ),
-            cc.cmd("capacity", "rated capacity vs grid limit", _capacity, cc.CODE_ARG),
+            cmd("capacity", "rated capacity vs grid limit", _capacity, CODE_ARG),
         ),
     )
