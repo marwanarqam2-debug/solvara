@@ -1226,4 +1226,129 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             " ON repowering_assets(asset_id, project_id)",
         ),
     ),
+    (
+        29,
+        (
+            """
+            CREATE TABLE ot_devices (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                asset_id INTEGER NOT NULL REFERENCES assets(id),
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('inverter_controller','rtu','scada_server','network_switch')),
+                firmware_version TEXT NOT NULL,
+                ip_ref TEXT NOT NULL DEFAULT '',
+                zone TEXT NOT NULL CHECK (zone IN
+                    ('field','control','operations','dmz')),
+                status TEXT NOT NULL CHECK (status IN
+                    ('active','isolated','retired')),
+                created_by TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE UNIQUE INDEX ot_devices_ip_ref_idx"
+            " ON ot_devices(ip_ref) WHERE ip_ref != ''",
+            "CREATE INDEX ot_devices_asset_idx ON ot_devices(asset_id, kind, status)",
+            "CREATE INDEX ot_devices_zone_idx ON ot_devices(zone, status, kind)",
+            """
+            CREATE TABLE firmware_releases (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                device_kind TEXT NOT NULL CHECK (device_kind IN
+                    ('inverter_controller','rtu','scada_server','network_switch')),
+                version TEXT NOT NULL,
+                released_on TEXT NOT NULL,
+                critical INTEGER NOT NULL DEFAULT 0 CHECK (critical IN (0, 1)),
+                status TEXT NOT NULL CHECK (status IN ('available','withdrawn')),
+                created_by TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE (device_kind, version)
+            )
+            """,
+            "CREATE INDEX firmware_releases_kind_idx"
+            " ON firmware_releases(device_kind, status, released_on)",
+            """
+            CREATE TABLE vulnerabilities (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                device_kind TEXT NOT NULL CHECK (device_kind IN
+                    ('inverter_controller','rtu','scada_server','network_switch')),
+                title TEXT NOT NULL,
+                affected_versions TEXT NOT NULL,
+                cvss_bp INTEGER NOT NULL CHECK (cvss_bp >= 0 AND cvss_bp <= 10000),
+                severity TEXT NOT NULL CHECK (severity IN
+                    ('none','low','medium','high','critical')),
+                disclosed_on TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN
+                    ('open','patched','mitigated','accepted')),
+                created_by TEXT NOT NULL,
+                accepted_by TEXT,
+                accepted_at TEXT,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK ((status = 'accepted') = (accepted_by IS NOT NULL)),
+                CHECK ((accepted_by IS NULL) = (accepted_at IS NULL)),
+                CHECK ((cvss_bp = 0) = (severity = 'none')),
+                CHECK (severity != 'critical' OR cvss_bp >= 9000),
+                CHECK (severity != 'high' OR (cvss_bp >= 7000 AND cvss_bp < 9000)),
+                CHECK (severity != 'medium' OR (cvss_bp >= 4000 AND cvss_bp < 7000)),
+                CHECK (severity != 'low' OR (cvss_bp > 0 AND cvss_bp < 4000))
+            )
+            """,
+            "CREATE INDEX vulnerabilities_kind_idx"
+            " ON vulnerabilities(device_kind, status, severity, disclosed_on)",
+            """
+            CREATE TABLE patch_campaigns (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                title TEXT NOT NULL,
+                device_kind TEXT NOT NULL CHECK (device_kind IN
+                    ('inverter_controller','rtu','scada_server','network_switch')),
+                target_version TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN
+                    ('draft','approved','in_progress','completed','cancelled')),
+                created_by TEXT NOT NULL,
+                approved_by TEXT,
+                approved_at TEXT,
+                completed_by TEXT,
+                completed_at TEXT,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK ((status = 'completed') = (completed_by IS NOT NULL)),
+                CHECK ((approved_by IS NULL) = (approved_at IS NULL)),
+                CHECK ((completed_by IS NULL) = (completed_at IS NULL))
+            )
+            """,
+            "CREATE INDEX patch_campaigns_kind_idx"
+            " ON patch_campaigns(device_kind, status, target_version)",
+            """
+            CREATE TABLE campaign_devices (
+                id INTEGER PRIMARY KEY,
+                campaign_id INTEGER NOT NULL REFERENCES patch_campaigns(id),
+                device_id INTEGER NOT NULL REFERENCES ot_devices(id),
+                status TEXT NOT NULL CHECK (status IN
+                    ('pending','patched','failed','skipped')),
+                from_version TEXT NOT NULL,
+                to_version TEXT,
+                patched_by TEXT,
+                patched_at TEXT,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE (campaign_id, device_id),
+                CHECK ((status = 'patched') = (patched_by IS NOT NULL)),
+                CHECK ((patched_by IS NULL) = (patched_at IS NULL)),
+                CHECK ((status = 'patched') = (to_version IS NOT NULL))
+            )
+            """,
+            "CREATE INDEX campaign_devices_device_idx"
+            " ON campaign_devices(device_id, status, campaign_id)",
+        ),
+    ),
 )
