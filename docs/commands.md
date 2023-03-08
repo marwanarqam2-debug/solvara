@@ -1091,6 +1091,59 @@ behind the decision is stored.
   while any are due. Assets without `installed_on` are counted as
   unaged, never guessed.
 
+## OT cyber security, firmware and patching
+
+Versions are exact numeric segments (`1.10` is newer than `1.9`,
+`1.2` equals `1.2.0`); CVSS is basis points of 10.0 (`9800` is 9.8)
+and the severity band is derived from it. Patch SLA from disclosure:
+critical 7 days, high 30, medium 90, low 180, none 365.
+
+- `otdevice add CODE --asset ASSET --kind inverter_controller|rtu|scada_server|network_switch --firmware-version VERSION --zone field|control|operations|dmz [--ip-ref REF] [--note TEXT]`
+  — an inverter controller belongs on an inverter asset; `ip_ref`
+  is unique across the register. `otdevice list [--asset ASSET]
+  [--site SITE] [--kind KIND] [--status STATUS] [--zone ZONE]`,
+  `otdevice show CODE`, `otdevice status CODE active|isolated|retired`.
+- `otdevice behind [--device-kind KIND]` — live devices behind the
+  latest available firmware for their kind; exits `1` while any.
+- `otdevice zones` — device counts by segmentation zone, kinds
+  sitting in a zone policy forbids (controllers/RTUs field/control,
+  SCADA control/operations, switches anywhere), and assets whose
+  devices span zones; exits `1` on any violation.
+- `firmware add CODE --device-kind KIND --version VERSION --released-on DATE [--critical] [--note TEXT]`
+  — one release per kind/version. `firmware list [--device-kind KIND]
+  [--status STATUS]`, `firmware show CODE`,
+  `firmware status CODE available|withdrawn` (withdrawn releases stop
+  counting as latest and cannot be campaign targets).
+- `vuln add CODE --device-kind KIND --title TEXT --affected-versions LIST --cvss-bp N --disclosed-on DATE [--note TEXT]`
+  — `LIST` entries are exact versions or `<VERSION` / `<=VERSION`
+  ceilings, comma-separated. `vuln list [--device-kind KIND]
+  [--status STATUS] [--severity SEVERITY]`, `vuln show CODE`.
+- `vuln accept CODE` — risk acceptance by a second person.
+  `vuln mitigate CODE`. `vuln patched CODE` — refused while a live
+  device still runs an affected version. `vuln reopen CODE`.
+- `vuln vulnerable --as-of DATE` — affected live devices per
+  open/mitigated vulnerability with SLA due date and overdue days;
+  exits `1` while a critical vulnerability is unpatched.
+- `vuln overdue --as-of DATE` — only exposures past their severity
+  SLA; exits `1` while any.
+- `patch add CODE --title TEXT --device-kind KIND --target-version VERSION [--note TEXT]`
+  — the target must be a catalogued, available firmware release.
+  `patch list [--device-kind KIND] [--status STATUS]` and
+  `patch show CODE` carry device lines and coverage in bp.
+- `patch device-add CODE --device DEVICE [--note TEXT]` — draft
+  only; the device must match the kind, be live, run older firmware
+  than the target, and sit in no other open campaign.
+  `patch device-remove CODE --device DEVICE` — draft only.
+- `patch approve CODE` — second person, non-empty draft.
+  `patch start CODE`.
+- `patch device-patch CODE --device DEVICE` — marks the line patched
+  and advances the device's registered firmware in one transaction.
+  `patch device-fail CODE --device DEVICE [--note TEXT]` — a failed
+  line may be retried. `patch device-skip CODE --device DEVICE --note TEXT`
+  — skipping needs a reason and stays out of coverage.
+- `patch complete CODE` — no pending/failed lines, and not the
+  approver. `patch cancel CODE`.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,
