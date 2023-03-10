@@ -49,6 +49,10 @@ _SPEC: entity.Spec = (
     "created_by",
 )
 policy_row = entity.row_lookup(_SELECT, "insurance_policies", "insurance policy")
+_move = entity.transition_binder(
+    policy_row, spec=None, table="insurance_policies",
+    label="insurance policy", entity="insurance_policy",
+)
 
 
 def net_committed_cents(store: Store, policy_id: int) -> int:
@@ -171,16 +175,10 @@ def set_policy_status(
                 code="not_ended",
             )
 
-    return entity.transitioned(
-        store,
-        actor,
-        lookup=policy_row,
-        code=code,
-        table="insurance_policies",
-        label="insurance policy",
+    return _move(
+        store, actor, code,
         allowed_from=("active",),
         target=status,
-        entity="insurance_policy",
         audit_action="policy.status",
         guard=guard,
         present_row=lambda s, c, before: _present(

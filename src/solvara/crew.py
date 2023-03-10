@@ -55,6 +55,10 @@ _CREW_SELECT = (
 
 
 _crew_row = entity.row_lookup(_CREW_SELECT, "crew_members", "crew member", "crew_not_found")
+_move = entity.transition_binder(
+    _crew_row, spec=_CREW_SPEC, table="crew_members",
+    label="crew", entity="crew",
+)
 
 
 def add_crew(
@@ -95,17 +99,10 @@ def add_crew(
 
 def set_crew_status(store: Store, actor: str, code: str, status: str) -> Payload:
     status = validate.require_choice(status, ("active", "inactive"), "status")
-    return entity.transitioned(
-        store,
-        actor,
-        lookup=_crew_row,
-        code=code,
-        spec=_CREW_SPEC,
-        table="crew_members",
-        label="crew",
+    return _move(
+        store, actor, code,
         allowed_from=("active", "inactive"),
         target=status,
-        entity="crew",
         audit_action="crew.status",
         audit_detail=status,
     )

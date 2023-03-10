@@ -44,6 +44,10 @@ _PRODUCT_SPEC: entity.Spec = (
     "note",
 )
 product_row = entity.row_lookup(_PRODUCT_SELECT, "ancillary_products", "ancillary product")
+_move = entity.transition_binder(
+    product_row, spec=_PRODUCT_SPEC, table="ancillary_products",
+    label="ancillary product", entity="ancillary_product",
+)
 get_product = entity.presenter(product_row, _PRODUCT_SPEC)
 
 list_products = entity.lister(
@@ -119,17 +123,10 @@ def _require_no_live_enrollment(store: Store, row: Row) -> None:
 def set_product_status(store: Store, actor: str, code: str, status: str) -> Payload:
     """Retire or reactivate a product; retirement refuses live enrollments."""
     target = validate.require_choice(status, PRODUCT_STATUSES, "status")
-    return entity.transitioned(
-        store,
-        actor,
-        lookup=product_row,
-        code=code,
-        spec=_PRODUCT_SPEC,
-        table="ancillary_products",
-        label="ancillary product",
+    return _move(
+        store, actor, code,
         allowed_from=tuple(s for s in PRODUCT_STATUSES if s != target),
         target=target,
-        entity="ancillary_product",
         audit_action="ancillary.status",
         guard=(lambda row: _require_no_live_enrollment(store, row))
         if target == "retired"

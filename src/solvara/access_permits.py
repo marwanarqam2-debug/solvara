@@ -50,6 +50,10 @@ _ACCESS_SPEC: entity.Spec = (
     "checked_out_at",
 )
 access_row = entity.row_lookup(_ACCESS_SELECT, "access_permits", "access permit")
+_move = entity.transition_binder(
+    access_row, spec=_ACCESS_SPEC, table="access_permits",
+    label="access permit", entity="access_permit",
+)
 
 
 def request_access(
@@ -139,17 +143,10 @@ def approve_access(store: Store, actor: str, code: str) -> Payload:
 def _access_transition(
     store: Store, actor: str, code: str, *, allowed_from: tuple[str, ...], target: str
 ) -> Payload:
-    return entity.transitioned(
-        store,
-        actor,
-        lookup=access_row,
-        code=code,
-        spec=_ACCESS_SPEC,
-        table="access_permits",
-        label="access permit",
+    return _move(
+        store, actor, code,
         allowed_from=allowed_from,
         target=target,
-        entity="access_permit",
         audit_action=f"access.{target}",
     )
 
