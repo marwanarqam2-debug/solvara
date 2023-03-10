@@ -11,7 +11,6 @@ remain, so the register cannot claim a fix the fleet does not have.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from datetime import timedelta
 
 from solvara import entity, validate
@@ -154,41 +153,18 @@ def affected_devices(store: Store, vuln: Row) -> list[Row]:
     ]
 
 
-def _transition(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    allowed_from: tuple[str, ...],
-    target: str,
-    extra: dict[str, object] | None = None,
-    guard: Callable[[Row], None] | None = None,
-) -> Payload:
-    return entity.transitioned(
-        store,
-        actor,
-        lookup=vuln_row,
-        code=code,
-        spec=_SPEC,
-        table="vulnerabilities",
-        label="vulnerability",
-        allowed_from=allowed_from,
-        target=target,
-        entity="vulnerability",
-        audit_action=f"vuln.{target}",
-        extra=extra,
-        guard=guard,
-    )
+_move = entity.transition_binder(
+    vuln_row, spec=_SPEC, table="vulnerabilities",
+    label="vulnerability", entity="vulnerability",
+)
 
 
 def accept_vuln(store: Store, actor: str, code: str) -> Payload:
     """Risk acceptance is a second person, never the reporter."""
-    return _transition(
-        store,
-        actor,
-        code,
+    return _move(
+        store, actor, code,
         allowed_from=("open", "mitigated"),
-        target="accepted",
+        target="accepted", audit_action="vuln.accepted",
         extra={"accepted_by": actor, "accepted_at": now_stamp()},
         guard=lambda row: entity.require_second_person(
             row["created_by"], actor, "the reporter cannot accept their own vulnerability"
@@ -197,7 +173,10 @@ def accept_vuln(store: Store, actor: str, code: str) -> Payload:
 
 
 def mitigate_vuln(store: Store, actor: str, code: str) -> Payload:
-    return _transition(store, actor, code, allowed_from=("open",), target="mitigated")
+    return _move(
+        store, actor, code, allowed_from=("open",),
+        target="mitigated", audit_action="vuln.mitigated",
+    )
 
 
 def mark_patched(store: Store, actor: str, code: str) -> Payload:
@@ -212,18 +191,17 @@ def mark_patched(store: Store, actor: str, code: str) -> Payload:
                 code="still_vulnerable",
             )
 
-    return _transition(
-        store, actor, code, allowed_from=("open", "mitigated"), target="patched", guard=guard
+    return _move(
+        store, actor, code, allowed_from=("open", "mitigated"),
+        target="patched", audit_action="vuln.patched", guard=guard,
     )
 
 
 def reopen_vuln(store: Store, actor: str, code: str) -> Payload:
-    return _transition(
-        store,
-        actor,
-        code,
+    return _move(
+        store, actor, code,
         allowed_from=("patched", "mitigated", "accepted"),
-        target="open",
+        target="open", audit_action="vuln.open",
         extra={"accepted_by": None, "accepted_at": None},
     )
 

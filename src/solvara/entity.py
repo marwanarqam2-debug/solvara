@@ -593,6 +593,53 @@ def transitioner(
     return transition
 
 
+def transition_binder(
+    lookup: Callable[[Store, str], Row],
+    *,
+    spec: Spec | None,
+    table: str,
+    label: str,
+    entity: str,
+    present_row: Callable[[Store, str, Row], Payload] | None = None,
+) -> Callable[..., Payload]:
+    """Bind one register's identity for its variable-target moves.
+
+    Registers whose leaves differ only in allowed-from, target, guard
+    and companion columns declare lookup/spec/table/label/entity once
+    here instead of restating them at every ``transitioned`` call.
+    The bound mover takes ``(store, actor, code, allowed_from=...,
+    target=..., audit_action=...)`` plus any ``transitioned`` extra.
+    """
+
+    def move(
+        store: Store,
+        actor: str,
+        code: str,
+        *,
+        allowed_from: tuple[str, ...],
+        target: str,
+        audit_action: str,
+        **kwargs: object,
+    ) -> Payload:
+        kwargs.setdefault("present_row", present_row)
+        return transitioned(
+            store,
+            actor,
+            lookup=lookup,
+            code=code,
+            spec=spec,
+            table=table,
+            label=label,
+            allowed_from=allowed_from,
+            target=target,
+            entity=entity,
+            audit_action=audit_action,
+            **kwargs,  # type: ignore[arg-type]
+        )
+
+    return move
+
+
 def overlapping_code(
     store: Store,
     table: str,
