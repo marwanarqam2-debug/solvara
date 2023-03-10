@@ -571,7 +571,7 @@ def test_market_mutations_require_authorized_actor(seeded: Runner, tmp_path: Pat
         "ppa list",
     ):
         assert leaf not in MUTATING, leaf
-    # Export carries the new tables at schema 25.
+    # Export carries the new tables at the current schema.
     export_path = tmp_path / "export.json"
     assert seeded("export", str(export_path), actor="ADMIN1")[0] == 0
     import json

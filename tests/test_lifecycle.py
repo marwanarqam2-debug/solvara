@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from solvara.schema import SCHEMA_VERSION
 from tests.conftest import Runner, err_status, ok
 from tests.test_valuation import add_pv, value
 
@@ -160,7 +161,7 @@ def test_asset_life_mutating_leaves_and_docs(seeded: Runner) -> None:
         assert f"`{leaf}" in docs, leaf
 
 
-def test_new_tables_export_at_schema_27(seeded: Runner, tmp_path: Path) -> None:
+def test_new_tables_export_at_current_schema(seeded: Runner, tmp_path: Path) -> None:
     add_pv(seeded)
     value(seeded)
     ok(
@@ -170,7 +171,7 @@ def test_new_tables_export_at_schema_27(seeded: Runner, tmp_path: Path) -> None:
     )
     ok(seeded, "repower asset-add REP-01 --asset PV-02 --action refurbish")
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 27  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == SCHEMA_VERSION  # type: ignore[index]
     counts = payload["counts"]  # type: ignore[index]
     assert counts["asset_valuations"] == 1
     assert counts["repowering_projects"] == 1
@@ -178,7 +179,7 @@ def test_new_tables_export_at_schema_27(seeded: Runner, tmp_path: Path) -> None:
     export_path = tmp_path / "export.json"
     assert seeded("export", str(export_path))[0] == 0
     document = json.loads(export_path.read_text())
-    assert document["schema_version"] == 27
+    assert document["schema_version"] == SCHEMA_VERSION
     assert document["tables"]["asset_valuations"][0]["code"] == "VAL-01"
     assert document["tables"]["repowering_assets"][0]["action"] == "refurbish"
     assert seeded("verify", str(export_path))[0] == 0
