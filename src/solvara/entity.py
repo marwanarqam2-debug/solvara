@@ -102,6 +102,12 @@ def bool_field(key: str, column: str | None = None) -> Field:
     return (key, lambda row: bool(row[source]))
 
 
+def _require_coded_table(table: str) -> None:
+    """Refuse a table name outside the coded-table allowlist."""
+    if table not in CODED_TABLES:
+        raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
+
+
 def row_lookup(
     select: str, table: str, label: str, error_code: str | None = None
 ) -> Callable[[Store, str], Row]:
@@ -155,8 +161,7 @@ def optional_fault_id(store: Store, fault_code: str | None) -> int | None:
 
 def require_unique_code(store: Store, table: str, code: str, label: str) -> None:
     """Refuse a code that already exists in ``table`` (allowlisted)."""
-    if table not in CODED_TABLES:
-        raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
+    _require_coded_table(table)
     if store.fetch_one(f"SELECT id FROM {table} WHERE code = ?", (code,)) is not None:  # noqa: S608
         raise ConflictError(f"{label} code already exists: {code}", code="duplicate_code")
 
@@ -323,8 +328,7 @@ def update_row(
     allowlist and column pattern; ``touch`` stamps ``updated_at``
     for tables that carry it.
     """
-    if table not in CODED_TABLES:
-        raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
+    _require_coded_table(table)
     if not values or not all(_COLUMN_RE.match(column) for column in values):
         raise ValidationError("unknown update column", code="unknown_column")
     assignments = [f"{column} = ?" for column in values]
@@ -380,8 +384,7 @@ def apply_status_change(
     its audit entry land together. ``table`` must be a coded table;
     the timestamp column is ``updated_at`` on every lifecycle table.
     """
-    if table not in CODED_TABLES:
-        raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
+    _require_coded_table(table)
     current = str(row["status"])
     check_transition(label, str(row["code"]), current, target, transitions)
     if target == "expired" and expires_on is not None and parse_day(expires_on) > now_utc().date():
@@ -392,17 +395,8 @@ def apply_status_change(
     if guard is not None:
         guard()
     _update_status(
-        store,
-        actor,
-        table,
-        row,
-        current,
-        target,
-        audit_action,
-        entity,
-        audit_detail,
-        extra=extra,
-        touch=touch,
+        store, actor, table, row, current, target, audit_action, entity,
+        audit_detail, extra=extra, touch=touch,
     )
 
 
@@ -430,8 +424,7 @@ def set_status(
     states are named at the call site, the no-op case keeps its
     ``already_in_status`` error, and update plus audit land together.
     """
-    if table not in CODED_TABLES:
-        raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
+    _require_coded_table(table)
     current = str(current_row["status"])
     if error_code is not None:
         # Callers whose historical error code covers both the no-op
@@ -449,17 +442,8 @@ def set_status(
     if guard is not None:
         guard(current_row)
     _update_status(
-        store,
-        actor,
-        table,
-        current_row,
-        current,
-        target,
-        audit_action,
-        entity,
-        audit_detail,
-        extra=extra,
-        touch=touch,
+        store, actor, table, current_row, current, target, audit_action, entity,
+        audit_detail, extra=extra, touch=touch,
     )
 
 
@@ -479,8 +463,7 @@ def approve_row(
     this owns the shared approval write for cost entries and budgets,
     whose tables both carry ``approved_by``.
     """
-    if table not in CODED_TABLES:
-        raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
+    _require_coded_table(table)
     require_second_person(row["created_by"], actor, segregation_message)
     update_row(store, table, row["id"], {"status": "approved", "approved_by": actor})
     store.audit(actor, audit_action, entity, str(row["code"]))
@@ -656,8 +639,7 @@ def overlapping_code(
     call sites, checked against the coded-table allowlist and the
     column pattern; every value is a bound parameter.
     """
-    if table not in CODED_TABLES:
-        raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
+    _require_coded_table(table)
     columns = [*equals, start_column, end_column]
     if not all(_COLUMN_RE.match(column) for column in columns):
         raise ValidationError("unknown overlap column", code="unknown_column")
@@ -699,8 +681,7 @@ def insert_coded_row(
     register row is stamped identically; ``stamps`` names the ones
     the table carries (some registers have ``created_at`` only).
     """
-    if table not in CODED_TABLES:
-        raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
+    _require_coded_table(table)
     if not all(_COLUMN_RE.match(column) for column in (*values, *stamps)):
         raise ValidationError("unknown insert column", code="unknown_column")
     stamp = now_stamp()
