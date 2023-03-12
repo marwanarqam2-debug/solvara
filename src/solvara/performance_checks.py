@@ -56,6 +56,18 @@ def expected_turbine_milli_w(rated_w: int, wind_ms_milli: int) -> int:
     return half_up_div(rated_w * 1000 * numerator, denominator)
 
 
+def _energy_ratio(expected_wh: int, actual_wh: int, ratio: int | None) -> Payload:
+    """Expected/actual energy and ratio fields, stated identically."""
+    return {
+        "expected_wh": expected_wh,
+        "expected_kwh": format_kwh(expected_wh),
+        "actual_wh": actual_wh,
+        "actual_kwh": format_kwh(actual_wh),
+        "ratio_bp": ratio,
+        "ratio": format_bp(ratio),
+    }
+
+
 def wind_curve_check(
     store: Store,
     *,
@@ -126,12 +138,7 @@ def wind_curve_check(
         "estimated_observations": estimated,
         "mean_wind_ms_milli": mean_int(winds),
         "max_wind_ms_milli": max(winds) if winds else None,
-        "expected_wh": expected_wh,
-        "expected_kwh": format_kwh(expected_wh),
-        "actual_wh": actual_wh,
-        "actual_kwh": format_kwh(actual_wh),
-        "ratio_bp": ratio,
-        "ratio": format_bp(ratio),
+        **_energy_ratio(expected_wh, actual_wh, ratio),
         "threshold_bp": threshold_bp,
         "underperforming": bool(ratio is not None and ratio < threshold_bp),
         "bands": bands,
@@ -169,12 +176,7 @@ def forecast_baseline(
         "from": start_stamp,
         "to": end_stamp,
         "forecasts": forecasts,
-        "expected_wh": expected_wh,
-        "expected_kwh": format_kwh(expected_wh),
-        "actual_wh": actual_wh,
-        "actual_kwh": format_kwh(actual_wh),
-        "ratio_bp": ratio,
-        "ratio": format_bp(ratio),
+        **_energy_ratio(expected_wh, actual_wh, ratio),
         "min_ratio_bp": min_ratio_bp,
         "below_min_ratio": bool(
             min_ratio_bp is not None and (ratio is None or ratio < min_ratio_bp)
