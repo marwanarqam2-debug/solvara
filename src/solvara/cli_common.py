@@ -172,16 +172,22 @@ def _status_result(
     )
 
 
+def _build_window(
+    build: WindowBuild, args: argparse.Namespace, store: Store
+) -> Payload:
+    """Run one --from/--to window build with parsed bounds."""
+    return build(
+        args, store,
+        parse_instant(str(args.from_at), "from"),
+        parse_instant(str(args.to_at), "to"),
+    )
+
+
 def _window_result(
     build: WindowBuild, negative_key: str, args: argparse.Namespace, store: Store
 ) -> HandlerResult:
     """Report over a --from/--to window; exit 1 when ``negative_key`` is set."""
-    report = build(
-        args,
-        store,
-        parse_instant(str(args.from_at), "from"),
-        parse_instant(str(args.to_at), "to"),
-    )
+    report = _build_window(build, args, store)
     return {"report": report}, kv(report, all_keys(report)), 1 if report[negative_key] else 0
 
 
@@ -313,12 +319,7 @@ def window_lines_handler(
     scaffolding around them."""
 
     def handler(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-        report = build(
-            args,
-            store,
-            parse_instant(str(args.from_at), "from"),
-            parse_instant(str(args.to_at), "to"),
-        )
+        report = _build_window(build, args, store)
         status = 1 if _report_bad_news(report, negative) else 0
         return {key: report}, render_lines(report), status
 
