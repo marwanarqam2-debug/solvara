@@ -390,6 +390,16 @@ def test_completeness_station_and_site(seeded: Runner) -> None:
     assert status == 1 and "WS-01" in text
 
 
+def suspects_report(run: Runner) -> dict:  # type: ignore[type-arg]
+    return report_payload(
+        run,
+        "suspects",
+        "weather suspects --site SITE-01 --from 2026-06-01T00:00:00Z"
+        " --to 2026-06-02T00:00:00Z",
+        expect=1,
+    )
+
+
 def seed_neighbours(run: Runner) -> None:
     for code, irradiance, temp in (
         ("WS-A", "800", "25"),
@@ -411,12 +421,7 @@ def seed_neighbours(run: Runner) -> None:
 
 def test_neighbour_suspects_and_flagging(seeded: Runner) -> None:
     seed_neighbours(seeded)
-    report = report_payload(
-        seeded,
-        "suspects",
-        "weather suspects --site SITE-01 --from 2026-06-01T00:00:00Z" " --to 2026-06-02T00:00:00Z",
-        expect=1,
-    )
+    report = suspects_report(seeded)
     assert report["assessed_observations"] == 4
     assert report["flagged_observations"] == 1
     flags = {(f["code"], f["metric"]): f for f in report["flags"]}
@@ -620,12 +625,7 @@ def test_suspects_wind_and_dawn_floor(seeded: Runner) -> None:
             )[0]
             == 0
         )
-    report = report_payload(
-        seeded,
-        "suspects",
-        "weather suspects --site SITE-01 --from 2026-06-01T00:00:00Z" " --to 2026-06-02T00:00:00Z",
-        expect=1,
-    )
+    report = suspects_report(seeded)
     # Wind flags the outlier; dawn irradiance is below the floor.
     assert [(f["code"], f["metric"]) for f in report["flags"]] == [("OBS-D", "wind_speed_ms_milli")]
     assert report["flags"][0]["deviation_bp"] == 10_000
