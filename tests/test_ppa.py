@@ -94,24 +94,16 @@ def settle(
 
 def test_settlement_amount_unit() -> None:
     # 2000 kWh, average 10c over 4 slots, 50% share, band 8-12c.
+    base = dict(
+        export_wh=2_000_000, price_sum=40_000_000, slots=4,
+        floor_micro=8_000_000, cap_micro=12_000_000, share_bp=5_000,
+    )
     amount, floor_bound, cap_bound = settlement_amount_cents(
-        export_wh=2_000_000,
-        price_sum=40_000_000,
-        slots=4,
-        floor_micro=8_000_000,
-        cap_micro=12_000_000,
-        share_bp=5_000,
-        settlement_kind="physical",
+        **base, settlement_kind="physical"
     )
     assert (amount, floor_bound, cap_bound) == (10_000, False, False)
     amount, floor_bound, cap_bound = settlement_amount_cents(
-        export_wh=2_000_000,
-        price_sum=40_000_000,
-        slots=4,
-        floor_micro=8_000_000,
-        cap_micro=12_000_000,
-        share_bp=5_000,
-        settlement_kind="financial",
+        **base, settlement_kind="financial"
     )
     assert (amount, floor_bound, cap_bound) == (0, False, False)
     with pytest.raises(ValidationError):
