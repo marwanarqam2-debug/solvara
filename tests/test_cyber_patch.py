@@ -158,7 +158,8 @@ def test_cyber_leaves_mutating_and_docs(seeded: Runner) -> None:
     }
     expected_reads = {
         "otdevice list", "otdevice show", "otdevice behind", "otdevice zones",
-        "firmware list", "firmware show", "vuln list", "vuln show",
+        "firmware list", "firmware show", "firmware rollout",
+        "vuln list", "vuln show", "vuln summary",
         "vuln vulnerable", "vuln overdue", "patch list", "patch show",
     }
     for leaf in expected_mutating:

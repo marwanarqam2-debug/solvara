@@ -270,3 +270,32 @@ def overdue_report(store: Store, *, as_of: str) -> Payload:
         "critical_count": sum(1 for item in items if item["severity"] == "critical"),
         "exposures": items,
     }
+
+
+def summary_report(store: Store, *, as_of: str) -> Payload:
+    """Register posture: counts by severity/status plus live exposure."""
+    day = parse_day(as_of, "as_of")
+    rows = store.fetch_all(
+        "SELECT severity, status, COUNT(*) AS n FROM vulnerabilities"
+        " GROUP BY severity, status ORDER BY severity, status"
+    )
+    by_severity: dict[str, dict[str, int]] = {}
+    by_status: dict[str, int] = {status: 0 for status in VULN_STATUSES}
+    for row in rows:
+        entry = by_severity.setdefault(
+            str(row["severity"]), {status: 0 for status in VULN_STATUSES}
+        )
+        entry[str(row["status"])] = int(row["n"])
+        by_status[str(row["status"])] += int(row["n"])
+    exposures = _exposures(store, as_of)
+    return {
+        "as_of": day.isoformat(),
+        "total": sum(by_status.values()),
+        "by_status": by_status,
+        "by_severity": by_severity,
+        "open_critical_count": by_severity.get("critical", {}).get("open", 0),
+        "exposure_count": len(exposures),
+        "affected_device_count": len({str(item["device"]) for item in exposures}),
+        "overdue_count": sum(1 for item in exposures if item["overdue"]),
+        "sla_days": dict(SLA_DAYS),
+    }

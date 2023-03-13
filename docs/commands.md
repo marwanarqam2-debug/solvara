@@ -1114,6 +1114,9 @@ critical 7 days, high 30, medium 90, low 180, none 365.
   [--status STATUS]`, `firmware show CODE`,
   `firmware status CODE available|withdrawn` (withdrawn releases stop
   counting as latest and cannot be campaign targets).
+- `firmware rollout` — versions in use per device kind, share on
+  the latest release in bp, and behind counts; exits `1` while any
+  live device is behind.
 - `vuln add CODE --device-kind KIND --title TEXT --affected-versions LIST --cvss-bp N --disclosed-on DATE [--note TEXT]`
   — `LIST` entries are exact versions or `<VERSION` / `<=VERSION`
   ceilings, comma-separated. `vuln list [--device-kind KIND]
@@ -1121,6 +1124,8 @@ critical 7 days, high 30, medium 90, low 180, none 365.
 - `vuln accept CODE` — risk acceptance by a second person.
   `vuln mitigate CODE`. `vuln patched CODE` — refused while a live
   device still runs an affected version. `vuln reopen CODE`.
+- `vuln summary --as-of DATE` — counts by severity/status, live
+  exposure and overdue totals; exits `1` on an open critical.
 - `vuln vulnerable --as-of DATE` — affected live devices per
   open/mitigated vulnerability with SLA due date and overdue days;
   exits `1` while a critical vulnerability is unpatched.

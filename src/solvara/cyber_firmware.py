@@ -21,6 +21,7 @@ from solvara.errors import ConflictError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
+from solvara.units import format_bp, ratio_bp
 
 FIRMWARE_STATUSES = ("available", "withdrawn")
 
@@ -153,3 +154,48 @@ def behind_report(store: Store, *, device_kind: str | None = None) -> Payload:
     }
 
 
+
+
+def rollout_report(store: Store) -> Payload:
+    """Fleet firmware spread per kind: versions in use and latest share."""
+    kinds: list[Payload] = []
+    behind_total = 0
+    for kind in DEVICE_KINDS:
+        release = latest_firmware(store, kind)
+        latest = str(release["version"]) if release is not None else None
+        versions: dict[str, int] = {}
+        devices = [
+            row
+            for row in device_rows(store, {"kind": kind})
+            if row["status"] != "retired"
+        ]
+        for row in devices:
+            version = str(row["firmware_version"])
+            versions[version] = versions.get(version, 0) + 1
+        on_latest = versions.get(latest, 0) if latest is not None else 0
+        behind = (
+            sum(
+                count
+                for version, count in versions.items()
+                if latest is not None and version_behind(version, latest)
+            )
+            if latest is not None
+            else 0
+        )
+        behind_total += behind
+        share = ratio_bp(on_latest, len(devices))
+        kinds.append(
+            {
+                "device_kind": kind,
+                "latest_version": latest,
+                "device_count": len(devices),
+                "versions": dict(
+                    sorted(versions.items(), key=lambda item: parse_version(item[0]))
+                ),
+                "on_latest_count": on_latest,
+                "on_latest_bp": share,
+                "on_latest": format_bp(share),
+                "behind_count": behind,
+            }
+        )
+    return {"behind_count": behind_total, "kinds": kinds}

@@ -256,3 +256,42 @@ def test_vulnerability_validation_and_sla_bands(seeded: Runner) -> None:
     assert err_status(seeded, "vuln add CVE-X --device-kind rtu --title T"
                       " --affected-versions 2.x --cvss-bp 5000"
                       " --disclosed-on 2026-01-01") == (2, "bad_version")
+
+
+def test_vulnerability_summary_posture(seeded: Runner) -> None:
+    add_inverter(seeded)
+    add_device(seeded)
+    add_vuln(seeded)
+    add_vuln(seeded, "CVE-02", **{"--cvss-bp": "5000", "--title": "WeakTls"})
+    ok(seeded, "vuln mitigate CVE-02")
+    report = report_payload(seeded, "summary", "vuln summary --as-of 2026-01-20", expect=1)
+    assert report["total"] == 2 and report["open_critical_count"] == 1
+    assert report["by_status"] == {
+        "open": 1, "patched": 0, "mitigated": 1, "accepted": 0
+    }
+    assert report["by_severity"]["critical"]["open"] == 1
+    assert report["by_severity"]["medium"]["mitigated"] == 1
+    assert report["exposure_count"] == 2 and report["affected_device_count"] == 1
+    assert report["overdue_count"] == 1 and report["sla_days"]["critical"] == 7
+    ok(seeded, "vuln accept CVE-01", actor="security.lead")
+    clean = report_payload(seeded, "summary", "vuln summary --as-of 2026-01-20")
+    assert clean["open_critical_count"] == 0
+
+
+def test_firmware_rollout_spread(seeded: Runner) -> None:
+    add_inverter(seeded)
+    add_device(seeded)
+    add_device(seeded, "DEV-02", **{"--firmware-version": "1.10"})
+    add_device(seeded, "DEV-03", **{"--firmware-version": "1.8"})
+    ok(seeded, "otdevice status DEV-03 retired")
+    add_firmware(seeded)
+    report = report_payload(seeded, "rollout", "firmware rollout", expect=1)
+    assert report["behind_count"] == 1
+    kinds = {row["device_kind"]: row for row in report["kinds"]}
+    controller = kinds["inverter_controller"]
+    assert controller["latest_version"] == "1.10"
+    assert controller["versions"] == {"1.9": 1, "1.10": 1}
+    assert controller["on_latest_bp"] == 5000 and controller["on_latest"] == "50.00%"
+    assert kinds["rtu"]["device_count"] == 0 and kinds["rtu"]["on_latest_bp"] is None
+    ok(seeded, "otdevice status DEV-01 retired")
+    assert report_payload(seeded, "rollout", "firmware rollout")["behind_count"] == 0
