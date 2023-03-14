@@ -187,3 +187,97 @@ def test_new_tables_export_at_schema_29(seeded: Runner, tmp_path: Path) -> None:
     assert document["tables"]["vulnerabilities"][0]["severity"] == "critical"
     assert document["tables"]["campaign_devices"][0]["status"] == "patched"
     assert seeded("verify", str(export_path))[0] == 0
+
+
+def test_cancelled_campaign_frees_devices_for_reenrolment(seeded: Runner) -> None:
+    fleet(seeded)
+    draft(seeded)
+    ok(seeded, "patch device-add PC-01 --device DEV-01")
+    ok(seeded, "patch cancel PC-01")
+    draft(seeded, "PC-02")
+    enrolled = ok(seeded, "patch device-add PC-02 --device DEV-01")["patch_campaign"]
+    assert enrolled["device_count"] == 1
+    assert enrolled["devices"][0]["from_version"] == "1.9"
+
+
+def test_completed_campaign_frees_unpatched_devices(seeded: Runner) -> None:
+    fleet(seeded)
+    running(seeded)
+    ok(seeded, "patch device-skip PC-01 --device DEV-01 --note LaterWindow")
+    ok(seeded, "patch device-skip PC-01 --device DEV-02 --note LaterWindow")
+    completed = ok(seeded, "patch complete PC-01")["patch_campaign"]
+    assert completed["coverage_bp"] == 0 and completed["counts"]["skipped"] == 2
+    draft(seeded, "PC-02")
+    ok(seeded, "patch device-add PC-02 --device DEV-01")
+    ok(seeded, "patch device-add PC-02 --device DEV-02")
+    assert ok(seeded, "patch show PC-02")["patch_campaign"]["device_count"] == 2
+
+
+def test_isolated_device_still_counts_as_exposed(seeded: Runner) -> None:
+    fleet(seeded)
+    add_vuln(seeded)
+    ok(seeded, "otdevice status DEV-01 isolated")
+    ok(seeded, "otdevice status DEV-02 isolated")
+    status, payload, _ = seeded("vuln", "vulnerable", "--as-of", "2026-01-02")
+    assert status == 1
+    report = payload["vulnerable"]  # type: ignore[index]
+    assert report["count"] == 2
+    assert {row["device_status"] for row in report["exposures"]} == {"isolated"}
+
+
+def test_accept_from_mitigated_keeps_segregation(seeded: Runner) -> None:
+    fleet(seeded)
+    add_vuln(seeded)
+    ok(seeded, "vuln mitigate CVE-01")
+    assert err(seeded, "vuln accept CVE-01") == "segregation_of_duties"
+    accepted = ok(seeded, "vuln accept CVE-01", actor="security.lead")["vulnerability"]
+    assert accepted["status"] == "accepted"
+    reopened = ok(seeded, "vuln reopen CVE-01")["vulnerability"]
+    assert reopened["accepted_by"] is None and reopened["status"] == "open"
+
+
+def test_viewer_cannot_mutate_cyber_registers(seeded: Runner) -> None:
+    fleet(seeded)
+    ok(seeded, "user add ADMIN1 --name Ada --role admin", actor="ADMIN1")
+    ok(seeded, "user add VIEWER1 --name Vic --role viewer", actor="ADMIN1")
+    status, payload, _ = seeded(
+        "otdevice", "add", "DEV-09", "--asset", "INV-01", "--kind", "rtu",
+        "--firmware-version", "1.0", "--zone", "field", actor="VIEWER1",
+    )
+    assert status == 1 and payload["error"] == "viewer_read_only"  # type: ignore[index]
+    status, payload, _ = seeded("otdevice", "list", actor="VIEWER1")
+    assert status == 0 and payload["count"] == 2  # type: ignore[index]
+    status, payload, _ = seeded("vuln", "vulnerable", "--as-of", "2026-01-02",
+                                actor="VIEWER1")
+    assert status == 0
+
+
+def test_cyber_export_import_round_trip(seeded: Runner, tmp_path: Path) -> None:
+    fleet(seeded)
+    add_vuln(seeded)
+    running(seeded)
+    ok(seeded, "patch device-patch PC-01 --device DEV-01")
+    export_path = tmp_path / "cyber-export.json"
+    assert seeded("export", str(export_path))[0] == 0
+    document = json.loads(export_path.read_text())
+    assert document["tables"]["ot_devices"][0]["firmware_version"] == "1.10"
+    assert document["tables"]["patch_campaigns"][0]["target_version"] == "1.10"
+    assert seeded("verify", str(export_path))[0] == 0
+    health = ok(seeded, "health")["health"]
+    assert health["schema_version"] == 29 and health["status"] == "ok"
+
+
+def test_patch_campaign_list_filters_and_text(seeded: Runner) -> None:
+    fleet(seeded)
+    draft(seeded)
+    draft(seeded, "PC-02")
+    ok(seeded, "patch cancel PC-02")
+    drafts = ok(seeded, "patch list --status draft")["patch_campaigns"]
+    assert [row["code"] for row in drafts] == ["PC-01"]
+    by_kind = ok(
+        seeded, "patch list --device-kind inverter_controller"
+    )["patch_campaigns"]
+    assert len(by_kind) == 2
+    assert ok(seeded, "patch list --device-kind rtu")["count"] == 0
+    status, _payload, text = seeded("patch", "show", "PC-01", as_json=False)
+    assert status == 0 and "PC-01" in text and "draft" in text
