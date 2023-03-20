@@ -295,3 +295,66 @@ def test_firmware_rollout_spread(seeded: Runner) -> None:
     assert kinds["rtu"]["device_count"] == 0 and kinds["rtu"]["on_latest_bp"] is None
     ok(seeded, "otdevice status DEV-01 retired")
     assert report_payload(seeded, "rollout", "firmware rollout")["behind_count"] == 0
+
+
+def test_empty_register_reports_are_clean(seeded: Runner) -> None:
+    behind = report_payload(seeded, "behind", "otdevice behind")
+    assert behind["count"] == 0 and behind["critical_count"] == 0
+    zones = report_payload(seeded, "zones", "otdevice zones")
+    assert zones["device_count"] == 0 and zones["violation_count"] == 0
+    assert zones["multi_zone_assets"] == []
+    summary = report_payload(seeded, "summary", "vuln summary --as-of 2026-01-01")
+    assert summary["total"] == 0 and summary["exposure_count"] == 0
+    rollout = report_payload(seeded, "rollout", "firmware rollout")
+    assert rollout["behind_count"] == 0
+    assert all(row["device_count"] == 0 for row in rollout["kinds"])
+    vulnerable = report_payload(
+        seeded, "vulnerable", "vuln vulnerable --as-of 2026-01-01"
+    )
+    assert vulnerable["count"] == 0 and vulnerable["device_count"] == 0
+    overdue = report_payload(seeded, "overdue", "vuln overdue --as-of 2026-01-01")
+    assert overdue["count"] == 0 and overdue["critical_count"] == 0
+
+
+def test_switch_may_sit_in_dmz_but_controller_may_not(seeded: Runner) -> None:
+    add_inverter(seeded)
+    switch = add_device(
+        seeded, "DEV-SW", **{"--kind": "network_switch", "--zone": "dmz"}
+    )
+    assert switch["zone_allowed"] is True
+    controller = add_device(seeded, "DEV-CTL", **{"--zone": "dmz"})
+    assert controller["zone_allowed"] is False
+    report = report_payload(seeded, "zones", "otdevice zones", expect=1)
+    assert [row["code"] for row in report["violations"]] == ["DEV-CTL"]
+    assert report["by_zone"]["dmz"] == 2
+
+
+def test_firmware_version_canonicalisation_in_catalogue(seeded: Runner) -> None:
+    release = add_firmware(seeded, "FW-CANON", "02.04.01")
+    assert release["version"] == "2.4.1"
+    assert err(
+        seeded,
+        "firmware add FW-DUP --device-kind inverter_controller"
+        " --version 2.4.1 --released-on 2026-02-01",
+    ) == "duplicate_firmware"
+    other_kind = add_firmware(
+        seeded, "FW-RTU", "2.4.1", **{"--device-kind": "rtu"}
+    )
+    assert other_kind["device_kind"] == "rtu"
+
+
+def test_vuln_affected_list_canonicalised_and_sorted_exposure(
+    seeded: Runner,
+) -> None:
+    add_inverter(seeded)
+    add_device(seeded)
+    vuln = add_vuln(
+        seeded, **{"--affected-versions": "01.09, <1.10", "--cvss-bp": "0"}
+    )
+    assert vuln["affected_versions"] == "1.9,<1.10"
+    assert vuln["severity"] == "none" and vuln["cvss"] == "0.0"
+    report = report_payload(
+        seeded, "vulnerable", "vuln vulnerable --as-of 2026-06-01"
+    )
+    assert report["count"] == 1 and report["critical_unpatched_count"] == 0
+    assert report["exposures"][0]["sla_due_on"] == "2027-01-01"
