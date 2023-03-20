@@ -358,3 +358,19 @@ def test_vuln_affected_list_canonicalised_and_sorted_exposure(
     )
     assert report["count"] == 1 and report["critical_unpatched_count"] == 0
     assert report["exposures"][0]["sla_due_on"] == "2027-01-01"
+
+
+def test_device_note_and_ip_ref_optional(seeded: Runner) -> None:
+    add_inverter(seeded)
+    device = add_device(seeded, **{"--note": "CabinetA"})
+    assert device["note"] == "CabinetA" and device["ip_ref"] == ""
+    second = add_device(seeded, "DEV-02")
+    assert second["ip_ref"] == "" and second["note"] == ""
+    listed = ok(seeded, "otdevice list --asset INV-01")["ot_devices"]
+    assert [row["code"] for row in listed] == ["DEV-01", "DEV-02"]
+
+
+def test_firmware_note_and_critical_default(seeded: Runner) -> None:
+    release = add_firmware(seeded, **{"--note": "VendorBulletin"})
+    assert release["note"] == "VendorBulletin"
+    assert release["critical"] is False and release["status"] == "available"
