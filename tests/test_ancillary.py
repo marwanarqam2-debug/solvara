@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from solvara.schema import SCHEMA_VERSION
 from tests.conftest import Runner, command_error, created_entity, err_status, ok, report_payload
 
 PRODUCT = "ancillary add FR-GB --kind frequency_response --region GB --name FreqResp"
@@ -460,7 +461,7 @@ def test_ancillary_mutations_require_authorized_actor(seeded: Runner, tmp_path: 
     import json
 
     document = json.loads(export_path.read_text())
-    assert document["schema_version"] == 26
+    assert document["schema_version"] == SCHEMA_VERSION
     assert document["tables"]["ancillary_products"][0]["code"] == "FR-GB"
     assert document["tables"]["service_enrollments"][0]["code"] == "ENR-01"
     assert document["tables"]["service_events"][0]["code"] == "EV-01"
