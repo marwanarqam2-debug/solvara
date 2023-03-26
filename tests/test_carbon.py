@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
+from solvara.schema import SCHEMA_VERSION
 from tests.conftest import Runner, err, err_status, ok
 
 
@@ -465,3 +469,268 @@ def test_mixed_movements_exhaust_batch(seeded: Runner) -> None:
     project = ok(seeded, "carbon project-show CP-01")["carbon_project"]
     assert project["issued_tco2e"] == 500
     assert project["transferred_tco2e"] == 200 and project["retired_tco2e"] == 300
+
+
+# -- emissions --------------------------------------------------------
+
+
+def add_emissions(run: Runner, code: str = "EM-01", **over: str) -> dict:  # type: ignore[type-arg]
+    fields = {
+        "--site": "SITE-01",
+        "--period": "2026-03",
+        "--scope": "2",
+        "--category": "grid",
+        "--tco2e": "250.5",
+        "--methodology": "location-based",
+    }
+    fields.update(over)
+    argv = ["emissions", "add", code]
+    for flag, value in fields.items():
+        if value:
+            argv += [flag, value]
+    status, payload, _ = run(*argv)
+    assert status == 0, payload
+    return payload["emissions_entry"]  # type: ignore[index,return-value]
+
+
+def test_emissions_lifecycle_second_person(seeded: Runner) -> None:
+    entry = add_emissions(seeded)
+    assert entry["status"] == "draft" and entry["tco2e_milli"] == 250_500
+    assert entry["tco2e"] == "250.500" and entry["scope"] == 2
+    assert err(seeded, "emissions status EM-01 verified") == "segregation_of_duties"
+    assert err(seeded, "emissions status EM-01 locked", actor="auditor") == "bad_transition"
+    verified = ok(seeded, "emissions status EM-01 verified --on 2026-04-01", actor="auditor")[
+        "emissions_entry"
+    ]
+    assert verified["verified_by"] == "auditor" and verified["verified_on"] == "2026-04-01"
+    # Verified may reopen to draft, clearing the verifier.
+    reopened = ok(seeded, "emissions status EM-01 draft")["emissions_entry"]
+    assert reopened["verified_by"] is None
+    ok(seeded, "emissions status EM-01 verified", actor="auditor")
+    ok(seeded, "emissions status EM-01 locked")
+    assert err(seeded, "emissions status EM-01 draft") == "bad_transition"
+    assert ok(seeded, "emissions list --period 2026-03 --scope 2")["count"] == 1
+    assert ok(seeded, "emissions show EM-01")["emissions_entry"]["category"] == "grid"
+    assert err_status(seeded, "emissions show EM-99")[0] == 1
+
+
+def test_emissions_uniqueness_and_validation(seeded: Runner) -> None:
+    add_emissions(seeded)
+    assert (
+        err(
+            seeded,
+            "emissions add EM-02 --site SITE-01 --period 2026-03 --scope 2"
+            " --category grid --tco2e 1",
+        )
+        == "duplicate_emissions_entry"
+    )
+    # Same period, different scope/category is a distinct row.
+    add_emissions(seeded, "EM-02", **{"--scope": "1", "--category": "diesel", "--tco2e": "10"})
+    assert (
+        err(
+            seeded,
+            "emissions add EM-03 --site SITE-01 --period 2026-13 --scope 1"
+            " --category x --tco2e 1",
+        )
+        == "bad_month"
+    )
+    assert (
+        err(
+            seeded,
+            "emissions add EM-03 --site SITE-01 --period 2026-04 --scope 1"
+            " --category x --tco2e -1",
+        )
+        == "negative_value"
+    )
+    assert err(seeded, "emissions list --scope 9") == "bad_scope"
+    assert err(seeded, "emissions list --period 2026-13") == "bad_month"
+
+
+# -- reports ----------------------------------------------------------
+
+
+def test_carbon_summary_per_project_and_vintage(seeded: Runner) -> None:
+    seeded_project(seeded)
+    live_batch(seeded)  # 2025, 500
+    live_batch(
+        seeded,
+        "CB-02",
+        **{
+            "--vintage-year": "2024",
+            "--quantity-tco2e": "1200",
+            "--serial-start": "2001",
+            "--serial-end": "3200",
+            "--issued-on": "2025-02-01",
+        },
+    )
+    retire(seeded, qty="200")
+    request_transfer(seeded, qty="100")
+    ok(seeded, "transfer approve TR-01", actor="finance.lead")
+    ok(seeded, "transfer complete TR-01", actor="finance.lead")
+    summary = ok(seeded, "carbon summary")["carbon_summary"]
+    assert summary["issued_tco2e"] == 1700
+    assert summary["available_tco2e"] == 1400
+    assert summary["transferred_tco2e"] == 100 and summary["retired_tco2e"] == 200
+    assert summary["batch_count"] == 2
+    (project,) = summary["projects"]
+    assert project["project"] == "CP-01" and project["over_expected_vintages"] == [2024]
+    vintages = {row["vintage_year"]: row for row in summary["vintages"]}
+    assert vintages[2024]["issued_tco2e"] == 1200
+    assert vintages[2025]["available_tco2e"] == 200
+    filtered = ok(seeded, "carbon summary --project CP-01 --site SITE-01")["carbon_summary"]
+    assert filtered["issued_tco2e"] == 1700
+    assert err_status(seeded, "carbon summary --project CP-99")[0] == 1
+    status, _payload, text = seeded("carbon", "summary", as_json=False)
+    assert status == 0 and "issued 1700 tCO2e" in text
+
+
+def test_net_position_emissions_vs_retirements(seeded: Runner) -> None:
+    seeded_project(seeded)
+    live_batch(seeded)
+    retire(seeded, qty="200")  # retired 2026-03-15
+    add_emissions(seeded)  # 250.5 draft
+    # Draft emissions: partial, excluded from the net, exit 1.
+    status, payload, _ = seeded("carbon", "net-position", "--period", "2026-03")
+    assert status == 1
+    report = payload["net_position"]  # type: ignore[index]
+    assert report["partial"] is True and report["emissions_tco2e_milli"] == 0
+    assert report["draft_emissions_tco2e_milli"] == 250_500
+    assert report["retired_tco2e"] == 200 and report["net_tco2e_milli"] == -200_000
+    ok(seeded, "emissions status EM-01 verified", actor="auditor")
+    add_emissions(seeded, "EM-02", **{"--scope": "1", "--category": "diesel", "--tco2e": "49.5"})
+    ok(seeded, "emissions status EM-02 verified", actor="auditor")
+    status, payload, _ = seeded("carbon", "net-position", "--period", "2026-03")
+    assert status == 1  # 300 emitted vs 200 retired: uncovered
+    report = payload["net_position"]  # type: ignore[index]
+    assert report["emissions_tco2e"] == "300.000"
+    assert report["scope_1_tco2e_milli"] == 49_500
+    assert report["scope_2_tco2e_milli"] == 250_500
+    assert report["net_tco2e"] == "100.000" and report["uncovered"] is True
+    assert report["covered_bp"] == 6667
+    retire(seeded, "RT-02", qty="100", **{"--retired-on": "2026-03-20"})
+    status, payload, _ = seeded(
+        "carbon", "net-position", "--period", "2026-03", "--site", "SITE-01"
+    )
+    assert status == 0
+    assert payload["net_position"]["net_tco2e_milli"] == 0  # type: ignore[index]
+    # Other months see neither side.
+    empty = ok(seeded, "carbon net-position --period 2026-04")["net_position"]
+    assert empty["emissions_tco2e_milli"] == 0 and empty["retired_tco2e"] == 0
+    assert empty["covered_bp"] is None
+
+
+def test_aging_report_buckets_old_vintages(seeded: Runner) -> None:
+    seeded_project(seeded)
+    live_batch(seeded)  # vintage 2025
+    live_batch(
+        seeded,
+        "CB-02",
+        **{
+            "--vintage-year": "2024",
+            "--quantity-tco2e": "100",
+            "--serial-start": "2001",
+            "--serial-end": "2100",
+            "--issued-on": "2025-02-01",
+        },
+    )
+    status, payload, _ = seeded("carbon", "aging", "--as-of", "2029-01-01")
+    assert status == 1  # >3y credits remain
+    report = payload["carbon_aging"]  # type: ignore[index]
+    assert report["batch_count"] == 2 and report["available_tco2e"] == 600
+    assert report["buckets"]["over_three_years"] == 600 and report["stale"] is True
+    assert [row["batch"] for row in report["batches"]] == ["CB-02", "CB-01"]
+    status, payload, _ = seeded("carbon", "aging", "--as-of", "2026-06-01", "--min-age-years", "2")
+    assert status == 0
+    report = payload["carbon_aging"]  # type: ignore[index]
+    assert [row["batch"] for row in report["batches"]] == ["CB-02"]
+    assert report["buckets"]["two_to_three_years"] == 100
+    assert err(seeded, "carbon aging --as-of 2026-06-01 --min-age-years -1") == "negative_value"
+
+
+def test_ledger_export_merges_movements(seeded: Runner) -> None:
+    seeded_project(seeded)
+    live_batch(seeded)
+    request_transfer(seeded, qty="100")
+    ok(seeded, "transfer approve TR-01", actor="finance.lead")
+    ok(seeded, "transfer complete TR-01", actor="finance.lead")
+    retire(seeded, qty="200")
+    retire(seeded, "RT-02", qty="50", **{"--retired-on": "2026-04-01"})
+    ok(seeded, "retire cancel RT-02", actor="auditor")
+    ledger = ok(seeded, "carbon ledger")["carbon_ledger"]
+    assert ledger["count"] == 3
+    assert ledger["completed_transfer_tco2e"] == 100
+    assert ledger["recorded_retirement_tco2e"] == 200
+    assert [(e["date"], e["kind"], e["code"]) for e in ledger["entries"]] == [
+        ("2026-03-01", "transfer", "TR-01"),
+        ("2026-03-15", "retirement", "RT-01"),
+        ("2026-04-01", "retirement", "RT-02"),
+    ]
+    window = ok(seeded, "carbon ledger --from 2026-03-10 --to 2026-03-31")["carbon_ledger"]
+    assert [e["code"] for e in window["entries"]] == ["RT-01"]
+    assert window["entries"][0]["certificate_ref"] == "CERT-2026-1"
+    assert err(seeded, "carbon ledger --from 2026-04-01 --to 2026-03-01") == "bad_period"
+    status, _payload, text = seeded("carbon", "ledger", as_json=False)
+    assert status == 0 and "3 ledger entries" in text
+
+
+def test_carbon_tables_export_at_current_schema(seeded: Runner, tmp_path: Path) -> None:
+    seeded_project(seeded)
+    live_batch(seeded)
+    retire(seeded, qty="10")
+    add_emissions(seeded)
+    status, payload, _ = seeded("status")
+    assert status == 0 and payload["schema_version"] == SCHEMA_VERSION  # type: ignore[index]
+    counts = payload["counts"]  # type: ignore[index]
+    assert counts["carbon_projects"] == 1 and counts["credit_batches"] == 1
+    assert counts["credit_retirements"] == 1 and counts["emissions_inventory"] == 1
+    export_path = tmp_path / "export.json"
+    assert seeded("export", str(export_path))[0] == 0
+    document = json.loads(export_path.read_text())
+    assert document["schema_version"] == SCHEMA_VERSION
+    assert document["tables"]["carbon_projects"][0]["code"] == "CP-01"
+    assert document["tables"]["credit_batches"][0]["serial_start"] == 1001
+    assert seeded("verify", str(export_path))[0] == 0
+
+
+def test_carbon_cli_surface_and_docs() -> None:
+    from solvara.cli import MUTATING, build_parser, leaf_commands
+
+    leaves = leaf_commands(build_parser())
+    expected_mutating = {
+        "carbon project-add",
+        "carbon project-status",
+        "credit issue",
+        "credit activate",
+        "transfer add",
+        "transfer approve",
+        "transfer reject",
+        "transfer complete",
+        "retire add",
+        "retire cancel",
+        "emissions add",
+        "emissions status",
+    }
+    expected_reads = {
+        "carbon project-list",
+        "carbon project-show",
+        "carbon summary",
+        "carbon net-position",
+        "carbon aging",
+        "carbon ledger",
+        "credit list",
+        "credit show",
+        "credit serial",
+        "transfer list",
+        "transfer show",
+        "retire list",
+        "retire show",
+        "emissions list",
+        "emissions show",
+    }
+    for leaf in expected_mutating:
+        assert leaf in leaves and leaf in MUTATING, leaf
+    for leaf in expected_reads:
+        assert leaf in leaves and leaf not in MUTATING, leaf
+    docs = Path("docs/commands.md").read_text()
+    for leaf in expected_mutating | expected_reads:
+        assert f"`{leaf}" in docs, leaf
