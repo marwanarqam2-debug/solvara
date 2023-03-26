@@ -17,6 +17,7 @@ from solvara.cli_common import (
     CommandSpec,
     arg,
     entity_handler,
+    lines_handler,
     list_handler,
     read_handler,
     report_handler,
@@ -210,3 +211,19 @@ CODE_FIELD = field("code")
 NOTE_FIELD = field("--note", conv=or_empty)
 SITE_FIELD = field("--site", kw="site_code", required=True)
 SITE_FILTER_FIELD = field("--site", kw="site_code")
+
+
+def lines_report_command(
+    name: str,
+    help_text: str,
+    key: str,
+    fn: Callable[..., Payload],
+    fields: tuple[FieldSpec, ...],
+    render_lines: Callable[[Payload], list[str]],
+    negative: Callable[[Payload], bool] | str | None = None,
+) -> CommandSpec:
+    """Report command with caller-rendered lines (tables of sub-rows)."""
+    handler = lines_handler(
+        key, lambda a, s: fn(s, **_field_values(a, fields)), render_lines, negative
+    )
+    return name, help_text, handler, _field_args(fields)

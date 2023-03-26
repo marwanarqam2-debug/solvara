@@ -19,6 +19,7 @@ from solvara import (
     cli_assets,
     cli_battery,
     cli_budget,
+    cli_carbon,
     cli_contractors,
     cli_contracts,
     cli_core,
@@ -98,6 +99,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_market.register,
     cli_ancillary.register,
     cli_asset_life.register,
+    cli_carbon.register,
 )
 
 
@@ -220,6 +222,11 @@ _MUTATING_BY_GROUP: dict[str, tuple[str, ...]] = {
     "weather": ("station-add", "station-status", "observe", "flag-suspects"),
     "valuation": ("add",),
     "repower": ("add", "asset-add", "asset-remove", "approve", "start", "complete", "cancel"),
+    "carbon": ("project-add", "project-status"),
+    "credit": ("issue", "activate"),
+    "transfer": ("add", "approve", "reject", "complete"),
+    "retire": ("add", "cancel"),
+    "emissions": ("add", "status"),
     "user": ("add", "status"),
     "import": ("",),
     "restore": ("",),
