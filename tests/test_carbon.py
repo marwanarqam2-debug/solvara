@@ -734,3 +734,44 @@ def test_carbon_cli_surface_and_docs() -> None:
     docs = Path("docs/commands.md").read_text()
     for leaf in expected_mutating | expected_reads:
         assert f"`{leaf}" in docs, leaf
+
+
+def test_empty_registry_reports(seeded: Runner) -> None:
+    summary = ok(seeded, "carbon summary")["carbon_summary"]
+    assert summary["issued_tco2e"] == 0 and summary["projects"] == []
+    assert summary["retired_bp"] is None
+    aging = ok(seeded, "carbon aging --as-of 2026-01-01")["carbon_aging"]
+    assert aging["batch_count"] == 0 and aging["stale"] is False
+    ledger = ok(seeded, "carbon ledger")["carbon_ledger"]
+    assert ledger["count"] == 0 and ledger["entries"] == []
+    assert err_status(seeded, "carbon ledger --project CP-99")[0] == 1
+    assert ok(seeded, "carbon project-list")["count"] == 0
+    assert ok(seeded, "credit list --site SITE-01")["count"] == 0
+    assert ok(seeded, "transfer list")["count"] == 0
+    assert ok(seeded, "retire list")["count"] == 0
+    assert ok(seeded, "emissions list --site SITE-01")["count"] == 0
+
+
+def test_carbon_audit_trail_and_text_rendering(seeded: Runner) -> None:
+    seeded_project(seeded)
+    live_batch(seeded)
+    retire(seeded, qty="500")
+    status, payload, _ = seeded("audit", "--entity", "credit_batch", "--code", "CB-01")
+    assert status == 0
+    actions = [entry["action"] for entry in payload["audit"]]  # type: ignore[index]
+    assert actions == ["credit.issue", "credit.activate", "credit.status"]
+    # Retired batches drop out of aging; serial still resolves.
+    aging = ok(seeded, "carbon aging --as-of 2030-01-01")["carbon_aging"]
+    assert aging["batch_count"] == 0
+    found = ok(seeded, "credit serial 1250")["serial"]
+    assert found["status"] == "retired"
+    for argv in (
+        ("carbon", "project-list"),
+        ("credit", "list"),
+        ("transfer", "list"),
+        ("retire", "list"),
+        ("emissions", "list"),
+        ("carbon", "aging", "--as-of", "2026-01-01"),
+    ):
+        status, _payload, text = seeded(*argv, as_json=False)
+        assert status == 0 and text.strip(), argv
