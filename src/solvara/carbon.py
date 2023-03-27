@@ -103,12 +103,6 @@ def batch_totals(store: Store, batch_id: int) -> dict[str, int]:
     return {key: int(totals[key]) for key in ("transferred", "reserved", "retired")}
 
 
-def available_tco2e(store: Store, row: Row) -> int:
-    """Credits still held: issued minus completed transfers/retirements."""
-    totals = batch_totals(store, int(row["id"]))
-    return int(row["quantity_tco2e"]) - totals["transferred"] - totals["retired"]
-
-
 def derived_batch_status(row: Row, totals: dict[str, int]) -> str:
     """Status implied by movement totals for an activated batch."""
     remaining = int(row["quantity_tco2e"]) - totals["transferred"] - totals["retired"]
