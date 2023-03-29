@@ -46,13 +46,16 @@ def _movement_select(table: str) -> str:
     )
 
 
-_TRANSFER_SPEC: entity.Spec = (
+_SPEC_HEAD: entity.Spec = (
     "code",
     ("batch", "batch_code"),
     ("project", "project_code"),
     ("site", "site_code"),
     "vintage_year",
     "quantity_tco2e",
+)
+_TRANSFER_SPEC: entity.Spec = (
+    *_SPEC_HEAD,
     "counterparty",
     "transfer_on",
     "status",
@@ -69,12 +72,7 @@ transfer_row = entity.row_lookup(
 get_transfer = entity.presenter(transfer_row, _TRANSFER_SPEC)
 
 _RETIREMENT_SPEC: entity.Spec = (
-    "code",
-    ("batch", "batch_code"),
-    ("project", "project_code"),
-    ("site", "site_code"),
-    "vintage_year",
-    "quantity_tco2e",
+    *_SPEC_HEAD,
     "beneficiary",
     "purpose",
     "retired_on",
@@ -120,6 +118,28 @@ list_retirements = entity.lister(
 )
 
 
+def _headroom(store: Store, batch: Row, *, release_reserved: int = 0) -> int:
+    """Unreserved credits; ``release_reserved`` frees one own reservation."""
+    totals = carbon.batch_totals(store, int(batch["id"]))
+    return (
+        int(batch["quantity_tco2e"])
+        - totals["transferred"]
+        - totals["retired"]
+        - totals["reserved"]
+        + release_reserved
+    )
+
+
+def _require_headroom(store: Store, batch: Row, quantity: int, verb: str) -> None:
+    headroom = _headroom(store, batch)
+    if quantity > headroom:
+        raise ConflictError(
+            f"credit batch {batch['code']} has {headroom} tCO2e unreserved;"
+            f" cannot {verb} {quantity}",
+            code="insufficient_credits",
+        )
+
+
 def _movable_batch(store: Store, batch_code: str, quantity: int) -> Row:
     """Batch that may give up ``quantity`` credits right now.
 
@@ -132,19 +152,7 @@ def _movable_batch(store: Store, batch_code: str, quantity: int) -> Row:
             f"credit batch {batch_code} is {batch['status']}; credits cannot move",
             code="batch_not_movable",
         )
-    totals = carbon.batch_totals(store, int(batch["id"]))
-    headroom = (
-        int(batch["quantity_tco2e"])
-        - totals["transferred"]
-        - totals["retired"]
-        - totals["reserved"]
-    )
-    if quantity > headroom:
-        raise ConflictError(
-            f"credit batch {batch_code} has {headroom} tCO2e unreserved;"
-            f" cannot move {quantity}",
-            code="insufficient_credits",
-        )
+    _require_headroom(store, batch, quantity, "move")
     return batch
 
 
@@ -199,6 +207,30 @@ def request_transfer(
         )
 
 
+def _set_transfer_status(
+    store: Store,
+    actor: str,
+    row: Row,
+    *,
+    allowed_from: tuple[str, ...],
+    target: str,
+    audit_action: str,
+    extra: dict[str, object],
+) -> None:
+    entity.set_status(
+        store,
+        actor,
+        table="credit_transfers",
+        label="credit transfer",
+        current_row=row,
+        allowed_from=allowed_from,
+        target=target,
+        entity="credit_transfer",
+        audit_action=audit_action,
+        extra=extra,
+    )
+
+
 def _decide_transfer(
     store: Store, actor: str, code: str, *, approve: bool, on: str | None
 ) -> Payload:
@@ -214,28 +246,13 @@ def _decide_transfer(
             # Reserving here is what makes completion safe: approved
             # quantities are subtracted from every later headroom.
             batch = carbon.batch_row(store, str(row["batch_code"]))
-            totals = carbon.batch_totals(store, int(batch["id"]))
-            headroom = (
-                int(batch["quantity_tco2e"])
-                - totals["transferred"]
-                - totals["retired"]
-                - totals["reserved"]
-            )
-            if int(row["quantity_tco2e"]) > headroom:
-                raise ConflictError(
-                    f"credit batch {row['batch_code']} has {headroom} tCO2e"
-                    f" unreserved; cannot approve {row['quantity_tco2e']}",
-                    code="insufficient_credits",
-                )
-        entity.set_status(
+            _require_headroom(store, batch, int(row["quantity_tco2e"]), "approve")
+        _set_transfer_status(
             store,
             actor,
-            table="credit_transfers",
-            label="credit transfer",
-            current_row=row,
+            row,
             allowed_from=("pending",) if approve else ("pending", "approved"),
             target="approved" if approve else "rejected",
-            entity="credit_transfer",
             audit_action="transfer.approve" if approve else "transfer.reject",
             extra={"approved_by": actor, "decided_on": day},
         )
@@ -260,30 +277,21 @@ def complete_transfer(store: Store, actor: str, code: str, *, on: str | None = N
                 f"completed_on {day} precedes transfer date {row['transfer_on']}",
                 code="completed_before_transfer",
             )
-        totals = carbon.batch_totals(store, int(batch["id"]))
         # This transfer's own reservation is released by completing,
         # so headroom excludes it; anything else reserved still binds.
-        headroom = (
-            int(batch["quantity_tco2e"])
-            - totals["transferred"]
-            - totals["retired"]
-            - (totals["reserved"] - int(row["quantity_tco2e"]))
-        )
+        headroom = _headroom(store, batch, release_reserved=int(row["quantity_tco2e"]))
         if row["status"] == "approved" and int(row["quantity_tco2e"]) > headroom:
             raise ConflictError(
                 f"credit batch {row['batch_code']} has {headroom} tCO2e"
                 f" available; cannot complete {row['quantity_tco2e']}",
                 code="insufficient_credits",
             )
-        entity.set_status(
+        _set_transfer_status(
             store,
             actor,
-            table="credit_transfers",
-            label="credit transfer",
-            current_row=row,
+            row,
             allowed_from=("approved",),
             target="completed",
-            entity="credit_transfer",
             audit_action="transfer.complete",
             extra={"completed_on": day},
         )
