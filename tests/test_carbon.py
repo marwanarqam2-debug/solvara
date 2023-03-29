@@ -6,11 +6,11 @@ import json
 from pathlib import Path
 
 from solvara.schema import SCHEMA_VERSION
-from tests.conftest import Runner, err, err_status, ok
+from tests.conftest import Runner, assert_cli_surface, entity_factory, err, err_status, ok
 
-
-def add_project(run: Runner, code: str = "CP-01", **over: str) -> dict:  # type: ignore[type-arg]
-    fields = {
+add_project = entity_factory(
+    ("carbon", "project-add"),
+    {
         "--site": "SITE-01",
         "--standard": "vcs",
         "--project-type": "renewable_energy",
@@ -18,15 +18,10 @@ def add_project(run: Runner, code: str = "CP-01", **over: str) -> dict:  # type:
         "--vintage-end": "2026",
         "--expected-annual-tco2e": "1000",
         "--validator": "VerifierCo",
-    }
-    fields.update(over)
-    argv = ["carbon", "project-add", code]
-    for flag, value in fields.items():
-        if value:
-            argv += [flag, value]
-    status, payload, _ = run(*argv)
-    assert status == 0, payload
-    return payload["carbon_project"]  # type: ignore[index,return-value]
+    },
+    "carbon_project",
+    "CP-01",
+)
 
 
 def verify_project(run: Runner, code: str = "CP-01") -> None:
@@ -34,23 +29,19 @@ def verify_project(run: Runner, code: str = "CP-01") -> None:
     ok(run, f"carbon project-status {code} verified")
 
 
-def issue_batch(run: Runner, code: str = "CB-01", **over: str) -> dict:  # type: ignore[type-arg]
-    fields = {
+issue_batch = entity_factory(
+    ("credit", "issue"),
+    {
         "--project": "CP-01",
         "--vintage-year": "2025",
         "--quantity-tco2e": "500",
         "--serial-start": "1001",
         "--serial-end": "1500",
         "--issued-on": "2026-02-01",
-    }
-    fields.update(over)
-    argv = ["credit", "issue", code]
-    for flag, value in fields.items():
-        if value:
-            argv += [flag, value]
-    status, payload, _ = run(*argv)
-    assert status == 0, payload
-    return payload["credit_batch"]  # type: ignore[index,return-value]
+    },
+    "credit_batch",
+    "CB-01",
+)
 
 
 def live_batch(run: Runner, code: str = "CB-01", **over: str) -> dict:  # type: ignore[type-arg]
@@ -259,21 +250,21 @@ def test_batch_requires_verified_project(seeded: Runner) -> None:
 # -- transfers --------------------------------------------------------
 
 
-def request_transfer(run: Runner, code: str = "TR-01", qty: str = "200", **over: str) -> dict:  # type: ignore[type-arg]
-    fields = {
+_transfer = entity_factory(
+    ("transfer", "add"),
+    {
         "--batch": "CB-01",
-        "--quantity-tco2e": qty,
+        "--quantity-tco2e": "200",
         "--counterparty": "BuyerCo",
         "--transfer-on": "2026-03-01",
-    }
-    fields.update(over)
-    argv = ["transfer", "add", code]
-    for flag, value in fields.items():
-        if value:
-            argv += [flag, value]
-    status, payload, _ = run(*argv)
-    assert status == 0, payload
-    return payload["credit_transfer"]  # type: ignore[index,return-value]
+    },
+    "credit_transfer",
+    "TR-01",
+)
+
+
+def request_transfer(run: Runner, code: str = "TR-01", qty: str = "200", **over: str) -> dict:  # type: ignore[type-arg]
+    return _transfer(run, code, **{"--quantity-tco2e": qty, **over})
 
 
 def test_transfer_second_person_and_completion(seeded: Runner) -> None:
@@ -400,23 +391,23 @@ def test_transfer_validation_rules(seeded: Runner) -> None:
 # -- retirements ------------------------------------------------------
 
 
-def retire(run: Runner, code: str = "RT-01", qty: str = "200", **over: str) -> dict:  # type: ignore[type-arg]
-    fields = {
+_retire = entity_factory(
+    ("retire", "add"),
+    {
         "--batch": "CB-01",
-        "--quantity-tco2e": qty,
+        "--quantity-tco2e": "200",
         "--beneficiary": "BuyerCo",
         "--purpose": "offset",
         "--retired-on": "2026-03-15",
         "--certificate-ref": "CERT-2026-1",
-    }
-    fields.update(over)
-    argv = ["retire", "add", code]
-    for flag, value in fields.items():
-        if value:
-            argv += [flag, value]
-    status, payload, _ = run(*argv)
-    assert status == 0, payload
-    return payload["credit_retirement"]  # type: ignore[index,return-value]
+    },
+    "credit_retirement",
+    "RT-01",
+)
+
+
+def retire(run: Runner, code: str = "RT-01", qty: str = "200", **over: str) -> dict:  # type: ignore[type-arg]
+    return _retire(run, code, **{"--quantity-tco2e": qty, **over})
 
 
 def test_retirement_updates_batch_status(seeded: Runner) -> None:
@@ -474,23 +465,19 @@ def test_mixed_movements_exhaust_batch(seeded: Runner) -> None:
 # -- emissions --------------------------------------------------------
 
 
-def add_emissions(run: Runner, code: str = "EM-01", **over: str) -> dict:  # type: ignore[type-arg]
-    fields = {
+add_emissions = entity_factory(
+    ("emissions", "add"),
+    {
         "--site": "SITE-01",
         "--period": "2026-03",
         "--scope": "2",
         "--category": "grid",
         "--tco2e": "250.5",
         "--methodology": "location-based",
-    }
-    fields.update(over)
-    argv = ["emissions", "add", code]
-    for flag, value in fields.items():
-        if value:
-            argv += [flag, value]
-    status, payload, _ = run(*argv)
-    assert status == 0, payload
-    return payload["emissions_entry"]  # type: ignore[index,return-value]
+    },
+    "emissions_entry",
+    "EM-01",
+)
 
 
 def test_emissions_lifecycle_second_person(seeded: Runner) -> None:
@@ -693,47 +680,39 @@ def test_carbon_tables_export_at_current_schema(seeded: Runner, tmp_path: Path) 
 
 
 def test_carbon_cli_surface_and_docs() -> None:
-    from solvara.cli import MUTATING, build_parser, leaf_commands
-
-    leaves = leaf_commands(build_parser())
-    expected_mutating = {
-        "carbon project-add",
-        "carbon project-status",
-        "credit issue",
-        "credit activate",
-        "transfer add",
-        "transfer approve",
-        "transfer reject",
-        "transfer complete",
-        "retire add",
-        "retire cancel",
-        "emissions add",
-        "emissions status",
-    }
-    expected_reads = {
-        "carbon project-list",
-        "carbon project-show",
-        "carbon summary",
-        "carbon net-position",
-        "carbon aging",
-        "carbon ledger",
-        "credit list",
-        "credit show",
-        "credit serial",
-        "transfer list",
-        "transfer show",
-        "retire list",
-        "retire show",
-        "emissions list",
-        "emissions show",
-    }
-    for leaf in expected_mutating:
-        assert leaf in leaves and leaf in MUTATING, leaf
-    for leaf in expected_reads:
-        assert leaf in leaves and leaf not in MUTATING, leaf
-    docs = Path("docs/commands.md").read_text()
-    for leaf in expected_mutating | expected_reads:
-        assert f"`{leaf}" in docs, leaf
+    assert_cli_surface(
+        {
+            "carbon project-add",
+            "carbon project-status",
+            "credit issue",
+            "credit activate",
+            "transfer add",
+            "transfer approve",
+            "transfer reject",
+            "transfer complete",
+            "retire add",
+            "retire cancel",
+            "emissions add",
+            "emissions status",
+        },
+        {
+            "carbon project-list",
+            "carbon project-show",
+            "carbon summary",
+            "carbon net-position",
+            "carbon aging",
+            "carbon ledger",
+            "credit list",
+            "credit show",
+            "credit serial",
+            "transfer list",
+            "transfer show",
+            "retire list",
+            "retire show",
+            "emissions list",
+            "emissions show",
+        },
+    )
 
 
 def test_empty_registry_reports(seeded: Runner) -> None:
