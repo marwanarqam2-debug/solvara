@@ -70,9 +70,9 @@ _RETIREMENT: Columns = [
     ("quantity_tco2e", "quantity"),
     "beneficiary",
     "purpose",
+    "status",
     "retired_on",
     "certificate_ref",
-    "status",
     "recorded_by",
 ]
 _EMISSIONS: Columns = [
@@ -98,29 +98,17 @@ def _summary_lines(report: Payload) -> list[str]:
         f" {report['available_tco2e']}, transferred {report['transferred_tco2e']},"
         f" retired {report['retired_tco2e']} across {report['batch_count']} batches"
     ]
+    totals: Columns = [
+        ("issued_tco2e", "issued"),
+        ("available_tco2e", "available"),
+        ("transferred_tco2e", "transferred"),
+        ("retired_tco2e", "retired"),
+    ]
     lines += table(
         list(report["projects"]),
-        [
-            "project",
-            "site",
-            "standard",
-            "status",
-            ("issued_tco2e", "issued"),
-            ("available_tco2e", "available"),
-            ("transferred_tco2e", "transferred"),
-            ("retired_tco2e", "retired"),
-        ],
+        ["project", "site", "standard", "status", *totals],
     )
-    lines += table(
-        list(report["vintages"]),
-        [
-            ("vintage_year", "vintage"),
-            ("issued_tco2e", "issued"),
-            ("available_tco2e", "available"),
-            ("transferred_tco2e", "transferred"),
-            ("retired_tco2e", "retired"),
-        ],
-    )
+    lines += table(list(report["vintages"]), [("vintage_year", "vintage"), *totals])
     return lines
 
 

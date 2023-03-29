@@ -226,9 +226,9 @@ def add_project(
     actor: str,
     *,
     code: str,
-    site_code: str,
     standard: str,
     project_type: str,
+    site_code: str,
     vintage_start: int,
     vintage_end: int,
     expected_annual_tco2e: int,
@@ -245,8 +245,8 @@ def add_project(
             "vintage_end must not precede vintage_start", code="bad_vintage_range"
         )
     require_positive(expected_annual_tco2e, "expected_annual_tco2e")
-    validator = validate.optional_text(validator, "validator", max_len=160)
     note = validate.optional_text(note, "note")
+    validator = validate.optional_text(validator, "validator", max_len=160)
     with store.transaction():
         site = require_open_site(store, site_code)
         return entity.create_row(
