@@ -171,38 +171,18 @@ def test_batch_serial_range_and_overlap_rules(seeded: Runner) -> None:
         " --quantity-tco2e {qty} --serial-start {start} --serial-end {end}"
         " --issued-on {on}"
     )
-    # Range length must equal quantity.
-    assert (
-        err(
-            seeded,
-            issue.format(
-                code="CB-01", vintage=2025, qty=500, start=1001, end=1499, on="2026-02-01"
-            ),
-        )
-        == "serial_range_mismatch"
-    )
-    assert (
-        err(
-            seeded,
-            issue.format(code="CB-01", vintage=2025, qty=1, start=100, end=99, on="2026-02-01"),
-        )
-        == "bad_serial_range"
-    )
-    # Vintage outside the project range, and issuance before vintage.
-    assert (
-        err(
-            seeded,
-            issue.format(code="CB-01", vintage=2027, qty=10, start=1, end=10, on="2027-02-01"),
-        )
-        == "vintage_out_of_range"
-    )
-    assert (
-        err(
-            seeded,
-            issue.format(code="CB-01", vintage=2025, qty=10, start=1, end=10, on="2024-12-31"),
-        )
-        == "issued_before_vintage"
-    )
+    # Range length, vintage window and issuance date are all checked.
+    cases = [
+        (
+            dict(vintage=2025, qty=500, start=1001, end=1499, on="2026-02-01"),
+            "serial_range_mismatch",
+        ),
+        (dict(vintage=2025, qty=1, start=100, end=99, on="2026-02-01"), "bad_serial_range"),
+        (dict(vintage=2027, qty=10, start=1, end=10, on="2027-02-01"), "vintage_out_of_range"),
+        (dict(vintage=2025, qty=10, start=1, end=10, on="2024-12-31"), "issued_before_vintage"),
+    ]
+    for fields, code in cases:
+        assert err(seeded, issue.format(code="CB-01", **fields)) == code, fields
     issue_batch(seeded)  # serials 1001..1500
     # Overlap at either edge and fully inside are all refused.
     for start, end in ((1500, 1599), (901, 1001), (1100, 1199), (1, 2000)):
