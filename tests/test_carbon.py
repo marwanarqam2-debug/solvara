@@ -173,16 +173,14 @@ def test_batch_serial_range_and_overlap_rules(seeded: Runner) -> None:
     )
     # Range length, vintage window and issuance date are all checked.
     cases = [
-        (
-            dict(vintage=2025, qty=500, start=1001, end=1499, on="2026-02-01"),
-            "serial_range_mismatch",
-        ),
-        (dict(vintage=2025, qty=1, start=100, end=99, on="2026-02-01"), "bad_serial_range"),
-        (dict(vintage=2027, qty=10, start=1, end=10, on="2027-02-01"), "vintage_out_of_range"),
-        (dict(vintage=2025, qty=10, start=1, end=10, on="2024-12-31"), "issued_before_vintage"),
+        (2025, 500, 1001, 1499, "2026-02-01", "serial_range_mismatch"),
+        (2025, 1, 100, 99, "2026-02-01", "bad_serial_range"),
+        (2027, 10, 1, 10, "2027-02-01", "vintage_out_of_range"),
+        (2025, 10, 1, 10, "2024-12-31", "issued_before_vintage"),
     ]
-    for fields, code in cases:
-        assert err(seeded, issue.format(code="CB-01", **fields)) == code, fields
+    for vintage, qty, start, end, on, code in cases:
+        command = issue.format(code="CB-01", vintage=vintage, qty=qty, start=start, end=end, on=on)
+        assert err(seeded, command) == code, command
     issue_batch(seeded)  # serials 1001..1500
     # Overlap at either edge and fully inside are all refused.
     for start, end in ((1500, 1599), (901, 1001), (1100, 1199), (1, 2000)):
@@ -207,23 +205,13 @@ def test_batch_serial_range_and_overlap_rules(seeded: Runner) -> None:
 
 def test_batch_requires_verified_project(seeded: Runner) -> None:
     add_project(seeded)
-    assert (
-        err(
-            seeded,
-            "credit issue CB-01 --project CP-01 --vintage-year 2025"
-            " --quantity-tco2e 10 --serial-start 1 --serial-end 10 --issued-on 2026-02-01",
-        )
-        == "project_not_verified"
+    issue = (
+        "credit issue CB-01 --project CP-01 --vintage-year 2025"
+        " --quantity-tco2e 10 --serial-start 1 --serial-end 10 --issued-on 2026-02-01"
     )
+    assert err(seeded, issue) == "project_not_verified"
     ok(seeded, "carbon project-status CP-01 validated")
-    assert (
-        err(
-            seeded,
-            "credit issue CB-01 --project CP-01 --vintage-year 2025"
-            " --quantity-tco2e 10 --serial-start 1 --serial-end 10 --issued-on 2026-02-01",
-        )
-        == "project_not_verified"
-    )
+    assert err(seeded, issue) == "project_not_verified"
     assert err_status(seeded, "credit show CB-99")[0] == 1
 
 
@@ -288,22 +276,13 @@ def test_transfer_reservation_blocks_overcommit(seeded: Runner) -> None:
     # Second approval would over-commit the batch.
     assert err(seeded, "transfer approve TR-02", actor="finance.lead") == "insufficient_credits"
     # New requests and retirements see the reservation too.
-    assert (
-        err(
-            seeded,
-            "transfer add TR-03 --batch CB-01 --quantity-tco2e 101"
-            " --counterparty X --transfer-on 2026-03-01",
-        )
-        == "insufficient_credits"
-    )
-    assert (
-        err(
-            seeded,
-            "retire add RT-01 --batch CB-01 --quantity-tco2e 101 --beneficiary B"
-            " --purpose offset --retired-on 2026-03-01",
-        )
-        == "insufficient_credits"
-    )
+    for command in (
+        "transfer add TR-03 --batch CB-01 --quantity-tco2e 101"
+        " --counterparty X --transfer-on 2026-03-01",
+        "retire add RT-01 --batch CB-01 --quantity-tco2e 101 --beneficiary B"
+        " --purpose offset --retired-on 2026-03-01",
+    ):
+        assert err(seeded, command) == "insufficient_credits", command
     # Rejecting the approved transfer releases the reservation.
     ok(seeded, "transfer reject TR-01", actor="finance.lead")
     ok(seeded, "transfer approve TR-02", actor="finance.lead")
