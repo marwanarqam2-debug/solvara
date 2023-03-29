@@ -454,3 +454,17 @@ def add_asset(
     """One asset at SITE-01 with the given kind, name and rating."""
     argv = ("asset", "add", code, "--site", "SITE-01", "--kind", kind, "--name", name)
     return run(*argv, "--rated-kw", rated_kw)
+
+
+def assert_cli_surface(mutating: set[str], reads: set[str]) -> None:
+    """Leaves exist, mutating classification matches, docs name each."""
+    from solvara.cli import MUTATING, build_parser, leaf_commands
+
+    leaves = leaf_commands(build_parser())
+    for leaf in mutating:
+        assert leaf in leaves and leaf in MUTATING, leaf
+    for leaf in reads:
+        assert leaf in leaves and leaf not in MUTATING, leaf
+    docs = Path("docs/commands.md").read_text()
+    for leaf in mutating | reads:
+        assert f"`{leaf}" in docs, leaf
