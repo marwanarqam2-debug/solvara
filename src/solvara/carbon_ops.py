@@ -46,6 +46,7 @@ def _movement_select(table: str) -> str:
     )
 
 
+_SPEC_TAIL: entity.Spec = ("note", "created_at")
 _SPEC_HEAD: entity.Spec = (
     "code",
     ("batch", "batch_code"),
@@ -63,8 +64,7 @@ _TRANSFER_SPEC: entity.Spec = (
     "approved_by",
     "decided_on",
     "completed_on",
-    "note",
-    "created_at",
+    *_SPEC_TAIL,
 )
 transfer_row = entity.row_lookup(
     _movement_select("credit_transfers"), "credit_transfers", "credit transfer"
@@ -81,22 +81,24 @@ _RETIREMENT_SPEC: entity.Spec = (
     "recorded_by",
     "cancelled_by",
     "cancelled_on",
-    "note",
-    "created_at",
+    *_SPEC_TAIL,
 )
 retirement_row = entity.row_lookup(
     _movement_select("credit_retirements"), "credit_retirements", "credit retirement"
 )
 get_retirement = entity.presenter(retirement_row, _RETIREMENT_SPEC)
 
+_MOVEMENT_FILTERS: tuple[entity.FilterDef, ...] = (
+    ("batch_code", "credit_batches.code", validate.optional_code),
+    ("project_code", "carbon_projects.code", validate.optional_code),
+)
 list_transfers = entity.lister(
     "list_transfers",
     _movement_select("credit_transfers"),
     _TRANSFER_SPEC,
     "credit_transfers.transfer_on, credit_transfers.code",
     (
-        ("batch_code", "credit_batches.code", validate.optional_code),
-        ("project_code", "carbon_projects.code", validate.optional_code),
+        *_MOVEMENT_FILTERS,
         ("status", "credit_transfers.status", validate.choice_filter(TRANSFER_STATUSES, "status")),
     ),
 )
@@ -106,8 +108,7 @@ list_retirements = entity.lister(
     _RETIREMENT_SPEC,
     "credit_retirements.retired_on, credit_retirements.code",
     (
-        ("batch_code", "credit_batches.code", validate.optional_code),
-        ("project_code", "carbon_projects.code", validate.optional_code),
+        *_MOVEMENT_FILTERS,
         (
             "status",
             "credit_retirements.status",

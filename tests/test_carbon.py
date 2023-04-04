@@ -55,6 +55,24 @@ def seeded_project(run: Runner) -> None:
     verify_project(run)
 
 
+def live_project_batch(run: Runner) -> None:
+    """Verified CP-01 with live 500 tCO2e batch CB-01 (serials 1001..1500)."""
+    seeded_project(run)
+    live_batch(run)
+
+
+def show_batch(run: Runner, code: str = "CB-01") -> dict:  # type: ignore[type-arg]
+    return ok(run, f"credit show {code}")["credit_batch"]
+
+
+def approve_transfer(run: Runner, code: str = "TR-01") -> dict:  # type: ignore[type-arg]
+    return ok(run, f"transfer approve {code}", actor="finance.lead")["credit_transfer"]
+
+
+def complete_transfer(run: Runner, code: str = "TR-01") -> dict:  # type: ignore[type-arg]
+    return ok(run, f"transfer complete {code}", actor="finance.lead")["credit_transfer"]
+
+
 # -- projects ---------------------------------------------------------
 
 
@@ -123,8 +141,7 @@ def test_project_without_validator_cannot_validate(seeded: Runner) -> None:
 
 
 def test_project_close_blocked_by_live_batches(seeded: Runner) -> None:
-    seeded_project(seeded)
-    live_batch(seeded)
+    live_project_batch(seeded)
     assert err(seeded, "carbon project-status CP-01 closed") == "project_has_live_batches"
     ok(
         seeded,
@@ -236,8 +253,7 @@ def request_transfer(run: Runner, code: str = "TR-01", qty: str = "200", **over:
 
 
 def test_transfer_second_person_and_completion(seeded: Runner) -> None:
-    seeded_project(seeded)
-    live_batch(seeded)
+    live_project_batch(seeded)
     transfer = request_transfer(seeded)
     assert transfer["status"] == "pending" and transfer["requested_by"] == "ops.lead"
     # Requester cannot approve or reject their own transfer.
@@ -249,7 +265,7 @@ def test_transfer_second_person_and_completion(seeded: Runner) -> None:
         "credit_transfer"
     ]
     assert approved["status"] == "approved" and approved["approved_by"] == "finance.lead"
-    batch = ok(seeded, "credit show CB-01")["credit_batch"]
+    batch = show_batch(seeded)
     assert batch["reserved_tco2e"] == 200 and batch["available_tco2e"] == 500
     assert (
         err(seeded, "transfer complete TR-01 --on 2026-02-01", actor="finance.lead")
@@ -259,7 +275,7 @@ def test_transfer_second_person_and_completion(seeded: Runner) -> None:
         "credit_transfer"
     ]
     assert done["status"] == "completed" and done["completed_on"] == "2026-03-03"
-    batch = ok(seeded, "credit show CB-01")["credit_batch"]
+    batch = show_batch(seeded)
     assert batch["transferred_tco2e"] == 200 and batch["available_tco2e"] == 300
     assert batch["reserved_tco2e"] == 0 and batch["status"] == "available"
     assert err(seeded, "transfer approve TR-01", actor="finance.lead") == "bad_transition"
@@ -272,7 +288,7 @@ def test_transfer_reservation_blocks_overcommit(seeded: Runner) -> None:
     live_batch(seeded)  # 500 available
     request_transfer(seeded, "TR-01", qty="400")
     request_transfer(seeded, "TR-02", qty="400")
-    ok(seeded, "transfer approve TR-01", actor="finance.lead")
+    approve_transfer(seeded)
     # Second approval would over-commit the batch.
     assert err(seeded, "transfer approve TR-02", actor="finance.lead") == "insufficient_credits"
     # New requests and retirements see the reservation too.
@@ -285,19 +301,18 @@ def test_transfer_reservation_blocks_overcommit(seeded: Runner) -> None:
         assert err(seeded, command) == "insufficient_credits", command
     # Rejecting the approved transfer releases the reservation.
     ok(seeded, "transfer reject TR-01", actor="finance.lead")
-    ok(seeded, "transfer approve TR-02", actor="finance.lead")
-    ok(seeded, "transfer complete TR-02", actor="finance.lead")
-    batch = ok(seeded, "credit show CB-01")["credit_batch"]
+    approve_transfer(seeded, "TR-02")
+    complete_transfer(seeded, "TR-02")
+    batch = show_batch(seeded)
     assert batch["available_tco2e"] == 100 and batch["transferred_tco2e"] == 400
 
 
 def test_transfer_all_credits_marks_transferred_out(seeded: Runner) -> None:
-    seeded_project(seeded)
-    live_batch(seeded)
+    live_project_batch(seeded)
     request_transfer(seeded, qty="500")
-    ok(seeded, "transfer approve TR-01", actor="finance.lead")
-    ok(seeded, "transfer complete TR-01", actor="finance.lead")
-    batch = ok(seeded, "credit show CB-01")["credit_batch"]
+    approve_transfer(seeded)
+    complete_transfer(seeded)
+    batch = show_batch(seeded)
     assert batch["status"] == "transferred_out" and batch["available_tco2e"] == 0
     assert (
         err(
@@ -310,41 +325,21 @@ def test_transfer_all_credits_marks_transferred_out(seeded: Runner) -> None:
 
 
 def test_transfer_validation_rules(seeded: Runner) -> None:
-    seeded_project(seeded)
-    live_batch(seeded)
-    assert (
-        err(
-            seeded,
-            "transfer add TR-01 --batch CB-01 --quantity-tco2e 501"
-            " --counterparty X --transfer-on 2026-03-01",
-        )
-        == "insufficient_credits"
+    live_project_batch(seeded)
+    template = (
+        "transfer add TR-01 --batch CB-01 --quantity-tco2e {qty}"
+        " --counterparty X --transfer-on {on}"
     )
-    assert (
-        err(
-            seeded,
-            "transfer add TR-01 --batch CB-01 --quantity-tco2e 0"
-            " --counterparty X --transfer-on 2026-03-01",
-        )
-        == "non_positive_value"
-    )
-    assert (
-        err(
-            seeded,
-            "transfer add TR-01 --batch CB-01 --quantity-tco2e 1"
-            " --counterparty X --transfer-on 2026-01-01",
-        )
-        == "movement_before_issuance"
-    )
+    cases = [
+        (501, "2026-03-01", "insufficient_credits"),
+        (0, "2026-03-01", "non_positive_value"),
+        (1, "2026-01-01", "movement_before_issuance"),
+    ]
+    for qty, on, code in cases:
+        command = template.format(qty=qty, on=on)
+        assert err(seeded, command) == code, command
     request_transfer(seeded)
-    assert (
-        err(
-            seeded,
-            "transfer add TR-01 --batch CB-01 --quantity-tco2e 1"
-            " --counterparty X --transfer-on 2026-03-01",
-        )
-        == "duplicate_code"
-    )
+    assert err(seeded, template.format(qty=1, on="2026-03-01")) == "duplicate_code"
 
 
 # -- retirements ------------------------------------------------------
@@ -370,17 +365,16 @@ def retire(run: Runner, code: str = "RT-01", qty: str = "200", **over: str) -> d
 
 
 def test_retirement_updates_batch_status(seeded: Runner) -> None:
-    seeded_project(seeded)
-    live_batch(seeded)
+    live_project_batch(seeded)
     retirement = retire(seeded)
     assert retirement["status"] == "recorded"
     assert retirement["certificate_ref"] == "CERT-2026-1"
-    batch = ok(seeded, "credit show CB-01")["credit_batch"]
+    batch = show_batch(seeded)
     assert batch["status"] == "partially_retired"
     assert batch["retired_tco2e"] == 200 and batch["available_tco2e"] == 300
     assert batch["retired_bp"] == 4000
     retire(seeded, "RT-02", qty="300", **{"--purpose": "compliance"})
-    batch = ok(seeded, "credit show CB-01")["credit_batch"]
+    batch = show_batch(seeded)
     assert batch["status"] == "retired" and batch["available_tco2e"] == 0
     assert ok(seeded, "retire list --purpose compliance")["count"] == 1
     assert ok(seeded, "retire show RT-01")["credit_retirement"]["beneficiary"] == "BuyerCo"
@@ -388,8 +382,7 @@ def test_retirement_updates_batch_status(seeded: Runner) -> None:
 
 
 def test_retirement_cancel_restores_credits(seeded: Runner) -> None:
-    seeded_project(seeded)
-    live_batch(seeded)
+    live_project_batch(seeded)
     retire(seeded, qty="500")
     assert ok(seeded, "credit show CB-01")["credit_batch"]["status"] == "retired"
     # Recorder cannot cancel their own retirement.
@@ -402,19 +395,18 @@ def test_retirement_cancel_restores_credits(seeded: Runner) -> None:
         "credit_retirement"
     ]
     assert cancelled["status"] == "cancelled" and cancelled["cancelled_by"] == "auditor"
-    batch = ok(seeded, "credit show CB-01")["credit_batch"]
+    batch = show_batch(seeded)
     assert batch["status"] == "available" and batch["available_tco2e"] == 500
     assert err(seeded, "retire cancel RT-01", actor="auditor") == "already_in_status"
 
 
 def test_mixed_movements_exhaust_batch(seeded: Runner) -> None:
-    seeded_project(seeded)
-    live_batch(seeded)
+    live_project_batch(seeded)
     retire(seeded, qty="300")
     request_transfer(seeded, qty="200")
-    ok(seeded, "transfer approve TR-01", actor="finance.lead")
-    ok(seeded, "transfer complete TR-01", actor="finance.lead")
-    batch = ok(seeded, "credit show CB-01")["credit_batch"]
+    approve_transfer(seeded)
+    complete_transfer(seeded)
+    batch = show_batch(seeded)
     assert batch["available_tco2e"] == 0 and batch["status"] == "retired"
     project = ok(seeded, "carbon project-show CP-01")["carbon_project"]
     assert project["issued_tco2e"] == 500
@@ -511,8 +503,8 @@ def test_carbon_summary_per_project_and_vintage(seeded: Runner) -> None:
     )
     retire(seeded, qty="200")
     request_transfer(seeded, qty="100")
-    ok(seeded, "transfer approve TR-01", actor="finance.lead")
-    ok(seeded, "transfer complete TR-01", actor="finance.lead")
+    approve_transfer(seeded)
+    complete_transfer(seeded)
     summary = ok(seeded, "carbon summary")["carbon_summary"]
     assert summary["issued_tco2e"] == 1700
     assert summary["available_tco2e"] == 1400
@@ -531,8 +523,7 @@ def test_carbon_summary_per_project_and_vintage(seeded: Runner) -> None:
 
 
 def test_net_position_emissions_vs_retirements(seeded: Runner) -> None:
-    seeded_project(seeded)
-    live_batch(seeded)
+    live_project_batch(seeded)
     retire(seeded, qty="200")  # retired 2026-03-15
     add_emissions(seeded)  # 250.5 draft
     # Draft emissions: partial, excluded from the net, exit 1.
@@ -594,11 +585,10 @@ def test_aging_report_buckets_old_vintages(seeded: Runner) -> None:
 
 
 def test_ledger_export_merges_movements(seeded: Runner) -> None:
-    seeded_project(seeded)
-    live_batch(seeded)
+    live_project_batch(seeded)
     request_transfer(seeded, qty="100")
-    ok(seeded, "transfer approve TR-01", actor="finance.lead")
-    ok(seeded, "transfer complete TR-01", actor="finance.lead")
+    approve_transfer(seeded)
+    complete_transfer(seeded)
     retire(seeded, qty="200")
     retire(seeded, "RT-02", qty="50", **{"--retired-on": "2026-04-01"})
     ok(seeded, "retire cancel RT-02", actor="auditor")
@@ -620,8 +610,7 @@ def test_ledger_export_merges_movements(seeded: Runner) -> None:
 
 
 def test_carbon_tables_export_at_current_schema(seeded: Runner, tmp_path: Path) -> None:
-    seeded_project(seeded)
-    live_batch(seeded)
+    live_project_batch(seeded)
     retire(seeded, qty="10")
     add_emissions(seeded)
     status, payload, _ = seeded("status")
@@ -691,8 +680,7 @@ def test_empty_registry_reports(seeded: Runner) -> None:
 
 
 def test_carbon_audit_trail_and_text_rendering(seeded: Runner) -> None:
-    seeded_project(seeded)
-    live_batch(seeded)
+    live_project_batch(seeded)
     retire(seeded, qty="500")
     status, payload, _ = seeded("audit", "--entity", "credit_batch", "--code", "CB-01")
     assert status == 0

@@ -43,6 +43,7 @@ PROJECT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "closed": (),
 }
 
+_SPEC_TAIL: entity.Spec = ("note", "created_at")
 _PROJECT_SELECT = (
     "SELECT carbon_projects.*, sites.code AS site_code FROM carbon_projects"
     " JOIN sites ON sites.id = carbon_projects.site_id"
@@ -58,8 +59,7 @@ _PROJECT_SPEC: entity.Spec = (
     "status",
     "validator",
     "created_by",
-    "note",
-    "created_at",
+    *_SPEC_TAIL,
 )
 project_row = entity.row_lookup(_PROJECT_SELECT, "carbon_projects", "carbon project")
 
@@ -81,8 +81,7 @@ _BATCH_SPEC: entity.Spec = (
     "status",
     "issued_on",
     "created_by",
-    "note",
-    "created_at",
+    *_SPEC_TAIL,
 )
 batch_row = entity.row_lookup(_BATCH_SELECT, "credit_batches", "credit batch")
 

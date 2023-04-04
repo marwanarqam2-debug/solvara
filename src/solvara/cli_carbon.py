@@ -20,6 +20,12 @@ from solvara.render import Payload, table
 
 _E, _L, _R, _F = entity_command, list_command, read_command, field
 
+_TOTALS: Columns = [
+    ("issued_tco2e", "issued"),
+    ("available_tco2e", "available"),
+    ("transferred_tco2e", "transferred"),
+    ("retired_tco2e", "retired"),
+]
 _PROJECT: Columns = [
     "code",
     "site",
@@ -31,10 +37,7 @@ _PROJECT: Columns = [
     "status",
     "validator",
     ("batch_count", "batches"),
-    ("issued_tco2e", "issued"),
-    ("available_tco2e", "available"),
-    ("transferred_tco2e", "transferred"),
-    ("retired_tco2e", "retired"),
+    *_TOTALS,
 ]
 _BATCH: Columns = [
     "code",
@@ -51,11 +54,9 @@ _BATCH: Columns = [
     ("retired_tco2e", "retired"),
     "issued_on",
 ]
+_MOVEMENT_HEAD: Columns = ["code", "batch", "project", ("quantity_tco2e", "quantity")]
 _TRANSFER: Columns = [
-    "code",
-    "batch",
-    "project",
-    ("quantity_tco2e", "quantity"),
+    *_MOVEMENT_HEAD,
     "counterparty",
     "transfer_on",
     "status",
@@ -64,10 +65,7 @@ _TRANSFER: Columns = [
     "completed_on",
 ]
 _RETIREMENT: Columns = [
-    "code",
-    "batch",
-    "project",
-    ("quantity_tco2e", "quantity"),
+    *_MOVEMENT_HEAD,
     "beneficiary",
     "purpose",
     "status",
@@ -90,6 +88,11 @@ _EMISSIONS: Columns = [
 _NOTE = _F("--note", conv=or_empty)
 _ON = _F("--on")
 _QTY = _F("--quantity-tco2e", type=int, **REQ)
+_PROJECT_FILTER = _F("--project", kw="project_code")
+_SITE_FILTER = _F("--site", kw="site_code")
+_BATCH_FILTER = _F("--batch", kw="batch_code")
+_CODE_ONLY = (_F("code"),)
+_CODE_ON = (_F("code"), _ON)
 
 
 def _summary_lines(report: Payload) -> list[str]:
@@ -98,17 +101,11 @@ def _summary_lines(report: Payload) -> list[str]:
         f" {report['available_tco2e']}, transferred {report['transferred_tco2e']},"
         f" retired {report['retired_tco2e']} across {report['batch_count']} batches"
     ]
-    totals: Columns = [
-        ("issued_tco2e", "issued"),
-        ("available_tco2e", "available"),
-        ("transferred_tco2e", "transferred"),
-        ("retired_tco2e", "retired"),
-    ]
     lines += table(
         list(report["projects"]),
-        ["project", "site", "standard", "status", *totals],
+        ["project", "site", "standard", "status", *_TOTALS],
     )
-    lines += table(list(report["vintages"]), [("vintage_year", "vintage"), *totals])
+    lines += table(list(report["vintages"]), [("vintage_year", "vintage"), *_TOTALS])
     return lines
 
 
@@ -175,7 +172,7 @@ def _carbon_group(sub: SubParsers) -> None:
                 _PROJECT,
                 carbon.list_projects,
                 (
-                    _F("--site", kw="site_code"),
+                    _SITE_FILTER,
                     _F("--status", choices=carbon.PROJECT_STATUSES),
                     _F("--standard", choices=carbon.STANDARDS),
                 ),
@@ -185,7 +182,7 @@ def _carbon_group(sub: SubParsers) -> None:
                 "show one carbon project with credit totals",
                 *project,
                 carbon.get_project,
-                (_F("code"),),
+                _CODE_ONLY,
             ),
             status_command(
                 "project-status",
@@ -199,7 +196,7 @@ def _carbon_group(sub: SubParsers) -> None:
                 "issued/available/transferred/retired per project and vintage",
                 "carbon_summary",
                 carbon_reports.carbon_summary,
-                (_F("--project", kw="project_code"), _F("--site", kw="site_code")),
+                (_PROJECT_FILTER, _F("--site", kw="site_code")),
                 _summary_lines,
             ),
             report_command(
@@ -225,7 +222,7 @@ def _carbon_group(sub: SubParsers) -> None:
                 "carbon_ledger",
                 carbon_reports.ledger_export,
                 (
-                    _F("--project", kw="project_code"),
+                    _PROJECT_FILTER,
                     _F("--from", dest="from_on", kw="from_on"),
                     _F("--to", dest="to_on", kw="to_on"),
                 ),
@@ -265,8 +262,8 @@ def _credit_group(sub: SubParsers) -> None:
                 _BATCH,
                 carbon.list_batches,
                 (
-                    _F("--project", kw="project_code"),
-                    _F("--site", kw="site_code"),
+                    _PROJECT_FILTER,
+                    _SITE_FILTER,
                     _F("--status", choices=carbon.BATCH_STATUSES),
                     _F("--vintage-year", type=int),
                 ),
@@ -277,7 +274,7 @@ def _credit_group(sub: SubParsers) -> None:
                 "make an issued batch available for movements",
                 *batch,
                 lambda s, actor, code: carbon.activate_batch(s, actor, code),
-                (_F("code"),),
+                _CODE_ONLY,
             ),
             _R(
                 "serial",
@@ -319,8 +316,8 @@ def _transfer_group(sub: SubParsers) -> None:
                 _TRANSFER,
                 carbon_ops.list_transfers,
                 (
-                    _F("--batch", kw="batch_code"),
-                    _F("--project", kw="project_code"),
+                    _BATCH_FILTER,
+                    _PROJECT_FILTER,
                     _F("--status", choices=carbon_ops.TRANSFER_STATUSES),
                 ),
             ),
@@ -329,28 +326,28 @@ def _transfer_group(sub: SubParsers) -> None:
                 "show one credit transfer",
                 *transfer,
                 carbon_ops.get_transfer,
-                (_F("code"),),
+                _CODE_ONLY,
             ),
             _E(
                 "approve",
                 "approve a pending transfer (second person, reserves credits)",
                 *transfer,
                 carbon_ops.approve_transfer,
-                (_F("code"), _ON),
+                _CODE_ON,
             ),
             _E(
                 "reject",
                 "reject a pending/approved transfer (second person)",
                 *transfer,
                 carbon_ops.reject_transfer,
-                (_F("code"), _ON),
+                _CODE_ON,
             ),
             _E(
                 "complete",
                 "complete an approved transfer; credits leave the batch",
                 *transfer,
                 carbon_ops.complete_transfer,
-                (_F("code"), _ON),
+                _CODE_ON,
             ),
         ),
     )
@@ -386,8 +383,8 @@ def _retire_group(sub: SubParsers) -> None:
                 _RETIREMENT,
                 carbon_ops.list_retirements,
                 (
-                    _F("--batch", kw="batch_code"),
-                    _F("--project", kw="project_code"),
+                    _BATCH_FILTER,
+                    _PROJECT_FILTER,
                     _F("--status", choices=carbon_ops.RETIREMENT_STATUSES),
                     _F("--purpose", choices=carbon_ops.PURPOSES),
                 ),
@@ -397,14 +394,14 @@ def _retire_group(sub: SubParsers) -> None:
                 "show one credit retirement",
                 *retirement,
                 carbon_ops.get_retirement,
-                (_F("code"),),
+                _CODE_ONLY,
             ),
             _E(
                 "cancel",
                 "cancel a retirement (second person); credits return",
                 *retirement,
                 carbon_ops.cancel_retirement,
-                (_F("code"), _ON),
+                _CODE_ON,
             ),
         ),
     )
@@ -440,7 +437,7 @@ def _emissions_group(sub: SubParsers) -> None:
                 _EMISSIONS,
                 emissions.list_entries,
                 (
-                    _F("--site", kw="site_code"),
+                    _SITE_FILTER,
                     _F("--period"),
                     _F("--scope"),
                     _F("--status", choices=emissions.STATUSES),
@@ -451,7 +448,7 @@ def _emissions_group(sub: SubParsers) -> None:
                 "show one emissions entry",
                 *entry,
                 emissions.get_entry,
-                (_F("code"),),
+                _CODE_ONLY,
             ),
             status_command(
                 "status",
