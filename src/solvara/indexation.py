@@ -183,6 +183,13 @@ _CLAUSE_SPEC: entity.Spec = (
     "status",
 )
 clause_row = entity.row_lookup(_CLAUSE_SELECT, "escalation_clauses", "escalation clause")
+_move = entity.transition_binder(
+    clause_row,
+    spec=_CLAUSE_SPEC,
+    table="escalation_clauses",
+    label="escalation clause",
+    entity="escalation_clause",
+)
 
 
 def add_clause(
@@ -258,17 +265,12 @@ def end_clause(store: Store, actor: str, code: str) -> Payload:
     clause = clause_row(store, code)
     if clause["status"] == "ended":
         raise ConflictError(f"escalation clause {code} is already ended", code="already_in_status")
-    return entity.transitioned(
+    return _move(
         store,
         actor,
-        lookup=clause_row,
-        code=code,
-        spec=_CLAUSE_SPEC,
-        table="escalation_clauses",
-        label="escalation clause",
+        code,
         allowed_from=("active",),
         target="ended",
-        entity="escalation_clause",
         audit_action="index.clause_end",
     )
 

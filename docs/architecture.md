@@ -114,7 +114,7 @@ fields once in `cli_fields.py`, driving both argparse and the
 domain call from the same declaration.
 
 Asset lifecycle (`valuations.py`, `repowering.py`,
-`repowering_ops.py`, `lifecycle.py`, schema v27) keeps book value
+`repowering_ops.py`, `lifecycle.py`) keeps book value
 as dated, method-stated snapshots rather than a mutable asset
 field: depreciation schedules allocate `cost - residual` in exact
 monthly cents by largest remainder, impairment is a stated rule
@@ -129,3 +129,14 @@ revenue and says partial instead of inventing a horizon. The
 lifecycle timeline reuses inspections, faults, valuations and
 completed repowering lines instead of a parallel events table, so
 it cannot disagree with the registers it summarises.
+
+OT cyber security (`cyber.py`, `cyber_firmware.py`, `cyber_vuln.py`,
+`cyber_patch.py`, `cyber_patch_ops.py`, schema v29) registers
+controllers, RTUs, SCADA servers and switches against assets with
+firmware version, network reference and segmentation zone. Versions
+compare as exact numeric segments in one place, so behind-latest,
+affected-version matching and campaign targeting cannot disagree.
+Severity is derived from CVSS basis points, patch SLA runs from
+disclosure by band, risk acceptance and campaign approval are
+second-person decisions, and patching a device advances its
+registered firmware in the same transaction as the campaign line.

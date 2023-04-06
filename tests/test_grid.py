@@ -483,30 +483,8 @@ def test_compliance_full_stop_and_reset_interval(seeded: Runner) -> None:
         == 0
     )
     assert seeded("meter", "add", "M-EXP-01", "--site", "SITE-01", "--kind", "export")[0] == 0
-    assert (
-        seeded(
-            "reading",
-            "add",
-            "M-EXP-01",
-            "--at",
-            "2026-06-01T00:00:00Z",
-            "--cumulative-kwh",
-            "0",
-        )[0]
-        == 0
-    )
-    assert (
-        seeded(
-            "reading",
-            "add",
-            "M-EXP-01",
-            "--at",
-            "2026-06-01T01:00:00Z",
-            "--cumulative-kwh",
-            "50",
-        )[0]
-        == 0
-    )
+    for at, kwh in (("2026-06-01T00:00:00Z", "0"), ("2026-06-01T01:00:00Z", "50")):
+        assert seeded("reading", "add", "M-EXP-01", "--at", at, "--cumulative-kwh", kwh)[0] == 0
     status, payload, _ = compliance(seeded, "SITE-01")
     assert status == 1
     report = payload["compliance"]  # type: ignore[index]
