@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from solvara.schema import SCHEMA_VERSION
-from tests.conftest import Runner, err_status, ok
+from tests.conftest import Runner, assert_cli_surface, err_status, ok
 from tests.test_valuation import add_pv, value
 
 
@@ -127,41 +127,33 @@ def test_end_of_life_report_exits(seeded: Runner) -> None:
 
 
 def test_asset_life_mutating_leaves_and_docs(seeded: Runner) -> None:
-    from solvara.cli import MUTATING, build_parser, leaf_commands
-
-    leaves = leaf_commands(build_parser())
-    expected_mutating = {
-        "valuation add",
-        "repower add",
-        "repower asset-add",
-        "repower asset-remove",
-        "repower approve",
-        "repower start",
-        "repower complete",
-        "repower cancel",
-    }
-    expected_reads = {
-        "valuation list",
-        "valuation show",
-        "valuation schedule",
-        "repower list",
-        "repower show",
-        "repower payback",
-        "lifecycle show",
-        "lifecycle events",
-        "lifecycle report",
-        "lifecycle end-of-life",
-    }
-    for leaf in expected_mutating:
-        assert leaf in leaves and leaf in MUTATING, leaf
-    for leaf in expected_reads:
-        assert leaf in leaves and leaf not in MUTATING, leaf
-    docs = Path("docs/commands.md").read_text()
-    for leaf in expected_mutating | expected_reads:
-        assert f"`{leaf}" in docs, leaf
+    assert_cli_surface(
+        {
+            "valuation add",
+            "repower add",
+            "repower asset-add",
+            "repower asset-remove",
+            "repower approve",
+            "repower start",
+            "repower complete",
+            "repower cancel",
+        },
+        {
+            "valuation list",
+            "valuation show",
+            "valuation schedule",
+            "repower list",
+            "repower show",
+            "repower payback",
+            "lifecycle show",
+            "lifecycle events",
+            "lifecycle report",
+            "lifecycle end-of-life",
+        },
+    )
 
 
-def test_new_tables_export_at_schema_27(seeded: Runner, tmp_path: Path) -> None:
+def test_new_tables_export_at_current_schema(seeded: Runner, tmp_path: Path) -> None:
     add_pv(seeded)
     value(seeded)
     ok(

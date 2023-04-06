@@ -1091,6 +1091,68 @@ behind the decision is stored.
   while any are due. Assets without `installed_on` are counted as
   unaged, never guessed.
 
+## Carbon credits and emissions
+
+- `carbon project-add CODE --site SITE --standard vcs|gold_standard|article_6|other
+  --project-type renewable_energy|avoidance|removal --vintage-start YEAR
+  --vintage-end YEAR --expected-annual-tco2e N [--validator NAME]` —
+  register a project (status `registered`).
+- `carbon project-list [--site SITE] [--status STATUS] [--standard STANDARD]`,
+  `carbon project-show CODE` — projects with issued/available/
+  transferred/retired totals.
+- `carbon project-status CODE registered|validated|verified|suspended|closed`
+  — validation requires a named validator; closing is refused while
+  live batches hold credits.
+- `credit issue CODE --project PROJECT --vintage-year YEAR
+  --quantity-tco2e N --serial-start N --serial-end N --issued-on DATE`
+  — only verified projects receive batches; the serial range length
+  must equal the quantity and may not overlap any existing batch.
+- `credit list [--project PROJECT] [--site SITE] [--status STATUS]
+  [--vintage-year YEAR]`, `credit show CODE` — batches with
+  available/reserved/transferred/retired totals; status is derived
+  from movements (`issued` → `available` → `partially_retired` →
+  `retired`, or `transferred_out` when every credit left).
+- `credit activate CODE` — make an issued batch movable.
+- `credit serial N` — which batch holds one serial, its status and
+  offset in the batch.
+- `transfer add CODE --batch BATCH --quantity-tco2e N --counterparty NAME
+  --transfer-on DATE` — request a transfer out (pending).
+- `transfer approve CODE [--on DATE]` — second person; reserves the
+  quantity so approved transfers cannot over-commit the batch.
+- `transfer reject CODE [--on DATE]` — second person, from pending or
+  approved; releases any reservation.
+- `transfer complete CODE [--on DATE]` — credits leave the batch;
+  availability is re-checked.
+- `transfer list [--batch BATCH] [--project PROJECT] [--status STATUS]`,
+  `transfer show CODE`.
+- `retire add CODE --batch BATCH --quantity-tco2e N --beneficiary NAME
+  --purpose offset|compliance|voluntary --retired-on DATE
+  [--certificate-ref REF]` — retire credits; batch status follows.
+- `retire cancel CODE [--on DATE]` — second person; credits return
+  to the batch, certificate reference stays on record.
+- `retire list [--batch BATCH] [--project PROJECT] [--status STATUS]
+  [--purpose PURPOSE]`, `retire show CODE`.
+- `emissions add CODE --site SITE --period YYYY-MM --scope 1|2|3
+  --category NAME --tco2e N [--methodology TEXT]` — one row per
+  site/period/scope/category, stored exactly in milli-tCO2e.
+- `emissions list [--site SITE] [--period YYYY-MM] [--scope N]
+  [--status STATUS]`, `emissions show CODE`.
+- `emissions status CODE draft|verified|locked [--on DATE]` —
+  verification is second-person; verified may reopen to draft,
+  locked is terminal.
+- `carbon summary [--project PROJECT] [--site SITE]` — issued/
+  available/transferred/retired per project and per vintage, with
+  vintages issued above the expected annual quantity flagged.
+- `carbon net-position --period YYYY-MM [--site SITE]` — verified/
+  locked emissions vs retirements recorded that month; draft
+  emissions are excluded and flagged partial; exits `1` while
+  uncovered or partial.
+- `carbon aging --as-of DATE [--min-age-years N]` — live batches by
+  vintage age with availability buckets; exits `1` while credits
+  older than three years remain.
+- `carbon ledger [--project PROJECT] [--from DATE] [--to DATE]` —
+  chronological transfer/retirement ledger export with totals.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,
