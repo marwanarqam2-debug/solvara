@@ -170,15 +170,12 @@ def add_campaign_device(
         device = device_row(store, device_code)
         if device["kind"] != campaign["device_kind"]:
             raise ConflictError(
-                f"device {device_code} is a {device['kind']},"
-                f" not a {campaign['device_kind']}",
+                f"device {device_code} is a {device['kind']}," f" not a {campaign['device_kind']}",
                 code="device_kind_mismatch",
             )
         if device["status"] == "retired":
             raise ConflictError(f"device {device_code} is retired", code="device_retired")
-        if compare_versions(
-            str(device["firmware_version"]), str(campaign["target_version"])
-        ) >= 0:
+        if compare_versions(str(device["firmware_version"]), str(campaign["target_version"])) >= 0:
             raise ConflictError(
                 f"device {device_code} already runs {device['firmware_version']},"
                 f" at or past target {campaign['target_version']}",
@@ -225,8 +222,11 @@ def remove_campaign_device(store: Store, actor: str, code: str, *, device_code: 
 
 
 _move = entity.transition_binder(
-    campaign_row, spec=_SPEC, table="patch_campaigns",
-    label="patch campaign", entity="patch_campaign",
+    campaign_row,
+    spec=_SPEC,
+    table="patch_campaigns",
+    label="patch campaign",
+    entity="patch_campaign",
     present_row=lambda s, c, _row: present_campaign(s, campaign_row(s, c)),
 )
 
@@ -246,7 +246,8 @@ def approve_campaign(store: Store, actor: str, code: str) -> Payload:
         actor,
         code,
         allowed_from=("draft",),
-        target="approved", audit_action="patch.approved",
+        target="approved",
+        audit_action="patch.approved",
         extra={"approved_by": actor, "approved_at": now_stamp()},
         guard=guard,
     )
@@ -254,8 +255,12 @@ def approve_campaign(store: Store, actor: str, code: str) -> Payload:
 
 def start_campaign(store: Store, actor: str, code: str) -> Payload:
     return _move(
-        store, actor, code, allowed_from=("approved",),
-        target="in_progress", audit_action="patch.in_progress",
+        store,
+        actor,
+        code,
+        allowed_from=("approved",),
+        target="in_progress",
+        audit_action="patch.in_progress",
     )
 
 
@@ -265,7 +270,8 @@ def cancel_campaign(store: Store, actor: str, code: str) -> Payload:
         actor,
         code,
         allowed_from=("draft", "approved", "in_progress"),
-        target="cancelled", audit_action="patch.cancelled",
+        target="cancelled",
+        audit_action="patch.cancelled",
     )
 
 
@@ -293,7 +299,8 @@ def complete_campaign(store: Store, actor: str, code: str) -> Payload:
         actor,
         code,
         allowed_from=("in_progress",),
-        target="completed", audit_action="patch.completed",
+        target="completed",
+        audit_action="patch.completed",
         extra={"completed_by": actor, "completed_at": now_stamp()},
         guard=guard,
     )

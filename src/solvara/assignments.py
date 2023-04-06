@@ -35,8 +35,11 @@ _SPEC: entity.Spec = (
 )
 assignment_row = entity.row_lookup(_SELECT, "work_assignments", "assignment")
 _move = entity.transition_binder(
-    assignment_row, spec=_SPEC, table="work_assignments",
-    label="assignment", entity="work_assignment",
+    assignment_row,
+    spec=_SPEC,
+    table="work_assignments",
+    label="assignment",
+    entity="work_assignment",
 )
 
 
@@ -135,7 +138,9 @@ def set_assignment_status(store: Store, actor: str, code: str, status: str) -> P
     """Complete or cancel an active assignment; both are terminal."""
     target = validate.require_choice(status, ("completed", "cancelled"), "status")
     return _move(
-        store, actor, code,
+        store,
+        actor,
+        code,
         allowed_from=("active",),
         target=target,
         audit_action=f"assignment.{target}",

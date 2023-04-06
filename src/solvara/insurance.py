@@ -50,8 +50,11 @@ _SPEC: entity.Spec = (
 )
 policy_row = entity.row_lookup(_SELECT, "insurance_policies", "insurance policy")
 _move = entity.transition_binder(
-    policy_row, spec=None, table="insurance_policies",
-    label="insurance policy", entity="insurance_policy",
+    policy_row,
+    spec=None,
+    table="insurance_policies",
+    label="insurance policy",
+    entity="insurance_policy",
 )
 
 
@@ -176,7 +179,9 @@ def set_policy_status(
             )
 
     return _move(
-        store, actor, code,
+        store,
+        actor,
+        code,
         allowed_from=("active",),
         target=status,
         audit_action="policy.status",

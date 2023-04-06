@@ -190,8 +190,11 @@ _CLAIM_SPEC: entity.Spec = (
 )
 claim_row = entity.row_lookup(_CLAIM_SELECT, "warranty_claims", "warranty claim")
 _move = entity.transition_binder(
-    claim_row, spec=_CLAIM_SPEC, table="warranty_claims",
-    label="claim", entity="warranty_claim",
+    claim_row,
+    spec=_CLAIM_SPEC,
+    table="warranty_claims",
+    label="claim",
+    entity="warranty_claim",
 )
 
 
@@ -322,7 +325,9 @@ def _move_claim(
     store: Store, actor: str, code: str, target: str, allowed: tuple[str, ...]
 ) -> Payload:
     return _move(
-        store, actor, code,
+        store,
+        actor,
+        code,
         allowed_from=allowed,
         target=target,
         audit_action=f"claim.{target}",

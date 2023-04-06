@@ -35,18 +35,32 @@ def running(run: Runner, code: str = "PC-01") -> None:
 
 def test_campaign_target_must_be_catalogued_and_available(seeded: Runner) -> None:
     fleet(seeded)
-    assert err_status(seeded, "patch add PC-01 --title T --device-kind inverter_controller"
-                      " --target-version 9.9") == (2, "firmware_not_found")
-    assert err_status(seeded, "patch add PC-01 --title T --device-kind inverter_controller"
-                      " --target-version 1.x") == (2, "bad_version")
+    assert err_status(
+        seeded,
+        "patch add PC-01 --title T --device-kind inverter_controller" " --target-version 9.9",
+    ) == (2, "firmware_not_found")
+    assert err_status(
+        seeded,
+        "patch add PC-01 --title T --device-kind inverter_controller" " --target-version 1.x",
+    ) == (2, "bad_version")
     ok(seeded, "firmware status FW-01 withdrawn")
-    assert err(seeded, "patch add PC-01 --title T --device-kind inverter_controller"
-               " --target-version 1.10") == "firmware_withdrawn"
+    assert (
+        err(
+            seeded,
+            "patch add PC-01 --title T --device-kind inverter_controller" " --target-version 1.10",
+        )
+        == "firmware_withdrawn"
+    )
     ok(seeded, "firmware status FW-01 available")
     campaign = draft(seeded)
     assert campaign["status"] == "draft" and campaign["coverage_bp"] is None
-    assert err(seeded, "patch add PC-01 --title T --device-kind inverter_controller"
-               " --target-version 1.10") == "duplicate_code"
+    assert (
+        err(
+            seeded,
+            "patch add PC-01 --title T --device-kind inverter_controller" " --target-version 1.10",
+        )
+        == "duplicate_code"
+    )
     assert err(seeded, "patch approve PC-01", actor="security.lead") == "campaign_empty"
     assert err(seeded, "patch start PC-01") == "bad_transition"
     assert err(seeded, "patch show PC-99") == "patch_campaign_not_found"
@@ -104,9 +118,7 @@ def test_patch_device_updates_firmware_and_coverage(seeded: Runner) -> None:
         "note_required",
     )
     ok(seeded, "patch device-skip PC-01 --device DEV-02 --note AwaitingOutage")
-    assert err(seeded, "patch complete PC-01", actor="security.lead") == (
-        "segregation_of_duties"
-    )
+    assert err(seeded, "patch complete PC-01", actor="security.lead") == ("segregation_of_duties")
     completed = ok(seeded, "patch complete PC-01")["patch_campaign"]
     assert completed["status"] == "completed" and completed["coverage_bp"] == 5000
     assert err(seeded, "patch cancel PC-01") == "bad_transition"
@@ -114,8 +126,13 @@ def test_patch_device_updates_firmware_and_coverage(seeded: Runner) -> None:
     assert err(seeded, "vuln patched CVE-01") == "still_vulnerable"
     audit = ok(seeded, "audit --entity patch_campaign")["audit"]
     assert {row["action"] for row in audit} >= {
-        "patch.add", "patch.device_add", "patch.approved", "patch.in_progress",
-        "patch.device_patch", "patch.device_failed", "patch.device_skipped",
+        "patch.add",
+        "patch.device_add",
+        "patch.approved",
+        "patch.in_progress",
+        "patch.device_patch",
+        "patch.device_failed",
+        "patch.device_skipped",
         "patch.completed",
     }
     device_audit = ok(seeded, "audit --entity ot_device")["audit"]
@@ -150,17 +167,41 @@ def test_cyber_leaves_mutating_and_docs(seeded: Runner) -> None:
 
     leaves = leaf_commands(build_parser())
     expected_mutating = {
-        "otdevice add", "otdevice status", "firmware add", "firmware status",
-        "vuln add", "vuln accept", "vuln mitigate", "vuln patched", "vuln reopen",
-        "patch add", "patch device-add", "patch device-remove", "patch approve",
-        "patch start", "patch device-patch", "patch device-fail", "patch device-skip",
-        "patch complete", "patch cancel",
+        "otdevice add",
+        "otdevice status",
+        "firmware add",
+        "firmware status",
+        "vuln add",
+        "vuln accept",
+        "vuln mitigate",
+        "vuln patched",
+        "vuln reopen",
+        "patch add",
+        "patch device-add",
+        "patch device-remove",
+        "patch approve",
+        "patch start",
+        "patch device-patch",
+        "patch device-fail",
+        "patch device-skip",
+        "patch complete",
+        "patch cancel",
     }
     expected_reads = {
-        "otdevice list", "otdevice show", "otdevice behind", "otdevice zones",
-        "firmware list", "firmware show", "firmware rollout",
-        "vuln list", "vuln show", "vuln summary",
-        "vuln vulnerable", "vuln overdue", "patch list", "patch show",
+        "otdevice list",
+        "otdevice show",
+        "otdevice behind",
+        "otdevice zones",
+        "firmware list",
+        "firmware show",
+        "firmware rollout",
+        "vuln list",
+        "vuln show",
+        "vuln summary",
+        "vuln vulnerable",
+        "vuln overdue",
+        "patch list",
+        "patch show",
     }
     for leaf in expected_mutating:
         assert leaf in leaves and leaf in MUTATING, leaf
@@ -241,14 +282,23 @@ def test_viewer_cannot_mutate_cyber_registers(seeded: Runner) -> None:
     ok(seeded, "user add ADMIN1 --name Ada --role admin", actor="ADMIN1")
     ok(seeded, "user add VIEWER1 --name Vic --role viewer", actor="ADMIN1")
     status, payload, _ = seeded(
-        "otdevice", "add", "DEV-09", "--asset", "INV-01", "--kind", "rtu",
-        "--firmware-version", "1.0", "--zone", "field", actor="VIEWER1",
+        "otdevice",
+        "add",
+        "DEV-09",
+        "--asset",
+        "INV-01",
+        "--kind",
+        "rtu",
+        "--firmware-version",
+        "1.0",
+        "--zone",
+        "field",
+        actor="VIEWER1",
     )
     assert status == 1 and payload["error"] == "viewer_read_only"  # type: ignore[index]
     status, payload, _ = seeded("otdevice", "list", actor="VIEWER1")
     assert status == 0 and payload["count"] == 2  # type: ignore[index]
-    status, payload, _ = seeded("vuln", "vulnerable", "--as-of", "2026-01-02",
-                                actor="VIEWER1")
+    status, payload, _ = seeded("vuln", "vulnerable", "--as-of", "2026-01-02", actor="VIEWER1")
     assert status == 0
 
 
@@ -274,9 +324,7 @@ def test_patch_campaign_list_filters_and_text(seeded: Runner) -> None:
     ok(seeded, "patch cancel PC-02")
     drafts = ok(seeded, "patch list --status draft")["patch_campaigns"]
     assert [row["code"] for row in drafts] == ["PC-01"]
-    by_kind = ok(
-        seeded, "patch list --device-kind inverter_controller"
-    )["patch_campaigns"]
+    by_kind = ok(seeded, "patch list --device-kind inverter_controller")["patch_campaigns"]
     assert len(by_kind) == 2
     assert ok(seeded, "patch list --device-kind rtu")["count"] == 0
     status, _payload, text = seeded("patch", "show", "PC-01", as_json=False)

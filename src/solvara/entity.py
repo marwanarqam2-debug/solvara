@@ -395,8 +395,17 @@ def apply_status_change(
     if guard is not None:
         guard()
     _update_status(
-        store, actor, table, row, current, target, audit_action, entity,
-        audit_detail, extra=extra, touch=touch,
+        store,
+        actor,
+        table,
+        row,
+        current,
+        target,
+        audit_action,
+        entity,
+        audit_detail,
+        extra=extra,
+        touch=touch,
     )
 
 
@@ -442,8 +451,17 @@ def set_status(
     if guard is not None:
         guard(current_row)
     _update_status(
-        store, actor, table, current_row, current, target, audit_action, entity,
-        audit_detail, extra=extra, touch=touch,
+        store,
+        actor,
+        table,
+        current_row,
+        current,
+        target,
+        audit_action,
+        entity,
+        audit_detail,
+        extra=extra,
+        touch=touch,
     )
 
 

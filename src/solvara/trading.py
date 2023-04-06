@@ -72,8 +72,11 @@ _SPEC: entity.Spec = (
 position_row = entity.row_lookup(_SELECT, "trade_positions", "trade position")
 get_position = entity.presenter(position_row, _SPEC)
 _move = entity.transition_binder(
-    position_row, spec=_SPEC,
-    table="trade_positions", label="trade position", entity="trade_position",
+    position_row,
+    spec=_SPEC,
+    table="trade_positions",
+    label="trade position",
+    entity="trade_position",
 )
 
 
@@ -206,7 +209,9 @@ def close_position(
         }
 
     return _move(
-        store, actor, code,
+        store,
+        actor,
+        code,
         allowed_from=("open",),
         target="closed",
         audit_action="trade.close",
@@ -218,7 +223,9 @@ def close_position(
 def settle_position(store: Store, actor: str, code: str) -> Payload:
     """Settle a closed position; the closer cannot settle their own."""
     return _move(
-        store, actor, code,
+        store,
+        actor,
+        code,
         allowed_from=("closed",),
         target="settled",
         audit_action="trade.settle",

@@ -154,8 +154,17 @@ def test_price_register_show_list_and_errors(seeded: Runner) -> None:
 
 def completeness(run: Runner, as_json: bool = True) -> tuple[int, object, str]:
     return run(
-        "market", "completeness", "--region", "GB", "--kind", "day_ahead",
-        "--from", FROM, "--to", TO4, as_json=as_json,
+        "market",
+        "completeness",
+        "--region",
+        "GB",
+        "--kind",
+        "day_ahead",
+        "--from",
+        FROM,
+        "--to",
+        TO4,
+        as_json=as_json,
     )
 
 

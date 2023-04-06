@@ -64,8 +64,11 @@ _SETTLEMENT_SPEC: entity.Spec = (
 settlement_row = entity.row_lookup(_SETTLEMENT_SELECT, "ppa_settlements", "ppa settlement")
 get_settlement = entity.presenter(settlement_row, _SETTLEMENT_SPEC)
 _move = entity.transition_binder(
-    settlement_row, spec=_SETTLEMENT_SPEC,
-    table="ppa_settlements", label="ppa settlement", entity="ppa_settlement",
+    settlement_row,
+    spec=_SETTLEMENT_SPEC,
+    table="ppa_settlements",
+    label="ppa settlement",
+    entity="ppa_settlement",
 )
 
 
@@ -215,7 +218,9 @@ def finalize_settlement(
             )
 
     return _move(
-        store, actor, code,
+        store,
+        actor,
+        code,
         allowed_from=("draft",),
         target="finalized",
         audit_action="ppa.finalize",
@@ -232,7 +237,9 @@ def void_settlement(store: Store, actor: str, code: str, *, reason: str) -> Payl
     if not reason:
         raise ValidationError("voiding a PPA settlement requires a reason", code="note_required")
     return _move(
-        store, actor, code,
+        store,
+        actor,
+        code,
         allowed_from=("draft", "finalized"),
         target="void",
         audit_action="ppa.void",

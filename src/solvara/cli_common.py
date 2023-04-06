@@ -172,12 +172,11 @@ def _status_result(
     )
 
 
-def _build_window(
-    build: WindowBuild, args: argparse.Namespace, store: Store
-) -> Payload:
+def _build_window(build: WindowBuild, args: argparse.Namespace, store: Store) -> Payload:
     """Run one --from/--to window build with parsed bounds."""
     return build(
-        args, store,
+        args,
+        store,
         parse_instant(str(args.from_at), "from"),
         parse_instant(str(args.to_at), "to"),
     )

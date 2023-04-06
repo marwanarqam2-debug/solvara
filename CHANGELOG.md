@@ -5,6 +5,22 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.35.0] - 2023-12-24
+
+### Added
+
+- Carbon credit registry (schema v28): carbon projects, credit
+  batches with unique serial ranges, second-person transfers with
+  quantity reservation, retirements with certificate references, and
+  a scoped emissions inventory; summary, serial lookup, net-position,
+  aging and ledger reporting.
+
+## [0.34.1] - 2023-12-24
+
+### Fixed
+
+- Schema-version assertions track the live schema.
+
 ## [0.34.0] - 2023-12-24
 
 ### Added

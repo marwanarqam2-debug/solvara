@@ -44,10 +44,12 @@ list_firmware = entity.lister(
     _FIRMWARE_SPEC,
     "firmware_releases.device_kind, firmware_releases.released_on, firmware_releases.code",
     (
-        ("device_kind", "firmware_releases.device_kind",
-         validate.choice_filter(DEVICE_KINDS, "device_kind")),
-        ("status", "firmware_releases.status",
-         validate.choice_filter(FIRMWARE_STATUSES, "status")),
+        (
+            "device_kind",
+            "firmware_releases.device_kind",
+            validate.choice_filter(DEVICE_KINDS, "device_kind"),
+        ),
+        ("status", "firmware_releases.status", validate.choice_filter(FIRMWARE_STATUSES, "status")),
     ),
 )
 
@@ -154,8 +156,6 @@ def behind_report(store: Store, *, device_kind: str | None = None) -> Payload:
     }
 
 
-
-
 def rollout_report(store: Store) -> Payload:
     """Fleet firmware spread per kind: versions in use and latest share."""
     kinds: list[Payload] = []
@@ -164,11 +164,7 @@ def rollout_report(store: Store) -> Payload:
         release = latest_firmware(store, kind)
         latest = str(release["version"]) if release is not None else None
         versions: dict[str, int] = {}
-        devices = [
-            row
-            for row in device_rows(store, {"kind": kind})
-            if row["status"] != "retired"
-        ]
+        devices = [row for row in device_rows(store, {"kind": kind}) if row["status"] != "retired"]
         for row in devices:
             version = str(row["firmware_version"])
             versions[version] = versions.get(version, 0) + 1
@@ -189,9 +185,7 @@ def rollout_report(store: Store) -> Payload:
                 "device_kind": kind,
                 "latest_version": latest,
                 "device_count": len(devices),
-                "versions": dict(
-                    sorted(versions.items(), key=lambda item: parse_version(item[0]))
-                ),
+                "versions": dict(sorted(versions.items(), key=lambda item: parse_version(item[0]))),
                 "on_latest_count": on_latest,
                 "on_latest_bp": share,
                 "on_latest": format_bp(share),

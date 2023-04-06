@@ -51,8 +51,11 @@ _ACCESS_SPEC: entity.Spec = (
 )
 access_row = entity.row_lookup(_ACCESS_SELECT, "access_permits", "access permit")
 _move = entity.transition_binder(
-    access_row, spec=_ACCESS_SPEC, table="access_permits",
-    label="access permit", entity="access_permit",
+    access_row,
+    spec=_ACCESS_SPEC,
+    table="access_permits",
+    label="access permit",
+    entity="access_permit",
 )
 
 
@@ -144,7 +147,9 @@ def _access_transition(
     store: Store, actor: str, code: str, *, allowed_from: tuple[str, ...], target: str
 ) -> Payload:
     return _move(
-        store, actor, code,
+        store,
+        actor,
+        code,
         allowed_from=allowed_from,
         target=target,
         audit_action=f"access.{target}",

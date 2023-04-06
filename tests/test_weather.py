@@ -394,8 +394,7 @@ def suspects_report(run: Runner) -> dict:  # type: ignore[type-arg]
     return report_payload(
         run,
         "suspects",
-        "weather suspects --site SITE-01 --from 2026-06-01T00:00:00Z"
-        " --to 2026-06-02T00:00:00Z",
+        "weather suspects --site SITE-01 --from 2026-06-01T00:00:00Z" " --to 2026-06-02T00:00:00Z",
         expect=1,
     )
 

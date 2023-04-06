@@ -61,8 +61,10 @@ _FROM = _F("--from", kw="period_start", dest="from_at", **cf.REQ)
 _TO = _F("--to", kw="period_end", dest="to_at", **cf.REQ)
 _REGION = _F("--region", **cf.REQ)
 _PRICE_FIELD = _F(
-    "--price-usd-per-kwh", kw="price_micro_cents_per_kwh",
-    conv=cf.price("price"), **cf.REQ,
+    "--price-usd-per-kwh",
+    kw="price_micro_cents_per_kwh",
+    conv=cf.price("price"),
+    **cf.REQ,
 )
 _KIND = _F("--kind", choices=market.PRICE_KINDS, **cf.REQ)
 _SERIES = (_REGION, _KIND, _FROM, _TO)

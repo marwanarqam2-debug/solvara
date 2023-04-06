@@ -48,11 +48,13 @@ list_vulns = entity.lister(
     _SPEC,
     "vulnerabilities.disclosed_on, vulnerabilities.code",
     (
-        ("device_kind", "vulnerabilities.device_kind",
-         validate.choice_filter(DEVICE_KINDS, "device_kind")),
+        (
+            "device_kind",
+            "vulnerabilities.device_kind",
+            validate.choice_filter(DEVICE_KINDS, "device_kind"),
+        ),
         ("status", "vulnerabilities.status", validate.choice_filter(VULN_STATUSES, "status")),
-        ("severity", "vulnerabilities.severity",
-         validate.choice_filter(SEVERITIES, "severity")),
+        ("severity", "vulnerabilities.severity", validate.choice_filter(SEVERITIES, "severity")),
     ),
 )
 
@@ -75,13 +77,11 @@ def parse_affected(text: str) -> tuple[str, ...]:
     for raw in text.split(","):
         entry = raw.strip()
         prefix = "<=" if entry.startswith("<=") else "<" if entry.startswith("<") else ""
-        version = entry[len(prefix):].strip()
+        version = entry[len(prefix) :].strip()
         canonical = ".".join(str(part) for part in parse_version(version, "affected_versions"))
         entries.append(prefix + canonical)
     if not entries or len(set(entries)) != len(entries):
-        raise ValidationError(
-            "affected_versions must list each version once", code="bad_version"
-        )
+        raise ValidationError("affected_versions must list each version once", code="bad_version")
     return tuple(entries)
 
 
@@ -154,17 +154,23 @@ def affected_devices(store: Store, vuln: Row) -> list[Row]:
 
 
 _move = entity.transition_binder(
-    vuln_row, spec=_SPEC, table="vulnerabilities",
-    label="vulnerability", entity="vulnerability",
+    vuln_row,
+    spec=_SPEC,
+    table="vulnerabilities",
+    label="vulnerability",
+    entity="vulnerability",
 )
 
 
 def accept_vuln(store: Store, actor: str, code: str) -> Payload:
     """Risk acceptance is a second person, never the reporter."""
     return _move(
-        store, actor, code,
+        store,
+        actor,
+        code,
         allowed_from=("open", "mitigated"),
-        target="accepted", audit_action="vuln.accepted",
+        target="accepted",
+        audit_action="vuln.accepted",
         extra={"accepted_by": actor, "accepted_at": now_stamp()},
         guard=lambda row: entity.require_second_person(
             row["created_by"], actor, "the reporter cannot accept their own vulnerability"
@@ -174,8 +180,12 @@ def accept_vuln(store: Store, actor: str, code: str) -> Payload:
 
 def mitigate_vuln(store: Store, actor: str, code: str) -> Payload:
     return _move(
-        store, actor, code, allowed_from=("open",),
-        target="mitigated", audit_action="vuln.mitigated",
+        store,
+        actor,
+        code,
+        allowed_from=("open",),
+        target="mitigated",
+        audit_action="vuln.mitigated",
     )
 
 
@@ -192,16 +202,24 @@ def mark_patched(store: Store, actor: str, code: str) -> Payload:
             )
 
     return _move(
-        store, actor, code, allowed_from=("open", "mitigated"),
-        target="patched", audit_action="vuln.patched", guard=guard,
+        store,
+        actor,
+        code,
+        allowed_from=("open", "mitigated"),
+        target="patched",
+        audit_action="vuln.patched",
+        guard=guard,
     )
 
 
 def reopen_vuln(store: Store, actor: str, code: str) -> Payload:
     return _move(
-        store, actor, code,
+        store,
+        actor,
+        code,
         allowed_from=("patched", "mitigated", "accepted"),
-        target="open", audit_action="vuln.open",
+        target="open",
+        audit_action="vuln.open",
         extra={"accepted_by": None, "accepted_at": None},
     )
 
@@ -211,8 +229,7 @@ def _exposures(store: Store, as_of: str) -> list[Payload]:
     day = parse_day(as_of, "as_of")
     items: list[Payload] = []
     vulns = store.fetch_all(
-        f"{_SELECT} WHERE status IN ('open', 'mitigated')"
-        " ORDER BY disclosed_on, code"
+        f"{_SELECT} WHERE status IN ('open', 'mitigated')" " ORDER BY disclosed_on, code"
     )
     for vuln in vulns:
         disclosed = parse_day(str(vuln["disclosed_on"]))
@@ -247,9 +264,7 @@ def vulnerable_report(store: Store, *, as_of: str) -> Payload:
     """Affected live devices; critical unpatched exposure is the alarm."""
     items = _exposures(store, as_of)
     critical = [
-        item
-        for item in items
-        if item["severity"] == "critical" and item["vuln_status"] == "open"
+        item for item in items if item["severity"] == "critical" and item["vuln_status"] == "open"
     ]
     return {
         "as_of": parse_day(as_of, "as_of").isoformat(),

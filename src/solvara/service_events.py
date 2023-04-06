@@ -63,9 +63,12 @@ _SPEC: entity.Spec = (
 event_row = entity.row_lookup(_SELECT, "service_events", "service event")
 get_event = entity.presenter(event_row, _SPEC)
 _move = entity.transition_binder(
-    event_row, spec=_SPEC, table="service_events", label="service event", entity="service_event",
+    event_row,
+    spec=_SPEC,
+    table="service_events",
+    label="service event",
+    entity="service_event",
 )
-
 
 
 def list_events(
@@ -194,7 +197,9 @@ def _record_outcome(store: Store, actor: str, code: str, target: str, delivered_
             )
 
     return _move(
-        store, actor, code,
+        store,
+        actor,
+        code,
         allowed_from=("instructed",),
         target=target,
         audit_action=f"serviceevent.{target}",
@@ -231,7 +236,9 @@ def verify_event(store: Store, actor: str, code: str) -> Payload:
         )
 
     return _move(
-        store, actor, code,
+        store,
+        actor,
+        code,
         allowed_from=("delivered", "failed"),
         target="verified",
         audit_action="serviceevent.verify",

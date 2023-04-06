@@ -33,8 +33,15 @@ def add_device(run: Runner, code: str = "DEV-01", **over: str) -> dict:  # type:
 
 def add_firmware(run: Runner, code: str = "FW-01", version: str = "1.10", **over: str) -> dict:  # type: ignore[type-arg]
     argv = [
-        "firmware", "add", code, "--device-kind", over.pop("--device-kind", "inverter_controller"),
-        "--version", version, "--released-on", over.pop("--released-on", "2026-01-01"),
+        "firmware",
+        "add",
+        code,
+        "--device-kind",
+        over.pop("--device-kind", "inverter_controller"),
+        "--version",
+        version,
+        "--released-on",
+        over.pop("--released-on", "2026-01-01"),
     ]
     for flag, value in over.items():
         argv += [flag] if value == "" else [flag, value]
@@ -87,8 +94,17 @@ def test_version_parse_refuses_non_numeric(bad: str) -> None:
 
 @pytest.mark.parametrize(
     ("cvss_bp", "band"),
-    [(0, "none"), (1, "low"), (3999, "low"), (4000, "medium"), (6999, "medium"),
-     (7000, "high"), (8999, "high"), (9000, "critical"), (10000, "critical")],
+    [
+        (0, "none"),
+        (1, "low"),
+        (3999, "low"),
+        (4000, "medium"),
+        (6999, "medium"),
+        (7000, "high"),
+        (8999, "high"),
+        (9000, "critical"),
+        (10000, "critical"),
+    ],
 )
 def test_severity_bands_from_cvss_bp(cvss_bp: int, band: str) -> None:
     assert severity_for_cvss(cvss_bp) == band
@@ -119,20 +135,49 @@ def test_device_registration_rules(seeded: Runner) -> None:
     device = add_device(seeded, **{"--ip-ref": "10.0.0.1", "--firmware-version": "01.09"})
     assert device["firmware_version"] == "1.9" and device["zone_allowed"] is True
     assert device["site"] == "SITE-01" and device["status"] == "active"
-    assert err(seeded, "otdevice add DEV-02 --asset INV-01 --kind rtu"
-               " --firmware-version 1.0 --zone field --ip-ref 10.0.0.1") == "duplicate_ip_ref"
-    assert err(seeded, "otdevice add DEV-01 --asset INV-01 --kind rtu"
-               " --firmware-version 1.0 --zone field") == "duplicate_code"
-    assert err(seeded, "otdevice add DEV-03 --asset PV-01 --kind inverter_controller"
-               " --firmware-version 1.0 --zone field") == "device_asset_mismatch"
-    assert err_status(seeded, "otdevice add DEV-04 --asset INV-01 --kind rtu"
-                      " --firmware-version 1.x --zone field") == (2, "bad_version")
-    assert err(seeded, "otdevice add DEV-05 --asset NOPE-01 --kind rtu"
-               " --firmware-version 1.0 --zone field") == "asset_not_found"
+    assert (
+        err(
+            seeded,
+            "otdevice add DEV-02 --asset INV-01 --kind rtu"
+            " --firmware-version 1.0 --zone field --ip-ref 10.0.0.1",
+        )
+        == "duplicate_ip_ref"
+    )
+    assert (
+        err(
+            seeded,
+            "otdevice add DEV-01 --asset INV-01 --kind rtu" " --firmware-version 1.0 --zone field",
+        )
+        == "duplicate_code"
+    )
+    assert (
+        err(
+            seeded,
+            "otdevice add DEV-03 --asset PV-01 --kind inverter_controller"
+            " --firmware-version 1.0 --zone field",
+        )
+        == "device_asset_mismatch"
+    )
+    assert err_status(
+        seeded,
+        "otdevice add DEV-04 --asset INV-01 --kind rtu" " --firmware-version 1.x --zone field",
+    ) == (2, "bad_version")
+    assert (
+        err(
+            seeded,
+            "otdevice add DEV-05 --asset NOPE-01 --kind rtu" " --firmware-version 1.0 --zone field",
+        )
+        == "asset_not_found"
+    )
     ok(seeded, "asset add INV-02 --site SITE-01 --kind inverter --name Old --rated-kw 10")
     ok(seeded, "asset status INV-02 decommissioned")
-    assert err(seeded, "otdevice add DEV-06 --asset INV-02 --kind rtu"
-               " --firmware-version 1.0 --zone field") == "asset_closed"
+    assert (
+        err(
+            seeded,
+            "otdevice add DEV-06 --asset INV-02 --kind rtu" " --firmware-version 1.0 --zone field",
+        )
+        == "asset_closed"
+    )
 
 
 def test_device_status_lifecycle_and_filters(seeded: Runner) -> None:
@@ -185,16 +230,20 @@ def test_firmware_catalogue_and_behind_report(seeded: Runner) -> None:
     add_firmware(seeded, "FW-09", "1.9")
     latest = add_firmware(seeded, "FW-10", "1.10", **{"--critical": ""})
     assert latest["critical"] is True
-    assert err(seeded, "firmware add FW-11 --device-kind inverter_controller"
-               " --version 01.10 --released-on 2026-02-01") == "duplicate_firmware"
+    assert (
+        err(
+            seeded,
+            "firmware add FW-11 --device-kind inverter_controller"
+            " --version 01.10 --released-on 2026-02-01",
+        )
+        == "duplicate_firmware"
+    )
     report = report_payload(seeded, "behind", "otdevice behind", expect=1)
     assert report["count"] == 1 and report["critical_count"] == 1
     assert report["devices"][0]["code"] == "DEV-01"
     assert report["latest"]["inverter_controller"] == "1.10"
     assert report["latest"]["rtu"] is None
-    filtered = report_payload(
-        seeded, "behind", "otdevice behind --device-kind rtu"
-    )
+    filtered = report_payload(seeded, "behind", "otdevice behind --device-kind rtu")
     assert filtered["count"] == 0 and set(filtered["latest"]) == {"rtu"}
     ok(seeded, "firmware status FW-10 withdrawn")
     assert err(seeded, "firmware status FW-10 withdrawn") == "already_in_status"
@@ -243,19 +292,28 @@ def test_vulnerability_sla_and_critical_exit(seeded: Runner) -> None:
 def test_vulnerability_validation_and_sla_bands(seeded: Runner) -> None:
     add_inverter(seeded)
     add_device(seeded, **{"--kind": "rtu", "--zone": "field", "--firmware-version": "2.0"})
-    high = add_vuln(seeded, "CVE-H", **{"--device-kind": "rtu", "--cvss-bp": "7500",
-                                        "--affected-versions": "2.0"})
+    high = add_vuln(
+        seeded,
+        "CVE-H",
+        **{"--device-kind": "rtu", "--cvss-bp": "7500", "--affected-versions": "2.0"},
+    )
     assert high["severity"] == "high"
     report = report_payload(seeded, "overdue", "vuln overdue --as-of 2026-01-31")
     assert report["count"] == 0  # high SLA is 30 days: due 2026-01-31
     report = report_payload(seeded, "overdue", "vuln overdue --as-of 2026-02-01", expect=1)
     assert report["exposures"][0]["sla_due_on"] == "2026-01-31"
-    assert err_status(seeded, "vuln add CVE-X --device-kind rtu --title T"
-                      " --affected-versions 2.0 --cvss-bp 10001"
-                      " --disclosed-on 2026-01-01") == (2, "cvss_out_of_range")
-    assert err_status(seeded, "vuln add CVE-X --device-kind rtu --title T"
-                      " --affected-versions 2.x --cvss-bp 5000"
-                      " --disclosed-on 2026-01-01") == (2, "bad_version")
+    assert err_status(
+        seeded,
+        "vuln add CVE-X --device-kind rtu --title T"
+        " --affected-versions 2.0 --cvss-bp 10001"
+        " --disclosed-on 2026-01-01",
+    ) == (2, "cvss_out_of_range")
+    assert err_status(
+        seeded,
+        "vuln add CVE-X --device-kind rtu --title T"
+        " --affected-versions 2.x --cvss-bp 5000"
+        " --disclosed-on 2026-01-01",
+    ) == (2, "bad_version")
 
 
 def test_vulnerability_summary_posture(seeded: Runner) -> None:
@@ -266,9 +324,7 @@ def test_vulnerability_summary_posture(seeded: Runner) -> None:
     ok(seeded, "vuln mitigate CVE-02")
     report = report_payload(seeded, "summary", "vuln summary --as-of 2026-01-20", expect=1)
     assert report["total"] == 2 and report["open_critical_count"] == 1
-    assert report["by_status"] == {
-        "open": 1, "patched": 0, "mitigated": 1, "accepted": 0
-    }
+    assert report["by_status"] == {"open": 1, "patched": 0, "mitigated": 1, "accepted": 0}
     assert report["by_severity"]["critical"]["open"] == 1
     assert report["by_severity"]["medium"]["mitigated"] == 1
     assert report["exposure_count"] == 2 and report["affected_device_count"] == 1
@@ -308,9 +364,7 @@ def test_empty_register_reports_are_clean(seeded: Runner) -> None:
     rollout = report_payload(seeded, "rollout", "firmware rollout")
     assert rollout["behind_count"] == 0
     assert all(row["device_count"] == 0 for row in rollout["kinds"])
-    vulnerable = report_payload(
-        seeded, "vulnerable", "vuln vulnerable --as-of 2026-01-01"
-    )
+    vulnerable = report_payload(seeded, "vulnerable", "vuln vulnerable --as-of 2026-01-01")
     assert vulnerable["count"] == 0 and vulnerable["device_count"] == 0
     overdue = report_payload(seeded, "overdue", "vuln overdue --as-of 2026-01-01")
     assert overdue["count"] == 0 and overdue["critical_count"] == 0
@@ -318,9 +372,7 @@ def test_empty_register_reports_are_clean(seeded: Runner) -> None:
 
 def test_switch_may_sit_in_dmz_but_controller_may_not(seeded: Runner) -> None:
     add_inverter(seeded)
-    switch = add_device(
-        seeded, "DEV-SW", **{"--kind": "network_switch", "--zone": "dmz"}
-    )
+    switch = add_device(seeded, "DEV-SW", **{"--kind": "network_switch", "--zone": "dmz"})
     assert switch["zone_allowed"] is True
     controller = add_device(seeded, "DEV-CTL", **{"--zone": "dmz"})
     assert controller["zone_allowed"] is False
@@ -332,14 +384,15 @@ def test_switch_may_sit_in_dmz_but_controller_may_not(seeded: Runner) -> None:
 def test_firmware_version_canonicalisation_in_catalogue(seeded: Runner) -> None:
     release = add_firmware(seeded, "FW-CANON", "02.04.01")
     assert release["version"] == "2.4.1"
-    assert err(
-        seeded,
-        "firmware add FW-DUP --device-kind inverter_controller"
-        " --version 2.4.1 --released-on 2026-02-01",
-    ) == "duplicate_firmware"
-    other_kind = add_firmware(
-        seeded, "FW-RTU", "2.4.1", **{"--device-kind": "rtu"}
+    assert (
+        err(
+            seeded,
+            "firmware add FW-DUP --device-kind inverter_controller"
+            " --version 2.4.1 --released-on 2026-02-01",
+        )
+        == "duplicate_firmware"
     )
+    other_kind = add_firmware(seeded, "FW-RTU", "2.4.1", **{"--device-kind": "rtu"})
     assert other_kind["device_kind"] == "rtu"
 
 
@@ -348,14 +401,10 @@ def test_vuln_affected_list_canonicalised_and_sorted_exposure(
 ) -> None:
     add_inverter(seeded)
     add_device(seeded)
-    vuln = add_vuln(
-        seeded, **{"--affected-versions": "01.09, <1.10", "--cvss-bp": "0"}
-    )
+    vuln = add_vuln(seeded, **{"--affected-versions": "01.09, <1.10", "--cvss-bp": "0"})
     assert vuln["affected_versions"] == "1.9,<1.10"
     assert vuln["severity"] == "none" and vuln["cvss"] == "0.0"
-    report = report_payload(
-        seeded, "vulnerable", "vuln vulnerable --as-of 2026-06-01"
-    )
+    report = report_payload(seeded, "vulnerable", "vuln vulnerable --as-of 2026-06-01")
     assert report["count"] == 1 and report["critical_unpatched_count"] == 0
     assert report["exposures"][0]["sla_due_on"] == "2027-01-01"
 

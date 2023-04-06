@@ -123,9 +123,7 @@ def add_device(
                 code="device_asset_mismatch",
             )
         if ip_ref:
-            clash = store.fetch_one(
-                "SELECT code FROM ot_devices WHERE ip_ref = ?", (ip_ref,)
-            )
+            clash = store.fetch_one("SELECT code FROM ot_devices WHERE ip_ref = ?", (ip_ref,))
             if clash is not None:
                 raise ConflictError(
                     f"ip_ref {ip_ref} is already registered to {clash['code']}",

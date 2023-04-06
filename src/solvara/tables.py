@@ -95,6 +95,11 @@ TABLE_ORDER = (
     "training_records",
     "report_packs",
     "pack_lines",
+    "carbon_projects",
+    "credit_batches",
+    "credit_transfers",
+    "credit_retirements",
+    "emissions_inventory",
     "users",
     "audit_log",
 )
