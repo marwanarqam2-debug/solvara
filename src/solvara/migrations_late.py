@@ -1506,8 +1506,8 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 note TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
-                CHECK ((status IN ('delivered','invoiced'))
-                    = (delivered_by IS NOT NULL)),
+                CHECK (status NOT IN ('delivered','invoiced')
+                    OR delivered_by IS NOT NULL),
                 CHECK ((status = 'invoiced') = (invoiced_by IS NOT NULL)),
                 CHECK ((status = 'invoiced') = (invoiced_cents IS NOT NULL)),
                 CHECK ((status = 'cancelled') = (cancelled_by IS NOT NULL))
