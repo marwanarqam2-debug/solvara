@@ -5,6 +5,16 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.36.0] - 2023-12-24
+
+### Added
+
+- OT cyber security (schema v29): OT device register with network
+  zones and segmentation checks, firmware releases with exact version
+  ordering, vulnerability register with CVSS severity, SLA deadlines
+  and second-person risk acceptance, and patch campaigns with
+  enrolment guards, second-person approval and coverage reporting.
+
 ## [0.35.0] - 2023-12-24
 
 ### Added
