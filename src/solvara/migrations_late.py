@@ -1455,7 +1455,7 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 note TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
-                CHECK ((status = 'cancelled') = (cancelled_by IS NULL)),
+                CHECK ((status = 'cancelled') = (cancelled_by IS NOT NULL)),
                 CHECK ((cancelled_by IS NULL) = (cancelled_on IS NULL))
             )
             """,
