@@ -447,6 +447,9 @@ def set_production_status(
     day = parse_day(on, "confirmed_on").isoformat() if on else now_utc().date().isoformat()
     with store.transaction():
         row = production_row(store, code)
+        entity.check_transition(
+            "hydrogen production", code, str(row["status"]), target, PRODUCTION_TRANSITIONS
+        )
         extra: dict[str, object] = {}
         if target == "confirmed":
             entity.require_second_person(
