@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from solvara import hydrogen, hydrogen_quality, hydrogen_reports, hydrogen_storage, offtake
-from solvara.cli_common import Columns, SubParsers, command_group
+from solvara.cli_common import Columns, CommandSpec, SubParsers, command_group
 from solvara.cli_fields import (
     REQ,
+    FieldSpec,
     entity_command,
     field,
     lines_report_command,
@@ -115,6 +118,24 @@ _STORAGE_FILTER = _F("--storage", kw="storage_code")
 _CONTRACT_FILTER = _F("--contract", kw="contract_code")
 _ELECTROLYSER_FILTER = _F("--electrolyser", kw="electrolyser_code")
 _KG = _F("--quantity-kg", kw="quantity_kg_milli", conv=milli("quantity_kg"), **REQ)
+
+
+def _status_leaf(
+    name: str,
+    help_text: str,
+    key: str,
+    fn: Callable[..., Payload],
+    statuses: tuple[str, ...],
+    extra: tuple[FieldSpec, ...] = (),
+) -> CommandSpec:
+    """Lifecycle leaf: code + status choices (+ optional extra fields)."""
+    return status_command(
+        name,
+        help_text,
+        key,
+        fn,
+        (_F("code"), _F("status", choices=statuses), *extra),
+    )
 
 
 def _summary_lines(report: Payload) -> list[str]:
@@ -273,12 +294,12 @@ def _electrolyser_group(sub: SubParsers) -> None:
                 ),
             ),
             _R("show", "show one electrolyser", *unit, hydrogen.get_electrolyser, _CODE_ONLY),
-            status_command(
+            _status_leaf(
                 "status",
                 "commissioning/operational/maintenance/decommissioned",
                 "electrolyser",
                 hydrogen.set_electrolyser_status,
-                (_F("code"), _F("status", choices=hydrogen.ELECTROLYSER_STATUSES)),
+                hydrogen.ELECTROLYSER_STATUSES,
             ),
         ),
     )
@@ -337,16 +358,13 @@ def _hydrogen_group(sub: SubParsers) -> None:
                 hydrogen.get_production,
                 _CODE_ONLY,
             ),
-            status_command(
+            _status_leaf(
                 "production-status",
                 "draft -> confirmed (second person) -> locked",
                 "hydrogen_production",
                 hydrogen.set_production_status,
-                (
-                    _F("code"),
-                    _F("status", choices=hydrogen.PRODUCTION_STATUSES),
-                    _ON,
-                ),
+                hydrogen.PRODUCTION_STATUSES,
+                (_ON,),
             ),
             lines_report_command(
                 "summary",
@@ -417,12 +435,12 @@ def _storage_group(sub: SubParsers) -> None:
             _R(
                 "show", "show one storage vessel", *vessel, hydrogen_storage.get_storage, _CODE_ONLY
             ),
-            status_command(
+            _status_leaf(
                 "status",
                 "in_service/inspection/out_of_service (drain first)",
                 "hydrogen_storage",
                 hydrogen_storage.set_storage_status,
-                (_F("code"), _F("status", choices=hydrogen_storage.STORAGE_STATUSES)),
+                hydrogen_storage.STORAGE_STATUSES,
             ),
             _E(
                 "movement-add",
@@ -568,12 +586,12 @@ def _offtake_group(sub: SubParsers) -> None:
                 offtake.get_contract,
                 _CODE_ONLY,
             ),
-            status_command(
+            _status_leaf(
                 "contract-status",
                 "draft/active/suspended/expired/terminated",
                 "offtake_contract",
                 offtake.set_contract_status,
-                (_F("code"), _F("status", choices=offtake.CONTRACT_STATUSES)),
+                offtake.CONTRACT_STATUSES,
             ),
             _E(
                 "delivery-add",

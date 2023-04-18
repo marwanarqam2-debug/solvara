@@ -182,7 +182,7 @@ list_projects = entity.presenting_lister(
 )
 
 
-_list_batches_base = entity.lister(
+_list_batches_presented = entity.presenting_lister(
     "list_batches",
     _BATCH_SELECT,
     _BATCH_SPEC,
@@ -192,6 +192,7 @@ _list_batches_base = entity.lister(
         ("site_code", "sites.code", validate.optional_code),
         ("status", "credit_batches.status", validate.choice_filter(BATCH_STATUSES, "status")),
     ),
+    get_batch,
 )
 
 
@@ -203,10 +204,12 @@ def list_batches(
     status: str | None = None,
     vintage_year: int | None = None,
 ) -> list[Payload]:
-    rows = _list_batches_base(store, project_code=project_code, site_code=site_code, status=status)
+    rows = _list_batches_presented(
+        store, project_code=project_code, site_code=site_code, status=status
+    )
     if vintage_year is not None:
         rows = [row for row in rows if row["vintage_year"] == vintage_year]
-    return [get_batch(store, str(row["code"])) for row in rows]
+    return rows
 
 
 def _require_vintage_year(year: int, field: str) -> int:
