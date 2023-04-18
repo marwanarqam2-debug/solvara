@@ -46,7 +46,6 @@ def _movement_select(table: str) -> str:
     )
 
 
-_SPEC_TAIL: entity.Spec = ("note", "created_at")
 _SPEC_HEAD: entity.Spec = (
     "code",
     ("batch", "batch_code"),
@@ -64,7 +63,7 @@ _TRANSFER_SPEC: entity.Spec = (
     "approved_by",
     "decided_on",
     "completed_on",
-    *_SPEC_TAIL,
+    *entity.SPEC_TAIL,
 )
 transfer_row = entity.row_lookup(
     _movement_select("credit_transfers"), "credit_transfers", "credit transfer"
@@ -81,7 +80,7 @@ _RETIREMENT_SPEC: entity.Spec = (
     "recorded_by",
     "cancelled_by",
     "cancelled_on",
-    *_SPEC_TAIL,
+    *entity.SPEC_TAIL,
 )
 retirement_row = entity.row_lookup(
     _movement_select("credit_retirements"), "credit_retirements", "credit retirement"

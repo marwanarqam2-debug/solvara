@@ -32,7 +32,6 @@ DELIVERY_STATUSES = ("scheduled", "delivered", "invoiced", "cancelled")
 # Deliveries that count toward a month's offtake fulfilment.
 FULFILLED_STATUSES = ("delivered", "invoiced")
 
-_SPEC_TAIL: entity.Spec = ("note", "created_at")
 _CONTRACT_SELECT = (
     "SELECT offtake_contracts.*, sites.code AS site_code FROM offtake_contracts"
     " JOIN sites ON sites.id = offtake_contracts.site_id"
@@ -51,7 +50,7 @@ _CONTRACT_SPEC: entity.Spec = (
     entity.bp_field("take_or_pay_percent", "take_or_pay_bp"),
     "status",
     "created_by",
-    *_SPEC_TAIL,
+    *entity.SPEC_TAIL,
 )
 contract_row = entity.row_lookup(_CONTRACT_SELECT, "offtake_contracts", "offtake contract")
 
@@ -81,7 +80,7 @@ _DELIVERY_SPEC: entity.Spec = (
     "delivered_by",
     "invoiced_by",
     "cancelled_by",
-    *_SPEC_TAIL,
+    *entity.SPEC_TAIL,
 )
 delivery_row = entity.row_lookup(_DELIVERY_SELECT, "offtake_deliveries", "offtake delivery")
 
@@ -168,7 +167,7 @@ def get_contract(store: Store, code: str) -> Payload:
     return present_contract(store, contract_row(store, code))
 
 
-_list_contracts_base = entity.lister(
+list_contracts = entity.presenting_lister(
     "list_contracts",
     _CONTRACT_SELECT,
     _CONTRACT_SPEC,
@@ -182,12 +181,8 @@ _list_contracts_base = entity.lister(
         ),
         ("counterparty", "offtake_contracts.counterparty", validate.name_filter("counterparty")),
     ),
+    get_contract,
 )
-
-
-def list_contracts(store: Store, **filters: str | None) -> list[Payload]:
-    rows = _list_contracts_base(store, **filters)
-    return [get_contract(store, str(row["code"])) for row in rows]
 
 
 def add_contract(

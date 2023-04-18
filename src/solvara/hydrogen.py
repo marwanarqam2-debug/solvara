@@ -63,7 +63,6 @@ PRODUCTION_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "locked": (),
 }
 
-_SPEC_TAIL: entity.Spec = ("note", "created_at")
 _ELECTROLYSER_SELECT = (
     "SELECT electrolysers.*, sites.code AS site_code FROM electrolysers"
     " JOIN sites ON sites.id = electrolysers.site_id"
@@ -80,7 +79,7 @@ _ELECTROLYSER_SPEC: entity.Spec = (
     "status",
     "commissioned_on",
     "created_by",
-    *_SPEC_TAIL,
+    *entity.SPEC_TAIL,
 )
 electrolyser_row = entity.row_lookup(_ELECTROLYSER_SELECT, "electrolysers", "electrolyser")
 
@@ -112,7 +111,7 @@ _PRODUCTION_SPEC: entity.Spec = (
     "created_by",
     "confirmed_by",
     "confirmed_on",
-    *_SPEC_TAIL,
+    *entity.SPEC_TAIL,
 )
 production_row = entity.row_lookup(_PRODUCTION_SELECT, "hydrogen_production", "hydrogen production")
 
@@ -169,7 +168,7 @@ def get_electrolyser(store: Store, code: str) -> Payload:
     return present_electrolyser(store, electrolyser_row(store, code))
 
 
-_list_electrolysers_base = entity.lister(
+list_electrolysers = entity.presenting_lister(
     "list_electrolysers",
     _ELECTROLYSER_SELECT,
     _ELECTROLYSER_SPEC,
@@ -187,14 +186,8 @@ _list_electrolysers_base = entity.lister(
             validate.choice_filter(TECHNOLOGIES, "technology"),
         ),
     ),
+    get_electrolyser,
 )
-
-
-def list_electrolysers(store: Store, **filters: str | None) -> list[Payload]:
-    return [
-        get_electrolyser(store, str(row["code"]))
-        for row in _list_electrolysers_base(store, **filters)
-    ]
 
 
 def add_electrolyser(

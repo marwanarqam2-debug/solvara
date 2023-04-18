@@ -34,7 +34,6 @@ STORAGE_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "out_of_service": ("inspection",),
 }
 
-_SPEC_TAIL: entity.Spec = ("note", "created_at")
 _STORAGE_SELECT = (
     "SELECT hydrogen_storage.*, sites.code AS site_code FROM hydrogen_storage"
     " JOIN sites ON sites.id = hydrogen_storage.site_id"
@@ -51,7 +50,7 @@ _STORAGE_SPEC: entity.Spec = (
     entity.milli_field("pressure_bar", "pressure_bar_milli"),
     "status",
     "created_by",
-    *_SPEC_TAIL,
+    *entity.SPEC_TAIL,
 )
 storage_row = entity.row_lookup(_STORAGE_SELECT, "hydrogen_storage", "hydrogen storage")
 
@@ -74,7 +73,7 @@ _MOVEMENT_SPEC: entity.Spec = (
     "recorded_by",
     "cancelled_by",
     "cancelled_on",
-    *_SPEC_TAIL,
+    *entity.SPEC_TAIL,
 )
 movement_row = entity.row_lookup(_MOVEMENT_SELECT, "storage_movements", "storage movement")
 get_movement = entity.presenter(movement_row, _MOVEMENT_SPEC)
@@ -115,7 +114,7 @@ def get_storage(store: Store, code: str) -> Payload:
     return present_storage(store, storage_row(store, code))
 
 
-_list_storage_base = entity.lister(
+list_storage = entity.presenting_lister(
     "list_storage",
     _STORAGE_SELECT,
     _STORAGE_SPEC,
@@ -133,12 +132,8 @@ _list_storage_base = entity.lister(
             validate.choice_filter(STORAGE_TYPES, "storage_type"),
         ),
     ),
+    get_storage,
 )
-
-
-def list_storage(store: Store, **filters: str | None) -> list[Payload]:
-    rows = _list_storage_base(store, **filters)
-    return [get_storage(store, str(row["code"])) for row in rows]
 
 
 list_movements = entity.lister(
