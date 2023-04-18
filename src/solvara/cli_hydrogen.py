@@ -179,6 +179,25 @@ def _outlier_lines(report: Payload) -> list[str]:
     return lines
 
 
+def _history_lines(report: Payload) -> list[str]:
+    lines = [
+        f"{report['month_count']} months, {report['shortfall_months']} short,"
+        f" liability {report['shortfall_liability_usd']} USD"
+    ]
+    lines += table(
+        list(report["months"]),
+        [
+            "period",
+            "contracted_kg_milli",
+            "delivered_kg_milli",
+            "shortfall_kg_milli",
+            "shortfall_liability_cents",
+            "fulfilment_bp",
+        ],
+    )
+    return lines
+
+
 def _ledger_lines(report: Payload) -> list[str]:
     lines = [
         f"{report['count']} deliveries; delivered"
@@ -617,6 +636,15 @@ def _offtake_group(sub: SubParsers) -> None:
                 hydrogen_reports.fulfilment_report,
                 (_F("--contract", kw="contract_code", **REQ), _F("--period", **REQ)),
                 negative="shortfall",
+            ),
+            lines_report_command(
+                "history",
+                "month-by-month take-or-pay history; exit 1 while any month short",
+                "offtake_history",
+                hydrogen_reports.fulfilment_history,
+                (_F("--contract", kw="contract_code", **REQ), _F("--through")),
+                _history_lines,
+                negative=lambda r: bool(r["shortfall_months"]),
             ),
             lines_report_command(
                 "ledger",

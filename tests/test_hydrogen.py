@@ -862,6 +862,7 @@ def test_hydrogen_cli_surface_and_docs() -> None:
             "offtake delivery-list",
             "offtake delivery-show",
             "offtake fulfilment",
+            "offtake history",
             "offtake ledger",
             "h2quality list",
             "h2quality show",
@@ -912,3 +913,35 @@ def test_storage_transfer_between_vessels(seeded: Runner) -> None:
         )
         == "insufficient_inventory"
     )
+
+
+def test_offtake_fulfilment_history(seeded: Runner) -> None:
+    stocked_storage(seeded, quantity="9000")
+    active_contract(seeded)  # Feb 2026 .. Jan 2027, floor 4000 kg/month
+    add_delivery(seeded, **{"--quantity-kg": "4500"})
+    ok(seeded, "offtake delivery-deliver DL-01")
+    history = report_payload(
+        seeded,
+        "offtake_history",
+        "offtake history --contract OC-01 --through 2026-04",
+        expect=1,
+    )
+    assert history["month_count"] == 3
+    assert [row["period"] for row in history["months"]] == [
+        "2026-02",
+        "2026-03",
+        "2026-04",
+    ]
+    assert history["months"][0]["shortfall"] is False
+    assert history["shortfall_months"] == 2
+    assert history["shortfall_kg_milli"] == 8_000_000
+    assert history["shortfall_liability_cents"] == 3_600_000
+    february = report_payload(
+        seeded,
+        "offtake_history",
+        "offtake history --contract OC-01 --through 2026-02",
+    )
+    assert february["month_count"] == 1 and february["shortfall_months"] == 0
+    full = report_payload(seeded, "offtake_history", "offtake history --contract OC-01", expect=1)
+    assert full["month_count"] == 12
+    assert err(seeded, "offtake history --contract OC-01 --through 2026-13") == ("bad_month")

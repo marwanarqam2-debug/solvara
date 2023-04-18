@@ -1229,6 +1229,9 @@ behind the decision is stored.
 - `offtake fulfilment --contract CODE --period YYYY-MM` — delivered
   vs contracted and the take-or-pay floor, shortfall liability at
   the contract price; exits `1` while short.
+- `offtake history --contract CODE [--through YYYY-MM]` —
+  month-by-month take-or-pay history with accumulated liability;
+  exits `1` while any month is short.
 - `offtake ledger [--contract CODE] [--from DATE] [--to DATE]` —
   chronological delivery ledger export with quantity/money totals.
 - `h2quality add CODE (--storage CODE | --production CODE)

@@ -17,7 +17,7 @@ from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Store
-from solvara.timeutil import parse_day, parse_month
+from solvara.timeutil import add_months, parse_day, parse_month
 from solvara.units import format_cents, format_milliunits, ratio_bp, require_threshold_bp
 
 COUNTED_STATUSES = ("confirmed", "locked")
@@ -308,4 +308,48 @@ def delivery_ledger(
         "invoiced_usd": format_cents(invoiced),
         "delivered_value_cents": total(("delivered", "invoiced"), "amount_cents"),
         "entries": entries,
+    }
+
+
+def fulfilment_history(store: Store, *, contract_code: str, through: str | None = None) -> Payload:
+    """Month-by-month take-or-pay history across the contract term.
+
+    Months run from the contract start month to ``through`` (default:
+    the last month inside the term); liability accumulates per month
+    because over-delivery never offsets another month's shortfall.
+    """
+    contract = offtake.contract_row(store, contract_code)
+    start = parse_day(str(contract["starts_on"]), "starts_on").replace(day=1)
+    end = parse_day(str(contract["ends_on"]), "ends_on")
+    last = add_months(end.replace(day=1), -1) if end.day == 1 else end.replace(day=1)
+    if through is not None:
+        through_start, _ = parse_month(through, "through")
+        last = min(last, through_start)
+    months: list[Payload] = []
+    cursor = start
+    while cursor <= last:
+        period = cursor.strftime("%Y-%m")
+        figures = offtake.period_fulfilment(store, contract, period)
+        months.append(
+            {
+                "period": period,
+                **figures,
+                "shortfall": int(figures["shortfall_kg_milli"] or 0) > 0,
+            }
+        )
+        cursor = add_months(cursor, 1)
+    liability = sum(int(row["shortfall_liability_cents"] or 0) for row in months)
+    return {
+        "contract": contract_code,
+        "counterparty": contract["counterparty"],
+        "site": contract["site_code"],
+        "contract_status": contract["status"],
+        "through": through,
+        "month_count": len(months),
+        "shortfall_months": sum(1 for row in months if row["shortfall"]),
+        "delivered_kg_milli": sum(int(row["delivered_kg_milli"] or 0) for row in months),
+        "shortfall_kg_milli": sum(int(row["shortfall_kg_milli"] or 0) for row in months),
+        "shortfall_liability_cents": liability,
+        "shortfall_liability_usd": format_cents(liability),
+        "months": months,
     }
