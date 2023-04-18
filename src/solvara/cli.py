@@ -231,7 +231,7 @@ _MUTATING_BY_GROUP: dict[str, tuple[str, ...]] = {
     "emissions": ("add", "status"),
     "electrolyser": ("add", "status"),
     "hydrogen": ("production-add", "production-status"),
-    "h2storage": ("add", "status", "movement-add", "movement-cancel"),
+    "h2storage": ("add", "status", "movement-add", "movement-cancel", "transfer"),
     "offtake": (
         "contract-add",
         "contract-status",

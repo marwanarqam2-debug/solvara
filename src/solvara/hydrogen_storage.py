@@ -360,3 +360,79 @@ def cancel_movement(store: Store, actor: str, code: str, *, on: str | None = Non
             extra={"cancelled_by": actor, "cancelled_on": day},
         )
         return get_movement(store, code)
+
+
+def transfer_storage(
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    from_code: str,
+    to_code: str,
+    quantity_kg_milli: int,
+    movement_on: str,
+    reference: str = "",
+) -> Payload:
+    """Move hydrogen between two vessels as a paired out/in movement.
+
+    Both legs and both inventory updates land in one transaction, so
+    a transfer that would overdraw the source or overfill the
+    destination leaves both vessels untouched. Leg codes derive from
+    the transfer code (``CODE-OUT`` / ``CODE-IN``) and cross-reference
+    each other, keeping the movement ledger self-explaining.
+    """
+    code = validate.require_code(code)
+    require_positive(quantity_kg_milli, "quantity_kg")
+    day = parse_day(movement_on, "movement_on")
+    reference = validate.optional_text(reference, "reference", max_len=160)
+    if from_code == to_code:
+        raise ValidationError("transfer source and destination must differ", code="same_storage")
+    with store.transaction():
+        source = storage_row(store, from_code)
+        destination = storage_row(store, to_code)
+        require_in_service(source, "transfer hydrogen out")
+        require_in_service(destination, "receive transferred hydrogen")
+        adjust_inventory(store, source, -quantity_kg_milli, "transfer out")
+        adjust_inventory(store, destination, quantity_kg_milli, "receive")
+        legs: dict[str, Payload] = {}
+        for suffix, vessel, direction, other in (
+            ("OUT", source, "out", to_code),
+            ("IN", destination, "in", from_code),
+        ):
+            legs[direction] = entity.create_row(
+                store,
+                actor,
+                table="storage_movements",
+                label="storage movement",
+                values={
+                    "code": f"{code}-{suffix}",
+                    "storage_id": vessel["id"],
+                    "direction": direction,
+                    "quantity_kg_milli": quantity_kg_milli,
+                    "reference": reference or f"transfer {code} with {other}",
+                    "movement_on": day.isoformat(),
+                    "status": "recorded",
+                    "recorded_by": actor,
+                    "note": f"transfer {code}",
+                },
+                audit_action="h2storage.transfer",
+                entity="storage_movement",
+                detail=(
+                    f"{direction} {format_milliunits(quantity_kg_milli)} kg"
+                    f" {from_code}->{to_code}"
+                ),
+                lookup=movement_row,
+                spec=_MOVEMENT_SPEC,
+            )
+        return {
+            "code": code,
+            "from_storage": from_code,
+            "to_storage": to_code,
+            "quantity_kg_milli": quantity_kg_milli,
+            "quantity_kg": format_milliunits(quantity_kg_milli),
+            "movement_on": day.isoformat(),
+            "out_movement": legs["out"]["code"],
+            "in_movement": legs["in"]["code"],
+            "from_inventory_kg_milli": get_storage(store, from_code)["inventory_kg_milli"],
+            "to_inventory_kg_milli": get_storage(store, to_code)["inventory_kg_milli"],
+        }

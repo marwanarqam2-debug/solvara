@@ -836,6 +836,7 @@ def test_hydrogen_cli_surface_and_docs() -> None:
             "h2storage status",
             "h2storage movement-add",
             "h2storage movement-cancel",
+            "h2storage transfer",
             "offtake contract-add",
             "offtake contract-status",
             "offtake delivery-add",
@@ -866,4 +867,48 @@ def test_hydrogen_cli_surface_and_docs() -> None:
             "h2quality show",
             "h2quality summary",
         },
+    )
+
+
+def test_storage_transfer_between_vessels(seeded: Runner) -> None:
+    stocked_storage(seeded, quantity="6000")
+    add_storage(seeded, "ST-02", **{"--storage-type": "liquid", "--capacity-kg": "3000"})
+    # Overfilling the destination leaves both vessels untouched.
+    assert (
+        err(
+            seeded,
+            "h2storage transfer TR-01 --from ST-01 --to ST-02"
+            " --quantity-kg 3001 --movement-on 2026-02-05",
+        )
+        == "storage_capacity_exceeded"
+    )
+    assert (
+        show(seeded, "h2storage show ST-01", "hydrogen_storage")["inventory_kg_milli"] == 6_000_000
+    )
+    transfer = ok(
+        seeded,
+        "h2storage transfer TR-01 --from ST-01 --to ST-02"
+        " --quantity-kg 2500 --movement-on 2026-02-05",
+    )["storage_transfer"]
+    assert transfer["out_movement"] == "TR-01-OUT"
+    assert transfer["in_movement"] == "TR-01-IN"
+    assert transfer["from_inventory_kg_milli"] == 3_500_000
+    assert transfer["to_inventory_kg_milli"] == 2_500_000
+    legs = ok(seeded, "h2storage movement-list --storage ST-02")
+    assert [row["code"] for row in legs["storage_movements"]] == ["TR-01-IN"]
+    assert (
+        err(
+            seeded,
+            "h2storage transfer TR-02 --from ST-01 --to ST-01"
+            " --quantity-kg 1 --movement-on 2026-02-05",
+        )
+        == "same_storage"
+    )
+    assert (
+        err(
+            seeded,
+            "h2storage transfer TR-02 --from ST-02 --to ST-01"
+            " --quantity-kg 9999 --movement-on 2026-02-05",
+        )
+        == "insufficient_inventory"
     )

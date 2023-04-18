@@ -1200,6 +1200,9 @@ behind the decision is stored.
   `h2storage movement-show CODE`.
 - `h2storage movement-cancel CODE [--on DATE]` — second-person;
   inventory reverses under the same bounds guards.
+- `h2storage transfer CODE --from CODE --to CODE --quantity-kg KG
+  --movement-on DATE [--reference TEXT]` — paired out/in movements
+  (`CODE-OUT`/`CODE-IN`) and both inventories update atomically.
 - `h2storage inventory --as-of DATE [--site SITE] [--stale-days N]`
   — headroom, fill and stock age per vessel; exits `1` while any
   vessel is stale or nearly full.
