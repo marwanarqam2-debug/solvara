@@ -945,3 +945,42 @@ def test_offtake_fulfilment_history(seeded: Runner) -> None:
     full = report_payload(seeded, "offtake_history", "offtake history --contract OC-01", expect=1)
     assert full["month_count"] == 12
     assert err(seeded, "offtake history --contract OC-01 --through 2026-13") == ("bad_month")
+
+
+def test_storage_presentation_carries_latest_quality(seeded: Runner) -> None:
+    stocked_storage(seeded)
+    shown = show(seeded, "h2storage show ST-01", "hydrogen_storage")
+    assert shown["latest_quality_test"] is None
+    assert shown["latest_quality_result"] is None
+    add_quality(seeded)
+    add_quality(
+        seeded,
+        "QT-02",
+        **{"--test-on": "2026-03-01", "--purity-percent": "99.5"},
+    )
+    shown = show(seeded, "h2storage show ST-01", "hydrogen_storage")
+    assert shown["latest_quality_test"] == "QT-02"
+    assert shown["latest_purity_bp"] == 9950
+    assert shown["latest_quality_result"] == "pass"
+
+
+def test_exact_money_and_floor_rounding(seeded: Runner) -> None:
+    stocked_storage(seeded, quantity="9000")
+    # 1.5 kg at $4.555/kg = $6.8325 -> 683 cents half-up, once.
+    active_contract(
+        seeded,
+        **{
+            "--price-usd-per-kg": "4.555",
+            "--contracted-kg": "3333",
+            "--take-or-pay-percent": "33.33",
+        },
+    )
+    contract = show(seeded, "offtake contract-show OC-01", "offtake_contract")
+    # Floor: 3333 kg x 33.33% = 1110.8889 kg -> 1110889 milli-kg.
+    assert contract["take_or_pay_minimum_kg_milli"] == 1_110_889
+    add_delivery(seeded, **{"--quantity-kg": "1.5"})
+    delivery = show(seeded, "offtake delivery-show DL-01", "offtake_delivery")
+    assert delivery["amount_cents"] == 683
+    ok(seeded, "offtake delivery-deliver DL-01")
+    invoiced = ok(seeded, "offtake delivery-invoice DL-01")["offtake_delivery"]
+    assert invoiced["invoiced_cents"] == 683

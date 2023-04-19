@@ -107,6 +107,15 @@ def present_storage(store: Store, row: Row) -> Payload:
     presented["movement_count"] = int(totals["movements"])
     presented["last_in_on"] = totals["last_in_on"]
     presented["last_movement_on"] = totals["last_movement_on"]
+    latest = store.fetch_one(
+        "SELECT code, test_on, purity_bp, result FROM quality_tests"
+        " WHERE storage_id = ? ORDER BY test_on DESC, code DESC LIMIT 1",
+        (row["id"],),
+    )
+    presented["latest_quality_test"] = latest["code"] if latest else None
+    presented["latest_quality_on"] = latest["test_on"] if latest else None
+    presented["latest_purity_bp"] = int(latest["purity_bp"]) if latest else None
+    presented["latest_quality_result"] = latest["result"] if latest else None
     return presented
 
 
