@@ -984,3 +984,56 @@ def test_exact_money_and_floor_rounding(seeded: Runner) -> None:
     ok(seeded, "offtake delivery-deliver DL-01")
     invoiced = ok(seeded, "offtake delivery-invoice DL-01")["offtake_delivery"]
     assert invoiced["invoiced_cents"] == 683
+
+
+def test_report_filters_and_remaining_guards(seeded: Runner) -> None:
+    operational(seeded)
+    confirmed_production(seeded)
+    stocked_storage(seeded)
+    active_contract(seeded)
+    add_delivery(seeded)
+    add_quality(seeded)
+    inventory = report_payload(
+        seeded,
+        "hydrogen_inventory",
+        "h2storage inventory --as-of 2026-03-01 --site SITE-01",
+    )
+    assert inventory["storage_count"] == 1
+    outliers = report_payload(
+        seeded,
+        "hydrogen_outliers",
+        "hydrogen outliers --site SITE-01 --electrolyser EL-01",
+    )
+    assert outliers["examined"] == 1
+    ledger = report_payload(seeded, "offtake_ledger", "offtake ledger --contract OC-01")
+    assert ledger["count"] == 1
+    quality = report_payload(seeded, "quality_summary", "h2quality summary --site SITE-01")
+    assert quality["test_count"] == 1
+    assert (
+        err(
+            seeded,
+            "h2quality add QT-09 --storage ST-01 --test-on 2026-02-12"
+            " --purity-percent 100.01 --result pass --tester lab.tech",
+        )
+        == "percent_out_of_range"
+    )
+
+
+def test_storage_out_of_service_blocked_by_scheduled_delivery(
+    seeded: Runner,
+) -> None:
+    add_storage(seeded)  # empty, so only the delivery blocks
+    active_contract(seeded)
+    add_delivery(seeded)
+    ok(seeded, "h2storage status ST-01 inspection")
+    assert err(seeded, "h2storage status ST-01 out_of_service") == ("scheduled_delivery_open")
+    ok(seeded, "offtake delivery-cancel DL-01")
+    ok(seeded, "h2storage status ST-01 out_of_service")
+
+
+def test_deliver_after_contract_expired(seeded: Runner) -> None:
+    stocked_storage(seeded)
+    active_contract(seeded, **{"--ends-on": "2026-03-01"})
+    add_delivery(seeded)
+    ok(seeded, "offtake contract-status OC-01 expired")
+    assert err(seeded, "offtake delivery-deliver DL-01") == "contract_not_active"
