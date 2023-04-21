@@ -1380,8 +1380,7 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX electrolysers_site_idx"
-            " ON electrolysers(site_id, status)",
+            "CREATE INDEX electrolysers_site_idx" " ON electrolysers(site_id, status)",
             """
             CREATE TABLE hydrogen_production (
                 id INTEGER PRIMARY KEY,
@@ -1435,8 +1434,7 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX hydrogen_storage_site_idx"
-            " ON hydrogen_storage(site_id, status)",
+            "CREATE INDEX hydrogen_storage_site_idx" " ON hydrogen_storage(site_id, status)",
             """
             CREATE TABLE storage_movements (
                 id INTEGER PRIMARY KEY,
