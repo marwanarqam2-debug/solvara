@@ -185,7 +185,7 @@ list_contracts = entity.presenting_lister(
 )
 
 
-def add_contract(
+def add_offtake_contract(
     store: Store,
     actor: str,
     *,
@@ -221,8 +221,8 @@ def add_contract(
             label="offtake contract",
             values={
                 "code": code,
-                "counterparty": counterparty,
                 "site_id": site["id"],
+                "counterparty": counterparty,
                 "contracted_kg_milli": contracted_kg_milli,
                 "price_micro_cents_per_kg": price_micro_cents_per_kg,
                 "starts_on": starts.isoformat(),
@@ -422,23 +422,44 @@ def deliver_delivery(store: Store, actor: str, code: str) -> Payload:
 
 def invoice_delivery(store: Store, actor: str, code: str) -> Payload:
     """Invoice a delivered delivery at quantity x contract price."""
-    with store.transaction():
-        row = delivery_row(store, code)
-        amount = amount_cents(int(row["quantity_kg_milli"]), int(row["price_micro_cents_per_kg"]))
-        entity.set_status(
-            store,
-            actor,
-            table="offtake_deliveries",
-            label="offtake delivery",
-            current_row=row,
-            allowed_from=("delivered",),
-            target="invoiced",
-            entity="offtake_delivery",
-            audit_action="offtake.delivery_invoice",
-            audit_detail=f"{format_cents(amount)} USD",
-            extra={"invoiced_by": actor, "invoiced_cents": amount},
-        )
-        return get_delivery(store, code)
+
+    def amount(row: Row) -> int:
+        return amount_cents(int(row["quantity_kg_milli"]), int(row["price_micro_cents_per_kg"]))
+
+    def extra(row: Row) -> dict[str, object]:
+        return {"invoiced_by": actor, "invoiced_cents": amount(row)}
+
+    return entity.transitioned(
+        store,
+        actor,
+        lookup=delivery_row,
+        code=code,
+        table="offtake_deliveries",
+        label="offtake delivery",
+        allowed_from=("delivered",),
+        target="invoiced",
+        entity="offtake_delivery",
+        audit_action="offtake.delivery_invoice",
+        audit_detail_fn=lambda row: f"{format_cents(amount(row))} USD",
+        extra=extra,
+        present_row=lambda s, c, _row: get_delivery(s, c),
+    )
+
+
+_cancel_transition = entity.transitioner(
+    "cancel_delivery_transition",
+    delivery_row,
+    entity.TransitionSpec(
+        allowed_from=("scheduled", "delivered"),
+        audit_action="offtake.delivery_cancel",
+        entity="offtake_delivery",
+        label="offtake delivery",
+        table="offtake_deliveries",
+        target="cancelled",
+        present_row=lambda s, c, _row: get_delivery(s, c),
+        companion=lambda actor: {"cancelled_by": actor},
+    ),
+)
 
 
 def cancel_delivery(store: Store, actor: str, code: str) -> Payload:
@@ -460,16 +481,4 @@ def cancel_delivery(store: Store, actor: str, code: str) -> Payload:
             hydrogen_storage.adjust_inventory(
                 store, storage, int(row["quantity_kg_milli"]), "take back"
             )
-        entity.set_status(
-            store,
-            actor,
-            table="offtake_deliveries",
-            label="offtake delivery",
-            current_row=row,
-            allowed_from=("scheduled", "delivered"),
-            target="cancelled",
-            entity="offtake_delivery",
-            audit_action="offtake.delivery_cancel",
-            extra={"cancelled_by": actor},
-        )
-        return get_delivery(store, code)
+        return _cancel_transition(store, actor, code)

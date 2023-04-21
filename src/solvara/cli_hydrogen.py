@@ -4,26 +4,17 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from solvara import cli_fields as _cf
 from solvara import hydrogen, hydrogen_quality, hydrogen_reports, hydrogen_storage, offtake
 from solvara.cli_common import Columns, CommandSpec, SubParsers, command_group
-from solvara.cli_fields import (
-    REQ,
-    FieldSpec,
-    entity_command,
-    field,
-    lines_report_command,
-    list_command,
-    milli,
-    or_empty,
-    percent,
-    price,
-    read_command,
-    report_command,
-    status_command,
-)
+from solvara.cli_fields import FieldSpec
 from solvara.render import Payload, table
 
-_E, _L, _R, _F = entity_command, list_command, read_command, field
+_E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
+REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
+milli, or_empty, percent, price = _cf.milli, _cf.or_empty, _cf.percent, _cf.price
+lines_report_command, report_command = _cf.lines_report_command, _cf.report_command
+status_command = _cf.status_command
 
 _ELECTROLYSER: Columns = [
     "code",
@@ -118,6 +109,9 @@ _STORAGE_FILTER = _F("--storage", kw="storage_code")
 _CONTRACT_FILTER = _F("--contract", kw="contract_code")
 _ELECTROLYSER_FILTER = _F("--electrolyser", kw="electrolyser_code")
 _KG = _F("--quantity-kg", kw="quantity_kg_milli", conv=milli("quantity_kg"), **REQ)
+_PRESSURE = _F("--pressure-bar", kw="pressure_bar_milli", conv=milli("pressure_bar"), **REQ)
+_CONTAMINANTS = _F("--contaminants", conv=or_empty)
+_TAKE_OR_PAY = _F("--take-or-pay-percent", kw="take_or_pay_bp", conv=percent("take_or_pay"), **REQ)
 
 
 def _status_leaf(
@@ -219,7 +213,7 @@ def _history_lines(report: Payload) -> list[str]:
     return lines
 
 
-def _ledger_lines(report: Payload) -> list[str]:
+def _delivery_ledger_lines(report: Payload) -> list[str]:
     lines = [
         f"{report['count']} deliveries; delivered"
         f" {report['delivered_kg_milli']} milli-kg, invoiced"
@@ -414,9 +408,7 @@ def _storage_group(sub: SubParsers) -> None:
                     _F("--site", kw="site_code", **REQ),
                     _F("--storage-type", choices=hydrogen_storage.STORAGE_TYPES, **REQ),
                     _F("--capacity-kg", kw="capacity_kg_milli", conv=milli("capacity_kg"), **REQ),
-                    _F(
-                        "--pressure-bar", kw="pressure_bar_milli", conv=milli("pressure_bar"), **REQ
-                    ),
+                    _PRESSURE,
                     _NOTE,
                 ),
             ),
@@ -539,7 +531,7 @@ def _offtake_group(sub: SubParsers) -> None:
                 "contract-add",
                 "draft an offtake contract with take-or-pay terms",
                 *contract,
-                offtake.add_contract,
+                offtake.add_offtake_contract,
                 (
                     _F("code"),
                     _F("--counterparty", **REQ),
@@ -558,12 +550,7 @@ def _offtake_group(sub: SubParsers) -> None:
                     ),
                     _F("--starts-on", **REQ),
                     _F("--ends-on", **REQ),
-                    _F(
-                        "--take-or-pay-percent",
-                        kw="take_or_pay_bp",
-                        conv=percent("take_or_pay"),
-                        **REQ,
-                    ),
+                    _TAKE_OR_PAY,
                     _NOTE,
                 ),
             ),
@@ -671,10 +658,9 @@ def _offtake_group(sub: SubParsers) -> None:
                 hydrogen_reports.delivery_ledger,
                 (
                     _CONTRACT_FILTER,
-                    _F("--from", dest="from_on", kw="from_on"),
-                    _F("--to", dest="to_on", kw="to_on"),
+                    *FROM_TO_FIELDS,
                 ),
-                _ledger_lines,
+                _delivery_ledger_lines,
             ),
         ),
     )
@@ -700,7 +686,7 @@ def _quality_group(sub: SubParsers) -> None:
                     _F("--purity-percent", kw="purity_bp", conv=percent("purity"), **REQ),
                     _F("--result", choices=hydrogen_quality.RESULTS, **REQ),
                     _F("--tester", **REQ),
-                    _F("--contaminants", conv=or_empty),
+                    _CONTAMINANTS,
                     _NOTE,
                 ),
             ),

@@ -584,6 +584,8 @@ class TransitionSpec:
     present_row: Callable[[Store, str, Row], Payload] | None = None
     spec: Spec | None = None
     touch: bool = True
+    # Companion columns built from the actor (cancelled_by and kin).
+    companion: Callable[[str], dict[str, object]] | None = None
 
 
 def transitioner(
@@ -616,6 +618,7 @@ def transitioner(
             audit_detail=options.audit_detail,
             touch=options.touch,
             error_code=options.error_code,
+            extra=options.companion(actor) if options.companion is not None else None,
         )
 
     transition.__name__ = name

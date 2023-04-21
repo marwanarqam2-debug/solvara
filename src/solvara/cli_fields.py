@@ -211,6 +211,10 @@ CODE_FIELD = field("code")
 NOTE_FIELD = field("--note", conv=or_empty)
 SITE_FIELD = field("--site", kw="site_code", required=True)
 SITE_FILTER_FIELD = field("--site", kw="site_code")
+FROM_TO_FIELDS: tuple[FieldSpec, ...] = (
+    field("--from", dest="from_on", kw="from_on"),
+    field("--to", dest="to_on", kw="to_on"),
+)
 
 
 def lines_report_command(

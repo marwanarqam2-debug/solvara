@@ -22,10 +22,9 @@ confirmed and locked production counts toward report totals.
 
 from __future__ import annotations
 
-from solvara import entity, validate
+from solvara import entity, sites
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.sites import require_open_site
 from solvara.store import Row, Store
 from solvara.timeutil import now_utc, parse_day
 from solvara.units import (
@@ -33,6 +32,14 @@ from solvara.units import (
     half_up_div,
     ratio_bp,
     require_positive,
+)
+from solvara.validate import (
+    choice_filter,
+    optional_choice,
+    optional_code,
+    optional_text,
+    require_choice,
+    require_code,
 )
 
 TECHNOLOGIES = ("pem", "alkaline", "soec")
@@ -174,16 +181,16 @@ list_electrolysers = entity.presenting_lister(
     _ELECTROLYSER_SPEC,
     "electrolysers.code",
     (
-        ("site_code", "sites.code", validate.optional_code),
+        ("site_code", "sites.code", optional_code),
         (
             "status",
             "electrolysers.status",
-            validate.choice_filter(ELECTROLYSER_STATUSES, "status"),
+            choice_filter(ELECTROLYSER_STATUSES, "status"),
         ),
         (
             "technology",
             "electrolysers.technology",
-            validate.choice_filter(TECHNOLOGIES, "technology"),
+            choice_filter(TECHNOLOGIES, "technology"),
         ),
     ),
     get_electrolyser,
@@ -203,8 +210,8 @@ def add_electrolyser(
     commissioned_on: str | None = None,
     note: str = "",
 ) -> Payload:
-    code = validate.require_code(code)
-    technology = validate.require_choice(technology, TECHNOLOGIES, "technology")
+    code = require_code(code)
+    technology = require_choice(technology, TECHNOLOGIES, "technology")
     require_positive(rated_capacity_kw, "rated_capacity")
     require_positive(stack_count, "stack_count")
     if not MIN_EFFICIENCY_BP <= efficiency_bp <= MAX_EFFICIENCY_BP:
@@ -213,12 +220,12 @@ def add_electrolyser(
             f"{MAX_EFFICIENCY_BP // 100}%: {efficiency_bp} bp",
             code="efficiency_out_of_range",
         )
+    note = optional_text(note, "note")
     commissioned = (
         parse_day(commissioned_on, "commissioned_on").isoformat() if commissioned_on else None
     )
-    note = validate.optional_text(note, "note")
     with store.transaction():
-        site = require_open_site(store, site_code)
+        site = sites.require_open_site(store, site_code)
         return entity.create_row(
             store,
             actor,
@@ -244,7 +251,7 @@ def add_electrolyser(
 
 
 def set_electrolyser_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    target = validate.require_choice(status, ELECTROLYSER_STATUSES, "status")
+    target = require_choice(status, ELECTROLYSER_STATUSES, "status")
 
     def guard(row: Row) -> None:
         if target == "operational" and not row["commissioned_on"]:
@@ -316,11 +323,11 @@ def list_production(
         _PRODUCTION_SPEC,
         "hydrogen_production.period_on, hydrogen_production.code",
         (
-            ("electrolysers.code", validate.optional_code(electrolyser_code)),
-            ("sites.code", validate.optional_code(site_code)),
+            ("electrolysers.code", optional_code(electrolyser_code)),
+            ("sites.code", optional_code(site_code)),
             (
                 "hydrogen_production.status",
-                validate.optional_choice(status, PRODUCTION_STATUSES, "status"),
+                optional_choice(status, PRODUCTION_STATUSES, "status"),
             ),
             (
                 "hydrogen_production.period_on",
@@ -344,7 +351,7 @@ def add_production(
     water_litres: int,
     note: str = "",
 ) -> Payload:
-    code = validate.require_code(code)
+    code = require_code(code)
     period = parse_day(period_on, "period_on")
     if not 1 <= operating_hours_milli <= 24_000:
         raise ValidationError(
@@ -371,7 +378,7 @@ def add_production(
             f" {format_milliunits(hydrogen_kg_milli)} kg produced",
             code="water_below_stoichiometric",
         )
-    note = validate.optional_text(note, "note")
+    note = optional_text(note, "note")
     with store.transaction():
         unit = electrolyser_row(store, electrolyser_code)
         if unit["status"] != "operational":
@@ -436,7 +443,7 @@ def set_production_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     """draft -> confirmed (second person) -> locked."""
-    target = validate.require_choice(status, PRODUCTION_STATUSES, "status")
+    target = require_choice(status, PRODUCTION_STATUSES, "status")
     day = parse_day(on, "confirmed_on").isoformat() if on else now_utc().date().isoformat()
     with store.transaction():
         row = production_row(store, code)

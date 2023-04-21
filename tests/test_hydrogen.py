@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from solvara.schema import SCHEMA_VERSION
+from solvara import schema
+from solvara.tables import TABLE_ORDER
 from tests.conftest import (
     Runner,
     add_second_site,
@@ -108,6 +109,27 @@ add_quality = entity_factory(
     "quality_test",
     "QT-01",
 )
+
+
+_HYDROGEN_TABLES = {
+    "electrolysers",
+    "hydrogen_production",
+    "hydrogen_storage",
+    "offtake_contracts",
+    "offtake_deliveries",
+    "quality_tests",
+    "storage_movements",
+}
+
+
+def full_hydrogen_fixture(run: Runner) -> None:
+    """Operational unit, confirmed production, stock, contract, delivery, test."""
+    operational(run)
+    confirmed_production(run)
+    stocked_storage(run)
+    active_contract(run)
+    add_delivery(run)
+    add_quality(run)
 
 
 def operational(run: Runner, code: str = "EL-01", **over: str) -> dict:  # type: ignore[type-arg]
@@ -769,29 +791,18 @@ def test_empty_hydrogen_reports(seeded: Runner) -> None:
 
 
 def test_hydrogen_tables_export_at_current_schema(seeded: Runner, tmp_path: Path) -> None:
-    operational(seeded)
-    confirmed_production(seeded)
-    stocked_storage(seeded)
-    active_contract(seeded)
-    add_delivery(seeded)
-    add_quality(seeded)
+    full_hydrogen_fixture(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == SCHEMA_VERSION  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == schema.SCHEMA_VERSION  # type: ignore[index]
     counts = payload["counts"]  # type: ignore[index]
-    for table in (
-        "electrolysers",
-        "hydrogen_production",
-        "hydrogen_storage",
-        "storage_movements",
-        "offtake_contracts",
-        "offtake_deliveries",
-        "quality_tests",
-    ):
+    hydrogen_tables = [name for name in TABLE_ORDER if name in _HYDROGEN_TABLES]
+    assert len(hydrogen_tables) == 7
+    for table in hydrogen_tables:
         assert counts[table] == 1, table
     export_path = tmp_path / "export.json"
     assert seeded("export", str(export_path))[0] == 0
     document = json.loads(export_path.read_text())
-    assert document["schema_version"] == SCHEMA_VERSION
+    assert document["schema_version"] == schema.SCHEMA_VERSION
     assert document["tables"]["electrolysers"][0]["code"] == "EL-01"
     assert document["tables"]["offtake_deliveries"][0]["quantity_kg_milli"] == 3_000_000
     assert seeded("verify", str(export_path))[0] == 0
@@ -987,12 +998,7 @@ def test_exact_money_and_floor_rounding(seeded: Runner) -> None:
 
 
 def test_report_filters_and_remaining_guards(seeded: Runner) -> None:
-    operational(seeded)
-    confirmed_production(seeded)
-    stocked_storage(seeded)
-    active_contract(seeded)
-    add_delivery(seeded)
-    add_quality(seeded)
+    full_hydrogen_fixture(seeded)
     inventory = report_payload(
         seeded,
         "hydrogen_inventory",

@@ -13,12 +13,9 @@ under the same bounds guards, so a cancellation that would overfill
 or overdraw the vessel is refused rather than forced.
 """
 
-from __future__ import annotations
-
-from solvara import entity, validate
+from solvara import entity, sites, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.sites import require_open_site
 from solvara.store import Row, Store
 from solvara.timeutil import now_utc, parse_day
 from solvara.units import format_milliunits, ratio_bp, require_positive
@@ -69,10 +66,10 @@ _MOVEMENT_SPEC: entity.Spec = (
     entity.milli_field("quantity_kg", "quantity_kg_milli"),
     "reference",
     "movement_on",
-    "status",
     "recorded_by",
     "cancelled_by",
     "cancelled_on",
+    "status",
     *entity.SPEC_TAIL,
 )
 movement_row = entity.row_lookup(_MOVEMENT_SELECT, "storage_movements", "storage movement")
@@ -220,7 +217,7 @@ def add_storage(
     require_positive(pressure_bar_milli, "pressure_bar")
     note = validate.optional_text(note, "note")
     with store.transaction():
-        site = require_open_site(store, site_code)
+        site = sites.require_open_site(store, site_code)
         return entity.create_row(
             store,
             actor,
