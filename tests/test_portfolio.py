@@ -10,9 +10,11 @@ from tests.conftest import (
     Runner,
     active_lease,
     add_crew_member,
+    add_requirement,
     add_second_site,
     command_factory,
     january_settlement,
+    report_incident,
 )
 from tests.conftest import err_status as err
 
@@ -63,21 +65,7 @@ def test_rollup_capacity_open_items_and_flags(seeded: Runner) -> None:
         "--description",
         "StringDown",
     )
-    seeded(
-        "incident",
-        "report",
-        "INC-01",
-        "--site",
-        "SITE-01",
-        "--kind",
-        "near_miss",
-        "--severity",
-        "critical",
-        "--occurred-at",
-        "2026-01-10T00:00:00Z",
-        "--description",
-        "ArcFlashNearMiss",
-    )
+    report_incident(seeded, "near_miss", "ArcFlashNearMiss")
     seeded(
         "alarm-rule",
         "add",
@@ -109,17 +97,7 @@ def test_rollup_capacity_open_items_and_flags(seeded: Runner) -> None:
     active_lease(seeded)
     seeded("lease", "schedule", "LSE-01")
     add_crew_member(seeded)
-    seeded(
-        "competency",
-        "requirement-add",
-        "REQ-01",
-        "--role",
-        "electrician",
-        "--kind",
-        "electrical",
-        "--level",
-        "3",
-    )
+    add_requirement(seeded)
     status, payload, _ = seeded("portfolio", "rollup", "--as-of", "2026-03-15")
     rollup = payload["rollup"]  # type: ignore[index]
     assert status == 1 and rollup["negative"] is True and rollup["site_count"] == 2
@@ -214,21 +192,7 @@ def _january_pack_data(seeded: Runner) -> None:
     january_settlement(seeded)
     active_lease(seeded)
     seeded("lease", "schedule", "LSE-01")
-    seeded(
-        "incident",
-        "report",
-        "INC-01",
-        "--site",
-        "SITE-01",
-        "--kind",
-        "injury",
-        "--severity",
-        "critical",
-        "--occurred-at",
-        "2026-01-10T00:00:00Z",
-        "--description",
-        "FallFromLadder",
-    )
+    report_incident(seeded, "injury", "FallFromLadder")
     seeded("budget", "add", "BUD-01", "--year", "2026", "--amount-usd", "250", "--site", "SITE-01")
     seeded(
         "budget",
@@ -243,17 +207,7 @@ def _january_pack_data(seeded: Runner) -> None:
     )
     seeded("budget", "approve", "BUD-01", actor="finance.lead")
     add_crew_member(seeded)
-    seeded(
-        "competency",
-        "requirement-add",
-        "REQ-01",
-        "--role",
-        "electrician",
-        "--kind",
-        "electrical",
-        "--level",
-        "3",
-    )
+    add_requirement(seeded)
 
 
 def test_pack_snapshot_exact_lines(seeded: Runner) -> None:

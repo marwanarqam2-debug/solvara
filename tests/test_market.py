@@ -152,9 +152,8 @@ def test_price_register_show_list_and_errors(seeded: Runner) -> None:
     assert status == 0 and "MP-00" in text
 
 
-def test_completeness_and_average_exact(seeded: Runner) -> None:
-    series(seeded, ["0.10", "0.11", "0.13"])
-    status, payload, _ = seeded(
+def completeness(run: Runner, as_json: bool = True) -> tuple[int, object, str]:
+    return run(
         "market",
         "completeness",
         "--region",
@@ -165,24 +164,18 @@ def test_completeness_and_average_exact(seeded: Runner) -> None:
         FROM,
         "--to",
         TO4,
+        as_json=as_json,
     )
+
+
+def test_completeness_and_average_exact(seeded: Runner) -> None:
+    series(seeded, ["0.10", "0.11", "0.13"])
+    status, payload, _ = completeness(seeded)
     report = payload["completeness"]  # type: ignore[index]
     assert status == 1 and report["complete"] is False
     assert report["expected_slots"] == 4 and report["present_slots"] == 3
     assert report["missing"] == [f"{DAY}T03:00:00Z"]
-    status, payload, text = seeded(
-        "market",
-        "completeness",
-        "--region",
-        "GB",
-        "--kind",
-        "day_ahead",
-        "--from",
-        FROM,
-        "--to",
-        TO4,
-        as_json=False,
-    )
+    status, payload, text = completeness(seeded, as_json=False)
     assert status == 1 and "missing_slots" in text
     average = report_payload(
         seeded,
@@ -571,7 +564,7 @@ def test_market_mutations_require_authorized_actor(seeded: Runner, tmp_path: Pat
         "ppa list",
     ):
         assert leaf not in MUTATING, leaf
-    # Export carries the new tables at schema 25.
+    # Export carries the new tables at the current schema.
     export_path = tmp_path / "export.json"
     assert seeded("export", str(export_path), actor="ADMIN1")[0] == 0
     import json

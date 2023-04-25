@@ -455,7 +455,7 @@ def test_ancillary_mutations_require_authorized_actor(seeded: Runner, tmp_path: 
         assert leaf in MUTATING, leaf
     for leaf in expected_reads:
         assert leaf not in MUTATING, leaf
-    # Export carries the new tables at schema 26 and verifies.
+    # Export carries the new tables at the current schema and verifies.
     export_path = tmp_path / "export.json"
     assert seeded("export", str(export_path), actor="ADMIN1")[0] == 0
     import json
