@@ -1104,9 +1104,9 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     CHECK (penalty_bp >= 0 AND penalty_bp <= 10000),
                 starts_on TEXT NOT NULL,
                 ends_on TEXT NOT NULL,
-                created_by TEXT NOT NULL,
                 status TEXT NOT NULL CHECK (status IN
                     ('draft','active','suspended','expired','terminated')),
+                created_by TEXT NOT NULL,
                 note TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
@@ -1317,13 +1317,13 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 certificate_ref TEXT NOT NULL DEFAULT '',
                 status TEXT NOT NULL CHECK (status IN ('recorded','cancelled')),
                 recorded_by TEXT NOT NULL,
-                note TEXT NOT NULL DEFAULT '',
                 cancelled_by TEXT,
                 cancelled_on TEXT,
+                note TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
-                CHECK ((cancelled_by IS NULL) = (cancelled_on IS NULL)),
-                CHECK ((status = 'cancelled') = (cancelled_by IS NOT NULL))
+                CHECK ((status = 'cancelled') = (cancelled_by IS NOT NULL)),
+                CHECK ((cancelled_by IS NULL) = (cancelled_on IS NULL))
             )
             """,
             "CREATE INDEX credit_retirements_batch_idx"
@@ -1448,13 +1448,13 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 status TEXT NOT NULL CHECK (status IN
                     ('recorded','cancelled')),
                 recorded_by TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
                 cancelled_by TEXT,
                 cancelled_on TEXT,
-                note TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
-                CHECK ((status = 'cancelled') = (cancelled_by IS NOT NULL)),
-                CHECK ((cancelled_by IS NULL) = (cancelled_on IS NULL))
+                CHECK ((cancelled_by IS NULL) = (cancelled_on IS NULL)),
+                CHECK ((status = 'cancelled') = (cancelled_by IS NOT NULL))
             )
             """,
             "CREATE INDEX storage_movements_storage_idx"
@@ -1473,9 +1473,9 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 ends_on TEXT NOT NULL,
                 take_or_pay_bp INTEGER NOT NULL
                     CHECK (take_or_pay_bp BETWEEN 0 AND 10000),
+                created_by TEXT NOT NULL,
                 status TEXT NOT NULL CHECK (status IN
                     ('draft','active','suspended','expired','terminated')),
-                created_by TEXT NOT NULL,
                 note TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
