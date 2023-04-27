@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from solvara.schema import SCHEMA_VERSION
 from tests.conftest import Runner, err, err_status, ok
 from tests.test_cyber import add_device, add_firmware, add_inverter, add_vuln
 
@@ -212,19 +213,19 @@ def test_cyber_leaves_mutating_and_docs(seeded: Runner) -> None:
         assert f"`{leaf}" in docs, leaf
 
 
-def test_new_tables_export_at_schema_29(seeded: Runner, tmp_path: Path) -> None:
+def test_new_tables_export_at_current_schema(seeded: Runner, tmp_path: Path) -> None:
     fleet(seeded)
     add_vuln(seeded)
     running(seeded)
     ok(seeded, "patch device-patch PC-01 --device DEV-01")
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 29  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == SCHEMA_VERSION  # type: ignore[index]
     counts = payload["counts"]  # type: ignore[index]
     assert counts["ot_devices"] == 2 and counts["campaign_devices"] == 2
     export_path = tmp_path / "export.json"
     assert seeded("export", str(export_path))[0] == 0
     document = json.loads(export_path.read_text())
-    assert document["schema_version"] == 29
+    assert document["schema_version"] == SCHEMA_VERSION
     assert document["tables"]["vulnerabilities"][0]["severity"] == "critical"
     assert document["tables"]["campaign_devices"][0]["status"] == "patched"
     assert seeded("verify", str(export_path))[0] == 0
@@ -314,7 +315,7 @@ def test_cyber_export_import_round_trip(seeded: Runner, tmp_path: Path) -> None:
     assert document["tables"]["patch_campaigns"][0]["target_version"] == "1.10"
     assert seeded("verify", str(export_path))[0] == 0
     health = ok(seeded, "health")["health"]
-    assert health["schema_version"] == 29 and health["status"] == "ok"
+    assert health["schema_version"] == SCHEMA_VERSION and health["status"] == "ok"
 
 
 def test_patch_campaign_list_filters_and_text(seeded: Runner) -> None:
