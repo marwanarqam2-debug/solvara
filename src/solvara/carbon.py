@@ -43,7 +43,6 @@ PROJECT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "closed": (),
 }
 
-_SPEC_TAIL: entity.Spec = ("note", "created_at")
 _PROJECT_SELECT = (
     "SELECT carbon_projects.*, sites.code AS site_code FROM carbon_projects"
     " JOIN sites ON sites.id = carbon_projects.site_id"
@@ -59,7 +58,7 @@ _PROJECT_SPEC: entity.Spec = (
     "status",
     "validator",
     "created_by",
-    *_SPEC_TAIL,
+    *entity.SPEC_TAIL,
 )
 project_row = entity.row_lookup(_PROJECT_SELECT, "carbon_projects", "carbon project")
 
@@ -81,7 +80,7 @@ _BATCH_SPEC: entity.Spec = (
     "status",
     "issued_on",
     "created_by",
-    *_SPEC_TAIL,
+    *entity.SPEC_TAIL,
 )
 batch_row = entity.row_lookup(_BATCH_SELECT, "credit_batches", "credit batch")
 
@@ -169,7 +168,7 @@ def get_batch(store: Store, code: str) -> Payload:
     return present_batch(store, batch_row(store, code))
 
 
-_list_projects_base = entity.lister(
+list_projects = entity.presenting_lister(
     "list_projects",
     _PROJECT_SELECT,
     _PROJECT_SPEC,
@@ -179,15 +178,11 @@ _list_projects_base = entity.lister(
         ("status", "carbon_projects.status", validate.choice_filter(PROJECT_STATUSES, "status")),
         ("standard", "carbon_projects.standard", validate.choice_filter(STANDARDS, "standard")),
     ),
+    get_project,
 )
 
 
-def list_projects(store: Store, **filters: str | None) -> list[Payload]:
-    """Projects with totals, like ``show``; base lister does filtering."""
-    return [get_project(store, str(row["code"])) for row in _list_projects_base(store, **filters)]
-
-
-_list_batches_base = entity.lister(
+_list_batches_presented = entity.presenting_lister(
     "list_batches",
     _BATCH_SELECT,
     _BATCH_SPEC,
@@ -197,6 +192,7 @@ _list_batches_base = entity.lister(
         ("site_code", "sites.code", validate.optional_code),
         ("status", "credit_batches.status", validate.choice_filter(BATCH_STATUSES, "status")),
     ),
+    get_batch,
 )
 
 
@@ -208,10 +204,12 @@ def list_batches(
     status: str | None = None,
     vintage_year: int | None = None,
 ) -> list[Payload]:
-    rows = _list_batches_base(store, project_code=project_code, site_code=site_code, status=status)
+    rows = _list_batches_presented(
+        store, project_code=project_code, site_code=site_code, status=status
+    )
     if vintage_year is not None:
         rows = [row for row in rows if row["vintage_year"] == vintage_year]
-    return [get_batch(store, str(row["code"])) for row in rows]
+    return rows
 
 
 def _require_vintage_year(year: int, field: str) -> int:

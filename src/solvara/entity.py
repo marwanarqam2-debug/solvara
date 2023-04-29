@@ -285,6 +285,36 @@ def lister(
     return listing
 
 
+# Presentation tail shared by coded registers carrying note/created_at.
+SPEC_TAIL: Spec = ("note", "created_at")
+
+
+def presenting_lister(
+    name: str,
+    select: str,
+    spec: Spec,
+    order_by: str,
+    filter_defs: Sequence[FilterDef],
+    get_one: Callable[[Store, str], Payload],
+) -> Callable[..., list[Payload]]:
+    """Listing whose rows are re-presented through ``get_one``.
+
+    For registers whose presentation derives totals the base select
+    cannot carry (carbon projects, electrolysers, storage vessels,
+    offtake contracts): the declarative lister filters, then each
+    surviving code is presented exactly as ``show`` presents it, so
+    list and show can never disagree.
+    """
+    base = lister(name, select, spec, order_by, filter_defs)
+
+    def listing(store: Store, **kwargs: str | None) -> list[Payload]:
+        return [get_one(store, str(row["code"])) for row in base(store, **kwargs)]
+
+    listing.__name__ = name
+    listing.__qualname__ = name
+    return listing
+
+
 # Tables whose rows belong to one asset and are looked up by code with
 # the asset code joined in for presentation.
 ASSET_TABLES = frozenset({"work_orders", "permits", "inspections", "faults", "outages"})
@@ -555,6 +585,8 @@ class TransitionSpec:
     present_row: Callable[[Store, str, Row], Payload] | None = None
     spec: Spec | None = None
     touch: bool = True
+    # Companion columns built from the actor (cancelled_by and kin).
+    companion: Callable[[str], dict[str, object]] | None = None
 
 
 def transitioner(
@@ -587,6 +619,7 @@ def transitioner(
             audit_detail=options.audit_detail,
             touch=options.touch,
             error_code=options.error_code,
+            extra=options.companion(actor) if options.companion is not None else None,
         )
 
     transition.__name__ = name

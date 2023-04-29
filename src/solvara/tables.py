@@ -100,6 +100,13 @@ TABLE_ORDER = (
     "credit_transfers",
     "credit_retirements",
     "emissions_inventory",
+    "electrolysers",
+    "hydrogen_production",
+    "hydrogen_storage",
+    "storage_movements",
+    "offtake_contracts",
+    "offtake_deliveries",
+    "quality_tests",
     "users",
     "audit_log",
 )

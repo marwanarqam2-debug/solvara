@@ -5,6 +5,7 @@ from __future__ import annotations
 from solvara import carbon, carbon_ops, carbon_reports, emissions
 from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.cli_fields import (
+    FROM_TO_FIELDS,
     REQ,
     entity_command,
     field,
@@ -223,8 +224,7 @@ def _carbon_group(sub: SubParsers) -> None:
                 carbon_reports.ledger_export,
                 (
                     _PROJECT_FILTER,
-                    _F("--from", dest="from_on", kw="from_on"),
-                    _F("--to", dest="to_on", kw="to_on"),
+                    *FROM_TO_FIELDS,
                 ),
                 _ledger_lines,
             ),

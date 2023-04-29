@@ -1210,6 +1210,97 @@ critical 7 days, high 30, medium 90, low 180, none 365.
 - `carbon ledger [--project PROJECT] [--from DATE] [--to DATE]` —
   chronological transfer/retirement ledger export with totals.
 
+## Green hydrogen production, storage and offtake
+
+- `electrolyser add CODE --site SITE --technology pem|alkaline|soec
+  --rated-mw MW --stack-count N --efficiency-percent PCT
+  [--commissioned-on DATE]` — efficiency 30–95%; starts in
+  commissioning.
+- `electrolyser list [--site SITE] [--status STATUS]
+  [--technology TECH]`, `electrolyser show CODE` — confirmed
+  production totals and lifetime specific consumption included.
+- `electrolyser status CODE
+  commissioning|operational|maintenance|decommissioned` — operation
+  needs a commissioning date; decommissioning is refused while draft
+  production is open.
+- `hydrogen production-add CODE --electrolyser CODE --period-on DATE
+  --operating-hours H --electricity-mwh MWH --hydrogen-kg KG
+  --water-litres L` — one record per electrolyser per day, operational
+  units only; specific consumption (kWh/kg) is derived and must sit
+  in the physical 33.33–100 band, electricity within rated capacity
+  over the hours run, water at least 7 litres per kg.
+- `hydrogen production-list [--electrolyser CODE] [--site SITE]
+  [--status STATUS] [--period-on DATE]`,
+  `hydrogen production-show CODE`.
+- `hydrogen production-status CODE draft|confirmed|locked [--on DATE]`
+  — confirmation is second-person; locked is terminal.
+- `hydrogen summary [--site SITE] [--electrolyser CODE]` — confirmed
+  production totals, monthly specific-consumption trend, inventory
+  by site (drafts counted separately).
+- `hydrogen outliers [--threshold-percent PCT] [--site SITE]
+  [--electrolyser CODE]` — production deviating from the
+  nameplate-efficiency expectation; exits `1` when any are found.
+- `h2storage add CODE --site SITE
+  --storage-type compressed|liquid|metal_hydride --capacity-kg KG
+  --pressure-bar BAR` — starts in service, empty.
+- `h2storage list [--site SITE] [--status STATUS]
+  [--storage-type TYPE]`, `h2storage show CODE` — inventory,
+  headroom and fill included.
+- `h2storage status CODE in_service|inspection|out_of_service` —
+  out of service needs an empty vessel with no scheduled deliveries.
+- `h2storage movement-add CODE --storage CODE --direction in|out
+  --quantity-kg KG --movement-on DATE [--reference TEXT]` — inventory
+  updates atomically and never leaves the 0..capacity band; only
+  in-service vessels move stock.
+- `h2storage movement-list [--storage CODE] [--site SITE]
+  [--direction in|out] [--status STATUS]`,
+  `h2storage movement-show CODE`.
+- `h2storage movement-cancel CODE [--on DATE]` — second-person;
+  inventory reverses under the same bounds guards.
+- `h2storage transfer CODE --from CODE --to CODE --quantity-kg KG
+  --movement-on DATE [--reference TEXT]` — paired out/in movements
+  (`CODE-OUT`/`CODE-IN`) and both inventories update atomically.
+- `h2storage inventory --as-of DATE [--site SITE] [--stale-days N]`
+  — headroom, fill and stock age per vessel; exits `1` while any
+  vessel is stale or nearly full.
+- `offtake contract-add CODE --counterparty NAME --site SITE
+  --contracted-kg KG --price-usd-per-kg USD --starts-on DATE
+  --ends-on DATE --take-or-pay-percent PCT` — contracted quantity is
+  per month; starts as draft.
+- `offtake contract-list [--site SITE] [--status STATUS]
+  [--counterparty NAME]`, `offtake contract-show CODE`.
+- `offtake contract-status CODE
+  draft|active|suspended|expired|terminated` — activation refuses an
+  overlapping live contract for the same counterparty/site;
+  termination refuses while deliveries are scheduled.
+- `offtake delivery-add CODE --contract CODE --storage CODE
+  --delivery-on DATE --quantity-kg KG` — active contract, date inside
+  the term, storage at the contract site; starts scheduled.
+- `offtake delivery-list [--contract CODE] [--storage CODE]
+  [--status STATUS]`, `offtake delivery-show CODE`.
+- `offtake delivery-deliver CODE` — draws storage inventory
+  atomically. `offtake delivery-invoice CODE` — invoices quantity ×
+  contract price. `offtake delivery-cancel CODE` — scheduled or
+  delivered (delivered is second-person and returns stock); invoiced
+  is final.
+- `offtake fulfilment --contract CODE --period YYYY-MM` — delivered
+  vs contracted and the take-or-pay floor, shortfall liability at
+  the contract price; exits `1` while short.
+- `offtake history --contract CODE [--through YYYY-MM]` —
+  month-by-month take-or-pay history with accumulated liability;
+  exits `1` while any month is short.
+- `offtake ledger [--contract CODE] [--from DATE] [--to DATE]` —
+  chronological delivery ledger export with quantity/money totals.
+- `h2quality add CODE (--storage CODE | --production CODE)
+  --test-on DATE --purity-percent PCT --result pass|fail
+  --tester NAME [--contaminants TEXT]` — exactly one source; a pass
+  needs at least 99.0% purity, fuel-cell grade (>= 99.9%) is flagged.
+- `h2quality list [--storage CODE] [--production CODE]
+  [--result pass|fail]`, `h2quality show CODE`.
+- `h2quality summary [--storage CODE] [--site SITE]` — pass and
+  fuel-cell rates with the latest result per source; exits `1` while
+  any latest test failed.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,
