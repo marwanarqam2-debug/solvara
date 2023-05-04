@@ -5,6 +5,16 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.37.0] - 2023-12-24
+
+### Added
+
+- Green hydrogen (schema v30): electrolysers, daily production with
+  specific-consumption validation and second-person confirmation,
+  storage vessels and movements with atomic inventory bounds,
+  offtake contracts with take-or-pay fulfilment, deliveries drawing
+  inventory, and purity quality tests.
+
 ## [0.36.0] - 2023-12-24
 
 ### Added
