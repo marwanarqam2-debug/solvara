@@ -261,3 +261,188 @@ def start_session(
             detail=f"{vehicle_code} on {charger_code} at {starts}",
             present_row=lambda s, c: get_session(s, c),
         )
+
+
+def _check_energy_window(
+    *,
+    label: str,
+    wh: int,
+    limit_w: int,
+    seconds: int,
+) -> None:
+    """Energy over a window cannot beat the weaker power rating."""
+    if wh * 3_600 > limit_w * seconds:
+        raise ValidationError(
+            f"{label} {wh} Wh exceeds {limit_w} W over {seconds} seconds",
+            code="energy_above_power_limit",
+        )
+
+
+def _close_session(
+    store: Store,
+    actor: str,
+    code: str,
+    *,
+    target: str,
+    ends_at: str,
+    delivered_wh: int,
+    exported_wh: int,
+    soc_end_bp: int,
+) -> Payload:
+    require_bp(soc_end_bp, "soc_end")
+    require_non_negative(delivered_wh, "energy_delivered")
+    require_non_negative(exported_wh, "energy_exported")
+    ends = parse_instant(ends_at, "ends_at")
+    with store.transaction():
+        row = session_row(store, code)
+        charger = charger_row(store, str(row["charger_code"]))
+        vehicle = vehicle_row(store, str(row["vehicle_code"]))
+        starts = parse_instant(str(row["starts_at"]), "starts_at")
+        if ends <= starts:
+            raise ValidationError(
+                f"ends_at {format_instant(ends)} must be after starts_at {row['starts_at']}",
+                code="bad_period",
+            )
+        seconds = int((ends - starts).total_seconds())
+        if target == "completed" and delivered_wh + exported_wh == 0:
+            raise ValidationError(
+                "a completed session moved no energy; interrupt or cancel it instead",
+                code="session_no_energy",
+            )
+        if exported_wh > 0 and not (charger["bidirectional"] and vehicle["v2g_capable"]):
+            raise ConflictError(
+                "export needs a bidirectional charger and a v2g-capable vehicle;"
+                f" {charger['code']} bidirectional={bool(charger['bidirectional'])},"
+                f" {vehicle['code']} v2g={bool(vehicle['v2g_capable'])}",
+                code="export_not_bidirectional",
+            )
+        _check_energy_window(
+            label="delivered energy",
+            wh=delivered_wh,
+            limit_w=min(int(charger["max_power_w"]), int(vehicle["max_charge_w"])),
+            seconds=seconds,
+        )
+        _check_energy_window(
+            label="exported energy",
+            wh=exported_wh,
+            limit_w=min(int(charger["max_power_w"]), int(vehicle["max_discharge_w"])),
+            seconds=seconds,
+        )
+        net_wh = delivered_wh - exported_wh
+        soc_start = int(row["soc_start_bp"])
+        if net_wh > 0 and soc_end_bp < soc_start:
+            raise ValidationError(
+                "state of charge fell while the session net-charged the vehicle",
+                code="soc_direction",
+            )
+        if net_wh < 0 and soc_end_bp > soc_start:
+            raise ValidationError(
+                "state of charge rose while the session net-exported from the vehicle",
+                code="soc_direction",
+            )
+        capacity = int(vehicle["battery_capacity_wh"])
+        implied_wh = half_up_div(capacity * (soc_end_bp - soc_start), 10_000)
+        tolerance_wh = capacity * SOC_TOLERANCE_BP // 10_000
+        if abs(net_wh - implied_wh) > tolerance_wh:
+            raise ValidationError(
+                f"net energy {net_wh} Wh disagrees with state-of-charge movement"
+                f" implying {implied_wh} Wh of a {capacity} Wh pack",
+                code="soc_energy_mismatch",
+            )
+        cost = energy_value_milli_cents(
+            delivered_wh, int(row["price_micro_cents_per_kwh"])
+        ) - energy_value_milli_cents(exported_wh, int(row["export_price_micro_cents_per_kwh"]))
+        entity.set_status(
+            store,
+            actor,
+            table="charging_sessions",
+            label="charging session",
+            current_row=row,
+            allowed_from=("active",),
+            target=target,
+            entity="charging_session",
+            audit_action=f"charge.{target}",
+            audit_detail=(
+                f"delivered {delivered_wh} Wh exported {exported_wh} Wh" f" cost {cost} milli-cents"
+            ),
+            extra={
+                "ends_at": format_instant(ends),
+                "energy_delivered_wh": delivered_wh,
+                "energy_exported_wh": exported_wh,
+                "cost_milli_cents": cost,
+                "soc_end_bp": soc_end_bp,
+                "closed_by": actor,
+            },
+        )
+        return get_session(store, code)
+
+
+def complete_session(
+    store: Store,
+    actor: str,
+    code: str,
+    *,
+    ends_at: str,
+    delivered_wh: int,
+    exported_wh: int = 0,
+    soc_end_bp: int,
+) -> Payload:
+    return _close_session(
+        store,
+        actor,
+        code,
+        target="completed",
+        ends_at=ends_at,
+        delivered_wh=delivered_wh,
+        exported_wh=exported_wh,
+        soc_end_bp=soc_end_bp,
+    )
+
+
+def interrupt_session(
+    store: Store,
+    actor: str,
+    code: str,
+    *,
+    ends_at: str,
+    delivered_wh: int = 0,
+    exported_wh: int = 0,
+    soc_end_bp: int,
+) -> Payload:
+    return _close_session(
+        store,
+        actor,
+        code,
+        target="interrupted",
+        ends_at=ends_at,
+        delivered_wh=delivered_wh,
+        exported_wh=exported_wh,
+        soc_end_bp=soc_end_bp,
+    )
+
+
+def cancel_session(store: Store, actor: str, code: str, *, at: str | None = None) -> Payload:
+    """Cancel an active session that moved no recorded energy."""
+    from solvara.timeutil import now_stamp
+
+    stamp = format_instant(parse_instant(at, "at")) if at else now_stamp()
+    with store.transaction():
+        row = session_row(store, code)
+        if stamp <= str(row["starts_at"]):
+            raise ValidationError(
+                f"cancel time {stamp} must be after starts_at {row['starts_at']}",
+                code="bad_period",
+            )
+        entity.set_status(
+            store,
+            actor,
+            table="charging_sessions",
+            label="charging session",
+            current_row=row,
+            allowed_from=("active",),
+            target="cancelled",
+            entity="charging_session",
+            audit_action="charge.cancelled",
+            extra={"ends_at": stamp, "closed_by": actor},
+        )
+        return get_session(store, code)
