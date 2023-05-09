@@ -344,12 +344,6 @@ def add_vehicle(
             "max discharge power is only meaningful for a v2g-capable vehicle",
             code="discharge_without_v2g",
         )
-    if max_charge_w > battery_capacity_wh:
-        raise ValidationError(
-            "max charge power would fill the battery in under one hour"
-            f" ({format_kwh(battery_capacity_wh)} kWh); check the rating",
-            code="charge_power_implausible",
-        )
     with store.transaction():
         return entity.create_row(
             store,
