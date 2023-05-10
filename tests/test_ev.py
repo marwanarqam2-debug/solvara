@@ -12,6 +12,7 @@ from solvara.tables import TABLE_ORDER
 from tests.conftest import (
     Runner,
     add_second_site,
+    add_tariff,
     entity_factory,
     err,
     err_status,
@@ -204,3 +205,264 @@ def test_vehicle_validation(seeded: Runner) -> None:
         seeded,
         "evvehicle add EV-03 --fleet NorthDepot --battery-kwh 0 --max-charge-kw 50",
     ) == (2, "non_positive_value")
+
+
+def test_session_happy_path_exact_cost(seeded: Runner) -> None:
+    fleet_ready(seeded)
+    session = completed_session(seeded)
+    assert session["status"] == "completed"
+    assert session["energy_delivered_wh"] == 36_000
+    assert session["cost_milli_cents"] == 1_080_000
+    assert session["cost_cents"] == 1_080
+    assert session["cost_usd"] == "10.80"
+    assert session["soc_gain_bp"] == 6_000
+    assert session["duration_seconds"] == 3_600
+    charger = ok(seeded, "evcharger show CH-01")["ev_charger"]
+    assert charger["energy_delivered_wh"] == 36_000
+    vehicle = ok(seeded, "evvehicle show EV-01")["ev_vehicle"]
+    assert vehicle["charging_cost_milli_cents"] == 1_080_000
+    assert ok(seeded, "charge list --charger CH-01 --vehicle EV-01 --site SITE-01")["count"] == 1
+    assert ok(seeded, "charge list --status active")["count"] == 0
+    assert ok(seeded, "charge show CS-01")["charging_session"]["code"] == "CS-01"
+    assert err(seeded, "charge show CS-99") == "charging_session_not_found"
+    # Completing twice is a lifecycle conflict.
+    assert (
+        err(
+            seeded,
+            "charge complete CS-01 --ends-at 2026-02-01T10:00:00Z"
+            " --delivered-kwh 1 --soc-end-percent 81",
+        )
+        == "already_in_status"
+    )
+
+
+def test_session_export_credit_and_interrupt(seeded: Runner) -> None:
+    fleet_ready(seeded)
+    start_session(
+        seeded,
+        **{"--export-price-usd-per-kwh": "0.20", "--soc-start-percent": "80"},
+    )
+    done = ok(
+        seeded,
+        "charge complete CS-01 --ends-at 2026-02-01T09:00:00Z"
+        " --delivered-kwh 0 --exported-kwh 12 --soc-end-percent 60",
+    )["charging_session"]
+    assert done["net_energy_wh"] == -12_000
+    assert done["cost_milli_cents"] == -240_000
+    assert done["cost_usd"] == "-2.40"
+    start_session(
+        seeded,
+        "CS-02",
+        **{"--starts-at": "2026-02-01T10:00:00Z", "--soc-start-percent": "60"},
+    )
+    partial = ok(
+        seeded,
+        "charge interrupt CS-02 --ends-at 2026-02-01T10:30:00Z"
+        " --delivered-kwh 6 --soc-end-percent 70",
+    )["charging_session"]
+    assert partial["status"] == "interrupted"
+    assert partial["cost_cents"] == 180
+
+
+def test_session_start_guards(seeded: Runner) -> None:
+    add_charger(seeded)
+    add_vehicle(seeded)
+    # Charger still commissioning.
+    assert (
+        err(
+            seeded,
+            "charge start CS-01 --charger CH-01 --vehicle EV-01"
+            " --starts-at 2026-02-01T08:00:00Z --soc-start-percent 20"
+            " --price-usd-per-kwh 0.30",
+        )
+        == "charger_not_available"
+    )
+    ok(seeded, "evcharger status CH-01 available")
+    ok(seeded, "evvehicle status EV-01 maintenance")
+    assert (
+        err(
+            seeded,
+            "charge start CS-01 --charger CH-01 --vehicle EV-01"
+            " --starts-at 2026-02-01T08:00:00Z --soc-start-percent 20"
+            " --price-usd-per-kwh 0.30",
+        )
+        == "vehicle_not_active"
+    )
+    ok(seeded, "evvehicle status EV-01 active")
+    start_session(seeded)
+    # One live commitment per charger and per vehicle.
+    add_vehicle(seeded, "EV-02")
+    assert (
+        err(
+            seeded,
+            "charge start CS-02 --charger CH-01 --vehicle EV-02"
+            " --starts-at 2026-02-01T08:30:00Z --soc-start-percent 20"
+            " --price-usd-per-kwh 0.30",
+        )
+        == "already_committed"
+    )
+    available_charger(seeded, "CH-02")
+    assert (
+        err(
+            seeded,
+            "charge start CS-02 --charger CH-02 --vehicle EV-01"
+            " --starts-at 2026-02-01T08:30:00Z --soc-start-percent 20"
+            " --price-usd-per-kwh 0.30",
+        )
+        == "already_committed"
+    )
+    # Charger/vehicle cannot leave service while pinned.
+    assert err(seeded, "evcharger status CH-01 maintenance") == "charger_busy"
+    assert err(seeded, "evvehicle status EV-01 maintenance") == "vehicle_busy"
+    cancelled = ok(seeded, "charge cancel CS-01 --at 2026-02-01T08:15:00Z")["charging_session"]
+    assert cancelled["status"] == "cancelled"
+    assert cancelled["cost_milli_cents"] == 0
+    assert err(seeded, "charge cancel CS-01 --at 2026-02-01T08:20:00Z") == "already_in_status"
+
+
+def test_session_cancel_time_and_overlap(seeded: Runner) -> None:
+    fleet_ready(seeded)
+    start_session(seeded)
+    assert err(seeded, "charge cancel CS-01 --at 2026-02-01T07:00:00Z") == "bad_period"
+    ok(
+        seeded,
+        "charge complete CS-01 --ends-at 2026-02-01T09:00:00Z"
+        " --delivered-kwh 36 --soc-end-percent 80",
+    )
+    # A new start inside the recorded window overlaps history.
+    assert (
+        err(
+            seeded,
+            "charge start CS-02 --charger CH-01 --vehicle EV-01"
+            " --starts-at 2026-02-01T08:30:00Z --soc-start-percent 50"
+            " --price-usd-per-kwh 0.30",
+        )
+        == "session_overlap"
+    )
+
+
+def test_session_close_guards(seeded: Runner) -> None:
+    fleet_ready(seeded)
+    start_session(seeded)
+    close = "charge complete CS-01 --ends-at {end} --delivered-kwh {kwh} --soc-end-percent {soc}"
+    assert err(seeded, close.format(end="2026-02-01T07:00:00Z", kwh="1", soc="21")) == "bad_period"
+    assert (
+        err(seeded, close.format(end="2026-02-01T09:00:00Z", kwh="0", soc="20"))
+        == "session_no_energy"
+    )
+    # 120 kWh in one hour beats the vehicle's 100 kW charge limit.
+    assert (
+        err(seeded, close.format(end="2026-02-01T09:00:00Z", kwh="120", soc="100"))
+        == "energy_above_power_limit"
+    )
+    # SoC fell while net-charging.
+    assert (
+        err(seeded, close.format(end="2026-02-01T09:00:00Z", kwh="6", soc="10")) == "soc_direction"
+    )
+    # 36 kWh cannot move a 60 kWh pack by only 5 points.
+    assert (
+        err(seeded, close.format(end="2026-02-01T09:00:00Z", kwh="36", soc="25"))
+        == "soc_energy_mismatch"
+    )
+    assert err_status(seeded, close.format(end="2026-02-01T09:00:00Z", kwh="6", soc="101")) == (
+        2,
+        "percent_out_of_range",
+    )
+    # The session survived every refused close.
+    assert ok(seeded, "charge show CS-01")["charging_session"]["status"] == "active"
+
+
+def test_session_export_requires_bidirectional_pair(seeded: Runner) -> None:
+    available_charger(seeded, **{"--bidirectional": ""})
+    add_vehicle(seeded)
+    start_session(seeded, **{"--soc-start-percent": "80"})
+    assert (
+        err(
+            seeded,
+            "charge complete CS-01 --ends-at 2026-02-01T09:00:00Z"
+            " --delivered-kwh 0 --exported-kwh 6 --soc-end-percent 70",
+        )
+        == "export_not_bidirectional"
+    )
+    ok(seeded, "charge cancel CS-01 --at 2026-02-01T08:10:00Z")
+    available_charger(seeded, "CH-02")
+    add_vehicle(seeded, "EV-02", **{"--v2g": "", "--max-discharge-kw": ""})
+    start_session(
+        seeded,
+        "CS-02",
+        **{
+            "--charger": "CH-02",
+            "--vehicle": "EV-02",
+            "--starts-at": "2026-02-01T10:00:00Z",
+            "--soc-start-percent": "80",
+        },
+    )
+    assert (
+        err(
+            seeded,
+            "charge complete CS-02 --ends-at 2026-02-01T11:00:00Z"
+            " --delivered-kwh 0 --exported-kwh 6 --soc-end-percent 70",
+        )
+        == "export_not_bidirectional"
+    )
+
+
+def test_session_tariff_snapshot_and_price_rules(seeded: Runner) -> None:
+    fleet_ready(seeded)
+    assert add_tariff(seeded, "T-IMP-01", "import", "0.28")[0] == 0
+    assert add_tariff(seeded, "T-EXP-01", "export", "0.10")[0] == 0
+    start = (
+        "charge start {code} --charger CH-01 --vehicle EV-01"
+        " --starts-at 2026-02-01T08:00:00Z --soc-start-percent 20 {extra}"
+    )
+    assert err(seeded, start.format(code="CS-01", extra="")) == "price_required"
+    assert (
+        err(
+            seeded,
+            start.format(code="CS-01", extra="--tariff T-IMP-01 --price-usd-per-kwh 0.30"),
+        )
+        == "price_ambiguous"
+    )
+    assert err(seeded, start.format(code="CS-01", extra="--tariff T-XXX-01")) == (
+        "tariff_not_found"
+    )
+    assert err(seeded, start.format(code="CS-01", extra="--tariff T-EXP-01")) == (
+        "tariff_wrong_kind"
+    )
+    session = ok(seeded, start.format(code="CS-01", extra="--tariff T-IMP-01"))["charging_session"]
+    assert session["tariff_reference"] == "T-IMP-01"
+    assert session["price_usd_per_kwh"] == "0.28"
+    done = ok(
+        seeded,
+        "charge complete CS-01 --ends-at 2026-02-01T09:00:00Z"
+        " --delivered-kwh 36 --soc-end-percent 80",
+    )["charging_session"]
+    assert done["cost_cents"] == 1_008
+
+
+def test_session_tariff_wrong_site_and_validity(seeded: Runner) -> None:
+    fleet_ready(seeded)
+    add_second_site(seeded)
+    assert (
+        seeded(
+            "tariff",
+            "add",
+            "T-IMP-02",
+            "--site",
+            "SITE-02",
+            "--kind",
+            "import",
+            "--price-usd-per-kwh",
+            "0.28",
+            "--valid-from",
+            "2026-01-01T00:00:00Z",
+        )[0]
+        == 0
+    )
+    assert add_tariff(seeded, "T-IMP-03", "import", "0.28", "2026-03-01T00:00:00Z")[0] == 0
+    start = (
+        "charge start CS-01 --charger CH-01 --vehicle EV-01"
+        " --starts-at 2026-02-01T08:00:00Z --soc-start-percent 20 --tariff {tariff}"
+    )
+    assert err(seeded, start.format(tariff="T-IMP-02")) == "tariff_wrong_site"
+    assert err(seeded, start.format(tariff="T-IMP-03")) == "tariff_not_valid"
