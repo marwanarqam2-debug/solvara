@@ -295,6 +295,11 @@ def _close_session(
     ends = parse_instant(ends_at, "ends_at")
     with store.transaction():
         row = session_row(store, code)
+        if row["status"] != "active":
+            raise ConflictError(
+                f"charging session {code} is already {row['status']}",
+                code="already_in_status" if row["status"] == target else "bad_transition",
+            )
         charger = charger_row(store, str(row["charger_code"]))
         vehicle = vehicle_row(store, str(row["vehicle_code"]))
         starts = parse_instant(str(row["starts_at"]), "starts_at")
