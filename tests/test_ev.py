@@ -466,3 +466,267 @@ def test_session_tariff_wrong_site_and_validity(seeded: Runner) -> None:
     )
     assert err(seeded, start.format(tariff="T-IMP-02")) == "tariff_wrong_site"
     assert err(seeded, start.format(tariff="T-IMP-03")) == "tariff_not_valid"
+
+
+def test_v2g_happy_path_second_person_and_revenue(seeded: Runner) -> None:
+    fleet_ready(seeded)
+    dispatch = add_dispatch(seeded)
+    assert dispatch["status"] == "scheduled"
+    assert dispatch["committed_wh"] == 80_000
+    assert dispatch["fulfilment_bp"] is None
+    # Scheduler cannot dispatch their own commitment.
+    assert err(seeded, "v2g dispatch VG-01 --at 2026-02-02T17:00:00Z") == ("segregation_of_duties")
+    dispatched = ok(seeded, "v2g dispatch VG-01 --at 2026-02-02T17:00:00Z", actor="grid.lead")[
+        "v2g_dispatch"
+    ]
+    assert dispatched["approved_by"] == "grid.lead"
+    assert err(seeded, "v2g complete VG-01 --delivered-kwh 81", actor="grid.lead") == (
+        "delivery_above_commitment"
+    )
+    done = ok(seeded, "v2g complete VG-01 --delivered-kwh 60", actor="grid.lead")["v2g_dispatch"]
+    assert done["status"] == "completed"
+    assert done["fulfilment_bp"] == 7_500
+    assert done["revenue_milli_cents"] == 1_500_000
+    assert done["revenue_usd"] == "15.00"
+    vehicle = ok(seeded, "evvehicle show EV-01")["ev_vehicle"]
+    assert vehicle["v2g_delivered_wh"] == 60_000
+    assert vehicle["v2g_revenue_milli_cents"] == 1_500_000
+    assert ok(seeded, "v2g list --vehicle EV-01 --charger CH-01 --site SITE-01")["count"] == 1
+    assert ok(seeded, "v2g show VG-01")["v2g_dispatch"]["code"] == "VG-01"
+    assert err(seeded, "v2g show VG-99") == "v2g_dispatch_not_found"
+    assert err(seeded, "v2g cancel VG-01") == "bad_transition"
+
+
+def test_v2g_add_guards(seeded: Runner) -> None:
+    available_charger(seeded, **{"--bidirectional": ""})
+    add_vehicle(seeded)
+    assert (
+        err(
+            seeded,
+            "v2g add VG-01 --vehicle EV-01 --charger CH-01"
+            " --starts-at 2026-02-02T18:00:00Z --ends-at 2026-02-02T20:00:00Z"
+            " --committed-kw 40 --price-usd-per-kwh 0.25",
+        )
+        == "charger_not_bidirectional"
+    )
+    available_charger(seeded, "CH-02")
+    add_vehicle(seeded, "EV-02", **{"--v2g": "", "--max-discharge-kw": ""})
+    assert (
+        err(
+            seeded,
+            "v2g add VG-01 --vehicle EV-02 --charger CH-02"
+            " --starts-at 2026-02-02T18:00:00Z --ends-at 2026-02-02T20:00:00Z"
+            " --committed-kw 40 --price-usd-per-kwh 0.25",
+        )
+        == "vehicle_not_v2g"
+    )
+    # Commitment above the vehicle's 50 kW discharge ceiling.
+    assert (
+        err(
+            seeded,
+            "v2g add VG-01 --vehicle EV-01 --charger CH-02"
+            " --starts-at 2026-02-02T18:00:00Z --ends-at 2026-02-02T20:00:00Z"
+            " --committed-kw 60 --price-usd-per-kwh 0.25",
+        )
+        == "commitment_above_ceiling"
+    )
+    assert (
+        err(
+            seeded,
+            "v2g add VG-01 --vehicle EV-01 --charger CH-02"
+            " --starts-at 2026-02-02T20:00:00Z --ends-at 2026-02-02T18:00:00Z"
+            " --committed-kw 40 --price-usd-per-kwh 0.25",
+        )
+        == "bad_period"
+    )
+    add_dispatch(seeded, **{"--charger": "CH-02"})
+    # Overlapping live dispatch on the same vehicle.
+    assert (
+        err(
+            seeded,
+            "v2g add VG-02 --vehicle EV-01 --charger CH-02"
+            " --starts-at 2026-02-02T19:00:00Z --ends-at 2026-02-02T21:00:00Z"
+            " --committed-kw 10 --price-usd-per-kwh 0.25",
+        )
+        == "dispatch_overlap"
+    )
+    # A scheduled dispatch pins charger and vehicle.
+    assert err(seeded, "evcharger status CH-02 maintenance") == "charger_busy"
+    assert err(seeded, "evvehicle status EV-01 retired") == "vehicle_busy"
+    assert ok(seeded, "v2g cancel VG-01")["v2g_dispatch"]["status"] == "cancelled"
+
+
+def test_v2g_fail_and_dispatch_rechecks(seeded: Runner) -> None:
+    fleet_ready(seeded)
+    add_dispatch(seeded)
+    # Faulting the charger after scheduling blocks dispatch.
+    add_fault(seeded)
+    assert err(seeded, "v2g dispatch VG-01", actor="grid.lead") == "charger_not_available"
+    ok(seeded, "evcharger fault-status CF-01 resolved --on 2026-02-04")
+    ok(seeded, "v2g dispatch VG-01", actor="grid.lead")
+    failed = ok(seeded, "v2g fail VG-01", actor="grid.lead")["v2g_dispatch"]
+    assert failed["status"] == "failed"
+    assert failed["delivered_wh"] == 0
+    assert err(seeded, "v2g fail VG-01") == "already_in_status"
+    # Vehicle sent to maintenance cannot be dispatched either: schedule
+    # first, then maintenance is blocked by the commitment, so use a
+    # second vehicle scheduled while active and retired via cancel path
+    # is impossible; instead verify add-time status guard.
+    ok(seeded, "evvehicle status EV-01 maintenance")
+    assert (
+        err(
+            seeded,
+            "v2g add VG-02 --vehicle EV-01 --charger CH-01"
+            " --starts-at 2026-02-03T18:00:00Z --ends-at 2026-02-03T20:00:00Z"
+            " --committed-kw 10 --price-usd-per-kwh 0.25",
+        )
+        == "vehicle_not_active"
+    )
+
+
+def test_v2g_delivery_above_pack_capacity(seeded: Runner) -> None:
+    available_charger(seeded)
+    add_vehicle(seeded, **{"--battery-kwh": "10"})
+    add_dispatch(seeded)
+    ok(seeded, "v2g dispatch VG-01", actor="grid.lead")
+    assert err(seeded, "v2g complete VG-01 --delivered-kwh 20", actor="grid.lead") == (
+        "delivery_above_capacity"
+    )
+
+
+def test_charger_fault_blocks_and_restores(seeded: Runner) -> None:
+    fleet_ready(seeded)
+    fault = add_fault(seeded)
+    assert fault["status"] == "open"
+    assert fault["downtime_hours"] is None
+    charger = ok(seeded, "evcharger show CH-01")["ev_charger"]
+    assert charger["status"] == "faulted"
+    assert charger["open_faults"] == 1
+    # Faulted charger cannot start sessions.
+    assert (
+        err(
+            seeded,
+            "charge start CS-01 --charger CH-01 --vehicle EV-01"
+            " --starts-at 2026-02-03T08:00:00Z --soc-start-percent 20"
+            " --price-usd-per-kwh 0.30",
+        )
+        == "charger_not_available"
+    )
+    assert err(seeded, "evcharger status CH-01 available") == "open_fault_blocks"
+    assert ok(seeded, "evcharger fault-status CF-01 in_repair")["charger_fault"]["status"] == (
+        "in_repair"
+    )
+    assert (
+        err(seeded, "evcharger fault-status CF-01 resolved --on 2026-02-01")
+        == "resolved_before_reported"
+    )
+    resolved = ok(seeded, "evcharger fault-status CF-01 resolved --on 2026-02-05")["charger_fault"]
+    assert resolved["downtime_milli_hours"] == 48_000
+    assert resolved["downtime_hours"] == "48.000"
+    assert ok(seeded, "evcharger show CH-01")["ev_charger"]["status"] == "available"
+    assert ok(seeded, "evcharger fault-list --charger CH-01 --status resolved")["count"] == 1
+    assert ok(seeded, "evcharger fault-show CF-01")["charger_fault"]["code"] == "CF-01"
+    assert err(seeded, "evcharger fault-show CF-99") == "charger_fault_not_found"
+    assert err(seeded, "evcharger fault-status CF-01 open") == "bad_transition"
+
+
+def test_fault_second_open_keeps_charger_down(seeded: Runner) -> None:
+    available_charger(seeded)
+    add_fault(seeded)
+    add_fault(seeded, "CF-02", **{"--severity": "minor", "--description": "DisplayDark"})
+    ok(seeded, "evcharger fault-status CF-01 resolved --on 2026-02-04")
+    assert ok(seeded, "evcharger show CH-01")["ev_charger"]["status"] == "faulted"
+    ok(seeded, "evcharger fault-status CF-02 in_repair")
+    ok(seeded, "evcharger fault-status CF-02 open")
+    ok(seeded, "evcharger fault-status CF-02 resolved --on 2026-02-06")
+    assert ok(seeded, "evcharger show CH-01")["ev_charger"]["status"] == "available"
+
+
+def test_fault_guards(seeded: Runner) -> None:
+    add_charger(seeded)
+    assert (
+        err(
+            seeded,
+            "evcharger fault-add CF-01 --charger CH-01 --reported-on 2025-12-01"
+            " --severity minor --description EarlyFault",
+        )
+        == "fault_before_installation"
+    )
+    # Fault during commissioning faults the charger; resolving without
+    # an installation date does not invent availability.
+    add_charger(seeded, "CH-02", **{"--installed-on": ""})
+    add_fault(seeded, "CF-02", **{"--charger": "CH-02", "--reported-on": "2026-02-01"})
+    assert ok(seeded, "evcharger show CH-02")["ev_charger"]["status"] == "faulted"
+    ok(seeded, "evcharger fault-status CF-02 resolved --on 2026-02-02")
+    assert ok(seeded, "evcharger show CH-02")["ev_charger"]["status"] == "faulted"
+    # Maintenance chargers stay in maintenance when a fault is reported.
+    available_charger(seeded, "CH-03")
+    ok(seeded, "evcharger status CH-03 maintenance")
+    add_fault(seeded, "CF-03", **{"--charger": "CH-03"})
+    assert ok(seeded, "evcharger show CH-03")["ev_charger"]["status"] == "maintenance"
+    # Decommissioned chargers take no faults.
+    ok(seeded, "evcharger fault-status CF-03 resolved --on 2026-02-04")
+    ok(seeded, "evcharger status CH-03 available")
+    ok(seeded, "evcharger status CH-03 decommissioned")
+    assert (
+        err(
+            seeded,
+            "evcharger fault-add CF-04 --charger CH-03 --reported-on 2026-02-05"
+            " --severity minor --description LateFault",
+        )
+        == "charger_decommissioned"
+    )
+
+
+def test_depot_lifecycle_second_person(seeded: Runner) -> None:
+    depot = add_depot(seeded)
+    assert depot["status"] == "draft"
+    assert depot["supply_wh"] == 1_000_000
+    assert depot["residual_wh"] == 200_000
+    assert depot["self_sufficiency_bp"] == 4_000
+    assert depot["solar_share_of_fleet_bp"] == 5_000
+    assert depot["net_grid_wh"] == 500_000
+    assert err(seeded, "depot status DE-01 confirmed --on 2026-02-02") == ("segregation_of_duties")
+    assert err(seeded, "depot status DE-01 confirmed --on 2026-01-31", actor="energy.lead") == (
+        "confirmed_before_period"
+    )
+    confirmed = ok(seeded, "depot status DE-01 confirmed --on 2026-02-02", actor="energy.lead")[
+        "depot_energy"
+    ]
+    assert confirmed["confirmed_by"] == "energy.lead"
+    assert (
+        ok(seeded, "depot status DE-01 locked", actor="energy.lead")["depot_energy"]["status"]
+        == "locked"
+    )
+    assert err(seeded, "depot status DE-01 confirmed", actor="energy.lead") == "bad_transition"
+    assert ok(seeded, "depot list --site SITE-01 --status locked")["count"] == 1
+    assert ok(seeded, "depot show DE-01")["depot_energy"]["code"] == "DE-01"
+    assert err(seeded, "depot show DE-99") == "depot_energy_not_found"
+
+
+def test_depot_balance_and_uniqueness(seeded: Runner) -> None:
+    add_depot(seeded)
+    assert (
+        err(
+            seeded,
+            "depot add DE-02 --site SITE-01 --period-on 2026-02-01 --solar-kwh 1"
+            " --grid-import-kwh 1 --grid-export-kwh 0 --fleet-kwh 1",
+        )
+        == "depot_period_exists"
+    )
+    assert (
+        err(
+            seeded,
+            "depot add DE-02 --site SITE-01 --period-on 2026-02-02 --solar-kwh 100"
+            " --grid-import-kwh 100 --grid-export-kwh 0 --fleet-kwh 300",
+        )
+        == "depot_balance"
+    )
+    assert (
+        err(
+            seeded,
+            "depot add DE-02 --site SITE-01 --period-on 2026-02-02 --solar-kwh 0"
+            " --grid-import-kwh 0 --grid-export-kwh 0 --fleet-kwh 0",
+        )
+        == "depot_empty"
+    )
