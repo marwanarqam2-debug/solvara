@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from solvara import cli_fields as _cf
 from solvara import ev_charging, ev_depot, ev_fleet, ev_reports
-from solvara.cli_common import Columns, CommandSpec, SubParsers, command_group
+from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.cli_fields import FieldSpec
 from solvara.render import Payload, table
 
@@ -101,16 +101,7 @@ _VEHICLE_REQ = _F("--vehicle", kw="vehicle_code", **REQ)
 _VEHICLE_FILTER = _F("--vehicle", kw="vehicle_code")
 
 
-def _lifecycle(
-    name: str,
-    help_text: str,
-    key: str,
-    fn: object,
-    choices: tuple[str, ...],
-    extra: tuple[FieldSpec, ...] = (),
-) -> CommandSpec:
-    fields = (_CODE, _F("status", choices=choices), *extra)
-    return _cf.status_command(name, help_text, key, fn, fields)  # type: ignore[arg-type]
+_lifecycle = _cf.status_leaf
 
 
 def _aging_lines(report: Payload) -> list[str]:

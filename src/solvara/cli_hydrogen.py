@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
 from solvara import cli_fields as _cf
 from solvara import hydrogen, hydrogen_quality, hydrogen_reports, hydrogen_storage, offtake
-from solvara.cli_common import Columns, CommandSpec, SubParsers, command_group
-from solvara.cli_fields import FieldSpec
+from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
@@ -114,22 +111,7 @@ _CONTAMINANTS = _F("--contaminants", conv=or_empty)
 _TAKE_OR_PAY = _F("--take-or-pay-percent", kw="take_or_pay_bp", conv=percent("take_or_pay"), **REQ)
 
 
-def _status_leaf(
-    name: str,
-    help_text: str,
-    key: str,
-    fn: Callable[..., Payload],
-    statuses: tuple[str, ...],
-    extra: tuple[FieldSpec, ...] = (),
-) -> CommandSpec:
-    """Lifecycle leaf: code + status choices (+ optional extra fields)."""
-    return status_command(
-        name,
-        help_text,
-        key,
-        fn,
-        (_F("code"), _F("status", choices=statuses), *extra),
-    )
+_status_leaf = _cf.status_leaf
 
 
 def _summary_lines(report: Payload) -> list[str]:
