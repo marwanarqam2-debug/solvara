@@ -920,3 +920,59 @@ def lifecycle_status(
         if spec is None:  # pragma: no cover - call-site contract
             raise ValidationError("lifecycle_status needs a presenter", code="unknown_presenter")
         return present(lookup(store, code), spec)
+
+
+def confirmed_lifecycle(
+    store: Store,
+    actor: str,
+    *,
+    lookup: Callable[[Store, str], Row],
+    code: str,
+    target: str,
+    transitions: dict[str, tuple[str, ...]],
+    table: str,
+    label: str,
+    entity: str,
+    audit_action: str,
+    present_row: Callable[[Store, str], Payload],
+    period_column: str,
+    period_label: str,
+    on: str | None = None,
+) -> Payload:
+    """draft -> confirmed (second person, dated) -> locked, once.
+
+    Hydrogen production and depot energy share this exact shape: the
+    recorder cannot confirm their own record, confirmation cannot
+    predate the period it covers, and ``confirmed_by``/``confirmed_on``
+    land with the status change and its audit entry.
+    """
+    day = parse_day(on, "confirmed_on").isoformat() if on else now_utc().date().isoformat()
+    with store.transaction():
+        row = lookup(store, code)
+        check_transition(label, code, str(row["status"]), target, transitions)
+        extra: dict[str, object] = {}
+        if target == "confirmed":
+            require_second_person(
+                row["created_by"],
+                actor,
+                f"{label} {code} was recorded by {actor};" " a second person must confirm it",
+            )
+            if day < str(row[period_column]):
+                raise ValidationError(
+                    f"confirmed_on {day} precedes {period_label} {row[period_column]}",
+                    code="confirmed_before_period",
+                )
+            extra = {"confirmed_by": actor, "confirmed_on": day}
+        apply_status_change(
+            store,
+            actor,
+            table=table,
+            label=label,
+            row=row,
+            target=target,
+            transitions=transitions,
+            audit_action=audit_action,
+            entity=entity,
+            extra=extra,
+        )
+        return present_row(store, code)

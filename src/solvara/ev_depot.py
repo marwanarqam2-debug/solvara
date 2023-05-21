@@ -15,7 +15,7 @@ from solvara import entity, sites
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import ratio_bp, require_non_negative
 from solvara.validate import (
     choice_filter,
@@ -169,34 +169,19 @@ def set_depot_status(
     on: str | None = None,
 ) -> Payload:
     """draft -> confirmed (second person) -> locked."""
-    target = require_choice(status, DEPOT_STATUSES, "status")
-    day = parse_day(on, "confirmed_on").isoformat() if on else now_utc().date().isoformat()
-    with store.transaction():
-        row = depot_row(store, code)
-        entity.check_transition("depot energy", code, str(row["status"]), target, DEPOT_TRANSITIONS)
-        extra: dict[str, object] = {}
-        if target == "confirmed":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"depot energy {code} was recorded by {actor};" " a second person must confirm it",
-            )
-            if day < str(row["period_on"]):
-                raise ValidationError(
-                    f"confirmed_on {day} precedes depot period {row['period_on']}",
-                    code="confirmed_before_period",
-                )
-            extra = {"confirmed_by": actor, "confirmed_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="depot_energy",
-            label="depot energy",
-            row=row,
-            target=target,
-            transitions=DEPOT_TRANSITIONS,
-            audit_action="depot.status",
-            entity="depot_energy",
-            extra=extra,
-        )
-        return get_depot_energy(store, code)
+    return entity.confirmed_lifecycle(
+        store,
+        actor,
+        lookup=depot_row,
+        code=code,
+        target=require_choice(status, DEPOT_STATUSES, "status"),
+        transitions=DEPOT_TRANSITIONS,
+        table="depot_energy",
+        label="depot energy",
+        entity="depot_energy",
+        audit_action="depot.status",
+        present_row=get_depot_energy,
+        period_column="period_on",
+        period_label="depot period",
+        on=on,
+    )
