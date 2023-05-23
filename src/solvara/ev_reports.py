@@ -17,18 +17,10 @@ from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Store
-from solvara.timeutil import day_bounds, overlap_seconds, parse_day, parse_instant
+from solvara.timeutil import day_bounds, day_window, overlap_seconds, parse_day, parse_instant
 from solvara.units import format_cents, format_kwh, half_up_div, mean_int, ratio_bp
 
 COUNTED_SESSIONS = ("completed", "interrupted")
-
-
-def _window(from_on: str | None, to_on: str | None) -> tuple[str | None, str | None]:
-    start = parse_day(from_on, "from").isoformat() if from_on else None
-    end = parse_day(to_on, "to").isoformat() if to_on else None
-    if start and end and end < start:
-        raise ValidationError("to must not precede from", code="bad_period")
-    return start, end
 
 
 def _between(day: str, start: str | None, end: str | None) -> bool:
@@ -88,7 +80,7 @@ def charging_summary(
 ) -> Payload:
     """Sessions, energy and cost overall, per vehicle/charger/month."""
     _check_refs(store, site_code=site_code, charger_code=charger_code, vehicle_code=vehicle_code)
-    start, end = _window(from_on, to_on)
+    start, end = day_window(from_on, to_on)
     rows = [
         row
         for row in ev_charging.list_sessions(
@@ -165,7 +157,7 @@ def v2g_report(
 ) -> Payload:
     """Committed vs delivered V2G energy and revenue; exit 1 on failure."""
     _check_refs(store, site_code=site_code, charger_code=charger_code, vehicle_code=vehicle_code)
-    start, end = _window(from_on, to_on)
+    start, end = day_window(from_on, to_on)
     rows = [
         row
         for row in ev_charging.list_dispatches(
@@ -312,7 +304,7 @@ def depot_report(
 ) -> Payload:
     """Self-sufficiency over confirmed/locked depot days."""
     _check_refs(store, site_code=site_code)
-    start, end = _window(from_on, to_on)
+    start, end = day_window(from_on, to_on)
     rows = [
         row
         for row in ev_depot.list_depot_energy(store, site_code=site_code)
@@ -389,7 +381,7 @@ def session_ledger(
 ) -> Payload:
     """Chronological session ledger export with energy/money totals."""
     _check_refs(store, site_code=site_code, charger_code=charger_code, vehicle_code=vehicle_code)
-    start, end = _window(from_on, to_on)
+    start, end = day_window(from_on, to_on)
     entries: list[Payload] = []
     for row in ev_charging.list_sessions(
         store, site_code=site_code, charger_code=charger_code, vehicle_code=vehicle_code

@@ -136,3 +136,12 @@ def whole_months_between(start: date, end: date) -> int:
     if add_months(start, months) > end:
         months -= 1
     return months
+
+
+def day_window(from_on: str | None, to_on: str | None) -> tuple[str | None, str | None]:
+    """Optional inclusive report window as ISO days, order checked."""
+    start = parse_day(from_on, "from").isoformat() if from_on else None
+    end = parse_day(to_on, "to").isoformat() if to_on else None
+    if start and end and end < start:
+        raise ValidationError("to must not precede from", code="bad_period")
+    return start, end

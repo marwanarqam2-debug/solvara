@@ -17,7 +17,7 @@ from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Store
-from solvara.timeutil import add_months, parse_day, parse_month
+from solvara.timeutil import add_months, day_window, parse_day, parse_month
 from solvara.units import format_cents, format_milliunits, ratio_bp, require_threshold_bp
 
 COUNTED_STATUSES = ("confirmed", "locked")
@@ -265,10 +265,7 @@ def delivery_ledger(
     """Chronological delivery ledger export with quantity/money totals."""
     if contract_code is not None:
         offtake.contract_row(store, contract_code)
-    start = parse_day(from_on, "from").isoformat() if from_on else None
-    end = parse_day(to_on, "to").isoformat() if to_on else None
-    if start and end and end < start:
-        raise ValidationError("to must not precede from", code="bad_period")
+    start, end = day_window(from_on, to_on)
     entries: list[Payload] = []
     for delivery in offtake.list_deliveries(store, contract_code=contract_code):
         if start and str(delivery["delivery_on"]) < start:
