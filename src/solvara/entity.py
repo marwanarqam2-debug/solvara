@@ -976,3 +976,19 @@ def confirmed_lifecycle(
             extra=extra,
         )
         return present_row(store, code)
+
+
+def grouped_rows(
+    rows: list[Payload],
+    key: str,
+    totals: Callable[[list[Payload]], dict[str, object]],
+) -> list[Payload]:
+    """Report rows bucketed by ``key`` (sorted), each totalled once.
+
+    The grouping behind per-vehicle/per-charger/per-month report
+    breakdowns, instead of a hand-rolled bucket loop per report.
+    """
+    buckets: dict[str, list[Payload]] = {}
+    for row in rows:
+        buckets.setdefault(str(row[key]), []).append(row)
+    return [{key: name, **totals(buckets[name])} for name in sorted(buckets)]

@@ -10,9 +10,7 @@ exits 1 while a critical fault has been open beyond the allowance.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
-from solvara import ev_charging, ev_depot, ev_fleet
+from solvara import entity, ev_charging, ev_depot, ev_fleet
 from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
@@ -40,17 +38,6 @@ def _check_refs(
         ev_fleet.charger_row(store, charger_code)
     if vehicle_code is not None:
         ev_fleet.vehicle_row(store, vehicle_code)
-
-
-def _grouped(
-    rows: list[Payload],
-    key: str,
-    totals: Callable[[list[Payload]], dict[str, object]],
-) -> list[Payload]:
-    buckets: dict[str, list[Payload]] = {}
-    for row in rows:
-        buckets.setdefault(str(row[key]), []).append(row)
-    return [{key: name, **totals(buckets[name])} for name in sorted(buckets)]
 
 
 def _session_totals(rows: list[Payload]) -> dict[str, object]:
@@ -123,9 +110,9 @@ def charging_summary(
             else None
         ),
         "mean_soc_gain_bp": mean_int(gains),
-        "vehicles": _grouped(counted, "vehicle", _session_totals),
-        "chargers": _grouped(counted, "charger", _session_totals),
-        "periods": _grouped(months, "period", _session_totals),
+        "vehicles": entity.grouped_rows(counted, "vehicle", _session_totals),
+        "chargers": entity.grouped_rows(counted, "charger", _session_totals),
+        "periods": entity.grouped_rows(months, "period", _session_totals),
     }
 
 
@@ -182,8 +169,8 @@ def v2g_report(
             int(row["committed_wh"]) for row in rows if row["status"] in ("scheduled", "dispatched")
         ),
         "attention": by_status["failed_dispatches"] > 0,
-        "vehicles": _grouped(completed, "vehicle", _dispatch_totals),
-        "chargers": _grouped(completed, "charger", _dispatch_totals),
+        "vehicles": entity.grouped_rows(completed, "vehicle", _dispatch_totals),
+        "chargers": entity.grouped_rows(completed, "charger", _dispatch_totals),
     }
 
 
@@ -319,8 +306,8 @@ def depot_report(
         **_depot_totals(counted),
         "draft_days": sum(1 for row in rows if row["status"] == "draft"),
         "locked_days": sum(1 for row in counted if row["status"] == "locked"),
-        "sites": _grouped(counted, "site", _depot_totals),
-        "periods": _grouped(months, "period", _depot_totals),
+        "sites": entity.grouped_rows(counted, "site", _depot_totals),
+        "periods": entity.grouped_rows(months, "period", _depot_totals),
     }
 
 
