@@ -79,12 +79,12 @@ def hydrogen_summary(
         capacity = sum(int(v["capacity_kg_milli"]) for v in rows)
         inventory = sum(int(v["inventory_kg_milli"]) for v in rows)
         return {
-            "storage_count": len(rows),
-            "capacity_kg_milli": capacity,
-            "inventory_kg_milli": inventory,
-            "inventory_kg": format_milliunits(inventory),
-            "headroom_kg_milli": capacity - inventory,
             "fill_bp": ratio_bp(inventory, capacity),
+            "headroom_kg_milli": capacity - inventory,
+            "inventory_kg": format_milliunits(inventory),
+            "inventory_kg_milli": inventory,
+            "capacity_kg_milli": capacity,
+            "storage_count": len(rows),
         }
 
     site_rows = entity.grouped_rows(

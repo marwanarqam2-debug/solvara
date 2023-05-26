@@ -19,6 +19,8 @@ records delivered energy (never above the commitment) and revenue.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from solvara import entity
 from solvara.errors import ConflictError, ValidationError
 from solvara.ev_fleet import charger_row, live_blocker, vehicle_row
@@ -114,6 +116,15 @@ list_sessions = entity.lister(
         ("site_code", "sites.code", optional_code),
         ("status", "charging_sessions.status", choice_filter(SESSION_STATUSES, "status")),
     ),
+)
+
+
+_session_move = entity.transition_binder(
+    session_row,
+    spec=_SESSION_SPEC,
+    table="charging_sessions",
+    label="charging session",
+    entity="charging_session",
 )
 
 
@@ -357,15 +368,12 @@ def _close_session(
         cost = energy_value_milli_cents(
             delivered_wh, int(row["price_micro_cents_per_kwh"])
         ) - energy_value_milli_cents(exported_wh, int(row["export_price_micro_cents_per_kwh"]))
-        entity.set_status(
+        return _session_move(
             store,
             actor,
-            table="charging_sessions",
-            label="charging session",
-            current_row=row,
+            code,
             allowed_from=("active",),
             target=target,
-            entity="charging_session",
             audit_action=f"charge.{target}",
             audit_detail=(
                 f"delivered {delivered_wh} Wh exported {exported_wh} Wh" f" cost {cost} milli-cents"
@@ -379,51 +387,38 @@ def _close_session(
                 "closed_by": actor,
             },
         )
-        return get_session(store, code)
 
 
-def complete_session(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    ends_at: str,
-    delivered_wh: int,
-    exported_wh: int = 0,
-    soc_end_bp: int,
-) -> Payload:
-    return _close_session(
-        store,
-        actor,
-        code,
-        target="completed",
-        ends_at=ends_at,
-        delivered_wh=delivered_wh,
-        exported_wh=exported_wh,
-        soc_end_bp=soc_end_bp,
-    )
+def _closer(target: str) -> Callable[..., Payload]:
+    """Complete/interrupt leaf: one signature, target fixed."""
+
+    def close(
+        store: Store,
+        actor: str,
+        code: str,
+        *,
+        ends_at: str,
+        delivered_wh: int = 0,
+        exported_wh: int = 0,
+        soc_end_bp: int,
+    ) -> Payload:
+        return _close_session(
+            store,
+            actor,
+            code,
+            target=target,
+            ends_at=ends_at,
+            delivered_wh=delivered_wh,
+            exported_wh=exported_wh,
+            soc_end_bp=soc_end_bp,
+        )
+
+    close.__name__ = f"{target}_session"
+    return close
 
 
-def interrupt_session(
-    store: Store,
-    actor: str,
-    code: str,
-    *,
-    ends_at: str,
-    delivered_wh: int = 0,
-    exported_wh: int = 0,
-    soc_end_bp: int,
-) -> Payload:
-    return _close_session(
-        store,
-        actor,
-        code,
-        target="interrupted",
-        ends_at=ends_at,
-        delivered_wh=delivered_wh,
-        exported_wh=exported_wh,
-        soc_end_bp=soc_end_bp,
-    )
+complete_session = _closer("completed")
+interrupt_session = _closer("interrupted")
 
 
 def cancel_session(store: Store, actor: str, code: str, *, at: str | None = None) -> Payload:
@@ -438,19 +433,15 @@ def cancel_session(store: Store, actor: str, code: str, *, at: str | None = None
                 f"cancel time {stamp} must be after starts_at {row['starts_at']}",
                 code="bad_period",
             )
-        entity.set_status(
+        return _session_move(
             store,
             actor,
-            table="charging_sessions",
-            label="charging session",
-            current_row=row,
+            code,
             allowed_from=("active",),
             target="cancelled",
-            entity="charging_session",
             audit_action="charge.cancelled",
             extra={"ends_at": stamp, "closed_by": actor},
         )
-        return get_session(store, code)
 
 
 _DISPATCH_SELECT = (

@@ -40,6 +40,22 @@ def _check_refs(
         ev_fleet.vehicle_row(store, vehicle_code)
 
 
+def _report_head(
+    site_code: str | None,
+    charger_code: str | None,
+    vehicle_code: str | None,
+    start: str | None,
+    end: str | None,
+) -> dict[str, object]:
+    return {
+        "site": site_code,
+        "charger": charger_code,
+        "vehicle": vehicle_code,
+        "from": start,
+        "to": end,
+    }
+
+
 def _session_totals(rows: list[Payload]) -> dict[str, object]:
     delivered = sum(int(row["energy_delivered_wh"]) for row in rows)
     exported = sum(int(row["energy_exported_wh"]) for row in rows)
@@ -92,11 +108,7 @@ def charging_summary(
     gains = [int(row["soc_gain_bp"]) for row in counted if row["soc_gain_bp"] is not None]
     months = [{**row, "period": str(row["starts_at"])[:7]} for row in counted]
     return {
-        "site": site_code,
-        "charger": charger_code,
-        "vehicle": vehicle_code,
-        "from": start,
-        "to": end,
+        **_report_head(site_code, charger_code, vehicle_code, start, end),
         **_session_totals(counted),
         "active_sessions": sum(1 for row in rows if row["status"] == "active"),
         "cancelled_sessions": sum(1 for row in rows if row["status"] == "cancelled"),
@@ -136,9 +148,9 @@ def _dispatch_totals(rows: list[Payload]) -> dict[str, object]:
 def v2g_report(
     store: Store,
     *,
-    site_code: str | None = None,
-    charger_code: str | None = None,
     vehicle_code: str | None = None,
+    charger_code: str | None = None,
+    site_code: str | None = None,
     from_on: str | None = None,
     to_on: str | None = None,
 ) -> Payload:
@@ -158,11 +170,7 @@ def v2g_report(
         for status in ev_charging.DISPATCH_STATUSES
     }
     return {
-        "site": site_code,
-        "charger": charger_code,
-        "vehicle": vehicle_code,
-        "from": start,
-        "to": end,
+        **_report_head(site_code, charger_code, vehicle_code, start, end),
         **_dispatch_totals(completed),
         **by_status,
         "committed_live_wh": sum(
@@ -360,9 +368,9 @@ def fault_aging(
 def session_ledger(
     store: Store,
     *,
-    site_code: str | None = None,
     charger_code: str | None = None,
     vehicle_code: str | None = None,
+    site_code: str | None = None,
     from_on: str | None = None,
     to_on: str | None = None,
 ) -> Payload:
@@ -397,11 +405,7 @@ def session_ledger(
     entries.sort(key=lambda entry: (str(entry["starts_at"]), str(entry["code"])))
     counted = [entry for entry in entries if entry["status"] in COUNTED_SESSIONS]
     return {
-        "site": site_code,
-        "charger": charger_code,
-        "vehicle": vehicle_code,
-        "from": start,
-        "to": end,
+        **_report_head(site_code, charger_code, vehicle_code, start, end),
         "count": len(entries),
         **_session_totals(counted),
         "active_sessions": sum(1 for e in entries if e["status"] == "active"),

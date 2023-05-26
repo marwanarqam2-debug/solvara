@@ -288,6 +288,9 @@ def lister(
 # Presentation tail shared by coded registers carrying note/created_at.
 SPEC_TAIL: Spec = ("note", "created_at")
 
+# Tail for draft/confirmed/locked registers carrying confirmer stamps.
+CONFIRMED_SPEC_TAIL: Spec = ("status", "created_by", "confirmed_by", "confirmed_on", *SPEC_TAIL)
+
 
 def presenting_lister(
     name: str,
@@ -966,13 +969,13 @@ def confirmed_lifecycle(
         apply_status_change(
             store,
             actor,
-            table=table,
-            label=label,
-            row=row,
-            target=target,
-            transitions=transitions,
-            audit_action=audit_action,
             entity=entity,
+            audit_action=audit_action,
+            transitions=transitions,
+            target=target,
+            row=row,
+            label=label,
+            table=table,
             extra=extra,
         )
         return present_row(store, code)

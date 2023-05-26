@@ -11,9 +11,10 @@ locked days count toward self-sufficiency reporting.
 
 from __future__ import annotations
 
-from solvara import entity, sites
+import solvara.entity as entity
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
+from solvara.sites import require_open_site
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.units import ratio_bp, require_non_negative
@@ -71,11 +72,7 @@ _SPEC: entity.Spec = (
         "net_grid_wh",
         lambda row: int(row["grid_import_wh"]) - int(row["grid_export_wh"]),
     ),
-    "status",
-    "created_by",
-    "confirmed_by",
-    "confirmed_on",
-    *entity.SPEC_TAIL,
+    *entity.CONFIRMED_SPEC_TAIL,
 )
 depot_row = entity.row_lookup(_SELECT, "depot_energy", "depot energy")
 get_depot_energy = entity.presenter(depot_row, _SPEC)
@@ -126,7 +123,7 @@ def add_depot_energy(
             code="depot_empty",
         )
     with store.transaction():
-        site = sites.require_open_site(store, site_code)
+        site = require_open_site(store, site_code)
         clash = store.fetch_one(
             "SELECT code FROM depot_energy WHERE site_id = ? AND period_on = ?",
             (site["id"], period),
@@ -161,14 +158,9 @@ def add_depot_energy(
 
 
 def set_depot_status(
-    store: Store,
-    actor: str,
-    code: str,
-    status: str,
-    *,
-    on: str | None = None,
+    store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
-    """draft -> confirmed (second person) -> locked."""
+    """Confirm (second person) then lock a depot day."""
     return entity.confirmed_lifecycle(
         store,
         actor,

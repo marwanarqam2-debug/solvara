@@ -194,7 +194,7 @@ def _charger_group(sub: SubParsers) -> None:
                     _F("--reported-on", **REQ),
                     _F("--severity", choices=ev_fleet.FAULT_SEVERITIES, **REQ),
                     _F("--description", **REQ),
-                    _NOTE,
+                    _F("--note", conv=or_empty),
                 ),
             ),
             _L(
@@ -281,7 +281,7 @@ def _vehicle_group(sub: SubParsers) -> None:
                         kw="odometer_milli_km",
                         conv=_cf.opt(milli("odometer"), 0),
                     ),
-                    _NOTE,
+                    _F("--note", conv=or_empty),
                 ),
             ),
             _L(
@@ -434,12 +434,12 @@ def _charge_group(sub: SubParsers) -> None:
                         kw="price_micro_cents_per_kwh",
                         conv=_cf.opt(price("price"), None),
                     ),
+                    _NOTE,
                     _F(
                         "--export-price-usd-per-kwh",
                         kw="export_price_micro_cents_per_kwh",
                         conv=_cf.opt(price("export_price"), None),
                     ),
-                    _NOTE,
                 ),
             ),
             _L(
@@ -516,13 +516,13 @@ def _v2g_group(sub: SubParsers) -> None:
                     _F("--starts-at", **REQ),
                     _F("--ends-at", **REQ),
                     _F("--committed-kw", kw="committed_w", conv=power("committed"), **REQ),
+                    _NOTE,
                     _F(
                         "--price-usd-per-kwh",
                         kw="price_micro_cents_per_kwh",
                         conv=price("price"),
                         **REQ,
                     ),
-                    _NOTE,
                 ),
             ),
             _L(
@@ -598,7 +598,6 @@ def _depot_group(sub: SubParsers) -> None:
                 (
                     _CODE,
                     _SITE_REQ,
-                    _F("--period-on", **REQ),
                     _F(
                         "--solar-kwh",
                         kw="solar_self_consumed_wh",
@@ -617,13 +616,14 @@ def _depot_group(sub: SubParsers) -> None:
                         conv=energy("grid_export"),
                         **REQ,
                     ),
+                    _F("--note", conv=or_empty),
                     _F(
                         "--fleet-kwh",
                         kw="fleet_consumption_wh",
                         conv=energy("fleet_consumption"),
                         **REQ,
                     ),
-                    _NOTE,
+                    _F("--period-on", **REQ),
                 ),
             ),
             _L(

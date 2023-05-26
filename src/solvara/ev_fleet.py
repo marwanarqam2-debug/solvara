@@ -15,9 +15,10 @@ from the child registers, never stored redundantly on the parent.
 
 from __future__ import annotations
 
-from solvara import entity, sites
+from solvara import entity
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
+from solvara.sites import require_open_site
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.units import format_kwh, format_milliunits, require_non_negative, require_positive
@@ -85,20 +86,29 @@ def live_blocker(store: Store, column: str, row_id: object) -> str | None:
     return str(found["code"]) if found is not None else None
 
 
-def _charger_totals(store: Store, charger_id: object) -> Payload:
-    totals = entity.require_written(
+def _session_aggregates(store: Store, column: str, row_id: object) -> Row:
+    """Counted-session aggregates for one charger or vehicle."""
+    if column not in ("charger_id", "vehicle_id"):
+        raise ValidationError(f"unknown totals column: {column}", code="unknown_column")
+    return entity.require_written(
         store.fetch_one(
-            "SELECT COUNT(*) AS sessions,"
+            "SELECT COUNT(*) AS sessions,"  # noqa: S608
             " COALESCE(SUM(CASE WHEN status IN ('completed','interrupted')"
             "   THEN energy_delivered_wh ELSE 0 END), 0) AS delivered_wh,"
             " COALESCE(SUM(CASE WHEN status IN ('completed','interrupted')"
             "   THEN energy_exported_wh ELSE 0 END), 0) AS exported_wh,"
+            " COALESCE(SUM(CASE WHEN status IN ('completed','interrupted')"
+            "   THEN cost_milli_cents ELSE 0 END), 0) AS cost_milli_cents,"
             " COALESCE(SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END), 0)"
             "   AS active_sessions"
-            " FROM charging_sessions WHERE charger_id = ?",
-            (charger_id,),
+            f" FROM charging_sessions WHERE {column} = ?",
+            (row_id,),
         )
     )
+
+
+def _charger_totals(store: Store, charger_id: object) -> Payload:
+    totals = _session_aggregates(store, "charger_id", charger_id)
     faults = entity.require_written(
         store.fetch_one(
             "SELECT COUNT(*) AS faults,"
@@ -163,7 +173,7 @@ def add_charger(
     require_positive(max_power_w, "max_power")
     installed = parse_day(installed_on, "installed_on").isoformat() if installed_on else None
     with store.transaction():
-        site = sites.require_open_site(store, site_code)
+        site = require_open_site(store, site_code)
         return entity.create_row(
             store,
             actor,
@@ -255,19 +265,7 @@ vehicle_row = entity.row_lookup("SELECT * FROM ev_vehicles", "ev_vehicles", "ev 
 
 
 def _vehicle_totals(store: Store, vehicle_id: object) -> Payload:
-    sessions = entity.require_written(
-        store.fetch_one(
-            "SELECT COUNT(*) AS sessions,"
-            " COALESCE(SUM(CASE WHEN status IN ('completed','interrupted')"
-            "   THEN energy_delivered_wh ELSE 0 END), 0) AS delivered_wh,"
-            " COALESCE(SUM(CASE WHEN status IN ('completed','interrupted')"
-            "   THEN energy_exported_wh ELSE 0 END), 0) AS exported_wh,"
-            " COALESCE(SUM(CASE WHEN status IN ('completed','interrupted')"
-            "   THEN cost_milli_cents ELSE 0 END), 0) AS cost_milli_cents"
-            " FROM charging_sessions WHERE vehicle_id = ?",
-            (vehicle_id,),
-        )
-    )
+    sessions = _session_aggregates(store, "vehicle_id", vehicle_id)
     dispatches = entity.require_written(
         store.fetch_one(
             "SELECT COUNT(*) AS dispatches,"

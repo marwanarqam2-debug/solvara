@@ -114,11 +114,7 @@ _PRODUCTION_SPEC: entity.Spec = (
     "water_litres",
     "specific_milli_kwh_per_kg",
     entity.milli_field("specific_kwh_per_kg", "specific_milli_kwh_per_kg"),
-    "status",
-    "created_by",
-    "confirmed_by",
-    "confirmed_on",
-    *entity.SPEC_TAIL,
+    *entity.CONFIRMED_SPEC_TAIL,
 )
 production_row = entity.row_lookup(_PRODUCTION_SELECT, "hydrogen_production", "hydrogen production")
 

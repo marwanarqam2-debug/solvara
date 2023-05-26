@@ -13,12 +13,10 @@ from tests.conftest import (
     Runner,
     add_second_site,
     add_tariff,
-    assert_cli_surface,
     entity_factory,
     err,
     err_status,
     ok,
-    report_payload,
 )
 
 add_charger = entity_factory(
@@ -97,13 +95,19 @@ add_depot = entity_factory(
 )
 
 _EV_TABLES = {
-    "ev_chargers",
-    "ev_vehicles",
-    "charging_sessions",
-    "v2g_dispatches",
-    "charger_faults",
     "depot_energy",
+    "charger_faults",
+    "v2g_dispatches",
+    "charging_sessions",
+    "ev_vehicles",
+    "ev_chargers",
 }
+
+
+def report_payload(run: Runner, key: str, text: str, expect: int = 0) -> dict:  # type: ignore[type-arg]
+    from tests.conftest import report_payload as _report
+
+    return _report(run, key, text, expect)
 
 
 def available_charger(run: Runner, code: str = "CH-01", **over: str | None) -> dict:  # type: ignore[type-arg]
@@ -270,26 +274,15 @@ def test_session_start_guards(seeded: Runner) -> None:
     add_charger(seeded)
     add_vehicle(seeded)
     # Charger still commissioning.
-    assert (
-        err(
-            seeded,
-            "charge start CS-01 --charger CH-01 --vehicle EV-01"
-            " --starts-at 2026-02-01T08:00:00Z --soc-start-percent 20"
-            " --price-usd-per-kwh 0.30",
-        )
-        == "charger_not_available"
+    start_cmd = (
+        "charge start CS-01 --charger CH-01 --vehicle EV-01"
+        " --starts-at 2026-02-01T08:00:00Z --soc-start-percent 20"
+        " --price-usd-per-kwh 0.30"
     )
+    assert err(seeded, start_cmd) == "charger_not_available"
     ok(seeded, "evcharger status CH-01 available")
     ok(seeded, "evvehicle status EV-01 maintenance")
-    assert (
-        err(
-            seeded,
-            "charge start CS-01 --charger CH-01 --vehicle EV-01"
-            " --starts-at 2026-02-01T08:00:00Z --soc-start-percent 20"
-            " --price-usd-per-kwh 0.30",
-        )
-        == "vehicle_not_active"
-    )
+    assert err(seeded, start_cmd) == "vehicle_not_active"
     ok(seeded, "evvehicle status EV-01 active")
     start_session(seeded)
     # One live commitment per charger and per vehicle.
@@ -949,6 +942,8 @@ def test_text_rendering_of_reports_and_lists(seeded: Runner) -> None:
 
 
 def test_ev_cli_surface() -> None:
+    from tests.conftest import assert_cli_surface
+
     mutating = {
         "evcharger add",
         "evcharger status",

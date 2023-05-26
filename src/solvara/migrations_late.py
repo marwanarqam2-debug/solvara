@@ -1840,11 +1840,11 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     CHECK (grid_export_wh >= 0),
                 fleet_consumption_wh INTEGER NOT NULL
                     CHECK (fleet_consumption_wh >= 0),
-                status TEXT NOT NULL CHECK (status IN
-                    ('draft','confirmed','locked')),
                 created_by TEXT NOT NULL,
                 confirmed_by TEXT,
                 confirmed_on TEXT,
+                status TEXT NOT NULL CHECK (status IN
+                    ('draft','confirmed','locked')),
                 note TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
