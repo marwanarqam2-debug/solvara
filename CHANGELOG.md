@@ -5,6 +5,16 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.38.0] - 2023-12-24
+
+### Added
+
+- EV fleet charging (schema v31): chargers and vehicles with
+  lifecycles, charging sessions with state-of-charge and exact
+  milli-cent cost, vehicle-to-grid dispatches with second-person
+  dispatch and revenue, charger faults with downtime, and depot
+  energy balance with self-sufficiency reporting.
+
 ## [0.37.0] - 2023-12-24
 
 ### Added
