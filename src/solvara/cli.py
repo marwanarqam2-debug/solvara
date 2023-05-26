@@ -28,6 +28,7 @@ from solvara import (
     cli_cyber,
     cli_decommissioning,
     cli_documents,
+    cli_ev,
     cli_forecasting,
     cli_grid,
     cli_guarantee,
@@ -104,6 +105,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_carbon.register,
     cli_cyber.register,
     cli_hydrogen.register,
+    cli_ev.register,
 )
 
 
@@ -258,6 +260,11 @@ _MUTATING_BY_GROUP: dict[str, tuple[str, ...]] = {
         "delivery-cancel",
     ),
     "h2quality": ("add",),
+    "evcharger": ("add", "status", "fault-add", "fault-status"),
+    "evvehicle": ("add", "status", "odometer"),
+    "charge": ("start", "complete", "interrupt", "cancel"),
+    "v2g": ("add", "dispatch", "complete", "fail", "cancel"),
+    "depot": ("add", "status"),
     "user": ("add", "status"),
     "import": ("",),
     "restore": ("",),

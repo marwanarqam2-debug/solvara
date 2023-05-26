@@ -107,6 +107,12 @@ TABLE_ORDER = (
     "offtake_contracts",
     "offtake_deliveries",
     "quality_tests",
+    "ev_chargers",
+    "ev_vehicles",
+    "charging_sessions",
+    "v2g_dispatches",
+    "charger_faults",
+    "depot_energy",
     "users",
     "audit_log",
 )
