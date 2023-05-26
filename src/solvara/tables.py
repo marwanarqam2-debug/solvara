@@ -107,6 +107,13 @@ TABLE_ORDER = (
     "offtake_contracts",
     "offtake_deliveries",
     "quality_tests",
+    "land_parcels",
+    "habitat_units",
+    "biodiversity_surveys",
+    "land_works",
+    "community_funds",
+    "community_grants",
+    "grazing_agreements",
     "users",
     "audit_log",
 )
