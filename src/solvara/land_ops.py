@@ -199,3 +199,176 @@ def set_work_status(
             extra=extra,
         )
         return get_work(store, code)
+
+
+_GRAZING_SELECT = (
+    "SELECT grazing_agreements.*, land_parcels.code AS parcel_code,"
+    " land_parcels.area_milli_ha AS parcel_area_milli_ha,"
+    " sites.code AS site_code FROM grazing_agreements"
+    " JOIN land_parcels ON land_parcels.id = grazing_agreements.parcel_id"
+    " JOIN sites ON sites.id = land_parcels.site_id"
+)
+_GRAZING_SPEC: entity.Spec = (
+    "code",
+    ("parcel", "parcel_code"),
+    ("site", "site_code"),
+    "grazier",
+    "livestock_type",
+    "head_count",
+    "starts_on",
+    "ends_on",
+    "rent_cents",
+    entity.cents_field("rent", "rent_cents"),
+    "status",
+    "created_by",
+    *entity.SPEC_TAIL,
+)
+grazing_row = entity.row_lookup(_GRAZING_SELECT, "grazing_agreements", "grazing agreement")
+
+
+def present_grazing(row: Row) -> Payload:
+    presented = entity.present(row, _GRAZING_SPEC)
+    presented["term_days"] = (
+        parse_day(str(row["ends_on"])) - parse_day(str(row["starts_on"]))
+    ).days
+    presented["rent_per_head_cents"] = half_up_div(int(row["rent_cents"]), int(row["head_count"]))
+    presented["head_per_ha_milli"] = half_up_div(
+        int(row["head_count"]) * 1_000_000, int(row["parcel_area_milli_ha"])
+    )
+    return presented
+
+
+def get_grazing(store: Store, code: str) -> Payload:
+    return present_grazing(grazing_row(store, code))
+
+
+def list_grazing(
+    store: Store,
+    *,
+    parcel_code: str | None = None,
+    site_code: str | None = None,
+    status: str | None = None,
+    livestock_type: str | None = None,
+) -> list[Payload]:
+    rows = entity.list_filtered(
+        store,
+        _GRAZING_SELECT,
+        _GRAZING_SPEC,
+        "grazing_agreements.starts_on, grazing_agreements.code",
+        (
+            ("land_parcels.code", optional_code(parcel_code)),
+            ("sites.code", optional_code(site_code)),
+            (
+                "grazing_agreements.status",
+                choice_filter(GRAZING_STATUSES, "status")(status),
+            ),
+            (
+                "grazing_agreements.livestock_type",
+                choice_filter(LIVESTOCK_TYPES, "livestock_type")(livestock_type),
+            ),
+        ),
+    )
+    return [get_grazing(store, str(row["code"])) for row in rows]
+
+
+def add_grazing(
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    parcel_code: str,
+    grazier: str,
+    livestock_type: str,
+    head_count: int,
+    starts_on: str,
+    ends_on: str,
+    rent_cents: int,
+    note: str = "",
+) -> Payload:
+    code = require_code(code)
+    grazier = require_name(grazier, "grazier", max_len=120)
+    livestock_type = require_choice(livestock_type, LIVESTOCK_TYPES, "livestock_type")
+    require_positive(head_count, "head_count")
+    require_non_negative(rent_cents, "rent")
+    starts = parse_day(starts_on, "starts_on")
+    ends = parse_day(ends_on, "ends_on")
+    if ends <= starts:
+        raise ValidationError(f"ends_on {ends} must be after starts_on {starts}", code="bad_period")
+    note = optional_text(note, "note")
+    with store.transaction():
+        parcel = land.require_live_parcel(store, parcel_code)
+        if parcel["current_use"] not in GRAZABLE_USES:
+            raise ConflictError(
+                f"land parcel {parcel_code} is in {parcel['current_use']} use;"
+                " grazing needs a grazing or habitat parcel",
+                code="parcel_not_grazable",
+            )
+        if starts.isoformat() < str(parcel["acquired_on"]):
+            raise ValidationError(
+                f"starts_on {starts} precedes acquisition"
+                f" {parcel['acquired_on']} of parcel {parcel_code}",
+                code="grazing_before_acquisition",
+            )
+        return entity.create_row(
+            store,
+            actor,
+            table="grazing_agreements",
+            label="grazing agreement",
+            values={
+                "code": code,
+                "parcel_id": parcel["id"],
+                "grazier": grazier,
+                "livestock_type": livestock_type,
+                "head_count": head_count,
+                "starts_on": starts.isoformat(),
+                "ends_on": ends.isoformat(),
+                "rent_cents": rent_cents,
+                "status": "draft",
+                "created_by": actor,
+                "note": note,
+            },
+            audit_action="grazing.add",
+            entity="grazing_agreement",
+            detail=(
+                f"{head_count} {livestock_type} for {grazier}" f" {starts}..{ends} on {parcel_code}"
+            ),
+            present_row=lambda s, c: get_grazing(s, c),
+        )
+
+
+def set_grazing_status(store: Store, actor: str, code: str, status: str) -> Payload:
+    """draft -> active (no parcel overlap) -> expired, or terminated."""
+    target = require_choice(status, GRAZING_STATUSES, "status")
+
+    def guard(row: Row) -> None:
+        if target != "active":
+            return
+        clash = entity.overlapping_code(
+            store,
+            "grazing_agreements",
+            equals={"parcel_id": row["parcel_id"]},
+            statuses=("active",),
+            row=row,
+        )
+        if clash is not None:
+            raise ConflictError(
+                f"grazing agreement {code} overlaps active agreement"
+                f" {clash} on parcel {row['parcel_code']}",
+                code="grazing_overlap",
+            )
+
+    return entity.lifecycle_status(
+        store,
+        actor,
+        table="grazing_agreements",
+        label="grazing agreement",
+        lookup=grazing_row,
+        code=code,
+        target=target,
+        transitions=GRAZING_TRANSITIONS,
+        audit_action="grazing.status",
+        entity="grazing_agreement",
+        present_row=lambda s, c, _row: get_grazing(s, c),
+        guard=guard,
+        expires_on="ends_on",
+    )
