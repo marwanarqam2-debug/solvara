@@ -468,3 +468,164 @@ def set_habitat_status(
             ),
         )
         return get_habitat(store, code)
+
+
+_SURVEY_SELECT = (
+    "SELECT biodiversity_surveys.*, land_parcels.code AS parcel_code,"
+    " land_parcels.area_milli_ha AS parcel_area_milli_ha,"
+    " sites.code AS site_code FROM biodiversity_surveys"
+    " JOIN land_parcels ON land_parcels.id = biodiversity_surveys.parcel_id"
+    " JOIN sites ON sites.id = land_parcels.site_id"
+)
+_SURVEY_SPEC: entity.Spec = (
+    "code",
+    ("parcel", "parcel_code"),
+    ("site", "site_code"),
+    "survey_on",
+    "surveyor",
+    "species_count",
+    "notable_species",
+    "method",
+    "status",
+    "created_by",
+    "verified_by",
+    "verified_on",
+    *entity.SPEC_TAIL,
+)
+survey_row = entity.row_lookup(_SURVEY_SELECT, "biodiversity_surveys", "biodiversity survey")
+
+
+def present_survey(row: Row) -> Payload:
+    presented = entity.present(row, _SURVEY_SPEC)
+    presented["species_per_ha_milli"] = half_up_div(
+        int(row["species_count"]) * 1_000_000, int(row["parcel_area_milli_ha"])
+    )
+    presented["has_notable_species"] = bool(str(row["notable_species"]).strip())
+    presented["counts_as_evidence"] = row["status"] in ("verified", "locked")
+    return presented
+
+
+def get_survey(store: Store, code: str) -> Payload:
+    return present_survey(survey_row(store, code))
+
+
+def list_surveys(
+    store: Store,
+    *,
+    parcel_code: str | None = None,
+    site_code: str | None = None,
+    status: str | None = None,
+    method: str | None = None,
+) -> list[Payload]:
+    rows = entity.list_filtered(
+        store,
+        _SURVEY_SELECT,
+        _SURVEY_SPEC,
+        "biodiversity_surveys.survey_on, biodiversity_surveys.code",
+        (
+            ("land_parcels.code", optional_code(parcel_code)),
+            ("sites.code", optional_code(site_code)),
+            (
+                "biodiversity_surveys.status",
+                choice_filter(SURVEY_STATUSES, "status")(status),
+            ),
+            (
+                "biodiversity_surveys.method",
+                choice_filter(SURVEY_METHODS, "method")(method),
+            ),
+        ),
+    )
+    return [get_survey(store, str(row["code"])) for row in rows]
+
+
+def add_survey(
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    parcel_code: str,
+    survey_on: str,
+    surveyor: str,
+    species_count: int,
+    method: str,
+    notable_species: str = "",
+    note: str = "",
+) -> Payload:
+    code = require_code(code)
+    surveyor = require_name(surveyor, "surveyor", max_len=120)
+    method = require_choice(method, SURVEY_METHODS, "method")
+    if species_count < 0:
+        raise ValidationError("species_count must not be negative", code="negative_value")
+    day = parse_day(survey_on, "survey_on")
+    notable = optional_text(notable_species, "notable_species")
+    note = optional_text(note, "note")
+    with store.transaction():
+        parcel = require_live_parcel(store, parcel_code)
+        if day.isoformat() < str(parcel["acquired_on"]):
+            raise ValidationError(
+                f"survey_on {day} precedes acquisition"
+                f" {parcel['acquired_on']} of parcel {parcel_code}",
+                code="survey_before_acquisition",
+            )
+        return entity.create_row(
+            store,
+            actor,
+            table="biodiversity_surveys",
+            label="biodiversity survey",
+            values={
+                "code": code,
+                "parcel_id": parcel["id"],
+                "survey_on": day.isoformat(),
+                "surveyor": surveyor,
+                "species_count": species_count,
+                "notable_species": notable,
+                "method": method,
+                "status": "draft",
+                "created_by": actor,
+                "note": note,
+            },
+            audit_action="survey.add",
+            entity="biodiversity_survey",
+            detail=f"{species_count} species by {method} on {parcel_code}",
+            present_row=lambda s, c: get_survey(s, c),
+        )
+
+
+def set_survey_status(
+    store: Store, actor: str, code: str, status: str, *, on: str | None = None
+) -> Payload:
+    """draft -> verified (second person) -> locked."""
+    target = require_choice(status, SURVEY_STATUSES, "status")
+    day = parse_day(on, "verified_on").isoformat() if on else now_utc().date().isoformat()
+    with store.transaction():
+        row = survey_row(store, code)
+        entity.check_transition(
+            "biodiversity survey", code, str(row["status"]), target, SURVEY_TRANSITIONS
+        )
+        extra: dict[str, object] = {}
+        if target == "verified":
+            entity.require_second_person(
+                row["created_by"],
+                actor,
+                f"biodiversity survey {code} was recorded by {actor};"
+                " a second person must verify it",
+            )
+            if day < str(row["survey_on"]):
+                raise ValidationError(
+                    f"verified_on {day} precedes survey date {row['survey_on']}",
+                    code="verified_before_survey",
+                )
+            extra = {"verified_by": actor, "verified_on": day}
+        entity.apply_status_change(
+            store,
+            actor,
+            table="biodiversity_surveys",
+            label="biodiversity survey",
+            row=row,
+            target=target,
+            transitions=SURVEY_TRANSITIONS,
+            audit_action="survey.status",
+            entity="biodiversity_survey",
+            extra=extra,
+        )
+        return get_survey(store, code)
