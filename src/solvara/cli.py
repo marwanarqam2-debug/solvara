@@ -34,6 +34,7 @@ from solvara import (
     cli_hydrogen,
     cli_indexation,
     cli_insurance,
+    cli_land,
     cli_lease,
     cli_maintenance,
     cli_market,
@@ -104,6 +105,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_carbon.register,
     cli_cyber.register,
     cli_hydrogen.register,
+    cli_land.register,
 )
 
 
@@ -258,6 +260,9 @@ _MUTATING_BY_GROUP: dict[str, tuple[str, ...]] = {
         "delivery-cancel",
     ),
     "h2quality": ("add",),
+    "parcel": ("add", "status"),
+    "habitat": ("add", "status"),
+    "survey": ("add", "status"),
     "user": ("add", "status"),
     "import": ("",),
     "restore": ("",),

@@ -1,0 +1,387 @@
+"""CLI for land, biodiversity net gain and community benefit."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from solvara import cli_fields as _cf
+from solvara import community, land, land_ops, land_reports
+from solvara.cli_common import Columns, CommandSpec, SubParsers, command_group
+from solvara.cli_fields import FieldSpec
+from solvara.render import Payload, table
+
+_E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
+REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
+milli, money, opt, or_empty, percent = _cf.milli, _cf.money, _cf.opt, _cf.or_empty, _cf.percent
+lines_report_command, report_command = _cf.lines_report_command, _cf.report_command
+status_command = _cf.status_command
+
+_PARCEL: Columns = [
+    "code",
+    "site",
+    ("area_ha", "area ha"),
+    "current_use",
+    "land_grade",
+    "acquired_on",
+    "status",
+    "habitat_count",
+    "net_gain_bp",
+    "latest_survey_on",
+]
+_HABITAT: Columns = [
+    "code",
+    "parcel",
+    "site",
+    "habitat_type",
+    ("baseline_units", "baseline"),
+    ("current_units", "current"),
+    ("target_units", "target"),
+    "net_gain_bp",
+    "progress_bp",
+    "condition",
+    "status",
+]
+_SURVEY: Columns = [
+    "code",
+    "parcel",
+    "site",
+    "survey_on",
+    "surveyor",
+    "species_count",
+    "method",
+    "status",
+    "verified_by",
+]
+_WORK: Columns = [
+    "code",
+    "parcel",
+    "site",
+    "work_type",
+    "planned_on",
+    "completed_on",
+    "contractor",
+    "cost",
+    "status",
+]
+_FUND: Columns = [
+    "code",
+    "site",
+    ("annual_amount", "annual"),
+    "currency",
+    "start_year",
+    "status",
+    "grant_count",
+    "committed",
+    "paid",
+]
+_GRANT: Columns = [
+    "code",
+    "fund",
+    "site",
+    "beneficiary",
+    "amount",
+    "currency",
+    "application_on",
+    "status",
+    "share_of_annual_bp",
+]
+_GRAZING: Columns = [
+    "code",
+    "parcel",
+    "site",
+    "grazier",
+    "livestock_type",
+    "head_count",
+    "starts_on",
+    "ends_on",
+    "rent",
+    "status",
+]
+_NOTE = _F("--note", conv=or_empty)
+_ON = _F("--on")
+_CODE_ONLY = (_F("code"),)
+_SITE_REQ = _F("--site", kw="site_code", **REQ)
+_SITE_FILTER = _F("--site", kw="site_code")
+_PARCEL_REQ = _F("--parcel", kw="parcel_code", **REQ)
+_PARCEL_FILTER = _F("--parcel", kw="parcel_code")
+_FUND_REQ = _F("--fund", kw="fund_code", **REQ)
+_FUND_FILTER = _F("--fund", kw="fund_code")
+
+
+def _status_leaf(
+    name: str,
+    help_text: str,
+    key: str,
+    fn: Callable[..., Payload],
+    statuses: tuple[str, ...],
+    extra: tuple[FieldSpec, ...] = (),
+) -> CommandSpec:
+    """One lifecycle leaf: positional code, status choices, extras."""
+    fields = (_F("code"), _F("status", choices=statuses), *extra)
+    return status_command(name, help_text, key, fn, fields)
+
+
+def _register_lines(report: Payload) -> list[str]:
+    lines = [
+        f"{report['parcel_count']} parcels totalling {report['total_area_ha']} ha"
+        f" ({report['habitat_area_milli_ha']} milli-ha habitat/grazing)"
+    ]
+    lines += table(list(report["by_use"]), ["current_use", "parcel_count", "area_ha", "share_bp"])
+    lines += table(
+        list(report["parcels"]),
+        ["parcel", "site", "area_ha", "current_use", "land_grade", "status", "net_gain_bp"],
+    )
+    return lines
+
+
+def _net_gain_lines(report: Payload) -> list[str]:
+    lines = [
+        f"net gain {report['net_gain_bp']} bp against"
+        f" {report['required_gain_bp']} bp required;"
+        f" {report['below_required_count']} of {report['site_count']} sites below"
+    ]
+    lines += table(
+        list(report["sites"]),
+        [
+            "site",
+            "baseline_units",
+            "current_units",
+            "target_units",
+            "net_gain_bp",
+            "target_gain_bp",
+            "meets_required",
+            "failed_count",
+        ],
+    )
+    return lines
+
+
+def _recency_lines(report: Payload) -> list[str]:
+    lines = [
+        f"{report['stale_count']} of {report['parcel_count']} parcels stale"
+        f" at {report['months']} months as of {report['as_of']};"
+        f" {report['never_surveyed_count']} never surveyed"
+    ]
+    lines += table(
+        list(report["parcels"]),
+        ["parcel", "site", "latest_survey_on", "due_on", "months_since_evidence", "stale"],
+    )
+    return lines
+
+
+def _parcel_group(sub: SubParsers) -> None:
+    unit = ("parcel", _PARCEL)
+    command_group(
+        sub,
+        "parcel",
+        "land parcel register and lifecycle",
+        (
+            _E(
+                "add",
+                "register a land parcel at a site",
+                *unit,
+                land.add_parcel,
+                (
+                    _F("code"),
+                    _SITE_REQ,
+                    _F("--area-ha", kw="area_milli_ha", conv=milli("area_ha"), **REQ),
+                    _F("--use", kw="current_use", choices=land.PARCEL_USES, **REQ),
+                    _F("--land-grade", choices=land.LAND_GRADES, **REQ),
+                    _F("--acquired-on", **REQ),
+                    _NOTE,
+                ),
+            ),
+            _L(
+                "list",
+                "list land parcels with habitat and survey rollups",
+                "parcels",
+                _PARCEL,
+                land.list_parcels,
+                (
+                    _SITE_FILTER,
+                    _F("--status", choices=land.PARCEL_STATUSES),
+                    _F("--use", kw="current_use", choices=land.PARCEL_USES),
+                    _F("--land-grade", choices=land.LAND_GRADES),
+                ),
+            ),
+            _R("show", "show one land parcel", *unit, land.get_parcel, _CODE_ONLY),
+            _status_leaf(
+                "status",
+                "acquired/managed/restoration/returned",
+                "parcel",
+                land.set_parcel_status,
+                land.PARCEL_STATUSES,
+            ),
+            lines_report_command(
+                "register",
+                "parcel register with use/status/grade area breakdown",
+                "parcel_register",
+                land_reports.parcel_register,
+                (
+                    _SITE_FILTER,
+                    _F("--status", choices=land.PARCEL_STATUSES),
+                    _F("--use", kw="current_use", choices=land.PARCEL_USES),
+                ),
+                _register_lines,
+            ),
+        ),
+    )
+
+
+def _habitat_group(sub: SubParsers) -> None:
+    unit = ("habitat", _HABITAT)
+    command_group(
+        sub,
+        "habitat",
+        "habitat units and biodiversity net gain",
+        (
+            _E(
+                "add",
+                "record a habitat unit baseline and target on a parcel",
+                *unit,
+                land.add_habitat,
+                (
+                    _F("code"),
+                    _PARCEL_REQ,
+                    _F("--habitat-type", choices=land.HABITAT_TYPES, **REQ),
+                    _F(
+                        "--baseline-units",
+                        kw="baseline_units_milli",
+                        conv=milli("baseline_units"),
+                        **REQ,
+                    ),
+                    _F(
+                        "--target-units",
+                        kw="target_units_milli",
+                        conv=milli("target_units"),
+                        **REQ,
+                    ),
+                    _F(
+                        "--current-units",
+                        kw="current_units_milli",
+                        conv=opt(milli("current_units"), None),
+                    ),
+                    _F(
+                        "--condition",
+                        choices=land.HABITAT_CONDITIONS,
+                        default="moderate",
+                    ),
+                    _NOTE,
+                ),
+            ),
+            _L(
+                "list",
+                "list habitat units with net-gain and progress",
+                "habitats",
+                _HABITAT,
+                land.list_habitats,
+                (
+                    _PARCEL_FILTER,
+                    _SITE_FILTER,
+                    _F("--status", choices=land.HABITAT_STATUSES),
+                    _F("--habitat-type", choices=land.HABITAT_TYPES),
+                ),
+            ),
+            _R("show", "show one habitat unit", *unit, land.get_habitat, _CODE_ONLY),
+            _status_leaf(
+                "status",
+                "baseline/managed/achieved/failed, optionally rescoring",
+                "habitat",
+                land.set_habitat_status,
+                land.HABITAT_STATUSES,
+                (
+                    _F(
+                        "--current-units",
+                        kw="current_units_milli",
+                        conv=opt(milli("current_units"), None),
+                    ),
+                    _F("--condition", choices=land.HABITAT_CONDITIONS),
+                ),
+            ),
+            lines_report_command(
+                "net-gain",
+                "net-gain summary per site; exit 1 below the required gain",
+                "net_gain_summary",
+                land_reports.net_gain_summary,
+                (
+                    _SITE_FILTER,
+                    _F(
+                        "--required-gain-percent",
+                        kw="required_gain_bp",
+                        conv=percent("required_gain"),
+                        default="10",
+                    ),
+                ),
+                _net_gain_lines,
+                negative="below_required",
+            ),
+        ),
+    )
+
+
+def _survey_group(sub: SubParsers) -> None:
+    unit = ("survey", _SURVEY)
+    command_group(
+        sub,
+        "survey",
+        "biodiversity surveys and survey recency",
+        (
+            _E(
+                "add",
+                "record a biodiversity survey on a parcel",
+                *unit,
+                land.add_survey,
+                (
+                    _F("code"),
+                    _PARCEL_REQ,
+                    _F("--survey-on", **REQ),
+                    _F("--surveyor", **REQ),
+                    _F("--species-count", type=int, **REQ),
+                    _F("--method", choices=land.SURVEY_METHODS, **REQ),
+                    _F("--notable-species", conv=or_empty),
+                    _NOTE,
+                ),
+            ),
+            _L(
+                "list",
+                "list biodiversity surveys",
+                "surveys",
+                _SURVEY,
+                land.list_surveys,
+                (
+                    _PARCEL_FILTER,
+                    _SITE_FILTER,
+                    _F("--status", choices=land.SURVEY_STATUSES),
+                    _F("--method", choices=land.SURVEY_METHODS),
+                ),
+            ),
+            _R("show", "show one biodiversity survey", *unit, land.get_survey, _CODE_ONLY),
+            _status_leaf(
+                "status",
+                "draft -> verified (second person) -> locked",
+                "survey",
+                land.set_survey_status,
+                land.SURVEY_STATUSES,
+                (_ON,),
+            ),
+            lines_report_command(
+                "recency",
+                "parcels without verified survey evidence in N months; exit 1",
+                "survey_recency",
+                land_reports.survey_recency,
+                (
+                    _F("--as-of", **REQ),
+                    _F("--months", type=int, default=12),
+                    _SITE_FILTER,
+                ),
+                _recency_lines,
+                negative="stale_found",
+            ),
+        ),
+    )
+
+
+def register(sub: SubParsers) -> None:
+    _parcel_group(sub)
+    _habitat_group(sub)
+    _survey_group(sub)
