@@ -381,7 +381,284 @@ def _survey_group(sub: SubParsers) -> None:
     )
 
 
+def _ledger_lines(report: Payload) -> list[str]:
+    lines = [
+        f"{report['count']} land works; completed {report['completed_cost']},"
+        f" open {report['open_cents']} cents"
+    ]
+    lines += table(
+        list(report["entries"]),
+        ["date", "code", "parcel", "work_type", "contractor", "cost", "status"],
+    )
+    return lines
+
+
+def _utilisation_lines(report: Payload) -> list[str]:
+    lines = [
+        f"{report['fund_count']} funds in {report['year']}; committed"
+        f" {report['committed_cents']} of {report['annual_amount_cents']} cents,"
+        f" {report['remaining_cents']} remaining"
+    ]
+    lines += table(
+        list(report["funds"]),
+        [
+            "fund",
+            "site",
+            "currency",
+            "annual_amount",
+            "committed_cents",
+            "paid_cents",
+            "remaining",
+            "utilisation_bp",
+        ],
+    )
+    return lines
+
+
+def _grazing_lines(report: Payload) -> list[str]:
+    lines = [
+        f"{report['active_count']} active grazing agreements,"
+        f" {report['head_count']} head, rent {report['rent']}"
+    ]
+    lines += table(
+        list(report["agreements"]),
+        ["code", "parcel", "grazier", "livestock_type", "head_count", "ends_on"],
+    )
+    return lines
+
+
+def _landwork_group(sub: SubParsers) -> None:
+    unit = ("landwork", _WORK)
+    command_group(
+        sub,
+        "landwork",
+        "land works and the works ledger",
+        (
+            _E(
+                "add",
+                "plan a land work on a parcel",
+                *unit,
+                land_ops.add_work,
+                (
+                    _F("code"),
+                    _PARCEL_REQ,
+                    _F("--work-type", choices=land_ops.WORK_TYPES, **REQ),
+                    _F("--planned-on", **REQ),
+                    _F("--contractor", **REQ),
+                    _F("--cost", kw="cost_cents", conv=money("cost"), **REQ),
+                    _NOTE,
+                ),
+            ),
+            _L(
+                "list",
+                "list land works",
+                "landworks",
+                _WORK,
+                land_ops.list_works,
+                (
+                    _PARCEL_FILTER,
+                    _SITE_FILTER,
+                    _F("--status", choices=land_ops.WORK_STATUSES),
+                    _F("--work-type", choices=land_ops.WORK_TYPES),
+                ),
+            ),
+            _R("show", "show one land work", *unit, land_ops.get_work, _CODE_ONLY),
+            _status_leaf(
+                "status",
+                "planned/in_progress/completed (second person)/cancelled",
+                "landwork",
+                land_ops.set_work_status,
+                land_ops.WORK_STATUSES,
+                (_ON,),
+            ),
+            lines_report_command(
+                "ledger",
+                "chronological land works ledger export with cost totals",
+                "works_ledger",
+                land_reports.works_ledger,
+                (
+                    _PARCEL_FILTER,
+                    _SITE_FILTER,
+                    _F("--status", choices=land_ops.WORK_STATUSES),
+                    *FROM_TO_FIELDS,
+                ),
+                _ledger_lines,
+            ),
+        ),
+    )
+
+
+def _community_group(sub: SubParsers) -> None:
+    fund = ("community_fund", _FUND)
+    grant = ("community_grant", _GRANT)
+    command_group(
+        sub,
+        "community",
+        "community benefit funds and grants",
+        (
+            _E(
+                "fund-add",
+                "open a community benefit fund at a site",
+                *fund,
+                community.add_fund,
+                (
+                    _F("code"),
+                    _SITE_REQ,
+                    _F(
+                        "--annual-amount",
+                        kw="annual_amount_cents",
+                        conv=money("annual_amount"),
+                        **REQ,
+                    ),
+                    _F("--start-year", type=int, **REQ),
+                    _F("--currency", default="USD"),
+                    _NOTE,
+                ),
+            ),
+            _L(
+                "fund-list",
+                "list community funds with committed/paid totals",
+                "community_funds",
+                _FUND,
+                community.list_funds,
+                (_SITE_FILTER, _F("--status", choices=community.FUND_STATUSES)),
+            ),
+            _R(
+                "fund-show",
+                "show one community fund",
+                *fund,
+                community.get_fund,
+                _CODE_ONLY,
+            ),
+            _status_leaf(
+                "fund-status",
+                "active/paused/closed",
+                "community_fund",
+                community.set_fund_status,
+                community.FUND_STATUSES,
+            ),
+            _E(
+                "grant-add",
+                "apply for a grant from a community fund",
+                *grant,
+                community.add_grant,
+                (
+                    _F("code"),
+                    _FUND_REQ,
+                    _F("--beneficiary", **REQ),
+                    _F("--purpose", **REQ),
+                    _F("--amount", kw="amount_cents", conv=money("amount"), **REQ),
+                    _F("--application-on", **REQ),
+                    _NOTE,
+                ),
+            ),
+            _L(
+                "grant-list",
+                "list community grants",
+                "community_grants",
+                _GRANT,
+                community.list_grants,
+                (
+                    _FUND_FILTER,
+                    _SITE_FILTER,
+                    _F("--status", choices=community.GRANT_STATUSES),
+                    _F("--beneficiary"),
+                ),
+            ),
+            _R(
+                "grant-show",
+                "show one community grant",
+                *grant,
+                community.get_grant,
+                _CODE_ONLY,
+            ),
+            _status_leaf(
+                "grant-status",
+                "applied/approved (second person, capped)/rejected/paid",
+                "community_grant",
+                community.set_grant_status,
+                community.GRANT_STATUSES,
+                (_ON,),
+            ),
+            lines_report_command(
+                "utilisation",
+                "fund utilisation per year against the annual amount",
+                "fund_utilisation",
+                land_reports.fund_utilisation,
+                (_F("--year", type=int, **REQ), _SITE_FILTER, _FUND_FILTER),
+                _utilisation_lines,
+            ),
+        ),
+    )
+
+
+def _grazing_group(sub: SubParsers) -> None:
+    unit = ("grazing", _GRAZING)
+    command_group(
+        sub,
+        "grazing",
+        "grazing agreements on parcels",
+        (
+            _E(
+                "add",
+                "draft a grazing agreement on a parcel",
+                *unit,
+                land_ops.add_grazing,
+                (
+                    _F("code"),
+                    _PARCEL_REQ,
+                    _F("--grazier", **REQ),
+                    _F("--livestock-type", choices=land_ops.LIVESTOCK_TYPES, **REQ),
+                    _F("--head-count", type=int, **REQ),
+                    _F("--starts-on", **REQ),
+                    _F("--ends-on", **REQ),
+                    _F("--rent", kw="rent_cents", conv=money("rent"), **REQ),
+                    _NOTE,
+                ),
+            ),
+            _L(
+                "list",
+                "list grazing agreements",
+                "grazing_agreements",
+                _GRAZING,
+                land_ops.list_grazing,
+                (
+                    _PARCEL_FILTER,
+                    _SITE_FILTER,
+                    _F("--status", choices=land_ops.GRAZING_STATUSES),
+                    _F("--livestock-type", choices=land_ops.LIVESTOCK_TYPES),
+                ),
+            ),
+            _R(
+                "show",
+                "show one grazing agreement",
+                *unit,
+                land_ops.get_grazing,
+                _CODE_ONLY,
+            ),
+            _status_leaf(
+                "status",
+                "draft/active (no parcel overlap)/expired/terminated",
+                "grazing",
+                land_ops.set_grazing_status,
+                land_ops.GRAZING_STATUSES,
+            ),
+            lines_report_command(
+                "summary",
+                "active grazing pressure and rent by site",
+                "grazing_summary",
+                land_reports.grazing_summary,
+                (_SITE_FILTER, _F("--as-of")),
+                _grazing_lines,
+            ),
+        ),
+    )
+
+
 def register(sub: SubParsers) -> None:
     _parcel_group(sub)
     _habitat_group(sub)
     _survey_group(sub)
+    _landwork_group(sub)
+    _community_group(sub)
+    _grazing_group(sub)
