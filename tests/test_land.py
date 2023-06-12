@@ -299,3 +299,124 @@ def test_habitat_validation_edges(seeded: Runner) -> None:
     assert zero["net_gain_bp"] is None and zero["target_gain_bp"] is None
     assert err(seeded, "habitat status HAB-ZERO managed --current-units -1") == "negative_value"
     assert err(seeded, "habitat show HAB-99") == "habitat_unit_not_found"
+
+
+def test_survey_second_person_and_evidence(seeded: Runner) -> None:
+    add_parcel(seeded)
+    survey = add_survey(seeded, **{"--notable-species": "skylark"})
+    assert survey["status"] == "draft" and survey["counts_as_evidence"] is False
+    assert survey["has_notable_species"] is True
+    assert survey["species_per_ha_milli"] == 3_360
+    # The recorder cannot verify their own survey.
+    assert err(seeded, "survey status SUR-01 verified --on 2026-06-05") == "segregation_of_duties"
+    assert (
+        err(seeded, "survey status SUR-01 verified --on 2026-05-31", actor="verifier")
+        == "verified_before_survey"
+    )
+    assert err(seeded, "survey status SUR-01 locked", actor="verifier") == "bad_transition"
+    verified = ok(seeded, "survey status SUR-01 verified --on 2026-06-05", actor="verifier")[
+        "survey"
+    ]
+    assert verified["verified_by"] == "verifier" and verified["counts_as_evidence"] is True
+    locked = ok(seeded, "survey status SUR-01 locked", actor="verifier")["survey"]
+    assert locked["status"] == "locked"
+    assert err(seeded, "survey status SUR-01 verified", actor="verifier") == "bad_transition"
+    parcel = show(seeded, "parcel show PAR-01", "parcel")
+    assert parcel["latest_survey_on"] == "2026-06-01" and parcel["survey_count"] == 1
+    assert ok(seeded, "survey list --method transect --status locked")["count"] == 1
+    assert ok(seeded, "survey list --parcel PAR-01")["count"] == 1
+
+
+def test_survey_validation(seeded: Runner) -> None:
+    add_parcel(seeded)
+    assert (
+        err(
+            seeded,
+            "survey add SUR-01 --parcel PAR-01 --survey-on 2025-01-14"
+            " --surveyor ecologist --species-count 3 --method quadrat",
+        )
+        == "survey_before_acquisition"
+    )
+    assert (
+        err(
+            seeded,
+            "survey add SUR-01 --parcel PAR-01 --survey-on 2026-06-01"
+            " --surveyor ecologist --species-count -1 --method quadrat",
+        )
+        == "negative_value"
+    )
+    assert err(seeded, "survey show SUR-99") == "biodiversity_survey_not_found"
+
+
+def test_land_work_lifecycle_second_person(seeded: Runner) -> None:
+    add_parcel(seeded)
+    work = add_work(seeded)
+    assert work["cost_cents"] == 250_050 and work["cost"] == "2500.50"
+    assert work["open"] is True and work["days_late"] is None
+    # Completion needs in_progress first, then a second person.
+    assert err(seeded, "landwork status LW-01 completed", actor="checker") == "bad_transition"
+    ok(seeded, "landwork status LW-01 in_progress")
+    assert err(seeded, "landwork status LW-01 completed --on 2026-03-20") == "segregation_of_duties"
+    assert (
+        err(seeded, "landwork status LW-01 completed --on 2026-02-28", actor="checker")
+        == "completed_before_planned"
+    )
+    done = ok(seeded, "landwork status LW-01 completed --on 2026-03-20", actor="checker")[
+        "landwork"
+    ]
+    assert done["completed_by"] == "checker" and done["days_late"] == 19
+    assert done["open"] is False
+    assert err(seeded, "landwork status LW-01 cancelled") == "bad_transition"
+    parcel = show(seeded, "parcel show PAR-01", "parcel")
+    assert parcel["completed_works_cents"] == 250_050 and parcel["open_works"] == 0
+    assert ok(seeded, "landwork list --work-type seeding --status completed")["count"] == 1
+
+
+def test_land_work_validation_and_ledger(seeded: Runner) -> None:
+    add_parcel(seeded)
+    assert (
+        err(
+            seeded,
+            "landwork add LW-01 --parcel PAR-01 --work-type fencing"
+            " --planned-on 2025-01-01 --contractor GreenWorks --cost 100",
+        )
+        == "work_before_acquisition"
+    )
+    assert (
+        err(
+            seeded,
+            "landwork add LW-01 --parcel PAR-01 --work-type fencing"
+            " --planned-on 2026-03-01 --contractor GreenWorks --cost -5",
+        )
+        == "negative_value"
+    )
+    add_work(seeded)
+    ok(seeded, "landwork status LW-01 in_progress")
+    ok(seeded, "landwork status LW-01 completed --on 2026-03-10", actor="checker")
+    add_work(
+        seeded,
+        "LW-02",
+        **{"--work-type": "fencing", "--planned-on": "2026-04-01", "--cost": "1000"},
+    )
+    add_work(
+        seeded,
+        "LW-03",
+        **{"--work-type": "planting", "--planned-on": "2026-05-01", "--cost": "500"},
+    )
+    ok(seeded, "landwork status LW-03 cancelled")
+    ledger = report_payload(seeded, "works_ledger", "landwork ledger --parcel PAR-01")
+    assert ledger["count"] == 3
+    assert ledger["completed_cents"] == 250_050
+    assert ledger["open_cents"] == 100_000 and ledger["cancelled_cents"] == 50_000
+    assert [entry["code"] for entry in ledger["entries"]] == ["LW-01", "LW-02", "LW-03"]
+    assert {row["work_type"] for row in ledger["by_type"]} == {
+        "seeding",
+        "fencing",
+        "planting",
+    }
+    window = report_payload(
+        seeded, "works_ledger", "landwork ledger --from 2026-04-01 --to 2026-04-30"
+    )
+    assert [entry["code"] for entry in window["entries"]] == ["LW-02"]
+    assert err(seeded, "landwork ledger --from 2026-05-01 --to 2026-04-01") == "bad_period"
+    assert err(seeded, "landwork show LW-99") == "land_work_not_found"
