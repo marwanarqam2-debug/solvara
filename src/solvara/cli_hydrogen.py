@@ -2,19 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
 from solvara import cli_fields as _cf
 from solvara import hydrogen, hydrogen_quality, hydrogen_reports, hydrogen_storage, offtake
-from solvara.cli_common import Columns, CommandSpec, SubParsers, command_group
-from solvara.cli_fields import FieldSpec
+from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
 milli, or_empty, percent, price = _cf.milli, _cf.or_empty, _cf.percent, _cf.price
 lines_report_command, report_command = _cf.lines_report_command, _cf.report_command
-status_command = _cf.status_command
 
 _ELECTROLYSER: Columns = [
     "code",
@@ -112,24 +108,6 @@ _KG = _F("--quantity-kg", kw="quantity_kg_milli", conv=milli("quantity_kg"), **R
 _PRESSURE = _F("--pressure-bar", kw="pressure_bar_milli", conv=milli("pressure_bar"), **REQ)
 _CONTAMINANTS = _F("--contaminants", conv=or_empty)
 _TAKE_OR_PAY = _F("--take-or-pay-percent", kw="take_or_pay_bp", conv=percent("take_or_pay"), **REQ)
-
-
-def _status_leaf(
-    name: str,
-    help_text: str,
-    key: str,
-    fn: Callable[..., Payload],
-    statuses: tuple[str, ...],
-    extra: tuple[FieldSpec, ...] = (),
-) -> CommandSpec:
-    """Lifecycle leaf: code + status choices (+ optional extra fields)."""
-    return status_command(
-        name,
-        help_text,
-        key,
-        fn,
-        (_F("code"), _F("status", choices=statuses), *extra),
-    )
 
 
 def _summary_lines(report: Payload) -> list[str]:
@@ -288,7 +266,7 @@ def _electrolyser_group(sub: SubParsers) -> None:
                 ),
             ),
             _R("show", "show one electrolyser", *unit, hydrogen.get_electrolyser, _CODE_ONLY),
-            _status_leaf(
+            _cf.status_leaf(
                 "status",
                 "commissioning/operational/maintenance/decommissioned",
                 "electrolyser",
@@ -352,7 +330,7 @@ def _hydrogen_group(sub: SubParsers) -> None:
                 hydrogen.get_production,
                 _CODE_ONLY,
             ),
-            _status_leaf(
+            _cf.status_leaf(
                 "production-status",
                 "draft -> confirmed (second person) -> locked",
                 "hydrogen_production",
@@ -427,7 +405,7 @@ def _storage_group(sub: SubParsers) -> None:
             _R(
                 "show", "show one storage vessel", *vessel, hydrogen_storage.get_storage, _CODE_ONLY
             ),
-            _status_leaf(
+            _cf.status_leaf(
                 "status",
                 "in_service/inspection/out_of_service (drain first)",
                 "hydrogen_storage",
@@ -573,7 +551,7 @@ def _offtake_group(sub: SubParsers) -> None:
                 offtake.get_contract,
                 _CODE_ONLY,
             ),
-            _status_leaf(
+            _cf.status_leaf(
                 "contract-status",
                 "draft/active/suspended/expired/terminated",
                 "offtake_contract",
