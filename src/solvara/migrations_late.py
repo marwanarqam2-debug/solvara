@@ -1686,8 +1686,7 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX land_parcels_site_idx"
-            " ON land_parcels(site_id, status, current_use)",
+            "CREATE INDEX land_parcels_site_idx" " ON land_parcels(site_id, status, current_use)",
             """
             CREATE TABLE habitat_units (
                 id INTEGER PRIMARY KEY,
@@ -1764,8 +1763,7 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (completed_on IS NULL OR completed_on >= planned_on)
             )
             """,
-            "CREATE INDEX land_works_parcel_idx"
-            " ON land_works(parcel_id, status, planned_on)",
+            "CREATE INDEX land_works_parcel_idx" " ON land_works(parcel_id, status, planned_on)",
             """
             CREATE TABLE community_funds (
                 id INTEGER PRIMARY KEY,

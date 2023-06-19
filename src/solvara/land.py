@@ -96,6 +96,16 @@ def require_live_parcel(store: Store, code: str) -> Row:
     return parcel
 
 
+def require_not_before_acquisition(parcel: Row, day: object, field: str, error_code: str) -> None:
+    """Refuse an obligation dated before its parcel was acquired."""
+    if str(day) < str(parcel["acquired_on"]):
+        raise ValidationError(
+            f"{field} {day} precedes acquisition"
+            f" {parcel['acquired_on']} of parcel {parcel['code']}",
+            code=error_code,
+        )
+
+
 def present_parcel(store: Store, row: Row) -> Payload:
     presented = entity.present(row, _PARCEL_SPEC)
     totals = entity.require_written(
@@ -139,8 +149,7 @@ def present_parcel(store: Store, row: Row) -> Payload:
     return presented
 
 
-def get_parcel(store: Store, code: str) -> Payload:
-    return present_parcel(store, parcel_row(store, code))
+get_parcel = entity.derived_presenter(parcel_row, present_parcel)
 
 
 list_parcels = entity.presenting_lister(
@@ -300,7 +309,7 @@ def progress_bp(current_milli: int, baseline_milli: int, target_milli: int) -> i
     return net_gain_bp(current_milli, baseline_milli) or 0
 
 
-def present_habitat(row: Row) -> Payload:
+def present_habitat(_store: Store, row: Row) -> Payload:
     presented = entity.present(row, _HABITAT_SPEC)
     baseline = int(row["baseline_units_milli"])
     current = int(row["current_units_milli"])
@@ -315,37 +324,26 @@ def present_habitat(row: Row) -> Payload:
     return presented
 
 
-def get_habitat(store: Store, code: str) -> Payload:
-    return present_habitat(habitat_row(store, code))
+get_habitat = entity.derived_presenter(habitat_row, present_habitat)
 
 
-def list_habitats(
-    store: Store,
-    *,
-    parcel_code: str | None = None,
-    site_code: str | None = None,
-    status: str | None = None,
-    habitat_type: str | None = None,
-) -> list[Payload]:
-    rows = entity.list_filtered(
-        store,
-        _HABITAT_SELECT,
-        _HABITAT_SPEC,
-        "habitat_units.code",
+list_habitats = entity.presenting_lister(
+    "list_habitats",
+    _HABITAT_SELECT,
+    _HABITAT_SPEC,
+    "habitat_units.code",
+    (
+        ("parcel_code", "land_parcels.code", optional_code),
+        ("site_code", "sites.code", optional_code),
+        ("status", "habitat_units.status", choice_filter(HABITAT_STATUSES, "status")),
         (
-            ("land_parcels.code", optional_code(parcel_code)),
-            ("sites.code", optional_code(site_code)),
-            (
-                "habitat_units.status",
-                choice_filter(HABITAT_STATUSES, "status")(status),
-            ),
-            (
-                "habitat_units.habitat_type",
-                choice_filter(HABITAT_TYPES, "habitat_type")(habitat_type),
-            ),
+            "habitat_type",
+            "habitat_units.habitat_type",
+            choice_filter(HABITAT_TYPES, "habitat_type"),
         ),
-    )
-    return [get_habitat(store, str(row["code"])) for row in rows]
+    ),
+    get_habitat,
+)
 
 
 def add_habitat(
@@ -495,7 +493,7 @@ _SURVEY_SPEC: entity.Spec = (
 survey_row = entity.row_lookup(_SURVEY_SELECT, "biodiversity_surveys", "biodiversity survey")
 
 
-def present_survey(row: Row) -> Payload:
+def present_survey(_store: Store, row: Row) -> Payload:
     presented = entity.present(row, _SURVEY_SPEC)
     presented["species_per_ha_milli"] = half_up_div(
         int(row["species_count"]) * 1_000_000, int(row["parcel_area_milli_ha"])
@@ -505,37 +503,22 @@ def present_survey(row: Row) -> Payload:
     return presented
 
 
-def get_survey(store: Store, code: str) -> Payload:
-    return present_survey(survey_row(store, code))
+get_survey = entity.derived_presenter(survey_row, present_survey)
 
 
-def list_surveys(
-    store: Store,
-    *,
-    parcel_code: str | None = None,
-    site_code: str | None = None,
-    status: str | None = None,
-    method: str | None = None,
-) -> list[Payload]:
-    rows = entity.list_filtered(
-        store,
-        _SURVEY_SELECT,
-        _SURVEY_SPEC,
-        "biodiversity_surveys.survey_on, biodiversity_surveys.code",
-        (
-            ("land_parcels.code", optional_code(parcel_code)),
-            ("sites.code", optional_code(site_code)),
-            (
-                "biodiversity_surveys.status",
-                choice_filter(SURVEY_STATUSES, "status")(status),
-            ),
-            (
-                "biodiversity_surveys.method",
-                choice_filter(SURVEY_METHODS, "method")(method),
-            ),
-        ),
-    )
-    return [get_survey(store, str(row["code"])) for row in rows]
+list_surveys = entity.presenting_lister(
+    "list_surveys",
+    _SURVEY_SELECT,
+    _SURVEY_SPEC,
+    "biodiversity_surveys.survey_on, biodiversity_surveys.code",
+    (
+        ("parcel_code", "land_parcels.code", optional_code),
+        ("site_code", "sites.code", optional_code),
+        ("status", "biodiversity_surveys.status", choice_filter(SURVEY_STATUSES, "status")),
+        ("method", "biodiversity_surveys.method", choice_filter(SURVEY_METHODS, "method")),
+    ),
+    get_survey,
+)
 
 
 def add_survey(
@@ -561,12 +544,7 @@ def add_survey(
     note = optional_text(note, "note")
     with store.transaction():
         parcel = require_live_parcel(store, parcel_code)
-        if day.isoformat() < str(parcel["acquired_on"]):
-            raise ValidationError(
-                f"survey_on {day} precedes acquisition"
-                f" {parcel['acquired_on']} of parcel {parcel_code}",
-                code="survey_before_acquisition",
-            )
+        require_not_before_acquisition(parcel, day, "survey_on", "survey_before_acquisition")
         return entity.create_row(
             store,
             actor,

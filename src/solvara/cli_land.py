@@ -2,19 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
 from solvara import cli_fields as _cf
 from solvara import community, land, land_ops, land_reports
-from solvara.cli_common import Columns, CommandSpec, SubParsers, command_group
-from solvara.cli_fields import FieldSpec
+from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
 milli, money, opt, or_empty, percent = _cf.milli, _cf.money, _cf.opt, _cf.or_empty, _cf.percent
-lines_report_command, report_command = _cf.lines_report_command, _cf.report_command
-status_command = _cf.status_command
+lines_report_command = _cf.lines_report_command
 
 _PARCEL: Columns = [
     "code",
@@ -106,19 +102,10 @@ _PARCEL_REQ = _F("--parcel", kw="parcel_code", **REQ)
 _PARCEL_FILTER = _F("--parcel", kw="parcel_code")
 _FUND_REQ = _F("--fund", kw="fund_code", **REQ)
 _FUND_FILTER = _F("--fund", kw="fund_code")
-
-
-def _status_leaf(
-    name: str,
-    help_text: str,
-    key: str,
-    fn: Callable[..., Payload],
-    statuses: tuple[str, ...],
-    extra: tuple[FieldSpec, ...] = (),
-) -> CommandSpec:
-    """One lifecycle leaf: positional code, status choices, extras."""
-    fields = (_F("code"), _F("status", choices=statuses), *extra)
-    return status_command(name, help_text, key, fn, fields)
+_CURRENT_UNITS = _F(
+    "--current-units", kw="current_units_milli", conv=opt(milli("current_units"), None)
+)
+_CONDITION = _F("--condition", choices=land.HABITAT_CONDITIONS)
 
 
 def _register_lines(report: Payload) -> list[str]:
@@ -205,7 +192,7 @@ def _parcel_group(sub: SubParsers) -> None:
                 ),
             ),
             _R("show", "show one land parcel", *unit, land.get_parcel, _CODE_ONLY),
-            _status_leaf(
+            _cf.status_leaf(
                 "status",
                 "acquired/managed/restoration/returned",
                 "parcel",
@@ -256,16 +243,8 @@ def _habitat_group(sub: SubParsers) -> None:
                         conv=milli("target_units"),
                         **REQ,
                     ),
-                    _F(
-                        "--current-units",
-                        kw="current_units_milli",
-                        conv=opt(milli("current_units"), None),
-                    ),
-                    _F(
-                        "--condition",
-                        choices=land.HABITAT_CONDITIONS,
-                        default="moderate",
-                    ),
+                    _CURRENT_UNITS,
+                    _F("--condition", choices=land.HABITAT_CONDITIONS, default="moderate"),
                     _NOTE,
                 ),
             ),
@@ -283,19 +262,15 @@ def _habitat_group(sub: SubParsers) -> None:
                 ),
             ),
             _R("show", "show one habitat unit", *unit, land.get_habitat, _CODE_ONLY),
-            _status_leaf(
+            _cf.status_leaf(
                 "status",
                 "baseline/managed/achieved/failed, optionally rescoring",
                 "habitat",
                 land.set_habitat_status,
                 land.HABITAT_STATUSES,
                 (
-                    _F(
-                        "--current-units",
-                        kw="current_units_milli",
-                        conv=opt(milli("current_units"), None),
-                    ),
-                    _F("--condition", choices=land.HABITAT_CONDITIONS),
+                    _CURRENT_UNITS,
+                    _CONDITION,
                 ),
             ),
             lines_report_command(
@@ -356,7 +331,7 @@ def _survey_group(sub: SubParsers) -> None:
                 ),
             ),
             _R("show", "show one biodiversity survey", *unit, land.get_survey, _CODE_ONLY),
-            _status_leaf(
+            _cf.status_leaf(
                 "status",
                 "draft -> verified (second person) -> locked",
                 "survey",
@@ -463,7 +438,7 @@ def _landwork_group(sub: SubParsers) -> None:
                 ),
             ),
             _R("show", "show one land work", *unit, land_ops.get_work, _CODE_ONLY),
-            _status_leaf(
+            _cf.status_leaf(
                 "status",
                 "planned/in_progress/completed (second person)/cancelled",
                 "landwork",
@@ -530,7 +505,7 @@ def _community_group(sub: SubParsers) -> None:
                 community.get_fund,
                 _CODE_ONLY,
             ),
-            _status_leaf(
+            _cf.status_leaf(
                 "fund-status",
                 "active/paused/closed",
                 "community_fund",
@@ -572,7 +547,7 @@ def _community_group(sub: SubParsers) -> None:
                 community.get_grant,
                 _CODE_ONLY,
             ),
-            _status_leaf(
+            _cf.status_leaf(
                 "grant-status",
                 "applied/approved (second person, capped)/rejected/paid",
                 "community_grant",
@@ -636,7 +611,7 @@ def _grazing_group(sub: SubParsers) -> None:
                 land_ops.get_grazing,
                 _CODE_ONLY,
             ),
-            _status_leaf(
+            _cf.status_leaf(
                 "status",
                 "draft/active (no parcel overlap)/expired/terminated",
                 "grazing",

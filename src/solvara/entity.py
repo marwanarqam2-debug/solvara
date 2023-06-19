@@ -767,6 +767,23 @@ def presenter(lookup: Callable[[Store, str], Row], spec: Spec) -> Callable[[Stor
     return present_one
 
 
+def derived_presenter(
+    lookup: Callable[[Store, str], Row],
+    present_row: Callable[[Store, Row], Payload],
+) -> Callable[[Store, str], Payload]:
+    """Build ``get_<entity>`` for registers deriving presentation fields.
+
+    The derived counterpart of ``presenter``: the register's own
+    ``present_<entity>(store, row)`` adds totals the spec cannot
+    carry, and this owns the lookup-and-present body once.
+    """
+
+    def present_one(store: Store, code: str) -> Payload:
+        return present_row(store, lookup(store, code))
+
+    return present_one
+
+
 def create_row(
     store: Store,
     actor: str,

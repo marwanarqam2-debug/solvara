@@ -75,7 +75,7 @@ _WORK_SPEC: entity.Spec = (
 work_row = entity.row_lookup(_WORK_SELECT, "land_works", "land work")
 
 
-def present_work(row: Row) -> Payload:
+def present_work(_store: Store, row: Row) -> Payload:
     presented = entity.present(row, _WORK_SPEC)
     completed = row["completed_on"]
     presented["days_late"] = (
@@ -85,34 +85,22 @@ def present_work(row: Row) -> Payload:
     return presented
 
 
-def get_work(store: Store, code: str) -> Payload:
-    return present_work(work_row(store, code))
+get_work = entity.derived_presenter(work_row, present_work)
 
 
-def list_works(
-    store: Store,
-    *,
-    parcel_code: str | None = None,
-    site_code: str | None = None,
-    status: str | None = None,
-    work_type: str | None = None,
-) -> list[Payload]:
-    rows = entity.list_filtered(
-        store,
-        _WORK_SELECT,
-        _WORK_SPEC,
-        "land_works.planned_on, land_works.code",
-        (
-            ("land_parcels.code", optional_code(parcel_code)),
-            ("sites.code", optional_code(site_code)),
-            ("land_works.status", choice_filter(WORK_STATUSES, "status")(status)),
-            (
-                "land_works.work_type",
-                choice_filter(WORK_TYPES, "work_type")(work_type),
-            ),
-        ),
-    )
-    return [get_work(store, str(row["code"])) for row in rows]
+list_works = entity.presenting_lister(
+    "list_works",
+    _WORK_SELECT,
+    _WORK_SPEC,
+    "land_works.planned_on, land_works.code",
+    (
+        ("parcel_code", "land_parcels.code", optional_code),
+        ("site_code", "sites.code", optional_code),
+        ("status", "land_works.status", choice_filter(WORK_STATUSES, "status")),
+        ("work_type", "land_works.work_type", choice_filter(WORK_TYPES, "work_type")),
+    ),
+    get_work,
+)
 
 
 def add_work(
@@ -135,12 +123,9 @@ def add_work(
     note = optional_text(note, "note")
     with store.transaction():
         parcel = land.require_live_parcel(store, parcel_code)
-        if planned.isoformat() < str(parcel["acquired_on"]):
-            raise ValidationError(
-                f"planned_on {planned} precedes acquisition"
-                f" {parcel['acquired_on']} of parcel {parcel_code}",
-                code="work_before_acquisition",
-            )
+        land.require_not_before_acquisition(
+            parcel, planned, "planned_on", "work_before_acquisition"
+        )
         return entity.create_row(
             store,
             actor,
@@ -226,7 +211,7 @@ _GRAZING_SPEC: entity.Spec = (
 grazing_row = entity.row_lookup(_GRAZING_SELECT, "grazing_agreements", "grazing agreement")
 
 
-def present_grazing(row: Row) -> Payload:
+def present_grazing(_store: Store, row: Row) -> Payload:
     presented = entity.present(row, _GRAZING_SPEC)
     presented["term_days"] = (
         parse_day(str(row["ends_on"])) - parse_day(str(row["starts_on"]))
@@ -238,37 +223,26 @@ def present_grazing(row: Row) -> Payload:
     return presented
 
 
-def get_grazing(store: Store, code: str) -> Payload:
-    return present_grazing(grazing_row(store, code))
+get_grazing = entity.derived_presenter(grazing_row, present_grazing)
 
 
-def list_grazing(
-    store: Store,
-    *,
-    parcel_code: str | None = None,
-    site_code: str | None = None,
-    status: str | None = None,
-    livestock_type: str | None = None,
-) -> list[Payload]:
-    rows = entity.list_filtered(
-        store,
-        _GRAZING_SELECT,
-        _GRAZING_SPEC,
-        "grazing_agreements.starts_on, grazing_agreements.code",
+list_grazing = entity.presenting_lister(
+    "list_grazing",
+    _GRAZING_SELECT,
+    _GRAZING_SPEC,
+    "grazing_agreements.starts_on, grazing_agreements.code",
+    (
+        ("parcel_code", "land_parcels.code", optional_code),
+        ("site_code", "sites.code", optional_code),
+        ("status", "grazing_agreements.status", choice_filter(GRAZING_STATUSES, "status")),
         (
-            ("land_parcels.code", optional_code(parcel_code)),
-            ("sites.code", optional_code(site_code)),
-            (
-                "grazing_agreements.status",
-                choice_filter(GRAZING_STATUSES, "status")(status),
-            ),
-            (
-                "grazing_agreements.livestock_type",
-                choice_filter(LIVESTOCK_TYPES, "livestock_type")(livestock_type),
-            ),
+            "livestock_type",
+            "grazing_agreements.livestock_type",
+            choice_filter(LIVESTOCK_TYPES, "livestock_type"),
         ),
-    )
-    return [get_grazing(store, str(row["code"])) for row in rows]
+    ),
+    get_grazing,
+)
 
 
 def add_grazing(
@@ -303,12 +277,9 @@ def add_grazing(
                 " grazing needs a grazing or habitat parcel",
                 code="parcel_not_grazable",
             )
-        if starts.isoformat() < str(parcel["acquired_on"]):
-            raise ValidationError(
-                f"starts_on {starts} precedes acquisition"
-                f" {parcel['acquired_on']} of parcel {parcel_code}",
-                code="grazing_before_acquisition",
-            )
+        land.require_not_before_acquisition(
+            parcel, starts, "starts_on", "grazing_before_acquisition"
+        )
         return entity.create_row(
             store,
             actor,

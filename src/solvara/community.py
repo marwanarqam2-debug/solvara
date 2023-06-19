@@ -110,8 +110,7 @@ def present_fund(store: Store, row: Row) -> Payload:
     return presented
 
 
-def get_fund(store: Store, code: str) -> Payload:
-    return present_fund(store, fund_row(store, code))
+get_fund = entity.derived_presenter(fund_row, present_fund)
 
 
 list_funds = entity.presenting_lister(
@@ -239,7 +238,7 @@ _GRANT_SPEC: entity.Spec = (
 grant_row = entity.row_lookup(_GRANT_SELECT, "community_grants", "community grant")
 
 
-def present_grant(row: Row) -> Payload:
+def present_grant(_store: Store, row: Row) -> Payload:
     presented = entity.present(row, _GRANT_SPEC)
     presented["application_year"] = int(str(row["application_on"])[:4])
     presented["share_of_annual_bp"] = ratio_bp(
@@ -248,37 +247,26 @@ def present_grant(row: Row) -> Payload:
     return presented
 
 
-def get_grant(store: Store, code: str) -> Payload:
-    return present_grant(grant_row(store, code))
+get_grant = entity.derived_presenter(grant_row, present_grant)
 
 
-def list_grants(
-    store: Store,
-    *,
-    fund_code: str | None = None,
-    site_code: str | None = None,
-    status: str | None = None,
-    beneficiary: str | None = None,
-) -> list[Payload]:
-    rows = entity.list_filtered(
-        store,
-        _GRANT_SELECT,
-        _GRANT_SPEC,
-        "community_grants.application_on, community_grants.code",
+list_grants = entity.presenting_lister(
+    "list_grants",
+    _GRANT_SELECT,
+    _GRANT_SPEC,
+    "community_grants.application_on, community_grants.code",
+    (
+        ("fund_code", "community_funds.code", optional_code),
+        ("site_code", "sites.code", optional_code),
+        ("status", "community_grants.status", choice_filter(GRANT_STATUSES, "status")),
         (
-            ("community_funds.code", optional_code(fund_code)),
-            ("sites.code", optional_code(site_code)),
-            (
-                "community_grants.status",
-                choice_filter(GRANT_STATUSES, "status")(status),
-            ),
-            (
-                "community_grants.beneficiary",
-                name_filter("beneficiary", max_len=120)(beneficiary),
-            ),
+            "beneficiary",
+            "community_grants.beneficiary",
+            name_filter("beneficiary", max_len=120),
         ),
-    )
-    return [get_grant(store, str(row["code"])) for row in rows]
+    ),
+    get_grant,
+)
 
 
 def _require_active_fund(row: Row, code: str, action: str) -> None:
