@@ -420,3 +420,222 @@ def test_land_work_validation_and_ledger(seeded: Runner) -> None:
     assert [entry["code"] for entry in window["entries"]] == ["LW-02"]
     assert err(seeded, "landwork ledger --from 2026-05-01 --to 2026-04-01") == "bad_period"
     assert err(seeded, "landwork show LW-99") == "land_work_not_found"
+
+
+def test_community_fund_and_grant_cap(seeded: Runner) -> None:
+    fund = add_fund(seeded)
+    assert fund["annual_amount_cents"] == 1_000_000 and fund["currency"] == "GBP"
+    assert fund["grant_count"] == 0 and fund["committed_cents"] == 0
+    grant = add_grant(seeded)
+    assert grant["share_of_annual_bp"] == 6_000 and grant["application_year"] == 2026
+    # The applicant cannot approve their own grant.
+    assert (
+        err(seeded, "community grant-status GR-01 approved --on 2026-03-10")
+        == "segregation_of_duties"
+    )
+    assert (
+        err(
+            seeded,
+            "community grant-status GR-01 approved --on 2026-02-01",
+            actor="finance",
+        )
+        == "decided_before_application"
+    )
+    approved = ok(seeded, "community grant-status GR-01 approved --on 2026-03-10", actor="finance")[
+        "community_grant"
+    ]
+    assert approved["decided_by"] == "finance"
+    # A second grant that would breach the annual cap cannot be approved.
+    add_grant(
+        seeded,
+        "GR-02",
+        **{"--beneficiary": "Playground", "--amount": "4000.01", "--application-on": "2026-04-01"},
+    )
+    assert (
+        err(
+            seeded,
+            "community grant-status GR-02 approved --on 2026-04-10",
+            actor="finance",
+        )
+        == "fund_annual_cap"
+    )
+    # Exactly filling the cap is allowed, in a different application year
+    # the same amount would also fit; here rejection frees nothing.
+    add_grant(
+        seeded,
+        "GR-03",
+        **{"--beneficiary": "Playground", "--amount": "4000", "--application-on": "2026-04-02"},
+    )
+    ok(seeded, "community grant-status GR-03 approved --on 2026-04-10", actor="finance")
+    rejected = ok(seeded, "community grant-status GR-02 rejected --on 2026-04-11", actor="finance")[
+        "community_grant"
+    ]
+    assert rejected["status"] == "rejected"
+    assert err(seeded, "community grant-status GR-02 approved", actor="finance") == "bad_transition"
+    # Payment does not double-count against the cap.
+    assert (
+        err(
+            seeded,
+            "community grant-status GR-01 paid --on 2026-03-01",
+            actor="finance",
+        )
+        == "paid_before_decision"
+    )
+    paid = ok(seeded, "community grant-status GR-01 paid --on 2026-03-20", actor="finance")[
+        "community_grant"
+    ]
+    assert paid["paid_by"] == "finance" and paid["status"] == "paid"
+    fund = show(seeded, "community fund-show FUND-01", "community_fund")
+    assert fund["committed_cents"] == 1_000_000 and fund["paid_cents"] == 600_000
+    assert fund["pending_cents"] == 0 and fund["grant_count"] == 3
+    assert ok(seeded, "community grant-list --fund FUND-01 --status paid")["count"] == 1
+    assert ok(seeded, "community grant-list --beneficiary Playground")["count"] == 2
+    assert ok(seeded, "community fund-list --site SITE-01 --status active")["count"] == 1
+
+
+def test_community_fund_lifecycle_and_validation(seeded: Runner) -> None:
+    assert (
+        err(
+            seeded,
+            "community fund-add FUND-01 --site SITE-01 --annual-amount 100"
+            " --start-year 2026 --currency GB",
+        )
+        == "bad_currency"
+    )
+    assert (
+        err(
+            seeded,
+            "community fund-add FUND-01 --site SITE-01 --annual-amount 100" " --start-year 1800",
+        )
+        == "bad_year"
+    )
+    add_fund(seeded)
+    assert (
+        err(
+            seeded,
+            "community grant-add GR-01 --fund FUND-01 --beneficiary Hall"
+            " --purpose Roof --amount 100 --application-on 2025-12-31",
+        )
+        == "application_before_fund"
+    )
+    assert (
+        err(
+            seeded,
+            "community grant-add GR-01 --fund FUND-01 --beneficiary Hall"
+            " --purpose Roof --amount 10000.01 --application-on 2026-03-01",
+        )
+        == "grant_above_annual"
+    )
+    add_grant(seeded)
+    # Closing is refused with an open grant; pausing blocks decisions.
+    assert err(seeded, "community fund-status FUND-01 closed") == "fund_grants_open"
+    ok(seeded, "community fund-status FUND-01 paused")
+    assert (
+        err(
+            seeded,
+            "community grant-add GR-02 --fund FUND-01 --beneficiary Hall"
+            " --purpose Roof --amount 100 --application-on 2026-05-01",
+        )
+        == "fund_not_active"
+    )
+    assert (
+        err(seeded, "community grant-status GR-01 approved", actor="finance") == "fund_not_active"
+    )
+    ok(seeded, "community fund-status FUND-01 active")
+    ok(seeded, "community grant-status GR-01 approved --on 2026-03-10", actor="finance")
+    ok(seeded, "community fund-status FUND-01 paused")
+    assert err(seeded, "community grant-status GR-01 paid", actor="finance") == "fund_not_active"
+    ok(seeded, "community fund-status FUND-01 active")
+    ok(seeded, "community grant-status GR-01 paid --on 2026-03-20", actor="finance")
+    closed = ok(seeded, "community fund-status FUND-01 closed")["community_fund"]
+    assert closed["status"] == "closed"
+    assert err(seeded, "community fund-status FUND-01 active") == "bad_transition"
+    assert err(seeded, "community fund-show FUND-99") == "community_fund_not_found"
+    assert err(seeded, "community grant-show GR-99") == "community_grant_not_found"
+
+
+def test_grazing_overlap_and_lifecycle(seeded: Runner) -> None:
+    add_parcel(seeded)
+    agreement = active_grazing(seeded)
+    assert agreement["term_days"] == 365 and agreement["rent_per_head_cents"] == 1_875
+    assert agreement["head_per_ha_milli"] == 6_400
+    # An overlapping draft may be prepared but not activated.
+    add_grazing(
+        seeded,
+        "GRZ-02",
+        **{"--starts-on": "2026-10-01", "--ends-on": "2027-10-01", "--grazier": "Other"},
+    )
+    assert err(seeded, "grazing status GRZ-02 active") == "grazing_overlap"
+    # A successor starting exactly at the incumbent's end does not overlap.
+    add_grazing(
+        seeded,
+        "GRZ-03",
+        **{"--starts-on": "2027-04-01", "--ends-on": "2028-04-01", "--grazier": "Next"},
+    )
+    ok(seeded, "grazing status GRZ-03 active")
+    # Expiry before the term ends is refused; termination is available.
+    add_parcel(seeded, "PAR-02", **{"--use": "grazing"})
+    add_grazing(
+        seeded,
+        "GRZ-LONG",
+        **{
+            "--parcel": "PAR-02",
+            "--starts-on": "2026-04-01",
+            "--ends-on": "2099-04-01",
+        },
+    )
+    ok(seeded, "grazing status GRZ-LONG active")
+    assert err(seeded, "grazing status GRZ-LONG expired") == "not_ended"
+    ok(seeded, "grazing status GRZ-02 terminated")
+    assert err(seeded, "grazing status GRZ-02 active") == "bad_transition"
+    parcel = show(seeded, "parcel show PAR-01", "parcel")
+    assert parcel["active_grazing"] == 2
+    assert ok(seeded, "grazing list --parcel PAR-01 --status active")["count"] == 2
+    assert ok(seeded, "grazing list --livestock-type cattle")["count"] == 0
+    summary = report_payload(seeded, "grazing_summary", "grazing summary --as-of 2026-06-01")
+    assert summary["active_count"] == 2 and summary["head_count"] == 160
+    assert summary["rent_cents"] == 300_000 and summary["sites"][0]["site"] == "SITE-01"
+    later = report_payload(seeded, "grazing_summary", "grazing summary --as-of 2027-06-01")
+    assert [row["code"] for row in later["agreements"]] == ["GRZ-LONG", "GRZ-03"]
+
+
+def test_grazing_validation(seeded: Runner) -> None:
+    add_parcel(seeded, "PAR-ARRAY", **{"--use": "array"})
+    assert (
+        err(
+            seeded,
+            "grazing add GRZ-01 --parcel PAR-ARRAY --grazier FarmerJo"
+            " --livestock-type sheep --head-count 10 --starts-on 2026-04-01"
+            " --ends-on 2027-04-01 --rent 100",
+        )
+        == "parcel_not_grazable"
+    )
+    add_parcel(seeded)
+    assert (
+        err(
+            seeded,
+            "grazing add GRZ-01 --parcel PAR-01 --grazier FarmerJo"
+            " --livestock-type sheep --head-count 10 --starts-on 2026-04-01"
+            " --ends-on 2026-04-01 --rent 100",
+        )
+        == "bad_period"
+    )
+    assert (
+        err(
+            seeded,
+            "grazing add GRZ-01 --parcel PAR-01 --grazier FarmerJo"
+            " --livestock-type sheep --head-count 0 --starts-on 2026-04-01"
+            " --ends-on 2027-04-01 --rent 100",
+        )
+        == "non_positive_value"
+    )
+    assert (
+        err(
+            seeded,
+            "grazing add GRZ-01 --parcel PAR-01 --grazier FarmerJo"
+            " --livestock-type sheep --head-count 10 --starts-on 2025-01-01"
+            " --ends-on 2027-04-01 --rent 100",
+        )
+        == "grazing_before_acquisition"
+    )
+    assert err(seeded, "grazing show GRZ-99") == "grazing_agreement_not_found"
