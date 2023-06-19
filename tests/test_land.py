@@ -419,6 +419,8 @@ def test_land_work_validation_and_ledger(seeded: Runner) -> None:
     )
     assert [entry["code"] for entry in window["entries"]] == ["LW-02"]
     assert err(seeded, "landwork ledger --from 2026-05-01 --to 2026-04-01") == "bad_period"
+    done_only = report_payload(seeded, "works_ledger", "landwork ledger --status completed")
+    assert [entry["code"] for entry in done_only["entries"]] == ["LW-01"]
     assert err(seeded, "landwork show LW-99") == "land_work_not_found"
 
 
@@ -736,6 +738,11 @@ def test_fund_utilisation_report(seeded: Runner) -> None:
     )
     assert next_year["funds"][0]["pending_cents"] == 50_000
     assert next_year["funds"][0]["remaining_cents"] == 1_000_000
+    add_fund(seeded, "FUND-02", **{"--annual-amount": "5000"})
+    only = report_payload(
+        seeded, "fund_utilisation", "community utilisation --year 2026 --fund FUND-02"
+    )
+    assert [row["fund"] for row in only["funds"]] == ["FUND-02"]
     assert err(seeded, "community utilisation --year 1800") == "bad_year"
     assert err(seeded, "community utilisation --year 2026 --fund FUND-99") == (
         "community_fund_not_found"
