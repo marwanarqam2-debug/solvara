@@ -1722,7 +1722,6 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 survey_on TEXT NOT NULL,
                 surveyor TEXT NOT NULL,
                 species_count INTEGER NOT NULL CHECK (species_count >= 0),
-                notable_species TEXT NOT NULL DEFAULT '',
                 method TEXT NOT NULL CHECK (method IN
                     ('transect','quadrat','point_count','camera_trap','other')),
                 status TEXT NOT NULL CHECK (status IN
@@ -1730,6 +1729,7 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 created_by TEXT NOT NULL,
                 verified_by TEXT,
                 verified_on TEXT,
+                notable_species TEXT NOT NULL DEFAULT '',
                 note TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,

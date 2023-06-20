@@ -452,10 +452,10 @@ def _landwork_group(sub: SubParsers) -> None:
                 "works_ledger",
                 land_reports.works_ledger,
                 (
+                    *FROM_TO_FIELDS,
                     _PARCEL_FILTER,
                     _SITE_FILTER,
                     _F("--status", choices=land_ops.WORK_STATUSES),
-                    *FROM_TO_FIELDS,
                 ),
                 _ledger_lines,
             ),

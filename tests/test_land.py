@@ -9,8 +9,6 @@ from solvara.schema import SCHEMA_VERSION
 from solvara.tables import TABLE_ORDER
 from tests.conftest import (
     Runner,
-    add_second_site,
-    assert_cli_surface,
     entity_factory,
     err,
     err_status,
@@ -103,15 +101,7 @@ add_grazing = entity_factory(
     "GRZ-01",
 )
 
-_LAND_TABLES = {
-    "land_parcels",
-    "habitat_units",
-    "biodiversity_surveys",
-    "land_works",
-    "community_funds",
-    "community_grants",
-    "grazing_agreements",
-}
+_LAND_TABLES = set(TABLE_ORDER[TABLE_ORDER.index("land_parcels") : TABLE_ORDER.index("users")])
 
 
 def show(run: Runner, text: str, key: str) -> dict:  # type: ignore[type-arg]
@@ -266,22 +256,12 @@ def test_habitat_validation_edges(seeded: Runner) -> None:
         )
         == "target_below_baseline"
     )
-    assert (
-        err(
-            seeded,
-            "habitat add HAB-01 --parcel PAR-01 --habitat-type grassland"
-            " --baseline-units -1 --target-units 10",
-        )
-        == "negative_value"
-    )
-    assert (
-        err(
-            seeded,
-            "habitat add HAB-01 --parcel PAR-01 --habitat-type grassland"
-            " --baseline-units 10 --target-units 10 --current-units -0.5",
-        )
-        == "negative_value"
-    )
+    for units in (
+        "--baseline-units -1 --target-units 10",
+        "--baseline-units 10 --target-units 10 --current-units -0.5",
+    ):
+        text = f"habitat add HAB-01 --parcel PAR-01 --habitat-type grassland {units}"
+        assert err(seeded, text) == "negative_value", text
     # Flat target and zero baseline: progress holds, gain is undefined.
     flat = add_habitat(
         seeded,
@@ -613,37 +593,24 @@ def test_grazing_validation(seeded: Runner) -> None:
         == "parcel_not_grazable"
     )
     add_parcel(seeded)
-    assert (
-        err(
+
+    def grazing_error(head: str, starts: str, ends: str) -> str:
+        return err(
             seeded,
             "grazing add GRZ-01 --parcel PAR-01 --grazier FarmerJo"
-            " --livestock-type sheep --head-count 10 --starts-on 2026-04-01"
-            " --ends-on 2026-04-01 --rent 100",
+            f" --livestock-type sheep --head-count {head}"
+            f" --starts-on {starts} --ends-on {ends} --rent 100",
         )
-        == "bad_period"
-    )
-    assert (
-        err(
-            seeded,
-            "grazing add GRZ-01 --parcel PAR-01 --grazier FarmerJo"
-            " --livestock-type sheep --head-count 0 --starts-on 2026-04-01"
-            " --ends-on 2027-04-01 --rent 100",
-        )
-        == "non_positive_value"
-    )
-    assert (
-        err(
-            seeded,
-            "grazing add GRZ-01 --parcel PAR-01 --grazier FarmerJo"
-            " --livestock-type sheep --head-count 10 --starts-on 2025-01-01"
-            " --ends-on 2027-04-01 --rent 100",
-        )
-        == "grazing_before_acquisition"
-    )
+
+    assert grazing_error("10", "2026-04-01", "2026-04-01") == "bad_period"
+    assert grazing_error("0", "2026-04-01", "2027-04-01") == "non_positive_value"
+    assert grazing_error("10", "2025-01-01", "2027-04-01") == "grazing_before_acquisition"
     assert err(seeded, "grazing show GRZ-99") == "grazing_agreement_not_found"
 
 
 def test_net_gain_summary_per_site(seeded: Runner) -> None:
+    from tests.conftest import add_second_site
+
     add_second_site(seeded)
     add_parcel(seeded)
     add_habitat(seeded)
@@ -819,6 +786,8 @@ def test_land_audit_trail_and_text_rendering(seeded: Runner) -> None:
 
 
 def test_land_cli_surface_and_docs() -> None:
+    from tests.conftest import assert_cli_surface
+
     assert_cli_surface(
         {
             "parcel add",
