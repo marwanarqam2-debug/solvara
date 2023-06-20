@@ -17,20 +17,12 @@ terminated early from draft or active.
 
 from __future__ import annotations
 
-from solvara import entity, land
+from solvara import entity, land, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_utc, parse_day
 from solvara.units import format_cents, half_up_div, require_non_negative, require_positive
-from solvara.validate import (
-    choice_filter,
-    optional_code,
-    optional_text,
-    require_choice,
-    require_code,
-    require_name,
-)
 
 WORK_TYPES = ("seeding", "planting", "fencing", "drainage", "grazing_rotation", "other")
 WORK_STATUSES = ("planned", "in_progress", "completed", "cancelled")
@@ -94,10 +86,10 @@ list_works = entity.presenting_lister(
     _WORK_SPEC,
     "land_works.planned_on, land_works.code",
     (
-        ("parcel_code", "land_parcels.code", optional_code),
-        ("site_code", "sites.code", optional_code),
-        ("status", "land_works.status", choice_filter(WORK_STATUSES, "status")),
-        ("work_type", "land_works.work_type", choice_filter(WORK_TYPES, "work_type")),
+        ("parcel_code", "land_parcels.code", validate.optional_code),
+        ("site_code", "sites.code", validate.optional_code),
+        ("status", "land_works.status", validate.choice_filter(WORK_STATUSES, "status")),
+        ("work_type", "land_works.work_type", validate.choice_filter(WORK_TYPES, "work_type")),
     ),
     get_work,
 )
@@ -115,12 +107,12 @@ def add_work(
     cost_cents: int,
     note: str = "",
 ) -> Payload:
-    code = require_code(code)
-    work_type = require_choice(work_type, WORK_TYPES, "work_type")
-    contractor = require_name(contractor, "contractor", max_len=120)
+    code = validate.require_code(code)
+    work_type = validate.require_choice(work_type, WORK_TYPES, "work_type")
+    contractor = validate.require_name(contractor, "contractor", max_len=120)
     require_non_negative(cost_cents, "cost")
     planned = parse_day(planned_on, "planned_on")
-    note = optional_text(note, "note")
+    note = validate.optional_text(note, "note")
     with store.transaction():
         parcel = land.require_live_parcel(store, parcel_code)
         land.require_not_before_acquisition(
@@ -153,7 +145,7 @@ def set_work_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     """planned -> in_progress -> completed (second person), or cancelled."""
-    target = require_choice(status, WORK_STATUSES, "status")
+    target = validate.require_choice(status, WORK_STATUSES, "status")
     day = parse_day(on, "completed_on").isoformat() if on else now_utc().date().isoformat()
     with store.transaction():
         row = work_row(store, code)
@@ -232,13 +224,13 @@ list_grazing = entity.presenting_lister(
     _GRAZING_SPEC,
     "grazing_agreements.starts_on, grazing_agreements.code",
     (
-        ("parcel_code", "land_parcels.code", optional_code),
-        ("site_code", "sites.code", optional_code),
-        ("status", "grazing_agreements.status", choice_filter(GRAZING_STATUSES, "status")),
+        ("parcel_code", "land_parcels.code", validate.optional_code),
+        ("site_code", "sites.code", validate.optional_code),
+        ("status", "grazing_agreements.status", validate.choice_filter(GRAZING_STATUSES, "status")),
         (
             "livestock_type",
             "grazing_agreements.livestock_type",
-            choice_filter(LIVESTOCK_TYPES, "livestock_type"),
+            validate.choice_filter(LIVESTOCK_TYPES, "livestock_type"),
         ),
     ),
     get_grazing,
@@ -259,16 +251,16 @@ def add_grazing(
     rent_cents: int,
     note: str = "",
 ) -> Payload:
-    code = require_code(code)
-    grazier = require_name(grazier, "grazier", max_len=120)
-    livestock_type = require_choice(livestock_type, LIVESTOCK_TYPES, "livestock_type")
+    code = validate.require_code(code)
+    grazier = validate.require_name(grazier, "grazier", max_len=120)
+    livestock_type = validate.require_choice(livestock_type, LIVESTOCK_TYPES, "livestock_type")
     require_positive(head_count, "head_count")
     require_non_negative(rent_cents, "rent")
     starts = parse_day(starts_on, "starts_on")
     ends = parse_day(ends_on, "ends_on")
     if ends <= starts:
         raise ValidationError(f"ends_on {ends} must be after starts_on {starts}", code="bad_period")
-    note = optional_text(note, "note")
+    note = validate.optional_text(note, "note")
     with store.transaction():
         parcel = land.require_live_parcel(store, parcel_code)
         if parcel["current_use"] not in GRAZABLE_USES:
@@ -309,7 +301,7 @@ def add_grazing(
 
 def set_grazing_status(store: Store, actor: str, code: str, status: str) -> Payload:
     """draft -> active (no parcel overlap) -> expired, or terminated."""
-    target = require_choice(status, GRAZING_STATUSES, "status")
+    target = validate.require_choice(status, GRAZING_STATUSES, "status")
 
     def guard(row: Row) -> None:
         if target != "active":

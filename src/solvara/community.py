@@ -140,12 +140,12 @@ def add_fund(
     code = require_code(code)
     require_positive(annual_amount_cents, "annual_amount")
     require_year(start_year, "start_year")
+    note = optional_text(note, "note")
     currency = currency.strip().upper()
     if not _CURRENCY_RE.match(currency):
         raise ValidationError(
             f"currency must be a three-letter code: {currency!r}", code="bad_currency"
         )
-    note = optional_text(note, "note")
     with store.transaction():
         site = sites.require_open_site(store, site_code)
         return entity.create_row(

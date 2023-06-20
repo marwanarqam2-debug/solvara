@@ -22,20 +22,12 @@ because an unverified draft is not evidence yet.
 
 from __future__ import annotations
 
-from solvara import entity, sites
+from solvara import entity, sites, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_utc, parse_day
 from solvara.units import format_milliunits, half_up_div, ratio_bp, require_positive
-from solvara.validate import (
-    choice_filter,
-    optional_code,
-    optional_text,
-    require_choice,
-    require_code,
-    require_name,
-)
 
 PARCEL_USES = ("array", "grazing", "habitat", "access", "other")
 LAND_GRADES = ("1", "2", "3a", "3b", "4", "5")
@@ -158,17 +150,17 @@ list_parcels = entity.presenting_lister(
     _PARCEL_SPEC,
     "land_parcels.code",
     (
-        ("site_code", "sites.code", optional_code),
-        ("status", "land_parcels.status", choice_filter(PARCEL_STATUSES, "status")),
+        ("site_code", "sites.code", validate.optional_code),
+        ("status", "land_parcels.status", validate.choice_filter(PARCEL_STATUSES, "status")),
         (
             "current_use",
             "land_parcels.current_use",
-            choice_filter(PARCEL_USES, "current_use"),
+            validate.choice_filter(PARCEL_USES, "current_use"),
         ),
         (
             "land_grade",
             "land_parcels.land_grade",
-            choice_filter(LAND_GRADES, "land_grade"),
+            validate.choice_filter(LAND_GRADES, "land_grade"),
         ),
     ),
     get_parcel,
@@ -187,12 +179,12 @@ def add_parcel(
     acquired_on: str,
     note: str = "",
 ) -> Payload:
-    code = require_code(code)
+    code = validate.require_code(code)
     require_positive(area_milli_ha, "area_ha")
-    current_use = require_choice(current_use, PARCEL_USES, "current_use")
-    land_grade = require_choice(land_grade, LAND_GRADES, "land_grade")
+    current_use = validate.require_choice(current_use, PARCEL_USES, "current_use")
+    land_grade = validate.require_choice(land_grade, LAND_GRADES, "land_grade")
     acquired = parse_day(acquired_on, "acquired_on")
-    note = optional_text(note, "note")
+    note = validate.optional_text(note, "note")
     with store.transaction():
         site = sites.require_open_site(store, site_code)
         return entity.create_row(
@@ -222,7 +214,7 @@ def add_parcel(
 
 
 def set_parcel_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    target = require_choice(status, PARCEL_STATUSES, "status")
+    target = validate.require_choice(status, PARCEL_STATUSES, "status")
 
     def guard(row: Row) -> None:
         if target != "returned":
@@ -333,13 +325,13 @@ list_habitats = entity.presenting_lister(
     _HABITAT_SPEC,
     "habitat_units.code",
     (
-        ("parcel_code", "land_parcels.code", optional_code),
-        ("site_code", "sites.code", optional_code),
-        ("status", "habitat_units.status", choice_filter(HABITAT_STATUSES, "status")),
+        ("parcel_code", "land_parcels.code", validate.optional_code),
+        ("site_code", "sites.code", validate.optional_code),
+        ("status", "habitat_units.status", validate.choice_filter(HABITAT_STATUSES, "status")),
         (
             "habitat_type",
             "habitat_units.habitat_type",
-            choice_filter(HABITAT_TYPES, "habitat_type"),
+            validate.choice_filter(HABITAT_TYPES, "habitat_type"),
         ),
     ),
     get_habitat,
@@ -359,9 +351,9 @@ def add_habitat(
     condition: str = "moderate",
     note: str = "",
 ) -> Payload:
-    code = require_code(code)
-    habitat_type = require_choice(habitat_type, HABITAT_TYPES, "habitat_type")
-    condition = require_choice(condition, HABITAT_CONDITIONS, "condition")
+    code = validate.require_code(code)
+    habitat_type = validate.require_choice(habitat_type, HABITAT_TYPES, "habitat_type")
+    condition = validate.require_choice(condition, HABITAT_CONDITIONS, "condition")
     if baseline_units_milli < 0 or target_units_milli < 0:
         raise ValidationError("habitat units must not be negative", code="negative_value")
     if target_units_milli < baseline_units_milli:
@@ -374,7 +366,7 @@ def add_habitat(
     current = baseline_units_milli if current_units_milli is None else current_units_milli
     if current < 0:
         raise ValidationError("current units must not be negative", code="negative_value")
-    note = optional_text(note, "note")
+    note = validate.optional_text(note, "note")
     with store.transaction():
         parcel = require_live_parcel(store, parcel_code)
         return entity.create_row(
@@ -421,9 +413,9 @@ def set_habitat_status(
     ``achieved`` move is refused while the (possibly just updated)
     current score still sits below target.
     """
-    target = require_choice(status, HABITAT_STATUSES, "status")
+    target = validate.require_choice(status, HABITAT_STATUSES, "status")
     new_condition = (
-        require_choice(condition, HABITAT_CONDITIONS, "condition")
+        validate.require_choice(condition, HABITAT_CONDITIONS, "condition")
         if condition is not None
         else None
     )
@@ -512,10 +504,14 @@ list_surveys = entity.presenting_lister(
     _SURVEY_SPEC,
     "biodiversity_surveys.survey_on, biodiversity_surveys.code",
     (
-        ("parcel_code", "land_parcels.code", optional_code),
-        ("site_code", "sites.code", optional_code),
-        ("status", "biodiversity_surveys.status", choice_filter(SURVEY_STATUSES, "status")),
-        ("method", "biodiversity_surveys.method", choice_filter(SURVEY_METHODS, "method")),
+        ("parcel_code", "land_parcels.code", validate.optional_code),
+        ("site_code", "sites.code", validate.optional_code),
+        (
+            "status",
+            "biodiversity_surveys.status",
+            validate.choice_filter(SURVEY_STATUSES, "status"),
+        ),
+        ("method", "biodiversity_surveys.method", validate.choice_filter(SURVEY_METHODS, "method")),
     ),
     get_survey,
 )
@@ -534,14 +530,14 @@ def add_survey(
     notable_species: str = "",
     note: str = "",
 ) -> Payload:
-    code = require_code(code)
-    surveyor = require_name(surveyor, "surveyor", max_len=120)
-    method = require_choice(method, SURVEY_METHODS, "method")
+    code = validate.require_code(code)
+    surveyor = validate.require_name(surveyor, "surveyor", max_len=120)
+    method = validate.require_choice(method, SURVEY_METHODS, "method")
     if species_count < 0:
         raise ValidationError("species_count must not be negative", code="negative_value")
     day = parse_day(survey_on, "survey_on")
-    notable = optional_text(notable_species, "notable_species")
-    note = optional_text(note, "note")
+    notable = validate.optional_text(notable_species, "notable_species")
+    note = validate.optional_text(note, "note")
     with store.transaction():
         parcel = require_live_parcel(store, parcel_code)
         require_not_before_acquisition(parcel, day, "survey_on", "survey_before_acquisition")
@@ -573,7 +569,7 @@ def set_survey_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     """draft -> verified (second person) -> locked."""
-    target = require_choice(status, SURVEY_STATUSES, "status")
+    target = validate.require_choice(status, SURVEY_STATUSES, "status")
     day = parse_day(on, "verified_on").isoformat() if on else now_utc().date().isoformat()
     with store.transaction():
         row = survey_row(store, code)
