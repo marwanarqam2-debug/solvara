@@ -146,6 +146,7 @@ def add_fund(
         raise ValidationError(
             f"currency must be a three-letter code: {currency!r}", code="bad_currency"
         )
+    detail = f"{currency} {format_cents(annual_amount_cents)} /yr from {start_year} at {site_code}"
     with store.transaction():
         site = sites.require_open_site(store, site_code)
         return entity.create_row(
@@ -165,10 +166,7 @@ def add_fund(
             },
             audit_action="community.fund_add",
             entity="community_fund",
-            detail=(
-                f"{currency} {format_cents(annual_amount_cents)} a year"
-                f" from {start_year} at {site_code}"
-            ),
+            detail=detail,
             present_row=lambda s, c: get_fund(s, c),
         )
 

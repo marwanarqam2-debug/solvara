@@ -22,8 +22,7 @@ because an unverified draft is not evidence yet.
 
 from __future__ import annotations
 
-from solvara import entity, sites, validate
-from solvara.errors import ConflictError, ValidationError
+from solvara import entity, errors, sites, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_utc, parse_day
@@ -84,14 +83,14 @@ def require_live_parcel(store: Store, code: str) -> Row:
     """Parcel row for new obligations; returned parcels take none."""
     parcel = parcel_row(store, code)
     if parcel["status"] == "returned":
-        raise ConflictError(f"land parcel {code} has been returned", code="parcel_returned")
+        raise errors.ConflictError(f"land parcel {code} has been returned", code="parcel_returned")
     return parcel
 
 
 def require_not_before_acquisition(parcel: Row, day: object, field: str, error_code: str) -> None:
     """Refuse an obligation dated before its parcel was acquired."""
     if str(day) < str(parcel["acquired_on"]):
-        raise ValidationError(
+        raise errors.ValidationError(
             f"{field} {day} precedes acquisition"
             f" {parcel['acquired_on']} of parcel {parcel['code']}",
             code=error_code,
@@ -185,6 +184,9 @@ def add_parcel(
     land_grade = validate.require_choice(land_grade, LAND_GRADES, "land_grade")
     acquired = parse_day(acquired_on, "acquired_on")
     note = validate.optional_text(note, "note")
+    detail = (
+        f"{format_milliunits(area_milli_ha)} ha {current_use}" f" grade {land_grade} at {site_code}"
+    )
     with store.transaction():
         site = sites.require_open_site(store, site_code)
         return entity.create_row(
@@ -205,10 +207,7 @@ def add_parcel(
             },
             audit_action="parcel.add",
             entity="land_parcel",
-            detail=(
-                f"{format_milliunits(area_milli_ha)} ha {current_use}"
-                f" grade {land_grade} at {site_code}"
-            ),
+            detail=detail,
             present_row=lambda s, c: get_parcel(s, c),
         )
 
@@ -237,7 +236,7 @@ def set_parcel_status(store: Store, actor: str, code: str, status: str) -> Paylo
         for sql, label, error in blockers:
             found = store.fetch_one(sql, (row["id"],))
             if found is not None:
-                raise ConflictError(
+                raise errors.ConflictError(
                     f"land parcel {code} still has {label} {found['code']};"
                     " close it before returning the parcel",
                     code=error,
@@ -355,9 +354,9 @@ def add_habitat(
     habitat_type = validate.require_choice(habitat_type, HABITAT_TYPES, "habitat_type")
     condition = validate.require_choice(condition, HABITAT_CONDITIONS, "condition")
     if baseline_units_milli < 0 or target_units_milli < 0:
-        raise ValidationError("habitat units must not be negative", code="negative_value")
+        raise errors.ValidationError("habitat units must not be negative", code="negative_value")
     if target_units_milli < baseline_units_milli:
-        raise ValidationError(
+        raise errors.ValidationError(
             f"target units {format_milliunits(target_units_milli)} sit below"
             f" baseline {format_milliunits(baseline_units_milli)};"
             " net gain cannot be planned backwards",
@@ -365,7 +364,7 @@ def add_habitat(
         )
     current = baseline_units_milli if current_units_milli is None else current_units_milli
     if current < 0:
-        raise ValidationError("current units must not be negative", code="negative_value")
+        raise errors.ValidationError("current units must not be negative", code="negative_value")
     note = validate.optional_text(note, "note")
     with store.transaction():
         parcel = require_live_parcel(store, parcel_code)
@@ -420,7 +419,7 @@ def set_habitat_status(
         else None
     )
     if current_units_milli is not None and current_units_milli < 0:
-        raise ValidationError("current units must not be negative", code="negative_value")
+        raise errors.ValidationError("current units must not be negative", code="negative_value")
     with store.transaction():
         row = habitat_row(store, code)
         entity.check_transition(
@@ -430,7 +429,7 @@ def set_habitat_status(
             int(row["current_units_milli"]) if current_units_milli is None else current_units_milli
         )
         if target == "achieved" and current < int(row["target_units_milli"]):
-            raise ConflictError(
+            raise errors.ConflictError(
                 f"habitat unit {code} holds"
                 f" {format_milliunits(current)} units against a target of"
                 f" {format_milliunits(int(row['target_units_milli']))};"
@@ -534,7 +533,7 @@ def add_survey(
     surveyor = validate.require_name(surveyor, "surveyor", max_len=120)
     method = validate.require_choice(method, SURVEY_METHODS, "method")
     if species_count < 0:
-        raise ValidationError("species_count must not be negative", code="negative_value")
+        raise errors.ValidationError("species_count must not be negative", code="negative_value")
     day = parse_day(survey_on, "survey_on")
     notable = validate.optional_text(notable_species, "notable_species")
     note = validate.optional_text(note, "note")
@@ -585,7 +584,7 @@ def set_survey_status(
                 " a second person must verify it",
             )
             if day < str(row["survey_on"]):
-                raise ValidationError(
+                raise errors.ValidationError(
                     f"verified_on {day} precedes survey date {row['survey_on']}",
                     code="verified_before_survey",
                 )

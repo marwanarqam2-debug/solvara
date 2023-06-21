@@ -11,7 +11,6 @@ from tests.conftest import (
     Runner,
     entity_factory,
     err,
-    err_status,
     ok,
     report_payload,
 )
@@ -174,6 +173,8 @@ def test_parcel_validation_and_return_guards(seeded: Runner) -> None:
         )
         == "site_not_found"
     )
+    from tests.conftest import err_status
+
     status, code = err_status(
         seeded,
         "parcel add PAR-01 --site SITE-01 --area-ha 0 --use habitat"
