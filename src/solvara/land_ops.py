@@ -21,7 +21,7 @@ from solvara import entity, land, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import format_cents, half_up_div, require_non_negative, require_positive
 
 WORK_TYPES = ("seeding", "planting", "fencing", "drainage", "grazing_rotation", "other")
@@ -145,37 +145,31 @@ def set_work_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     """planned -> in_progress -> completed (second person), or cancelled."""
-    target = validate.require_choice(status, WORK_STATUSES, "status")
-    day = parse_day(on, "completed_on").isoformat() if on else now_utc().date().isoformat()
-    with store.transaction():
-        row = work_row(store, code)
-        entity.check_transition("land work", code, str(row["status"]), target, WORK_TRANSITIONS)
-        extra: dict[str, object] = {}
-        if target == "completed":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"land work {code} was planned by {actor};" " a second person must complete it",
-            )
-            if day < str(row["planned_on"]):
-                raise ValidationError(
-                    f"completed_on {day} precedes planned date {row['planned_on']}",
-                    code="completed_before_planned",
-                )
-            extra = {"completed_by": actor, "completed_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="land_works",
-            label="land work",
-            row=row,
-            target=target,
-            transitions=WORK_TRANSITIONS,
+    return entity.second_person_dated_status(
+        store,
+        actor,
+        lookup=work_row,
+        get_one=get_work,
+        code=code,
+        target=validate.require_choice(status, WORK_STATUSES, "status"),
+        on=on,
+        decision=entity.DatedDecision(
+            anchor_column="planned_on",
             audit_action="landwork.status",
+            before_code="completed_before_planned",
+            by_column="completed_by",
+            date_label="completed_on",
+            decisive="completed",
             entity="land_work",
-            extra=extra,
-        )
-        return get_work(store, code)
+            label="land work",
+            message=(
+                "land work {code} was planned by {actor};" " a second person must complete it"
+            ),
+            on_column="completed_on",
+            table="land_works",
+            transitions=WORK_TRANSITIONS,
+        ),
+    )
 
 
 _GRAZING_SELECT = (

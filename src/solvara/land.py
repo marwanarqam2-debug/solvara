@@ -25,7 +25,7 @@ from __future__ import annotations
 from solvara import entity, errors, sites, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import format_milliunits, half_up_div, ratio_bp, require_positive
 
 PARCEL_USES = ("array", "grazing", "habitat", "access", "other")
@@ -568,37 +568,29 @@ def set_survey_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     """draft -> verified (second person) -> locked."""
-    target = validate.require_choice(status, SURVEY_STATUSES, "status")
-    day = parse_day(on, "verified_on").isoformat() if on else now_utc().date().isoformat()
-    with store.transaction():
-        row = survey_row(store, code)
-        entity.check_transition(
-            "biodiversity survey", code, str(row["status"]), target, SURVEY_TRANSITIONS
-        )
-        extra: dict[str, object] = {}
-        if target == "verified":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"biodiversity survey {code} was recorded by {actor};"
-                " a second person must verify it",
-            )
-            if day < str(row["survey_on"]):
-                raise errors.ValidationError(
-                    f"verified_on {day} precedes survey date {row['survey_on']}",
-                    code="verified_before_survey",
-                )
-            extra = {"verified_by": actor, "verified_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="biodiversity_surveys",
-            label="biodiversity survey",
-            row=row,
-            target=target,
-            transitions=SURVEY_TRANSITIONS,
+    return entity.second_person_dated_status(
+        store,
+        actor,
+        lookup=survey_row,
+        get_one=get_survey,
+        code=code,
+        target=validate.require_choice(status, SURVEY_STATUSES, "status"),
+        on=on,
+        decision=entity.DatedDecision(
+            anchor_column="survey_on",
             audit_action="survey.status",
+            before_code="verified_before_survey",
+            by_column="verified_by",
+            date_label="verified_on",
+            decisive="verified",
             entity="biodiversity_survey",
-            extra=extra,
-        )
-        return get_survey(store, code)
+            label="biodiversity survey",
+            message=(
+                "biodiversity survey {code} was recorded by {actor};"
+                " a second person must verify it"
+            ),
+            on_column="verified_on",
+            table="biodiversity_surveys",
+            transitions=SURVEY_TRANSITIONS,
+        ),
+    )

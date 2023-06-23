@@ -107,22 +107,32 @@ def show(run: Runner, text: str, key: str) -> dict:  # type: ignore[type-arg]
     return ok(run, text)[key]
 
 
+def moved(run: Runner, created: dict, text: str, actor: str = "ops.lead") -> dict:  # type: ignore[type-arg]
+    """Create-then-move helper: run the lifecycle command, return the row."""
+    ok(run, text, actor=actor)
+    return created
+
+
 def verified_survey(run: Runner, code: str = "SUR-01", **over: str) -> dict:  # type: ignore[type-arg]
-    survey = add_survey(run, code, **over)
-    ok(run, f"survey status {code} verified --on 2026-06-05", actor="verifier")
-    return survey
+    return moved(
+        run,
+        add_survey(run, code, **over),
+        f"survey status {code} verified --on 2026-06-05",
+        actor="verifier",
+    )
 
 
 def approved_grant(run: Runner, code: str = "GR-01", **over: str) -> dict:  # type: ignore[type-arg]
-    grant = add_grant(run, code, **over)
-    ok(run, f"community grant-status {code} approved --on 2026-03-10", actor="finance")
-    return grant
+    return moved(
+        run,
+        add_grant(run, code, **over),
+        f"community grant-status {code} approved --on 2026-03-10",
+        actor="finance",
+    )
 
 
 def active_grazing(run: Runner, code: str = "GRZ-01", **over: str) -> dict:  # type: ignore[type-arg]
-    agreement = add_grazing(run, code, **over)
-    ok(run, f"grazing status {code} active")
-    return agreement
+    return moved(run, add_grazing(run, code, **over), f"grazing status {code} active")
 
 
 def full_land_fixture(run: Runner) -> None:

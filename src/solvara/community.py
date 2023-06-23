@@ -174,20 +174,19 @@ def add_fund(
 def set_fund_status(store: Store, actor: str, code: str, status: str) -> Payload:
     target = require_choice(status, FUND_STATUSES, "status")
 
-    def guard(row: Row) -> None:
-        if target != "closed":
-            return
-        open_grant = store.fetch_one(
-            "SELECT code FROM community_grants WHERE fund_id = ?"
-            " AND status IN ('applied','approved') ORDER BY code LIMIT 1",
-            (row["id"],),
-        )
-        if open_grant is not None:
-            raise ConflictError(
-                f"community fund {code} still has open grant"
-                f" {open_grant['code']}; decide and pay it before closing",
-                code="fund_grants_open",
-            )
+    def guard(_row: Row) -> None:
+        if target == "closed":
+            open_grants = [
+                grant["code"]
+                for grant in list_grants(store, fund_code=code)
+                if grant["status"] in ("applied", "approved")
+            ]
+            if open_grants:
+                raise ConflictError(
+                    f"community fund {code} still has open grant"
+                    f" {open_grants[0]}; decide and pay it before closing",
+                    code="fund_grants_open",
+                )
 
     return entity.lifecycle_status(
         store,
