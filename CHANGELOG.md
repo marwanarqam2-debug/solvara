@@ -5,6 +5,15 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.39.1] - 2023-12-24
+
+### Changed
+
+- Split the 1,087-line `entity.py` at its real seams into
+  `entity_present.py` (field specs/presenters), `entity_lifecycle.py`
+  (status transitions) and `entity_decisions.py` (dated second-person
+  decisions), re-exported from `entity.py`; no behaviour change.
+
 ## [0.39.0] - 2023-12-24
 
 ### Added
