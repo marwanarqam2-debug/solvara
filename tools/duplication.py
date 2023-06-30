@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import multiprocessing
 import re
 import sys
 from collections import Counter, defaultdict
@@ -49,6 +50,56 @@ def function_bodies(roots: list[Path]) -> list[tuple[str, str]]:
     return bodies
 
 
+def _near_pairs_in_range(task: tuple[list[str], list[Counter[str]], int, int]) -> int:
+    """Count near-duplicate pairs whose first index lies in a range.
+
+    Bodies are sorted by length, so the length-ratio bound
+    (2*min >= 0.80*(a+b) implies b <= 1.5*a) lets each row stop at
+    the first body longer than 1.5x its own length.
+    """
+    texts, multisets, start, stop = task
+    pairs = 0
+    for i in range(start, stop):
+        length_i = len(texts[i])
+        for j in range(i + 1, len(texts)):
+            length_j = len(texts[j])
+            if 2 * length_i < 0.80 * (length_i + length_j):
+                break
+            total = length_i + length_j
+            smaller, larger = sorted((multisets[i], multisets[j]), key=len)
+            common = sum(min(count, larger[char]) for char, count in smaller.items())
+            if 2 * common < 0.80 * total:
+                continue
+            if SequenceMatcher(None, texts[i], texts[j]).ratio() >= 0.80:
+                pairs += 1
+    return pairs
+
+
+def count_near_pairs(bodies: list[str]) -> int:
+    """Exact near-duplicate pair count, parallel over row ranges.
+
+    Character multisets give SequenceMatcher's quick_ratio bound
+    without constructing a matcher per pair: quick_ratio is
+    2 * |multiset intersection| / (len(a) + len(b)), and it bounds
+    ratio() from above, so pairs below the threshold cannot count.
+    Sorting by length and splitting rows across processes change
+    only the schedule, never the count.
+    """
+    texts = sorted(bodies, key=len)
+    multisets = [Counter(text) for text in texts]
+    workers = min(4, multiprocessing.cpu_count() or 1, max(1, len(texts)))
+    if workers == 1:
+        return _near_pairs_in_range((texts, multisets, 0, len(texts)))
+    bounds = [round(i * len(texts) / workers) for i in range(workers + 1)]
+    tasks = [
+        (texts, multisets, bounds[k], bounds[k + 1])
+        for k in range(workers)
+        if bounds[k] < bounds[k + 1]
+    ]
+    with multiprocessing.Pool(workers) as pool:
+        return sum(pool.map(_near_pairs_in_range, tasks))
+
+
 def main(argv: list[str]) -> int:
     roots = [Path(arg) for arg in argv[1:]] or [Path("src"), Path("tests")]
     lines = source_lines(roots)
@@ -73,19 +124,7 @@ def main(argv: list[str]) -> int:
     # without constructing a matcher per pair: quick_ratio is
     # 2 * |multiset intersection| / (len(a) + len(b)), and it bounds
     # ratio() from above, so pairs below the threshold cannot count.
-    multisets = [Counter(body) for _, body in bodies]
-    near_pairs = 0
-    for i in range(len(bodies)):
-        for j in range(i + 1, len(bodies)):
-            total = len(bodies[i][1]) + len(bodies[j][1])
-            if 2 * min(len(bodies[i][1]), len(bodies[j][1])) < 0.80 * total:
-                continue
-            smaller, larger = sorted((multisets[i], multisets[j]), key=len)
-            common = sum(min(count, larger[char]) for char, count in smaller.items())
-            if 2 * common < 0.80 * total:
-                continue
-            if SequenceMatcher(None, bodies[i][1], bodies[j][1]).ratio() >= 0.80:
-                near_pairs += 1
+    near_pairs = count_near_pairs([body for _, body in bodies])
     total = len(lines)
     raw_pct = 100.0 * duplicate_lines / total if total else 0.0
     filtered_pct = 100.0 * filtered_dup / len(filtered) if filtered else 0.0
