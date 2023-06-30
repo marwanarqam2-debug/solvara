@@ -564,6 +564,24 @@ def add_survey(
         )
 
 
+_SURVEY_DECISION = entity.DatedDecision(
+    anchor_column="survey_on",
+    audit_action="survey.status",
+    before_code="verified_before_survey",
+    by_column="verified_by",
+    date_label="verified_on",
+    decisive="verified",
+    entity="biodiversity_survey",
+    label="biodiversity survey",
+    message=(
+        "biodiversity survey {code} was recorded by {actor};" " a second person must verify it"
+    ),
+    on_column="verified_on",
+    table="biodiversity_surveys",
+    transitions=SURVEY_TRANSITIONS,
+)
+
+
 def set_survey_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
@@ -576,21 +594,5 @@ def set_survey_status(
         code=code,
         target=validate.require_choice(status, SURVEY_STATUSES, "status"),
         on=on,
-        decision=entity.DatedDecision(
-            anchor_column="survey_on",
-            audit_action="survey.status",
-            before_code="verified_before_survey",
-            by_column="verified_by",
-            date_label="verified_on",
-            decisive="verified",
-            entity="biodiversity_survey",
-            label="biodiversity survey",
-            message=(
-                "biodiversity survey {code} was recorded by {actor};"
-                " a second person must verify it"
-            ),
-            on_column="verified_on",
-            table="biodiversity_surveys",
-            transitions=SURVEY_TRANSITIONS,
-        ),
+        decision=_SURVEY_DECISION,
     )

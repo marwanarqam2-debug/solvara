@@ -141,6 +141,22 @@ def add_work(
         )
 
 
+_WORK_DECISION = entity.DatedDecision(
+    anchor_column="planned_on",
+    audit_action="landwork.status",
+    before_code="completed_before_planned",
+    by_column="completed_by",
+    date_label="completed_on",
+    decisive="completed",
+    entity="land_work",
+    label="land work",
+    message=("land work {code} was planned by {actor};" " a second person must complete it"),
+    on_column="completed_on",
+    table="land_works",
+    transitions=WORK_TRANSITIONS,
+)
+
+
 def set_work_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
@@ -153,22 +169,7 @@ def set_work_status(
         code=code,
         target=validate.require_choice(status, WORK_STATUSES, "status"),
         on=on,
-        decision=entity.DatedDecision(
-            anchor_column="planned_on",
-            audit_action="landwork.status",
-            before_code="completed_before_planned",
-            by_column="completed_by",
-            date_label="completed_on",
-            decisive="completed",
-            entity="land_work",
-            label="land work",
-            message=(
-                "land work {code} was planned by {actor};" " a second person must complete it"
-            ),
-            on_column="completed_on",
-            table="land_works",
-            transitions=WORK_TRANSITIONS,
-        ),
+        decision=_WORK_DECISION,
     )
 
 
