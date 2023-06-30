@@ -100,7 +100,15 @@ add_grazing = entity_factory(
     "GRZ-01",
 )
 
-_LAND_TABLES = set(TABLE_ORDER[TABLE_ORDER.index("land_parcels") : TABLE_ORDER.index("users")])
+_LAND_TABLES = {
+    "land_parcels",
+    "habitat_units",
+    "biodiversity_surveys",
+    "land_works",
+    "community_funds",
+    "community_grants",
+    "grazing_agreements",
+}
 
 
 def show(run: Runner, text: str, key: str) -> dict:  # type: ignore[type-arg]
