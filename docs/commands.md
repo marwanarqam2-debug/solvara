@@ -1301,6 +1301,87 @@ critical 7 days, high 30, medium 90, low 180, none 365.
   fuel-cell rates with the latest result per source; exits `1` while
   any latest test failed.
 
+## Land, biodiversity net gain and community benefit
+
+- `parcel add CODE --site SITE --area-ha HA
+  --use array|grazing|habitat|access|other
+  --land-grade 1|2|3a|3b|4|5 --acquired-on DATE` — area is exact
+  milli-hectares; starts acquired.
+- `parcel list [--site SITE] [--status STATUS] [--use USE]
+  [--land-grade GRADE]`, `parcel show CODE` — habitat/survey/works
+  rollups and derived net gain included.
+- `parcel status CODE acquired|managed|restoration|returned` —
+  returning is refused while grazing is active or land works are
+  open; returned is terminal and takes no new obligations.
+- `parcel register [--site SITE] [--status STATUS] [--use USE]` —
+  parcel register with area breakdown by use, status and grade.
+- `habitat add CODE --parcel CODE
+  --habitat-type grassland|woodland|wetland|hedgerow|other
+  --baseline-units UNITS --target-units UNITS
+  [--current-units UNITS] [--condition poor|moderate|good]` —
+  target may not sit below baseline; current defaults to baseline.
+- `habitat list [--parcel CODE] [--site SITE] [--status STATUS]
+  [--habitat-type TYPE]`, `habitat show CODE` — net-gain and
+  progress basis points derived from the unit scores.
+- `habitat status CODE baseline|managed|achieved|failed
+  [--current-units UNITS] [--condition CONDITION]` — rescoring
+  rides with the move; achieved needs current at or above target.
+- `habitat net-gain [--site SITE] [--required-gain-percent PCT]` —
+  baseline vs current vs target per site (10% required by default);
+  exits `1` while any site is below the required gain.
+- `survey add CODE --parcel CODE --survey-on DATE --surveyor NAME
+  --species-count N
+  --method transect|quadrat|point_count|camera_trap|other
+  [--notable-species TEXT]` — starts as a draft.
+- `survey list [--parcel CODE] [--site SITE] [--status STATUS]
+  [--method METHOD]`, `survey show CODE`.
+- `survey status CODE draft|verified|locked [--on DATE]` —
+  verification is second-person; locked is terminal.
+- `survey recency --as-of DATE [--months N] [--site SITE]` —
+  parcels without verified survey evidence inside N months (12 by
+  default; drafts do not count); exits `1` while any are stale.
+- `landwork add CODE --parcel CODE
+  --work-type seeding|planting|fencing|drainage|grazing_rotation|other
+  --planned-on DATE --contractor NAME --cost AMOUNT` — exact cents;
+  starts planned.
+- `landwork list [--parcel CODE] [--site SITE] [--status STATUS]
+  [--work-type TYPE]`, `landwork show CODE`.
+- `landwork status CODE planned|in_progress|completed|cancelled
+  [--on DATE]` — completion is second-person and records the date.
+- `landwork ledger [--parcel CODE] [--site SITE] [--status STATUS]
+  [--from DATE] [--to DATE]` — chronological works ledger export
+  with completed/open cost totals by status and type.
+- `community fund-add CODE --site SITE --annual-amount AMOUNT
+  --start-year YYYY [--currency CCC]` — starts active.
+- `community fund-list [--site SITE] [--status STATUS]`,
+  `community fund-show CODE` — committed/paid grant totals included.
+- `community fund-status CODE active|paused|closed` — closing is
+  refused while grants are applied or approved.
+- `community grant-add CODE --fund CODE --beneficiary NAME
+  --purpose TEXT --amount AMOUNT --application-on DATE` — active
+  fund only, application year from the fund start year, amount no
+  more than the whole annual fund.
+- `community grant-list [--fund CODE] [--site SITE]
+  [--status STATUS] [--beneficiary NAME]`,
+  `community grant-show CODE`.
+- `community grant-status CODE applied|approved|rejected|paid
+  [--on DATE]` — approval/rejection is second-person; approval
+  enforces that approved plus paid grants for the application year
+  never exceed the annual amount.
+- `community utilisation --year YYYY [--site SITE] [--fund CODE]` —
+  committed, paid, pending and remaining per fund for the year.
+- `grazing add CODE --parcel CODE --grazier NAME
+  --livestock-type sheep|cattle|goats|horses|pigs|other
+  --head-count N --starts-on DATE --ends-on DATE --rent AMOUNT` —
+  grazing/habitat parcels only; starts as a draft.
+- `grazing list [--parcel CODE] [--site SITE] [--status STATUS]
+  [--livestock-type TYPE]`, `grazing show CODE` — stocking density
+  and rent per head derived.
+- `grazing status CODE draft|active|expired|terminated` —
+  activation refuses overlap with an active agreement on the
+  parcel; expiry only once the term has ended.
+- `grazing summary [--site SITE] [--as-of DATE]` — active grazing
+  pressure and rent by site.
 ## EV fleet, charging, V2G and depot energy
 
 - `evcharger add CODE --site SITE --connector ccs|chademo|type2

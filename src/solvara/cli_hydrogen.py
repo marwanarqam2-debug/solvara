@@ -11,7 +11,6 @@ _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.fie
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
 milli, or_empty, percent, price = _cf.milli, _cf.or_empty, _cf.percent, _cf.price
 lines_report_command, report_command = _cf.lines_report_command, _cf.report_command
-status_command = _cf.status_command
 
 _ELECTROLYSER: Columns = [
     "code",
@@ -270,7 +269,7 @@ def _electrolyser_group(sub: SubParsers) -> None:
                 ),
             ),
             _R("show", "show one electrolyser", *unit, hydrogen.get_electrolyser, _CODE_ONLY),
-            _status_leaf(
+            _cf.status_leaf(
                 "status",
                 "commissioning/operational/maintenance/decommissioned",
                 "electrolyser",
@@ -334,7 +333,7 @@ def _hydrogen_group(sub: SubParsers) -> None:
                 hydrogen.get_production,
                 _CODE_ONLY,
             ),
-            _status_leaf(
+            _cf.status_leaf(
                 "production-status",
                 "draft -> confirmed (second person) -> locked",
                 "hydrogen_production",
@@ -409,7 +408,7 @@ def _storage_group(sub: SubParsers) -> None:
             _R(
                 "show", "show one storage vessel", *vessel, hydrogen_storage.get_storage, _CODE_ONLY
             ),
-            _status_leaf(
+            _cf.status_leaf(
                 "status",
                 "in_service/inspection/out_of_service (drain first)",
                 "hydrogen_storage",
@@ -555,7 +554,7 @@ def _offtake_group(sub: SubParsers) -> None:
                 offtake.get_contract,
                 _CODE_ONLY,
             ),
-            _status_leaf(
+            _cf.status_leaf(
                 "contract-status",
                 "draft/active/suspended/expired/terminated",
                 "offtake_contract",

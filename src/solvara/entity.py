@@ -770,6 +770,23 @@ def presenter(lookup: Callable[[Store, str], Row], spec: Spec) -> Callable[[Stor
     return present_one
 
 
+def derived_presenter(
+    lookup: Callable[[Store, str], Row],
+    present_row: Callable[[Store, Row], Payload],
+) -> Callable[[Store, str], Payload]:
+    """Build ``get_<entity>`` for registers deriving presentation fields.
+
+    The derived counterpart of ``presenter``: the register's own
+    ``present_<entity>(store, row)`` adds totals the spec cannot
+    carry, and this owns the lookup-and-present body once.
+    """
+
+    def present_one(store: Store, code: str) -> Payload:
+        return present_row(store, lookup(store, code))
+
+    return present_one
+
+
 def create_row(
     store: Store,
     actor: str,
@@ -923,6 +940,79 @@ def lifecycle_status(
         if spec is None:  # pragma: no cover - call-site contract
             raise ValidationError("lifecycle_status needs a presenter", code="unknown_presenter")
         return present(lookup(store, code), spec)
+
+
+@dataclass(frozen=True, kw_only=True)
+class DatedDecision:
+    """Declaration for a second-person, dated lifecycle decision.
+
+    One target status is the decision (verify, complete, approve):
+    reaching it needs a second person, records who decided and when,
+    and the decision date may not precede the row's anchor date.
+    Other targets move through the same lifecycle without companions.
+    """
+
+    anchor_column: str
+    audit_action: str
+    before_code: str
+    by_column: str
+    date_label: str
+    decisive: str
+    entity: str
+    label: str
+    message: str
+    on_column: str
+    table: str
+    transitions: dict[str, tuple[str, ...]]
+
+
+def second_person_dated_status(
+    store: Store,
+    actor: str,
+    *,
+    lookup: Callable[[Store, str], Row],
+    get_one: Callable[[Store, str], Payload],
+    code: str,
+    target: str,
+    on: str | None,
+    decision: DatedDecision,
+) -> Payload:
+    """Run one dated-decision lifecycle move and present the row.
+
+    ``decision.message`` may use ``{code}`` and ``{actor}``. The
+    decision date defaults to today (UTC) when ``on`` is not given.
+    """
+    day = parse_day(on, decision.date_label).isoformat() if on else now_utc().date().isoformat()
+    with store.transaction():
+        row = lookup(store, code)
+        check_transition(decision.label, code, str(row["status"]), target, decision.transitions)
+        extra: dict[str, object] = {}
+        if target == decision.decisive:
+            require_second_person(
+                row["created_by"],
+                actor,
+                decision.message.format(code=code, actor=actor),
+            )
+            if day < str(row[decision.anchor_column]):
+                raise ValidationError(
+                    f"{decision.date_label} {day} precedes"
+                    f" {decision.anchor_column} {row[decision.anchor_column]}",
+                    code=decision.before_code,
+                )
+            extra = {decision.by_column: actor, decision.on_column: day}
+        apply_status_change(
+            store,
+            actor,
+            table=decision.table,
+            label=decision.label,
+            row=row,
+            target=target,
+            transitions=decision.transitions,
+            audit_action=decision.audit_action,
+            entity=decision.entity,
+            extra=extra,
+        )
+        return get_one(store, code)
 
 
 def confirmed_lifecycle(
