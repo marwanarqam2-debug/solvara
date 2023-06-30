@@ -12,7 +12,9 @@ Solvara is layered so derivations live in one place:
   state machines, cross-entity rules, and aggregation. Domain
   functions return JSON-ready payloads and raise typed errors with
   stable codes. Shared entity presentation, lookup, duplicate-code
-  and lifecycle-transition checks live in `entity.py` so every entity
+  and lifecycle-transition checks live in `entity.py`,
+  `entity_present.py`, `entity_lifecycle.py` and
+  `entity_decisions.py` so every entity
   reports those failures identically.
 - **CLI** (`cli.py`, `cli_*.py`): parse, call one domain function,
   format. Handlers return `(payload, text lines, exit status)`; the
