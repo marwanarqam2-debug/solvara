@@ -5,6 +5,15 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.39.0] - 2023-12-24
+
+### Added
+
+- Land management (schema v32): land parcels, habitat units with
+  biodiversity net-gain tracking, ecological surveys, land works,
+  community benefit funds and grants with annual caps, and grazing
+  agreements with overlap guards.
+
 ## [0.38.0] - 2023-12-24
 
 ### Added
