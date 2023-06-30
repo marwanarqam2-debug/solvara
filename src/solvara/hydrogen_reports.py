@@ -12,12 +12,12 @@ the chronological export of offtake deliveries with totals.
 
 from __future__ import annotations
 
-from solvara import hydrogen, hydrogen_storage, offtake
+from solvara import entity, hydrogen, hydrogen_storage, offtake
 from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Store
-from solvara.timeutil import add_months, parse_day, parse_month
+from solvara.timeutil import add_months, day_window, parse_day, parse_month
 from solvara.units import format_cents, format_milliunits, ratio_bp, require_threshold_bp
 
 COUNTED_STATUSES = ("confirmed", "locked")
@@ -57,48 +57,39 @@ def hydrogen_summary(
             store, site_code=site_code, electrolyser_code=electrolyser_code, status="draft"
         )
     ]
-    months: dict[str, list[Payload]] = {}
-    units: dict[str, list[Payload]] = {}
-    for row in counted:
-        months.setdefault(str(row["period_on"])[:7], []).append(row)
-        units.setdefault(str(row["electrolyser"]), []).append(row)
-    trend: list[Payload] = []
-    for period in sorted(months):
-        totals = _production_totals(months[period])
-        trend.append({"period": period, **totals})
-    unit_rows: list[Payload] = []
-    for code in sorted(units):
-        unit = hydrogen.get_electrolyser(store, code)
-        totals = _production_totals(units[code])
-        unit_rows.append(
-            {
-                "electrolyser": code,
-                "site": unit["site"],
-                "technology": unit["technology"],
-                "status": unit["status"],
-                "expected_specific_milli_kwh_per_kg": unit["expected_specific_milli_kwh_per_kg"],
-                **totals,
-            }
-        )
-    vessels = hydrogen_storage.list_storage(store, site_code=site_code)
-    sites: dict[str, list[Payload]] = {}
-    for vessel in vessels:
-        sites.setdefault(str(vessel["site"]), []).append(vessel)
-    site_rows: list[Payload] = []
-    for code in sorted(sites):
-        capacity = sum(int(v["capacity_kg_milli"]) for v in sites[code])
-        inventory = sum(int(v["inventory_kg_milli"]) for v in sites[code])
-        site_rows.append(
-            {
-                "site": code,
-                "storage_count": len(sites[code]),
-                "capacity_kg_milli": capacity,
-                "inventory_kg_milli": inventory,
-                "inventory_kg": format_milliunits(inventory),
-                "headroom_kg_milli": capacity - inventory,
-                "fill_bp": ratio_bp(inventory, capacity),
-            }
-        )
+    trend = entity.grouped_rows(
+        [{**row, "period": str(row["period_on"])[:7]} for row in counted],
+        "period",
+        lambda rows: dict(_production_totals(rows)),
+    )
+
+    def unit_totals(rows: list[Payload]) -> dict[str, object]:
+        unit = hydrogen.get_electrolyser(store, str(rows[0]["electrolyser"]))
+        return {
+            "site": unit["site"],
+            "technology": unit["technology"],
+            "status": unit["status"],
+            "expected_specific_milli_kwh_per_kg": unit["expected_specific_milli_kwh_per_kg"],
+            **_production_totals(rows),
+        }
+
+    unit_rows = entity.grouped_rows(counted, "electrolyser", unit_totals)
+
+    def site_totals(rows: list[Payload]) -> dict[str, object]:
+        capacity = sum(int(v["capacity_kg_milli"]) for v in rows)
+        inventory = sum(int(v["inventory_kg_milli"]) for v in rows)
+        return {
+            "fill_bp": ratio_bp(inventory, capacity),
+            "headroom_kg_milli": capacity - inventory,
+            "inventory_kg": format_milliunits(inventory),
+            "inventory_kg_milli": inventory,
+            "capacity_kg_milli": capacity,
+            "storage_count": len(rows),
+        }
+
+    site_rows = entity.grouped_rows(
+        hydrogen_storage.list_storage(store, site_code=site_code), "site", site_totals
+    )
     overall = _production_totals(counted)
     return {
         "site": site_code,
@@ -265,10 +256,7 @@ def delivery_ledger(
     """Chronological delivery ledger export with quantity/money totals."""
     if contract_code is not None:
         offtake.contract_row(store, contract_code)
-    start = parse_day(from_on, "from").isoformat() if from_on else None
-    end = parse_day(to_on, "to").isoformat() if to_on else None
-    if start and end and end < start:
-        raise ValidationError("to must not precede from", code="bad_period")
+    start, end = day_window(from_on, to_on)
     entries: list[Payload] = []
     for delivery in offtake.list_deliveries(store, contract_code=contract_code):
         if start and str(delivery["delivery_on"]) < start:

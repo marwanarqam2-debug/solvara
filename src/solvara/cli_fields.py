@@ -217,6 +217,20 @@ FROM_TO_FIELDS: tuple[FieldSpec, ...] = (
 )
 
 
+def status_leaf(
+    name: str,
+    help_text: str,
+    key: str,
+    fn: Callable[..., Payload],
+    choices: tuple[str, ...],
+    extra: tuple[FieldSpec, ...] = (),
+) -> CommandSpec:
+    """Lifecycle leaf: code + status choices (+ optional extra fields)."""
+    return status_command(
+        name, help_text, key, fn, (CODE_FIELD, field("status", choices=choices), *extra)
+    )
+
+
 def lines_report_command(
     name: str,
     help_text: str,
@@ -231,16 +245,3 @@ def lines_report_command(
         key, lambda a, s: fn(s, **_field_values(a, fields)), render_lines, negative
     )
     return name, help_text, handler, _field_args(fields)
-
-
-def status_leaf(
-    name: str,
-    help_text: str,
-    key: str,
-    fn: Callable[..., Payload],
-    statuses: tuple[str, ...],
-    extra: tuple[FieldSpec, ...] = (),
-) -> CommandSpec:
-    """One lifecycle leaf: positional code, status choices, extras."""
-    fields = (field("code"), field("status", choices=statuses), *extra)
-    return status_command(name, help_text, key, fn, fields)

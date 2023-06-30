@@ -26,7 +26,7 @@ from solvara import entity, sites
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import (
     format_milliunits,
     half_up_div,
@@ -114,11 +114,7 @@ _PRODUCTION_SPEC: entity.Spec = (
     "water_litres",
     "specific_milli_kwh_per_kg",
     entity.milli_field("specific_kwh_per_kg", "specific_milli_kwh_per_kg"),
-    "status",
-    "created_by",
-    "confirmed_by",
-    "confirmed_on",
-    *entity.SPEC_TAIL,
+    *entity.CONFIRMED_SPEC_TAIL,
 )
 production_row = entity.row_lookup(_PRODUCTION_SELECT, "hydrogen_production", "hydrogen production")
 
@@ -443,37 +439,19 @@ def set_production_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     """draft -> confirmed (second person) -> locked."""
-    target = require_choice(status, PRODUCTION_STATUSES, "status")
-    day = parse_day(on, "confirmed_on").isoformat() if on else now_utc().date().isoformat()
-    with store.transaction():
-        row = production_row(store, code)
-        entity.check_transition(
-            "hydrogen production", code, str(row["status"]), target, PRODUCTION_TRANSITIONS
-        )
-        extra: dict[str, object] = {}
-        if target == "confirmed":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"hydrogen production {code} was recorded by {actor};"
-                " a second person must confirm it",
-            )
-            if day < str(row["period_on"]):
-                raise ValidationError(
-                    f"confirmed_on {day} precedes production period {row['period_on']}",
-                    code="confirmed_before_period",
-                )
-            extra = {"confirmed_by": actor, "confirmed_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="hydrogen_production",
-            label="hydrogen production",
-            row=row,
-            target=target,
-            transitions=PRODUCTION_TRANSITIONS,
-            audit_action="hydrogen.production_status",
-            entity="hydrogen_production",
-            extra=extra,
-        )
-        return get_production(store, code)
+    return entity.confirmed_lifecycle(
+        store,
+        actor,
+        lookup=production_row,
+        code=code,
+        target=require_choice(status, PRODUCTION_STATUSES, "status"),
+        transitions=PRODUCTION_TRANSITIONS,
+        table="hydrogen_production",
+        label="hydrogen production",
+        entity="hydrogen_production",
+        audit_action="hydrogen.production_status",
+        present_row=get_production,
+        period_column="period_on",
+        period_label="production period",
+        on=on,
+    )

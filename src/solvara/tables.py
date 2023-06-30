@@ -114,6 +114,12 @@ TABLE_ORDER = (
     "community_funds",
     "community_grants",
     "grazing_agreements",
+    "ev_chargers",
+    "ev_vehicles",
+    "charging_sessions",
+    "v2g_dispatches",
+    "charger_faults",
+    "depot_energy",
     "users",
     "audit_log",
 )

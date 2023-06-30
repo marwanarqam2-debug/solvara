@@ -1382,6 +1382,85 @@ critical 7 days, high 30, medium 90, low 180, none 365.
   parcel; expiry only once the term has ended.
 - `grazing summary [--site SITE] [--as-of DATE]` — active grazing
   pressure and rent by site.
+## EV fleet, charging, V2G and depot energy
+
+- `evcharger add CODE --site SITE --connector ccs|chademo|type2
+  --max-power-kw KW [--bidirectional] [--installed-on DATE]` — starts
+  commissioning. `evcharger list [--site SITE] [--status STATUS]
+  [--connector TYPE]`, `evcharger show CODE`.
+- `evcharger status CODE
+  commissioning|available|faulted|maintenance|decommissioned` —
+  available needs an installation date and no open faults;
+  maintenance/decommissioning refuse live sessions or dispatches.
+- `evcharger fault-add CODE --charger CODE --reported-on DATE
+  --severity minor|major|critical --description TEXT` — the charger
+  leaves service (faulted) and cannot start sessions.
+  `evcharger fault-list [--charger CODE] [--site SITE]
+  [--status STATUS] [--severity SEVERITY]`,
+  `evcharger fault-show CODE`.
+- `evcharger fault-status CODE open|in_repair|resolved [--on DATE]`
+  — resolving the last open fault returns the charger to available;
+  downtime is derived from reported/resolved dates.
+- `evcharger fault-aging --as-of DATE [--site SITE]
+  [--max-age-days N]` — open fault age; exits `1` while a critical
+  fault is older than the allowance.
+- `evcharger utilisation --from DATE --to DATE [--site SITE]` —
+  busy seconds, utilisation, fault downtime and availability per
+  charger over the inclusive window.
+- `evvehicle add CODE --fleet NAME --battery-kwh KWH
+  --max-charge-kw KW [--max-discharge-kw KW --v2g]
+  [--odometer-km KM]` — discharge power exists exactly for
+  v2g-capable vehicles. `evvehicle list [--fleet NAME]
+  [--status STATUS]`, `evvehicle show CODE`.
+- `evvehicle status CODE active|maintenance|retired` — maintenance
+  and retirement refuse live sessions or dispatches.
+- `evvehicle odometer CODE --odometer-km KM` — readings never run
+  backwards and stop at retirement.
+- `charge start CODE --charger CODE --vehicle CODE --starts-at TS
+  --soc-start-percent PCT (--tariff CODE | --price-usd-per-kwh USD)
+  [--export-price-usd-per-kwh USD]` — available charger, active
+  vehicle, one live commitment each; an import tariff valid at the
+  charger site is snapshotted as the price.
+- `charge list [--charger CODE] [--vehicle CODE] [--site SITE]
+  [--status STATUS]`, `charge show CODE`.
+- `charge complete CODE --ends-at TS --delivered-kwh KWH
+  [--exported-kwh KWH] --soc-end-percent PCT` — export needs a
+  bidirectional charger and v2g vehicle; energy is capped by the
+  weaker power rating, SoC movement must agree with net energy, and
+  cost is exact milli-cents (delivered at charge price minus
+  exported at export price). `charge interrupt CODE ...` records a
+  partial session the same way.
+- `charge cancel CODE [--at TS]` — active sessions only, no energy.
+- `charge summary [--site SITE] [--charger CODE] [--vehicle CODE]
+  [--from DATE] [--to DATE]` — counted sessions, energy and cost
+  overall and per vehicle, charger and month.
+- `charge ledger [--site SITE] [--charger CODE] [--vehicle CODE]
+  [--from DATE] [--to DATE]` — chronological session ledger export
+  with energy and money totals.
+- `v2g add CODE --vehicle CODE --charger CODE --starts-at TS
+  --ends-at TS --committed-kw KW --price-usd-per-kwh USD` —
+  bidirectional pair, commitment within the weaker discharge rating,
+  no overlapping live dispatch. `v2g list [--vehicle CODE]
+  [--charger CODE] [--site SITE] [--status STATUS]`,
+  `v2g show CODE`.
+- `v2g dispatch CODE [--at TS]` — second-person approval; charger
+  and vehicle are rechecked. `v2g complete CODE --delivered-kwh KWH`
+  — delivered never exceeds the commitment; revenue is exact
+  milli-cents. `v2g fail CODE`, `v2g cancel CODE`.
+- `v2g report [--site SITE] [--charger CODE] [--vehicle CODE]
+  [--from DATE] [--to DATE]` — committed vs delivered, fulfilment
+  and revenue per vehicle/charger; exits `1` while any dispatch
+  failed.
+- `depot add CODE --site SITE --period-on DATE --solar-kwh KWH
+  --grid-import-kwh KWH --grid-export-kwh KWH --fleet-kwh KWH` — one
+  day per site; fleet consumption cannot exceed solar
+  self-consumption plus grid import. Starts draft.
+  `depot list [--site SITE] [--status STATUS]`, `depot show CODE`.
+- `depot status CODE draft|confirmed|locked [--on DATE]` —
+  confirmation is second-person.
+- `depot report [--site SITE] [--from DATE] [--to DATE]` —
+  self-sufficiency (solar share of supply) over confirmed/locked
+  days, per site and month.
 
 ## Reports, transfer, health, users
 

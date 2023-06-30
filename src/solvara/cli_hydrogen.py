@@ -110,6 +110,9 @@ _CONTAMINANTS = _F("--contaminants", conv=or_empty)
 _TAKE_OR_PAY = _F("--take-or-pay-percent", kw="take_or_pay_bp", conv=percent("take_or_pay"), **REQ)
 
 
+_status_leaf = _cf.status_leaf
+
+
 def _summary_lines(report: Payload) -> list[str]:
     lines = [
         f"produced {report['hydrogen_kg']} kg from {report['electricity_kwh']} kWh"
