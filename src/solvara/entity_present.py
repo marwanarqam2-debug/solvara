@@ -14,6 +14,7 @@ from solvara.store import Row, Store
 from solvara.units import (
     format_bp,
     format_cents,
+    format_kg,
     format_kw,
     format_kwh,
     format_milliunits,
@@ -86,6 +87,10 @@ def bp_field(key: str, column: str, *, optional: bool = False) -> Field:
 
 def milli_field(key: str, column: str, *, optional: bool = False) -> Field:
     return formatted_field(key, column, format_milliunits, optional=optional)
+
+
+def kg_field(key: str, column: str, *, optional: bool = False) -> Field:
+    return formatted_field(key, column, format_kg, optional=optional)
 
 
 def bool_field(key: str, column: str | None = None) -> Field:
