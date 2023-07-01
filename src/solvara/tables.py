@@ -120,6 +120,13 @@ TABLE_ORDER = (
     "v2g_dispatches",
     "charger_faults",
     "depot_energy",
+    "recycling_contracts",
+    "eol_batches",
+    "batch_compositions",
+    "material_recoveries",
+    "custody_transfers",
+    "hazardous_lots",
+    "recycled_certificates",
     "users",
     "audit_log",
 )
