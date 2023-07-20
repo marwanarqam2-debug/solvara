@@ -142,3 +142,19 @@ Severity is derived from CVSS basis points, patch SLA runs from
 disclosure by band, risk acceptance and campaign approval are
 second-person decisions, and patching a device advances its
 registered firmware in the same transaction as the campaign line.
+
+Circularity (`recycling.py`, `recycling_batches.py`,
+`recycling_composition.py`, `recycling_ops.py`,
+`recycling_custody.py`, `recycling_haz.py`, `recycling_certs.py`,
+`recycling_reports.py`, schema v33) keeps mass in exact integer
+grams and derives batch input from counted units, so the mass
+balance is judged against a figure no later record can edit.
+Recorded plus verified recovery is capped by input and by declared
+per-material composition at record time; only verified
+reused/recycled mass counts toward the recovery rate. Custody
+transfers move the batch state in the same transaction as dispatch
+and receipt, with a stated discrepancy tolerance, and certificates
+freeze verified masses at issuance instead of reading live totals,
+so a certificate a customer holds cannot be rewritten by later
+records. Hazardous lots block batch closing and travel only under
+hazardous-licensed contracts.
