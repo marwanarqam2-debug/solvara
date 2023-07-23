@@ -12,6 +12,8 @@ exit 1, like the other report groups.
 
 from __future__ import annotations
 
+from typing import cast
+
 from solvara import (
     recycling,
     recycling_batches,
@@ -110,7 +112,7 @@ def recovery_rate(
     judged = [row for row in batches if row["status"] in ("processing", "processed", "closed")]
     judged_totals = _batch_totals(judged)
     judged_rate = judged_totals["recovery_rate_bp"]
-    below = bool(judged and judged_rate is not None and int(judged_rate) < target_bp)
+    below = bool(judged and judged_rate is not None and cast(int, judged_rate) < target_bp)
     return {
         "site": site_code,
         "contract": contract_code,
@@ -120,7 +122,7 @@ def recovery_rate(
         "judged_batch_count": len(judged),
         "judged_recovery_rate_bp": judged_rate,
         "below_target": below,
-        "meets_target": rate is not None and int(rate) >= target_bp,
+        "meets_target": rate is not None and cast(int, rate) >= target_bp,
         "by_site": [
             {"site": name, **_batch_totals(rows)} for name, rows in _group(batches, "site")
         ],
@@ -321,11 +323,11 @@ def contract_performance(store: Store, *, contract_code: str | None = None) -> P
         judged = [row for row in batches if row["status"] in ("processing", "processed", "closed")]
         judged_rate = _batch_totals(judged)["recovery_rate_bp"]
         target = int(contract["target_recovery_bp"])
-        meets = judged_rate is not None and int(judged_rate) >= target
+        meets = judged_rate is not None and cast(int, judged_rate) >= target
         if judged and not meets:
             below += 1
         gate_fees = mass_value_cents(
-            int(totals["input_grams"]), int(contract["gate_fee_cents_per_tonne"])
+            cast(int, totals["input_grams"]), int(contract["gate_fee_cents_per_tonne"])
         )
         certs = recycling_certs.list_certs(store, contract_code=str(contract["code"]))
         rows.append(
@@ -341,7 +343,7 @@ def contract_performance(store: Store, *, contract_code: str | None = None) -> P
                 "meets_target": meets if judged else None,
                 "gate_fees_cents": gate_fees,
                 "gate_fees": format_cents(gate_fees),
-                "net_cents": int(totals["verified_value_cents"]) - gate_fees,
+                "net_cents": cast(int, totals["verified_value_cents"]) - gate_fees,
                 "certificate_count": sum(1 for cert in certs if cert["status"] != "revoked"),
                 "verified_certificate_count": sum(
                     1 for cert in certs if cert["status"] == "verified"
