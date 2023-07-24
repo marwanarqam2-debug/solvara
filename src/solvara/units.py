@@ -248,3 +248,26 @@ def format_price_micro(micro_cents_per_kwh: int) -> str:
 def parse_optional_money_cents(text: str | None, field: str = "amount") -> int | None:
     """Parse an optional USD amount; blank means not supplied."""
     return parse_money_cents(text, field) if text else None
+
+
+def parse_mass_grams(text: str, field: str = "mass_kg") -> int:
+    """Parse kilograms such as ``1250.500`` into integer grams, exactly.
+
+    A milli-kilogram is a gram, so mass shares the milli-unit scale;
+    fractional grams are refused, never rounded.
+    """
+    return _scaled_int(text, field, 1000, "grams")
+
+
+def format_kg(grams: int) -> str:
+    """Kilograms from integer grams, three exact decimal places."""
+    return _format_scaled(grams, 1000, 3)
+
+
+def mass_value_cents(grams: int, cents_per_tonne: int) -> int:
+    """Value of ``grams`` at a per-tonne price, half-up to whole cents.
+
+    One tonne is 1,000,000 grams; the single division is the only
+    rounding, through ``half_up_div`` like every reported figure.
+    """
+    return half_up_div(grams * cents_per_tonne, 1_000_000)

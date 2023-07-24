@@ -1462,6 +1462,115 @@ critical 7 days, high 30, medium 90, low 180, none 365.
   self-sufficiency (solar share of supply) over confirmed/locked
   days, per site and month.
 
+## Panel and turbine circularity and recycling
+
+Mass is exact integer grams everywhere; `--*-kg` inputs parse
+kilograms to grams exactly and fractional grams are refused.
+Recovery rate counts verified reused/recycled mass over batch
+input; landfill and energy recovery never count as recovered.
+
+- `recycler add CODE --recycler NAME --facility NAME
+  --permit-ref REF --scope panel|turbine|both --starts-on DATE
+  --ends-on DATE --target-recovery-percent PCT
+  [--gate-fee-per-tonne AMOUNT] [--hazardous-licensed]` — starts
+  draft. `recycler list [--status STATUS] [--scope SCOPE]
+  [--recycler NAME]`, `recycler show CODE`.
+- `recycler status CODE draft|active|suspended|expired|terminated
+  [--on DATE]` — first activation is second-person approval;
+  termination is refused while batches are in transit, at the
+  recycler or processing; expiry only once the term has ended.
+- `recycler performance [--contract CODE]` — recovery against each
+  contract's own target with gate fees and net value; exits `1`
+  while a judged contract is below target.
+- `eolbatch add CODE --site SITE [--asset ASSET]
+  --source-kind panel|turbine_blade|turbine_nacelle|inverter|battery|mounting|other
+  --origin end_of_life|repowering|damage|decommissioning
+  --unit-count N --unit-mass-kg KG --retired-on DATE` — input mass
+  is units times unit mass; the asset kind must match the source.
+  `eolbatch list [--site SITE] [--contract CODE] [--status STATUS]
+  [--source-kind KIND] [--origin ORIGIN]`, `eolbatch show CODE` —
+  mass-balance, recovery-rate and open-obligation rollups included.
+- `eolbatch assign CODE --contract CODE [--on DATE]` — active,
+  in-term contract whose scope covers the source kind, and
+  hazardous-licensed when the batch carries hazardous lots; only
+  before dispatch.
+- `eolbatch status CODE
+  collected|stored|in_transit|at_recycler|processing|processed|quarantined|closed|cancelled
+  [--on DATE]` — in_transit/at_recycler are reached only through
+  custody transfers; closing is second-person and needs the mass
+  balance accounted to within 2%, no unverified recovery and no
+  open custody or hazardous lot.
+- `eolbatch mass-balance [--site SITE] [--contract CODE]` —
+  per-batch accounted share; exits `1` while a processed or closed
+  batch is incomplete.
+- `composition add CODE --batch CODE --material MATERIAL
+  --expected-mass-kg KG` — one line per material; declared
+  composition may not exceed batch input. `composition list
+  [--batch CODE] [--site SITE] [--material MATERIAL]
+  [--status STATUS]`, `composition show CODE`.
+- `composition status CODE declared|verified [--on DATE]` —
+  verification is second-person.
+- `recovery add CODE --batch CODE --material
+  glass|silicon|silver|copper|steel|blade_composite|aluminium|plastic|hazardous|residue|other
+  --disposition reused|recycled|energy_recovery|landfill|hazardous_treatment
+  --mass-kg KG --recovered-on DATE [--purity-percent PCT]
+  [--price-per-tonne AMOUNT | --value AMOUNT]` — batch at the
+  recycler or processing; recorded plus verified mass may not
+  exceed batch input, nor the material's declared composition;
+  hazardous material must go to hazardous treatment.
+  `recovery list [--batch CODE] [--site SITE] [--contract CODE]
+  [--material MATERIAL] [--disposition D] [--status STATUS]`,
+  `recovery show CODE`.
+- `recovery status CODE recorded|verified|rejected [--on DATE]` —
+  both decisions are second-person; rejection frees the mass.
+- `recovery rate [--site SITE] [--contract CODE]
+  [--source-kind KIND] [--target-percent PCT]` — recovery and
+  diversion by site, source kind, material and disposition; exits
+  `1` while judged (processing onward) batches sit below target
+  (85% by default).
+- `custody add CODE --batch CODE [--contract CODE]
+  --from-party NAME --to-party NAME --dispatched-mass-kg KG
+  [--vehicle-ref REF] [--seal-ref REF]` — one open transfer per
+  batch, dispatched mass no more than batch input.
+  `custody list [--batch CODE] [--site SITE] [--contract CODE]
+  [--status STATUS]`, `custody show CODE`.
+- `custody status CODE prepared|dispatched|received|rejected|cancelled
+  [--on DATE] [--received-mass-kg KG] [--accept-discrepancy]` —
+  dispatch and receipt move the batch in the same transaction;
+  receipt is second-person, needs the received mass, and refuses a
+  discrepancy beyond 2% unless explicitly accepted; rejection
+  quarantines the batch.
+- `custody aging --as-of DATE [--max-days N] [--site SITE]` — open
+  transfers by age; exits `1` past the allowance (30 days default).
+- `hazlot add CODE --batch CODE --hazard-class
+  lead|cadmium|selenium|oil|resin_dust|battery_electrolyte|other
+  --mass-kg KG --containment
+  sealed_container|drum|ibc|bunded_area|other
+  --storage-location NAME --identified-on DATE` — cumulative lot
+  mass may not exceed batch input. `hazlot list [--batch CODE]
+  [--site SITE] [--hazard-class CLASS] [--status STATUS]`,
+  `hazlot show CODE`.
+- `hazlot status CODE
+  identified|contained|in_transit|treated|disposed|quarantined
+  [--on DATE] [--disposal-ref REF]` — transit needs a
+  hazardous-licensed contract; treatment/disposal are
+  second-person and disposal needs a certificate reference.
+- `hazlot summary --as-of DATE [--max-storage-days N]
+  [--site SITE]` — open lots by class; exits `1` on storage past
+  the allowance (180 days default).
+- `recyclecert add CODE --batch CODE --issuer NAME
+  --issued-on DATE` — processed or closed batch, complete mass
+  balance, no unverified recovery, one live certificate per batch;
+  masses and rates are frozen from verified recovery at issuance.
+  `recyclecert list [--batch CODE] [--site SITE]
+  [--contract CODE] [--status STATUS]`, `recyclecert show CODE`.
+- `recyclecert status CODE issued|verified|revoked [--on DATE]
+  [--reason TEXT]` — verification and revocation are
+  second-person; revocation needs a reason.
+- `recyclecert summary [--site SITE] [--from DATE] [--to DATE]` —
+  fleet circularity: batches, units, mass, recovery, diversion,
+  value, open custody/hazardous obligations and certificates.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,

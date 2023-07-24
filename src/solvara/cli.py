@@ -45,6 +45,8 @@ from solvara import (
     cli_planning,
     cli_portfolio,
     cli_procurement,
+    cli_recycling,
+    cli_recycling_ops,
     cli_reporting,
     cli_safety_access,
     cli_settlements,
@@ -108,6 +110,8 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_hydrogen.register,
     cli_land.register,
     cli_ev.register,
+    cli_recycling.register,
+    cli_recycling_ops.register,
 )
 
 
@@ -273,6 +277,13 @@ _MUTATING_BY_GROUP: dict[str, tuple[str, ...]] = {
     "charge": ("start", "complete", "interrupt", "cancel"),
     "v2g": ("add", "dispatch", "complete", "fail", "cancel"),
     "depot": ("add", "status"),
+    "recycler": ("add", "status"),
+    "eolbatch": ("add", "assign", "status"),
+    "composition": ("add", "status"),
+    "recovery": ("add", "status"),
+    "custody": ("add", "status"),
+    "hazlot": ("add", "status"),
+    "recyclecert": ("add", "status"),
     "user": ("add", "status"),
     "import": ("",),
     "restore": ("",),

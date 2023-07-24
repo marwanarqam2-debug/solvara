@@ -49,6 +49,17 @@ _present = row_presenter(_SPEC)
 get_site_row = row_lookup("SELECT * FROM sites", "sites", "site")
 
 
+def require_site_filter(store: Store, site_code: str | None) -> None:
+    """Validate an optional report site filter; None means all sites.
+
+    The one existence check behind every report's ``--site`` filter,
+    instead of each report module restating the None guard around
+    ``get_site_row`` (or wrapping it in a private helper).
+    """
+    if site_code is not None:
+        get_site_row(store, site_code)
+
+
 def require_open_site(store: Store, code: str) -> Row:
     """Site row for new obligations; decommissioned sites take none."""
     site = get_site_row(store, code)

@@ -5,6 +5,28 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.40.0] - 2023-12-24
+
+### Added
+
+- Panel and turbine circularity (schema v33): recycler contracts
+  with recovery targets and second-person approval, end-of-life
+  batches with declared material composition, material recovery
+  (glass/silicon/silver/copper/steel/blade composite) capped by a
+  gram-exact mass balance, chain-of-custody transfers with a
+  discrepancy gate, hazardous fraction lots under licensed
+  contracts, recycled-content certificates frozen at issuance, and
+  recovery-rate, mass-balance, custody-aging, hazardous-storage,
+  contract-performance and circularity reporting.
+
+### Changed
+
+- Split the community/grazing groups out of `cli_land.py` into
+  `cli_land_community.py` and the V2G/depot groups out of
+  `cli_ev.py` into `cli_ev_v2g.py`; shared the optional site-filter
+  check behind report modules via `sites.require_site_filter`.
+  No command-surface change.
+
 ## [0.39.1] - 2023-12-24
 
 ### Changed

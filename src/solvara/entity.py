@@ -91,6 +91,9 @@ from solvara.entity_present import (
     formatted_field as formatted_field,
 )
 from solvara.entity_present import (
+    kg_field as kg_field,
+)
+from solvara.entity_present import (
     kw_field as kw_field,
 )
 from solvara.entity_present import (
