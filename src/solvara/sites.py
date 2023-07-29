@@ -49,6 +49,18 @@ _present = row_presenter(_SPEC)
 get_site_row = row_lookup("SELECT * FROM sites", "sites", "site")
 
 
+def check_site_filter(store: Store, site_code: str | None) -> Row | None:
+    """Validate an optional report site filter; None means all sites.
+
+    The one optional-site check behind the report modules, instead of
+    each restating ``if site_code is not None: get_site_row(...)``
+    (land_reports even carried its own private copy). Returns the
+    site row when a filter was given, so callers that need the id or
+    status do not look it up twice.
+    """
+    return get_site_row(store, site_code) if site_code is not None else None
+
+
 def require_open_site(store: Store, code: str) -> Row:
     """Site row for new obligations; decommissioned sites take none."""
     site = get_site_row(store, code)
