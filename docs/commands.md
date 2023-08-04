@@ -1462,6 +1462,116 @@ critical 7 days, high 30, medium 90, low 180, none 365.
   self-sufficiency (solar share of supply) over confirmed/locked
   days, per site and month.
 
+## Noise and shadow-flicker compliance
+
+Sound levels and bearings are exact tenths (dB(A), degrees); a second
+decimal is refused, never rounded. Noise periods derive from the
+reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
+23:00-07:00.
+
+- `receptor add CODE --site SITE --turbine ASSET --kind
+  dwelling|school|hospital|office|other --name NAME --distance-m N
+  --bearing-deg DEG [--households N]` — the turbine must be a wind
+  turbine at the site. `receptor list [--site SITE] [--turbine ASSET]
+  [--status STATUS] [--kind KIND]` (nearest first),
+  `receptor show CODE`.
+- `receptor status CODE active|unoccupied|retired` — retirement
+  refuses open exceedances, open complaints or an active flicker
+  calendar.
+- `receptor compliance [--site SITE] [--receptor CODE] [--as-of DATE]
+  [--year YYYY]` — per-receptor exceedances, flicker budget use,
+  complaints and mitigations; exits `1` while any receptor is
+  non-compliant.
+- `noise limit-add CODE --receptor CODE --period day|evening|night
+  --limit-dba DB --effective-from DATE [--effective-to DATE]
+  [--background-dba DB] [--tonal-penalty-dba DB]` — starts draft;
+  background may not exceed the limit. `noise limit-list
+  [--receptor CODE] [--site SITE] [--status STATUS] [--period P]`,
+  `noise limit-show CODE`.
+- `noise limit-status CODE draft|active|superseded|expired
+  [--on DATE]` — activation is second-person and refuses overlap
+  with another active limit for the receptor and period; expiry
+  needs the effective end to have passed.
+- `noise reading-add CODE --receptor CODE --measured-at TIMESTAMP
+  [--measured-dba DB] [--modelled-dba DB] [--wind-speed-ms MS]
+  [--wind-bearing-deg DEG]` — at least one level; the active limit
+  covering the period and day is snapshotted with its tonal penalty,
+  and the assessed level (measured beats modelled, plus penalty)
+  opens an exceedance when it beats the limit. No active limit, or a
+  duplicate instant, is refused. `noise reading-list
+  [--receptor CODE] [--site SITE] [--status STATUS] [--period P]
+  [--exceedance-status S]`, `noise reading-show CODE`.
+- `noise reading-status CODE recorded|validated|invalidated
+  [--on DATE]` — second-person; an exceedance already in progress
+  cannot be invalidated away.
+- `noise exceedance CODE acknowledge|mitigate|close|waive [--on DATE]`
+  — the reading must be validated; mitigation needs a completed
+  mitigation action linked to the reading, closing is second-person
+  to the mitigator, waiving second-person to the recorder.
+- `noise summary [--site SITE] [--receptor CODE] [--period P]
+  [--from DATE] [--to DATE]` — validated exceedance rate, worst and
+  mean margin, and mean measured-minus-modelled bias overall, per
+  period and per site; exits `1` while an exceedance is open.
+- `noise exceedances [--site SITE] [--receptor CODE]
+  [--exceedance-status S] [--from DATE] [--to DATE]` — chronological
+  exceedance register; exits `1` while any is open.
+- `flicker calendar-add CODE --receptor CODE --year YYYY
+  --annual-budget-minutes N --daily-cap-minutes N` — starts draft.
+  `flicker calendar-list [--receptor CODE] [--site SITE]
+  [--status STATUS]`, `flicker calendar-show CODE`.
+- `flicker calendar-status CODE draft|active|superseded|closed
+  [--on DATE]` — activation is second-person, one active calendar
+  per receptor and year, and only once effective minutes fit the
+  annual budget and every day fits the daily cap.
+- `flicker event-add CODE --calendar CODE --turbine ASSET
+  --starts-at TIMESTAMP --ends-at TIMESTAMP` — whole minutes, at
+  most 720, inside the calendar year, never overlapping another
+  event at the receptor. `flicker event-list [--calendar CODE]
+  [--receptor CODE] [--site SITE] [--turbine ASSET]
+  [--status STATUS]`, `flicker event-show CODE`.
+- `flicker event-status CODE predicted|confirmed|occurred|cancelled
+  [--actual-minutes N]` — occurred needs actual minutes and a
+  second-person sign-off; cancelling refuses live curtailments.
+- `flicker curtail-add CODE --event CODE --starts-at TIMESTAMP
+  --ends-at TIMESTAMP [--turbine ASSET]` — the window must overlap
+  the event and stop the event's own turbine.
+  `flicker curtail-list [--event CODE] [--calendar CODE]
+  [--receptor CODE] [--site SITE] [--turbine ASSET]
+  [--status STATUS]`, `flicker curtail-show CODE`.
+- `flicker curtail-status CODE scheduled|approved|executed|cancelled
+  [--on DATE]` — approval is second-person and refuses overlap with
+  another approved curtailment on the event; only approved/executed
+  curtailments reduce effective minutes.
+- `flicker budget [--site SITE] [--receptor CODE] [--year YYYY]
+  [--status STATUS]` — budget consumption per calendar; exits `1`
+  over budget or daily cap.
+- `complaint add CODE --receptor CODE --received-on DATE
+  --complainant NAME --channel phone|email|letter|portal|in_person
+  --category noise|flicker|both|other --severity minor|major|critical
+  --description TEXT` — acknowledgement due in 2 days, resolution in
+  7/14/30 days by severity, fixed at intake. `complaint list
+  [--receptor CODE] [--site SITE] [--status STATUS]
+  [--category C] [--severity S]`, `complaint show CODE`.
+- `complaint status CODE
+  received|acknowledged|investigating|resolved|closed|rejected
+  [--on DATE] [--findings TEXT]` — resolution and rejection need
+  findings; resolution is second-person to the investigator, closure
+  second-person to the resolver and refuses open mitigations.
+- `complaint sla --as-of DATE [--site SITE] [--receptor CODE]` —
+  open complaints against their deadlines; exits `1` while any is
+  overdue.
+- `mitigation add CODE --receptor CODE --action-type
+  noise_curtailment|night_shutdown|barrier|insulation|maintenance|
+  vegetation|flicker_curtailment|other --description TEXT
+  --planned-on DATE --due-on DATE [--complaint CODE]
+  [--reading CODE] [--cost USD]` — linked complaint/reading must be
+  at the same receptor. `mitigation list [--receptor CODE]
+  [--site SITE] [--complaint CODE] [--reading CODE]
+  [--status STATUS] [--action-type T]`, `mitigation show CODE`.
+- `mitigation status CODE
+  planned|in_progress|completed|verified|cancelled [--on DATE]` —
+  verification is second-person to whoever completed the work.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,
