@@ -21,7 +21,8 @@ Keep a Changelog; versions follow semantic versioning.
 
 - Biodiversity surveys split from `land.py` into `land_surveys.py`
   and community-benefit commands from `cli_land.py` into
-  `cli_community.py`; the optional site-filter check shared by the
+  `cli_community.py`, and charger faults from `ev_fleet.py` into
+  `ev_faults.py`; the optional site-filter check shared by the
   report modules now lives once in `sites.check_site_filter`.
 
 ## [0.39.1] - 2023-12-24

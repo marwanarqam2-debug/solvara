@@ -163,6 +163,7 @@ that derivation fits its annual budget and daily cap. Complaint SLA
 deadlines are stored at intake, not recomputed. Biodiversity
 surveys were split out of `land.py` into `land_surveys.py` and the
 community-benefit commands out of `cli_land.py` into
-`cli_community.py` at their existing seams, and the optional
+`cli_community.py`, and charger faults out of `ev_fleet.py` into
+`ev_faults.py`, at their existing seams, and the optional
 site-filter check shared by the report modules now lives once in
 `sites.check_site_filter`.
