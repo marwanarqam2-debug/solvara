@@ -1,3 +1,3 @@
 """Solvara: operations CLI for renewable-energy generation fleets."""
 
-__version__ = "0.39.0"
+__version__ = "0.41.0"
