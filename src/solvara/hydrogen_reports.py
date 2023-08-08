@@ -15,7 +15,7 @@ from __future__ import annotations
 from solvara import entity, hydrogen, hydrogen_storage, offtake
 from solvara.errors import ValidationError
 from solvara.render import Payload
-from solvara.sites import require_site_filter
+from solvara.sites import check_site_filter, require_site_filter
 from solvara.store import Store
 from solvara.timeutil import add_months, day_window, parse_day, parse_month
 from solvara.units import format_cents, format_milliunits, ratio_bp, require_threshold_bp
@@ -47,6 +47,7 @@ def hydrogen_summary(
 ) -> Payload:
     """Production totals, monthly trend and inventory by site."""
     require_site_filter(store, site_code)
+    check_site_filter(store, site_code)
     if electrolyser_code is not None:
         hydrogen.electrolyser_row(store, electrolyser_code)
     counted = _counted_production(store, site_code, electrolyser_code)
@@ -149,6 +150,7 @@ def inventory_report(
     if stale_days < 0:
         raise ValidationError("stale_days must not be negative", code="negative_value")
     require_site_filter(store, site_code)
+    check_site_filter(store, site_code)
     rows: list[Payload] = []
     for vessel in hydrogen_storage.list_storage(store, site_code=site_code):
         last_in = vessel["last_in_on"]
@@ -205,6 +207,7 @@ def outlier_report(
     """Production deviating from nameplate expectation beyond threshold."""
     require_threshold_bp(threshold_bp, "threshold")
     require_site_filter(store, site_code)
+    check_site_filter(store, site_code)
     if electrolyser_code is not None:
         hydrogen.electrolyser_row(store, electrolyser_code)
     rows: list[Payload] = []

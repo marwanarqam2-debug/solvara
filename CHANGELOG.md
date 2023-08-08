@@ -26,6 +26,25 @@ Keep a Changelog; versions follow semantic versioning.
   `cli_ev.py` into `cli_ev_v2g.py`; shared the optional site-filter
   check behind report modules via `sites.require_site_filter`.
   No command-surface change.
+## [0.41.0] - 2023-12-24
+
+### Added
+
+- Noise and shadow-flicker compliance (schema v34): sensitive
+  receptors against their nearest turbine, time-of-day noise limits
+  with second-person approval, measured-vs-modelled readings with
+  snapshotted limits and an exceedance workflow, annual flicker
+  calendars with minute budgets and daily caps, predicted events and
+  approved curtailment scheduling, complaints with SLA deadlines,
+  mitigation actions, and compliance/summary/budget/SLA reporting.
+
+### Changed
+
+- Biodiversity surveys split from `land.py` into `land_surveys.py`
+  and community-benefit commands from `cli_land.py` into
+  `cli_community.py`, and charger faults from `ev_fleet.py` into
+  `ev_faults.py`; the optional site-filter check shared by the
+  report modules now lives once in `sites.check_site_filter`.
 
 ## [0.39.1] - 2023-12-24
 

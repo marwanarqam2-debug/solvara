@@ -1,4 +1,4 @@
-"""CLI for land, biodiversity net gain and community benefit."""
+"""CLI for land parcels, habitats, surveys, works and grazing."""
 
 from __future__ import annotations
 

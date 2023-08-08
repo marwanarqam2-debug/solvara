@@ -19,6 +19,7 @@ from solvara.units import (
     format_kwh,
     format_milliunits,
     format_price_micro,
+    format_tenths,
 )
 
 # A field is either a bare column name (payload key equals the
@@ -91,6 +92,11 @@ def milli_field(key: str, column: str, *, optional: bool = False) -> Field:
 
 def kg_field(key: str, column: str, *, optional: bool = False) -> Field:
     return formatted_field(key, column, format_kg, optional=optional)
+
+
+def tenths_field(key: str, column: str, *, optional: bool = False) -> Field:
+    """Spec field presenting a tenths column (dB(A), degrees)."""
+    return formatted_field(key, column, format_tenths, optional=optional)
 
 
 def bool_field(key: str, column: str | None = None) -> Field:

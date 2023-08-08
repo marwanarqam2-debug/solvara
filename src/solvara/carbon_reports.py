@@ -15,7 +15,7 @@ from __future__ import annotations
 from solvara import carbon, carbon_ops, emissions
 from solvara.errors import ValidationError
 from solvara.render import Payload
-from solvara.sites import require_site_filter
+from solvara.sites import check_site_filter, require_site_filter
 from solvara.store import Store
 from solvara.timeutil import parse_day, parse_month
 from solvara.units import format_milliunits, ratio_bp
@@ -37,6 +37,7 @@ def carbon_summary(
     if project_code is not None:
         carbon.project_row(store, project_code)
     require_site_filter(store, site_code)
+    check_site_filter(store, site_code)
     batches = _batch_rows(store, project_code, site_code)
     projects: dict[str, list[Payload]] = {}
     vintages: dict[int, list[Payload]] = {}

@@ -158,3 +158,27 @@ freeze verified masses at issuance instead of reading live totals,
 so a certificate a customer holds cannot be rewritten by later
 records. Hazardous lots block batch closing and travel only under
 hazardous-licensed contracts.
+Noise and shadow-flicker compliance (`noise.py`, `noise_limits.py`,
+`noise_readings.py`, `flicker.py`, `flicker_events.py`,
+`flicker_curtail.py`, `complaints.py`, `mitigations.py`,
+`noise_reports.py`, schema v34) attaches sensitive receptors to
+their nearest turbine with exact metre distances and tenth-degree
+bearings. Sound levels are integer tenths of a dB(A) end to end
+(`units.parse_tenths`), the time-of-day period is derived from the
+reading instant, and each reading snapshots the active limit and
+tonal penalty it was judged against, so superseding a limit never
+rewrites history. Exceedances, flicker calendars, curtailments,
+complaints and mitigations are state machines with second-person
+sign-off at the compliance decisions (limit and calendar approval,
+reading validation, exceedance closure/waiver, curtailment approval,
+complaint resolution/closure, mitigation verification). Flicker
+effective minutes are derived in one place from events minus
+approved curtailment overlap, and a calendar only goes live once
+that derivation fits its annual budget and daily cap. Complaint SLA
+deadlines are stored at intake, not recomputed. Biodiversity
+surveys were split out of `land.py` into `land_surveys.py` and the
+community-benefit commands out of `cli_land.py` into
+`cli_land_community.py`, and charger faults out of `ev_fleet.py` into
+`ev_faults.py`, at their existing seams, and the optional
+site-filter check shared by the report modules now lives once in
+`sites.check_site_filter`.

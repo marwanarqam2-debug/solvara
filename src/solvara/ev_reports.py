@@ -13,7 +13,7 @@ from __future__ import annotations
 from solvara import entity, ev_charging, ev_depot, ev_fleet
 from solvara.errors import ValidationError
 from solvara.render import Payload
-from solvara.sites import require_site_filter
+from solvara.sites import check_site_filter, require_site_filter
 from solvara.store import Store
 from solvara.timeutil import day_bounds, day_window, overlap_seconds, parse_day, parse_instant
 from solvara.units import format_cents, format_kwh, half_up_div, mean_int, ratio_bp
@@ -33,6 +33,7 @@ def _check_refs(
     vehicle_code: str | None = None,
 ) -> None:
     require_site_filter(store, site_code)
+    check_site_filter(store, site_code)
     if charger_code is not None:
         ev_fleet.charger_row(store, charger_code)
     if vehicle_code is not None:

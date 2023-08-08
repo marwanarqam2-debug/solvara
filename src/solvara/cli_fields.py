@@ -198,6 +198,12 @@ def mass(label: str) -> Callable[[Any], Any]:
     return _converter(parse_mass_grams, label)
 
 
+def tenths(label: str) -> Callable[[Any], Any]:
+    from solvara.units import parse_tenths
+
+    return _converter(parse_tenths, label)
+
+
 def const(kw: str, value: Any) -> FieldSpec:
     """A fixed domain argument with no CLI flag (approve=True and kin)."""
     convert: Callable[[Any], Any] = lambda _ignored: value  # noqa: E731

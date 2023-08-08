@@ -19,7 +19,7 @@ from __future__ import annotations
 from solvara import community, land, land_ops
 from solvara.errors import ValidationError
 from solvara.render import Payload
-from solvara.sites import require_site_filter
+from solvara.sites import check_site_filter, require_site_filter
 from solvara.store import Store
 from solvara.timeutil import add_months, parse_day, whole_months_between
 from solvara.units import format_cents, format_milliunits, ratio_bp
@@ -61,6 +61,7 @@ def net_gain_summary(
     if not 0 <= required_gain_bp <= 100_000:
         raise ValidationError("required_gain must be 0%..1000%", code="bad_threshold")
     require_site_filter(store, site_code)
+    check_site_filter(store, site_code)
     habitats = land.list_habitats(store, site_code=site_code)
     parcels = land.list_parcels(store, site_code=site_code)
     by_site: dict[str, list[Payload]] = {}
@@ -102,6 +103,7 @@ def parcel_register(
 ) -> Payload:
     """Every parcel with area totals broken down by use and status."""
     require_site_filter(store, site_code)
+    check_site_filter(store, site_code)
     parcels = land.list_parcels(store, site_code=site_code, status=status, current_use=current_use)
     total_area = sum(int(row["area_milli_ha"]) for row in parcels)
 
@@ -175,6 +177,7 @@ def survey_recency(
     if months <= 0:
         raise ValidationError("months must be positive", code="non_positive_value")
     require_site_filter(store, site_code)
+    check_site_filter(store, site_code)
     rows: list[Payload] = []
     for parcel in land.list_parcels(store, site_code=site_code):
         if parcel["status"] == "returned":
@@ -220,6 +223,7 @@ def fund_utilisation(
     """Per-fund committed/paid/remaining against the annual amount."""
     community.require_year(year)
     require_site_filter(store, site_code)
+    check_site_filter(store, site_code)
     if fund_code is not None:
         community.fund_row(store, fund_code)
     rows: list[Payload] = []
@@ -284,6 +288,7 @@ def works_ledger(
 ) -> Payload:
     """Chronological land-works export with cost totals by status/type."""
     require_site_filter(store, site_code)
+    check_site_filter(store, site_code)
     if parcel_code is not None:
         land.parcel_row(store, parcel_code)
     if status is not None:
@@ -359,6 +364,7 @@ def grazing_summary(
 ) -> Payload:
     """Active grazing pressure and rent per site, as of a date."""
     require_site_filter(store, site_code)
+    check_site_filter(store, site_code)
     day = parse_day(as_of, "as_of") if as_of else None
     agreements = land_ops.list_grazing(store, site_code=site_code)
     active = [

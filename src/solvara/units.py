@@ -176,6 +176,21 @@ def format_milliunits(milli: int) -> str:
     return _format_scaled(milli, 1000, 3)
 
 
+def parse_tenths(text: str, field: str = "value") -> int:
+    """Parse a one-decimal quantity (dB(A), bearing degrees) exactly.
+
+    Sound levels and bearings are recorded to a tenth; a second
+    decimal is fractional tenths and is refused, never rounded, so a
+    43.55 dB reading cannot silently become 43.5 or 43.6 against a
+    limit.
+    """
+    return _scaled_int(text, field, 10, "tenths")
+
+
+def format_tenths(tenths: int) -> str:
+    return _format_scaled(tenths, 10, 1)
+
+
 def escalation_bp(
     current_milli: int,
     base_milli: int,
