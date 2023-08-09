@@ -57,6 +57,17 @@ def require_open_site(store: Store, code: str) -> Row:
     return site
 
 
+def check_site_filter(store: Store, site_code: str | None) -> None:
+    """Validate an optional report site filter; unknown sites refuse.
+
+    The one spelling of the guard every report module used to
+    restate inline, so a mistyped ``--site`` fails identically
+    (typed not-found) instead of silently reporting an empty fleet.
+    """
+    if site_code is not None:
+        get_site_row(store, site_code)
+
+
 def add_site(
     store: Store,
     actor: str,
