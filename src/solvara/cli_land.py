@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from solvara import cli_fields as _cf
-from solvara import community, land, land_ops, land_reports
+from solvara import community, land, land_ops, land_reports, land_surveys
 from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.render import Payload, table
 
@@ -305,14 +305,14 @@ def _survey_group(sub: SubParsers) -> None:
                 "add",
                 "record a biodiversity survey on a parcel",
                 *unit,
-                land.add_survey,
+                land_surveys.add_survey,
                 (
                     _F("code"),
                     _PARCEL_REQ,
                     _F("--survey-on", **REQ),
                     _F("--surveyor", **REQ),
                     _F("--species-count", type=int, **REQ),
-                    _F("--method", choices=land.SURVEY_METHODS, **REQ),
+                    _F("--method", choices=land_surveys.SURVEY_METHODS, **REQ),
                     _F("--notable-species", conv=or_empty),
                     _NOTE,
                 ),
@@ -322,21 +322,21 @@ def _survey_group(sub: SubParsers) -> None:
                 "list biodiversity surveys",
                 "surveys",
                 _SURVEY,
-                land.list_surveys,
+                land_surveys.list_surveys,
                 (
                     _PARCEL_FILTER,
                     _SITE_FILTER,
-                    _F("--status", choices=land.SURVEY_STATUSES),
-                    _F("--method", choices=land.SURVEY_METHODS),
+                    _F("--status", choices=land_surveys.SURVEY_STATUSES),
+                    _F("--method", choices=land_surveys.SURVEY_METHODS),
                 ),
             ),
-            _R("show", "show one biodiversity survey", *unit, land.get_survey, _CODE_ONLY),
+            _R("show", "show one biodiversity survey", *unit, land_surveys.get_survey, _CODE_ONLY),
             _cf.status_leaf(
                 "status",
                 "draft -> verified (second person) -> locked",
                 "survey",
-                land.set_survey_status,
-                land.SURVEY_STATUSES,
+                land_surveys.set_survey_status,
+                land_surveys.SURVEY_STATUSES,
                 (_ON,),
             ),
             lines_report_command(
