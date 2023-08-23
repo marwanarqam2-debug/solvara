@@ -1462,6 +1462,133 @@ critical 7 days, high 30, medium 90, low 180, none 365.
   self-sufficiency (solar share of supply) over confirmed/locked
   days, per site and month.
 
+## Black-start, islanding and resilience
+
+- `blackstart add CODE --site SITE --asset ASSET
+  --source-kind battery|grid_forming_inverter|diesel_genset|gas_turbine|hydro_turbine|other
+  --cranking-kw KW --cranking-kwh KWH --start-seconds N
+  --fuel-kind none|diesel|gas|hydrogen|battery_charge
+  [--min-reserve-percent PCT]` — one unit per asset; cranking power
+  and energy may not exceed the asset rating/capacity, and the fuel
+  kind must match the source kind. Starts registered.
+  `blackstart list [--site SITE] [--asset ASSET] [--status STATUS]
+  [--source-kind KIND] [--fuel-kind KIND]`, `blackstart show CODE` —
+  path/check rollups, sustained cranking minutes and rating share
+  included.
+- `blackstart status CODE
+  registered|available|unavailable|maintenance|retired` — available
+  requires an approved cranking path; retiring is refused while an
+  approved path or open restoration step references the unit.
+- `blackstart report --as-of DATE [--site SITE] [--within-days N]` —
+  latest verified readiness check per unit; exits `1` while any
+  available unit is stale, failing or unchecked.
+- `crankpath add CODE --unit UNIT
+  --path-kind aux_supply|station_service|feeder_energisation|transformer_energisation|other
+  --voltage-kv KV --max-load-kw KW [--losses-percent PCT]
+  [--switching-steps N] [--target-asset ASSET]` — starts draft;
+  delivered power after losses is derived. `crankpath list
+  [--unit UNIT] [--site SITE] [--status STATUS] [--path-kind KIND]`,
+  `crankpath show CODE`.
+- `crankpath status CODE draft|approved|suspended|retired [--on DATE]`
+  — approval is second-person and refused while the path cannot
+  carry the unit's full cranking power after losses.
+- `islandzone add CODE --site SITE --name NAME
+  --zone-kind microgrid|campus|industrial|community|other
+  --voltage-kv KV [--frequency-hz HZ] --max-load-kw KW
+  [--min-generation-kw KW]` — starts planned. `islandzone list
+  [--site SITE] [--status STATUS] [--zone-kind KIND]`,
+  `islandzone show CODE` — tier demand, headroom and cranking cover
+  included.
+- `islandzone status CODE
+  planned|islandable|islanded|grid_connected|retired` — islandable
+  requires active tier-1 load covered by available cranking power;
+  islanded requires an open islanding event; retired is refused
+  while islanded or referenced by an approved sequence.
+- `islandzone balance [--site SITE] [--status STATUS]` — tier demand
+  against available cranking power per zone; exits `1` while an
+  islandable zone cannot cover tier 1.
+- `critload add CODE --zone ZONE --tier 1|2|3 --load-name NAME
+  --demand-kw KW --shed-priority N` — shed priority is unique in the
+  zone (tier 1 last, 900-999; tier 3 first, 1-499) and active demand
+  may never exceed the zone ceiling. `critload list [--zone ZONE]
+  [--site SITE] [--status STATUS]`, `critload show CODE`.
+- `critload status CODE active|suspended|retired` — tier-1 load
+  cannot be suspended; reactivation rechecks the zone ceiling.
+- `sequence add CODE --site SITE [--zone ZONE] --name NAME
+  --trigger-kind total_blackout|partial_blackout|islanding|planned_test|other
+  --target-minutes N` — starts draft. `sequence list [--site SITE]
+  [--zone ZONE] [--status STATUS] [--trigger-kind KIND]`,
+  `sequence show CODE` — step counts, estimate and critical path
+  included.
+- `sequence status CODE
+  draft|approved|active|completed|aborted|superseded [--on DATE]
+  [--at TIMESTAMP]` — approval is second-person and gated on
+  contiguous steps, a unit start before load pickup, and the
+  estimate fitting the target; completion requires every step
+  settled.
+- `sequence plan CODE` — ordered steps, critical path and referenced
+  plant state; exits `1` while over target or non-contiguous.
+- `seqstep add CODE --sequence SEQUENCE --order N
+  --action-kind start_unit|energise_feeder|pickup_load|synchronise|switching|verify|other
+  --estimated-minutes N [--unit UNIT] [--zone ZONE] [--load-tier 1|2|3]
+  [--depends-on N]` — draft sequences only; order is unique in the
+  sequence. `seqstep list [--sequence SEQUENCE] [--unit UNIT]
+  [--zone ZONE] [--status STATUS] [--action-kind KIND]`,
+  `seqstep show CODE`.
+- `seqstep status CODE pending|in_progress|done|skipped|failed
+  [--at TIMESTAMP]` — steps execute only in an active sequence, in
+  order, with dependencies done; unit starts and tier-1 pickups
+  cannot be skipped; failed steps retry via pending.
+- `drill add CODE --site SITE [--zone ZONE] [--sequence SEQUENCE]
+  --drill-kind black_start|islanding|load_shed|restoration|tabletop
+  --scheduled-on DATE` — islanding/load-shed drills name a zone,
+  restoration drills a sequence. `drill list [--site SITE]
+  [--zone ZONE] [--sequence SEQUENCE] [--status STATUS]
+  [--drill-kind KIND] [--result RESULT]`, `drill show CODE`.
+- `drill status CODE scheduled|conducted|signed_off|cancelled
+  [--on DATE] [--result pass|fail|partial] [--duration-minutes N]` —
+  conducting records result and duration; sign-off is second-person
+  (neither creator nor conductor) and a failed/partial drill needs a
+  remediation first.
+- `drill summary --as-of DATE [--site SITE] [--from DATE] [--to DATE]`
+  — pass rate by kind, unremediated failures and overdue
+  remediations; exits `1` while either needs attention.
+- `remediation add CODE --drill DRILL --title TITLE --owner OWNER
+  --due-on DATE [--severity minor|major|critical]` — only against a
+  conducted fail/partial drill. `remediation list [--drill DRILL]
+  [--site SITE] [--status STATUS] [--severity SEVERITY]`,
+  `remediation show CODE`.
+- `remediation status CODE open|in_progress|completed|waived
+  [--on DATE]` — closing is second-person; critical actions cannot
+  be waived.
+- `readiness add CODE --unit UNIT --checked-on DATE --checker NAME
+  --stored-kwh KWH [--fuel-percent PCT] [--charge-percent PCT]
+  [--runtime-minutes N]` — the level reported must match the unit's
+  fuel kind; pass/fail against reserve and cranking energy is
+  derived. `readiness list [--unit UNIT] [--site SITE]
+  [--status STATUS]`, `readiness show CODE`.
+- `readiness status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person and only verified checks count as
+  evidence; voiding clears the verification stamps.
+- `islandevent add CODE --zone ZONE
+  --cause grid_fault|planned|drill|storm|other --started-at TIMESTAMP
+  --peak-load-kw KW [--load-shed-kw KW] [--tiers-shed 0|2|3]` —
+  islands the zone in the same transaction; shed watts must match
+  the tier order (tier 3 first, tier 1 never) and cover any peak
+  above the zone ceiling. `islandevent list [--zone ZONE]
+  [--site SITE] [--status STATUS] [--cause CAUSE]`,
+  `islandevent show CODE`.
+- `islandevent status CODE islanded|resynchronised|failed
+  [--at TIMESTAMP] [--served-kwh KWH] [--unserved-kwh KWH]
+  [--load-shed-kw KW] [--tiers-shed 0|2|3]` — closing returns the
+  zone to grid-connected and balances served/unserved energy.
+- `islandevent ledger [--site SITE] [--zone ZONE] [--from DATE]
+  [--to DATE]` — islanding history with served share and shed
+  totals; exits `1` while open or failed events exist.
+- `resilience coverage --as-of DATE [--within-days N]` — per site,
+  whether an available unit, an approved sequence and a recent
+  passed drill all exist; exits `1` while any site is uncovered.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,
