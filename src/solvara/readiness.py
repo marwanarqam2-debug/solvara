@@ -160,15 +160,15 @@ def add_check(
         unit = blackstart.require_live_unit(store, unit_code)
         fuel_kind = str(unit["fuel_kind"])
         if fuel_kind == "battery_charge":
-            if charge_level_bp is None:
-                raise ValidationError(
-                    f"unit {unit_code} holds charge; the check must" " report charge_level",
-                    code="charge_level_required",
-                )
             if fuel_level_bp is not None:
                 raise ValidationError(
                     f"unit {unit_code} holds charge, not fuel",
                     code="fuel_level_not_applicable",
+                )
+            if charge_level_bp is None:
+                raise ValidationError(
+                    f"unit {unit_code} holds charge; the check must" " report charge_level",
+                    code="charge_level_required",
                 )
             if runtime_minutes:
                 raise ValidationError(
@@ -184,15 +184,15 @@ def add_check(
                     code="stored_above_capacity",
                 )
         elif fuel_kind in ("diesel", "gas", "hydrogen"):
-            if fuel_level_bp is None:
-                raise ValidationError(
-                    f"unit {unit_code} burns {fuel_kind}; the check must" " report fuel_level",
-                    code="fuel_level_required",
-                )
             if charge_level_bp is not None:
                 raise ValidationError(
                     f"unit {unit_code} burns {fuel_kind}, it holds no charge",
                     code="charge_level_not_applicable",
+                )
+            if fuel_level_bp is None:
+                raise ValidationError(
+                    f"unit {unit_code} burns {fuel_kind}; the check must" " report fuel_level",
+                    code="fuel_level_required",
                 )
         else:
             if fuel_level_bp is not None or charge_level_bp is not None:
@@ -289,7 +289,7 @@ def set_check_status(
 def latest_verified_check(store: Store, unit_code: str) -> Payload | None:
     """Newest verified check for a unit, presented, or None."""
     row = store.fetch_one(
-        "SELECT code FROM readiness_checks"
+        "SELECT readiness_checks.code AS code FROM readiness_checks"
         " JOIN blackstart_units"
         "   ON blackstart_units.id = readiness_checks.unit_id"
         " WHERE blackstart_units.code = ?"
