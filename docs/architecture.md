@@ -182,3 +182,19 @@ community-benefit commands out of `cli_land.py` into
 `ev_faults.py`, at their existing seams, and the optional
 site-filter check shared by the report modules now lives once in
 `sites.check_site_filter`.
+Black-start and islanding resilience (`blackstart.py`,
+`cranking_paths.py`, `islanding.py`, `island_events.py`,
+`restoration.py`, `restoration_steps.py`, `drills.py`,
+`readiness.py`, `resilience_reports.py`, schema v35) registers the
+plant that can start without the grid and the zones that can run
+without it. A unit's cranking promise is bounded by its asset
+rating and capacity, a cranking path is approved (second person)
+only when it carries full cranking power after losses, and a zone
+is islandable only when available cranking covers its tier-1 load.
+Load tiers shed in order — tier 3, then tier 2, never tier 1 — and
+event accounting enforces that order in exact watts. Restoration
+sequences are approved against contiguous steps, a unit start
+before load pickup and their target duration, then executed under
+ordering guards; drills sign off second-person with remediation
+owned before closure, and readiness is derived from the latest
+verified fuel/charge check rather than stored as a flag.

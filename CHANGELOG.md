@@ -54,6 +54,18 @@ Keep a Changelog; versions follow semantic versioning.
   `entity_present.py` (field specs/presenters), `entity_lifecycle.py`
   (status transitions) and `entity_decisions.py` (dated second-person
   decisions), re-exported from `entity.py`; no behaviour change.
+## [0.42.0] - 2023-12-24
+
+### Added
+
+- Black-start and islanding resilience (schema v35): black-start
+  units bounded by asset rating/capacity, cranking paths with
+  second-person approval against delivered power, islandable zones
+  with critical-load tiers and ceiling guards, restoration
+  sequences/steps with approval and ordering guards, resilience
+  drills with second-person sign-off and remediations, fuel/charge
+  readiness checks, islanding events with tier-ordered load-shed
+  accounting, and readiness/balance/coverage reporting.
 
 ## [0.39.0] - 2023-12-24
 
