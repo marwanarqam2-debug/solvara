@@ -2094,7 +2094,9 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 note TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
-                CHECK ((status = 'draft') = (approved_by IS NULL)),
+                CHECK (status != 'draft' OR approved_by IS NULL),
+                CHECK (status NOT IN ('approved','suspended')
+                    OR approved_by IS NOT NULL),
                 CHECK ((approved_by IS NULL) = (approved_on IS NULL))
             )
             """,
@@ -2170,7 +2172,9 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 note TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
-                CHECK ((status = 'draft') = (approved_by IS NULL)),
+                CHECK (status != 'draft' OR approved_by IS NULL),
+                CHECK (status NOT IN ('approved','active','completed','aborted')
+                    OR approved_by IS NOT NULL),
                 CHECK ((approved_by IS NULL) = (approved_on IS NULL)),
                 CHECK (status NOT IN ('active','completed','aborted')
                     OR started_at IS NOT NULL),
