@@ -1955,7 +1955,7 @@ FINAL_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             CREATE TABLE flex_settlements (
                 id INTEGER PRIMARY KEY,
                 code TEXT NOT NULL UNIQUE,
-                event_id INTEGER NOT NULL UNIQUE REFERENCES flex_events(id),
+                event_id INTEGER NOT NULL REFERENCES flex_events(id),
                 committed_w INTEGER NOT NULL CHECK (committed_w > 0),
                 instructed_w INTEGER NOT NULL CHECK (instructed_w > 0),
                 delivered_w INTEGER NOT NULL,
