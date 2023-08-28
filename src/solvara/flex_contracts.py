@@ -267,16 +267,6 @@ def set_contract_status(
         if target == "active":
             _check_activation(store, actor, row)
             if row["approved_by"] is None:
-                if day < str(row["starts_on"]):
-                    # Approval may precede the start; it may not be
-                    # backdated before the contract was drafted into
-                    # existence, which created_at records.
-                    created_day = str(row["created_at"])[:10]
-                    if day < created_day:
-                        raise ValidationError(
-                            f"approved_on {day} precedes contract creation {created_day}",
-                            code="approved_before_creation",
-                        )
                 extra = {"approved_by": actor, "approved_on": day}
         if target in ("suspended", "expired", "terminated"):
             open_event = store.fetch_one(
