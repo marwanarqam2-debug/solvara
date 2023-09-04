@@ -161,3 +161,22 @@ before load pickup and their target duration, then executed under
 ordering guards; drills sign off second-person with remediation
 owned before closure, and readiness is derived from the latest
 verified fuel/charge check rather than stored as a flag.
+
+Demand flexibility and aggregation (`flexibility.py`, `flex_loads.py`,
+`flex_contracts.py`, `flex_events.py`, `flex_dispatch.py`,
+`flex_baseline.py`, `flex_measurements.py`, `flex_settlements.py`,
+`flex_reports.py`, schema v36) sells enrolled flexible demand
+through aggregator contracts. A portfolio fixes its baseline
+methodology (rolling average, X-of-Y, meter-before/after) before any
+event exists, and baselines are frozen per load before measurement,
+so settlement cannot shop for a friendlier counterfactual. Dispatch
+allocates by ramp over loads eligible by window, duration, ramp and
+recovery, and rolls back whole when eligible capacity is short.
+Delivery is signed and direction-aware against the frozen baseline;
+settlement pays availability on committed kW-hours, utilisation on
+delivered energy capped at the instruction, and charges a
+threshold-shortfall penalty, confirmed second-person before the
+event counts as settled. Schema migrations now split by version
+range across `migrations_mid.py` (8-13), `migrations_late.py`
+(14-21) and `migrations_final.py` (22+), assembled in `schema.py`
+with contiguity checked on apply.
