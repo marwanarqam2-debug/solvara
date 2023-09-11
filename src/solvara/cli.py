@@ -31,6 +31,7 @@ from solvara import (
     cli_decommissioning,
     cli_documents,
     cli_ev,
+    cli_flexibility,
     cli_flicker,
     cli_forecasting,
     cli_grid,
@@ -124,6 +125,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_blackstart.register,
     cli_resilience.register,
     cli_restoration.register,
+    cli_flexibility.register,
 )
 
 
@@ -318,6 +320,14 @@ _MUTATING_BY_GROUP: dict[str, tuple[str, ...]] = {
     "remediation": ("add", "status"),
     "readiness": ("add", "status"),
     "islandevent": ("add", "status"),
+    "flexportfolio": ("add", "status"),
+    "flexload": ("add", "status"),
+    "flexcontract": ("add", "status"),
+    "flexevent": ("add", "status", "baseline"),
+    "flexdispatch": ("status",),
+    "flexsample": ("add",),
+    "flexmeasure": ("add",),
+    "flexsettle": ("add", "status"),
     "user": ("add", "status"),
     "import": ("",),
     "restore": ("",),

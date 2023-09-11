@@ -1806,6 +1806,106 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   whether an available unit, an approved sequence and a recent
   passed drill all exist; exits `1` while any site is uncovered.
 
+## Demand flexibility and aggregation
+
+- `flexportfolio add CODE --site SITE --name NAME --aggregator NAME
+  [--region TEXT] [--baseline-method rolling_average|x_of_y|meter_before_after]
+  [--baseline-days N] [--baseline-x-days N]
+  [--adjustment-cap-percent PCT] [--min-notice-minutes N]
+  [--max-event-minutes N]` — a portfolio declares its baseline
+  methodology up front; `x_of_y` requires X, other methods refuse
+  it. `flexportfolio list [--site SITE] [--status STATUS]
+  [--baseline-method METHOD] [--aggregator NAME]`,
+  `flexportfolio show CODE` — capacity rollups count active loads
+  only, by direction.
+- `flexportfolio status CODE draft|active|suspended|retired` —
+  activation needs active load capacity; suspending or retiring is
+  refused while an event is dispatched, retiring also while a
+  contract is live.
+- `flexportfolio report CODE [--from DATE] [--to DATE]` — capacity
+  by kind/direction, event performance, availability, utilisation,
+  penalties and net settlement; exits `1` while a confirmed
+  settlement underperformed its contract threshold.
+- `flexload add CODE --portfolio PORTFOLIO --load-name NAME
+  --load-kind KIND --direction reduce|increase|shift
+  --enrolled-kw KW --baseline-kw KW --enrolled-on DATE
+  [--customer-ref REF] [--ramp-minutes N] [--max-duration-minutes N]
+  [--recovery-minutes N] [--window-start-minute N]
+  [--window-end-minute N]` — a reduce/shift load cannot enrol more
+  than its baseline demand; the availability window is minutes of
+  day and overnight windows are refused. `flexload list
+  [--portfolio PORTFOLIO] [--site SITE] [--status STATUS]
+  [--direction DIRECTION] [--load-kind KIND]`, `flexload show CODE`.
+- `flexload status CODE enrolled|active|suspended|withdrawn` — a
+  load under live dispatch cannot suspend or withdraw.
+- `flexcontract add CODE --portfolio PORTFOLIO --counterparty NAME
+  --market capacity|balancing|wholesale|distribution|ancillary
+  --starts-on DATE --ends-on DATE --committed-kw KW
+  --availability-usd-per-kw-hour PRICE --utilisation-usd-per-kwh PRICE
+  [--penalty-percent PCT] [--threshold-percent PCT]
+  [--penalty-cap-usd USD]` — prices are exact micro-cents.
+  `flexcontract list [--portfolio PORTFOLIO] [--site SITE]
+  [--status STATUS] [--market MARKET] [--counterparty NAME]`,
+  `flexcontract show CODE`.
+- `flexcontract status CODE draft|active|suspended|expired|terminated
+  [--on DATE]` — activation is second-person, needs an active
+  portfolio, committed watts within active capacity, and no
+  overlapping live contract for the same portfolio and market;
+  open events block suspend/expire/terminate.
+- `flexsample add CODE --load LOAD --sample-on DATE --avg-kw KW
+  [--excluded --exclusion-reason TEXT]` — one sample per load per
+  day; exclusion needs a reason. `flexsample list [--load LOAD]
+  [--portfolio PORTFOLIO] [--excluded yes|no]`, `flexsample show CODE`.
+- `flexevent add CODE --contract CONTRACT
+  --direction reduce|increase|shift --starts-at TIMESTAMP
+  --ends-at TIMESTAMP --target-kw KW` — target within commitment
+  and active direction capacity, window inside contract dates and
+  the portfolio duration cap, no overlap with a live event for the
+  portfolio. `flexevent list [--contract CONTRACT]
+  [--portfolio PORTFOLIO] [--site SITE] [--status STATUS]
+  [--direction DIRECTION]`, `flexevent show CODE`.
+- `flexevent status CODE
+  scheduled|dispatched|completed|measured|cancelled [--at TIMESTAMP]`
+  — dispatch needs `--at` at least the portfolio notice before the
+  start and allocates greedily by ramp over eligible loads
+  (window, duration, ramp, recovery), rolling back whole if
+  eligible capacity is short; completion cannot precede the end;
+  measured needs every non-opted-out dispatch measured; cancelling
+  a dispatched event fails its live dispatches. Settling is only
+  by confirming the settlement.
+- `flexevent baseline CODE [--adjustment-percent PCT]` — freezes
+  per-load baselines by the declared methodology (rolling mean, or
+  the X highest of Y sample days); insufficient samples and
+  adjustments beyond the cap are refused, never clamped or
+  averaged around. Meter-before/after baselines are recorded at
+  measurement instead.
+- `flexdispatch list [--event EVENT] [--load LOAD] [--status STATUS]`,
+  `flexdispatch show CODE`.
+- `flexdispatch status CODE acknowledged|opted_out|failed
+  [--at TIMESTAMP]` — acknowledgement needs `--at` no later than
+  the event start, while the event is dispatched.
+- `flexbaseline list [--event EVENT] [--load LOAD]`,
+  `flexbaseline show CODE` — frozen baselines, read-only.
+- `flexmeasure add CODE --event EVENT --load LOAD --actual-kw KW
+  [--before-kw KW --after-kw KW]` — only an acknowledged dispatch
+  on a completed event, against its frozen baseline; delivery is
+  direction-aware and may be negative. `flexmeasure list
+  [--event EVENT] [--load LOAD]`, `flexmeasure show CODE`.
+- `flexsettle add CODE --event EVENT` — drafts the settlement for a
+  measured event: availability on committed kW-hours, utilisation
+  on delivered energy capped at the instruction, and a shortfall
+  penalty below the contract threshold. `flexsettle list
+  [--event EVENT] [--contract CONTRACT] [--portfolio PORTFOLIO]
+  [--status STATUS]`, `flexsettle show CODE`.
+- `flexsettle status CODE confirmed|paid|void [--on DATE]
+  [--reason TEXT]` — confirmation is second-person (neither the
+  settlement creator nor the event dispatcher) and settles the
+  event; voiding needs a reason and reopens a confirmed event to
+  measured; paid is final.
+- `flexreport summary [--site SITE] [--from DATE] [--to DATE]` —
+  per-portfolio capacity, performance and settlement totals; exits
+  `1` while any confirmed settlement underperformed.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,

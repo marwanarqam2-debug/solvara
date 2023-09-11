@@ -54,6 +54,29 @@ Keep a Changelog; versions follow semantic versioning.
   `entity_present.py` (field specs/presenters), `entity_lifecycle.py`
   (status transitions) and `entity_decisions.py` (dated second-person
   decisions), re-exported from `entity.py`; no behaviour change.
+## [0.43.0] - 2023-12-24
+
+### Added
+
+- Demand flexibility and aggregation (schema v36): flexible load
+  portfolios with declared baseline methodology (rolling average,
+  X-of-Y, meter-before/after), enrolled loads bounded by baseline
+  demand with ramp/duration/recovery/availability windows,
+  aggregator contracts with second-person approval, capacity and
+  overlap guards, flexibility events with notice-checked dispatch
+  allocation that rolls back whole, frozen per-load baselines,
+  direction-aware response measurement, and event settlement
+  (availability payments, utilisation capped at the instruction,
+  threshold-shortfall performance penalties) confirmed by a second
+  person, plus portfolio reporting.
+
+### Changed
+
+- Schema migrations split by version range: versions 22+ moved
+  from `migrations_late.py` to the new `migrations_final.py`
+  (14-21 stay in `migrations_late.py`); assembly and contiguity
+  are unchanged.
+
 ## [0.42.0] - 2023-12-24
 
 ### Added

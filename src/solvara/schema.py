@@ -7,6 +7,7 @@ Never edit a shipped migration; add the next version instead.
 
 from __future__ import annotations
 
+from solvara.migrations_final import FINAL_MIGRATIONS
 from solvara.migrations_late import LATE_MIGRATIONS
 from solvara.migrations_mid import MID_MIGRATIONS
 
@@ -373,6 +374,6 @@ _EARLY_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
     ),
 )
 
-MIGRATIONS = _EARLY_MIGRATIONS + MID_MIGRATIONS + LATE_MIGRATIONS
+MIGRATIONS = _EARLY_MIGRATIONS + MID_MIGRATIONS + LATE_MIGRATIONS + FINAL_MIGRATIONS
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
