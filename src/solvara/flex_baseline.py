@@ -262,7 +262,7 @@ def compute_baselines(store: Store, actor: str, event_code: str, adjustment_bp: 
         total_w = 0
         for index, dispatch in enumerate(dispatches, start=1):
             load = load_row(store, str(dispatch["load_code"]))
-            raw_w, used = _sample_baseline_w(store, load, event_day, portfolio)  # type: ignore[arg-type]
+            raw_w, used = _sample_baseline_w(store, load, event_day, portfolio)
             baseline_w = half_up_div(raw_w * (10_000 + adjustment_bp), 10_000)
             total_w += baseline_w
             code = f"{event_code}-B{index:02d}"

@@ -192,7 +192,7 @@ def portfolio_report(
             }
             for contract in contracts
         ],
-        "underperforming": figures["underperforming_count"] > 0,  # type: ignore[operator]
+        "underperforming": figures["underperforming_count"] > 0,
     }
 
 
@@ -218,7 +218,7 @@ def summary_report(
         presented["id"] = portfolio_row(store, code)["id"]
         portfolios.append(_portfolio_figures(store, presented, start, end))
     totals = {
-        key: sum(int(p[key]) for p in portfolios)  # type: ignore[arg-type]
+        key: sum(int(p[key]) for p in portfolios)
         for key in (
             "active_capacity_w",
             "committed_w",
