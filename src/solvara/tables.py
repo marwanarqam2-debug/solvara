@@ -130,6 +130,12 @@ TABLE_ORDER = (
     "drill_remediations",
     "readiness_checks",
     "islanding_events",
+    "ldes_units",
+    "ldes_contracts",
+    "ldes_cycles",
+    "ldes_dispatches",
+    "ldes_augmentations",
+    "ldes_readings",
     "users",
     "audit_log",
 )
