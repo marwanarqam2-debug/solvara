@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from solvara import cli_fields as _cf
-from solvara import ev_charging, ev_depot, ev_fleet, ev_reports
+from solvara import ev_charging, ev_depot, ev_fleet, ev_reports, ev_v2g
 from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.cli_fields import FieldSpec
 from solvara.render import Payload, table
@@ -508,7 +508,7 @@ def _v2g_group(sub: SubParsers) -> None:
                 "add",
                 "schedule a v2g dispatch commitment",
                 *dispatch,
-                ev_charging.add_dispatch,
+                ev_v2g.add_dispatch,
                 (
                     _CODE,
                     _VEHICLE_REQ,
@@ -530,27 +530,27 @@ def _v2g_group(sub: SubParsers) -> None:
                 "list v2g dispatches with fulfilment and revenue",
                 "v2g_dispatches",
                 _DISPATCH,
-                ev_charging.list_dispatches,
+                ev_v2g.list_dispatches,
                 (
                     _VEHICLE_FILTER,
                     _CHARGER_FILTER,
                     _SITE_FILTER,
-                    _F("--status", choices=ev_charging.DISPATCH_STATUSES),
+                    _F("--status", choices=ev_v2g.DISPATCH_STATUSES),
                 ),
             ),
-            _R("show", "show one v2g dispatch", *dispatch, ev_charging.get_dispatch, (_CODE,)),
+            _R("show", "show one v2g dispatch", *dispatch, ev_v2g.get_dispatch, (_CODE,)),
             _E(
                 "dispatch",
                 "approve and dispatch (second person)",
                 *dispatch,
-                ev_charging.dispatch_dispatch,
+                ev_v2g.dispatch_dispatch,
                 (_CODE, _F("--at")),
             ),
             _E(
                 "complete",
                 "complete a dispatch with delivered energy",
                 *dispatch,
-                ev_charging.complete_dispatch,
+                ev_v2g.complete_dispatch,
                 (
                     _CODE,
                     _F("--delivered-kwh", kw="delivered_wh", conv=energy("delivered"), **REQ),
@@ -560,14 +560,14 @@ def _v2g_group(sub: SubParsers) -> None:
                 "fail",
                 "mark a dispatched commitment failed",
                 *dispatch,
-                ev_charging.fail_dispatch,
+                ev_v2g.fail_dispatch,
                 (_CODE,),
             ),
             _E(
                 "cancel",
                 "cancel a scheduled or dispatched commitment",
                 *dispatch,
-                ev_charging.cancel_dispatch,
+                ev_v2g.cancel_dispatch,
                 (_CODE,),
             ),
             lines_report_command(

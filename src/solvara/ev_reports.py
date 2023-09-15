@@ -10,7 +10,7 @@ exits 1 while a critical fault has been open beyond the allowance.
 
 from __future__ import annotations
 
-from solvara import entity, ev_charging, ev_depot, ev_fleet
+from solvara import entity, ev_charging, ev_depot, ev_fleet, ev_v2g
 from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.sites import check_site_filter
@@ -158,7 +158,7 @@ def v2g_report(
     start, end = day_window(from_on, to_on)
     rows = [
         row
-        for row in ev_charging.list_dispatches(
+        for row in ev_v2g.list_dispatches(
             store, site_code=site_code, charger_code=charger_code, vehicle_code=vehicle_code
         )
         if _between(str(row["starts_at"])[:10], start, end)
@@ -166,7 +166,7 @@ def v2g_report(
     completed = [row for row in rows if row["status"] == "completed"]
     by_status = {
         f"{status}_dispatches": sum(1 for row in rows if row["status"] == status)
-        for status in ev_charging.DISPATCH_STATUSES
+        for status in ev_v2g.DISPATCH_STATUSES
     }
     return {
         **_report_head(site_code, charger_code, vehicle_code, start, end),
