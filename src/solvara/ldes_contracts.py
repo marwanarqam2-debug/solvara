@@ -363,13 +363,16 @@ def set_augmentation_status(
                 " a second person must approve the spend",
             )
             extra = {"approved_by": actor, "approved_on": day}
-        if target == "in_progress" and row["kind"] != "capacity_test":
-            if unit["status"] not in ("maintenance", "suspended", "commissioning"):
-                raise ConflictError(
-                    f"unit {row['unit_code']} is {unit['status']}; augmentation"
-                    " work needs it in maintenance, suspended or commissioning",
-                    code="unit_in_service",
-                )
+        if (
+            target == "in_progress"
+            and row["kind"] != "capacity_test"
+            and unit["status"] not in ("maintenance", "suspended", "commissioning")
+        ):
+            raise ConflictError(
+                f"unit {row['unit_code']} is {unit['status']}; augmentation"
+                " work needs it in maintenance, suspended or commissioning",
+                code="unit_in_service",
+            )
         if target == "completed":
             if capacity_after_wh is None:
                 raise ValidationError(
