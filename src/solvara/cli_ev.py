@@ -7,7 +7,7 @@ register through here.
 from __future__ import annotations
 
 from solvara import cli_fields as _cf
-from solvara import ev_charging, ev_fleet, ev_reports
+from solvara import ev_charging, ev_faults, ev_fleet, ev_reports
 from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.cli_ev_v2g import register_v2g
 from solvara.cli_fields import FieldSpec
@@ -165,12 +165,12 @@ def _charger_group(sub: SubParsers) -> None:
                 "fault-add",
                 "report a charger fault; charger leaves service",
                 *fault,
-                ev_fleet.report_fault,
+                ev_faults.report_fault,
                 (
                     _CODE,
                     _CHARGER_REQ,
                     _F("--reported-on", **REQ),
-                    _F("--severity", choices=ev_fleet.FAULT_SEVERITIES, **REQ),
+                    _F("--severity", choices=ev_faults.FAULT_SEVERITIES, **REQ),
                     _F("--description", **REQ),
                     _F("--note", conv=or_empty),
                 ),
@@ -180,21 +180,21 @@ def _charger_group(sub: SubParsers) -> None:
                 "list charger faults with downtime",
                 "charger_faults",
                 _FAULT,
-                ev_fleet.list_faults,
+                ev_faults.list_faults,
                 (
                     _CHARGER_FILTER,
                     _SITE_FILTER,
-                    _F("--status", choices=ev_fleet.FAULT_STATUSES),
-                    _F("--severity", choices=ev_fleet.FAULT_SEVERITIES),
+                    _F("--status", choices=ev_faults.FAULT_STATUSES),
+                    _F("--severity", choices=ev_faults.FAULT_SEVERITIES),
                 ),
             ),
-            _R("fault-show", "show one charger fault", *fault, ev_fleet.get_fault, (_CODE,)),
+            _R("fault-show", "show one charger fault", *fault, ev_faults.get_fault, (_CODE,)),
             _lifecycle(
                 "fault-status",
                 "open/in_repair/resolved (resolution restores the charger)",
                 "charger_fault",
-                ev_fleet.set_fault_status,
-                ev_fleet.FAULT_STATUSES,
+                ev_faults.set_fault_status,
+                ev_faults.FAULT_STATUSES,
                 (_ON,),
             ),
             lines_report_command(

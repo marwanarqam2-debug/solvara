@@ -10,7 +10,7 @@ exits 1 while a critical fault has been open beyond the allowance.
 
 from __future__ import annotations
 
-from solvara import entity, ev_charging, ev_depot, ev_fleet, ev_v2g
+from solvara import entity, ev_charging, ev_depot, ev_faults, ev_fleet, ev_v2g
 from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.sites import check_site_filter
@@ -225,7 +225,7 @@ def charger_utilisation(
             > 0
         ]
         downtime_days = 0
-        for fault in ev_fleet.list_faults(store, charger_code=str(charger["code"])):
+        for fault in ev_faults.list_faults(store, charger_code=str(charger["code"])):
             reported = parse_day(str(fault["reported_on"]), "reported_on")
             resolved = (
                 parse_day(str(fault["resolved_on"]), "resolved_on")
@@ -331,7 +331,7 @@ def fault_aging(
     if max_age_days < 0:
         raise ValidationError("max_age_days must not be negative", code="negative_value")
     rows: list[Payload] = []
-    for fault in ev_fleet.list_faults(store, site_code=site_code):
+    for fault in ev_faults.list_faults(store, site_code=site_code):
         if fault["status"] == "resolved":
             continue
         age = (day - parse_day(str(fault["reported_on"]), "reported_on")).days
