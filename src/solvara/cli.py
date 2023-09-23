@@ -37,6 +37,7 @@ from solvara import (
     cli_indexation,
     cli_insurance,
     cli_land,
+    cli_ldes,
     cli_lease,
     cli_maintenance,
     cli_market,
@@ -114,6 +115,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_blackstart.register,
     cli_resilience.register,
     cli_restoration.register,
+    cli_ldes.register,
 )
 
 
@@ -289,6 +291,12 @@ _MUTATING_BY_GROUP: dict[str, tuple[str, ...]] = {
     "remediation": ("add", "status"),
     "readiness": ("add", "status"),
     "islandevent": ("add", "status"),
+    "ldes": ("add", "status"),
+    "ldescycle": ("add", "status"),
+    "ldesdispatch": ("add", "status"),
+    "ldescontract": ("add", "status"),
+    "ldesaugment": ("add", "status"),
+    "ldesreading": ("add", "status"),
     "user": ("add", "status"),
     "import": ("",),
     "restore": ("",),
