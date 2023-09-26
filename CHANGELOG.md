@@ -5,6 +5,28 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.44.0] - 2023-12-24
+
+### Added
+
+- Long-duration energy storage (schema v37): thermal,
+  compressed-air, gravity, liquid-air and pumped-hydro units with
+  exact stored-energy inventory inside a usable SoC band,
+  charge/discharge cycles with round-trip efficiency accounting
+  and SoC continuity, dispatch schedules versus realised delivery
+  with exact settlement, capacity contracts that never overcommit
+  plant, degradation and augmentation works under segregation of
+  duties, second-person inventory readings, and fleet, efficiency,
+  dispatch and contract-cover reporting.
+
+### Changed
+
+- Split oversized modules at real seams, behaviour unchanged:
+  V2G dispatches out of `ev_charging` (and its CLI out of
+  `cli_ev`), charger faults out of `ev_fleet`, hydrogen offtake
+  and quality CLI out of `cli_hydrogen`, and community/grazing
+  CLI out of `cli_land`.
+
 ## [0.42.0] - 2023-12-24
 
 ### Added

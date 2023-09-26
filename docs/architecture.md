@@ -157,3 +157,20 @@ before load pickup and their target duration, then executed under
 ordering guards; drills sign off second-person with remediation
 owned before closure, and readiness is derived from the latest
 verified fuel/charge check rather than stored as a flag.
+
+Long-duration storage (`ldes.py`, `ldes_readings.py`,
+`ldes_cycles.py`, `ldes_dispatch.py`, `ldes_contracts.py`,
+`ldes_reports.py`, schema v37) registers thermal, compressed-air,
+gravity, liquid-air and pumped-hydro plant whose energy inventory
+is exact watt-hours against a degrading current capacity; state of
+charge is derived, never stored, and the usable SoC band is a hard
+bound nothing is clamped into. Cycles apply direction efficiency
+and move inventory transactionally with SoC continuity across the
+unit's schedule; dispatches are the commercial schedule, second
+person dispatched, settled in exact milli-cents against realised
+delivery and optionally linked to the physical cycle. Capacity
+contracts activate second-person without overcommitting discharge
+rating or capacity, augmentation works approve, execute out of
+service and complete under segregation of duties rewriting current
+capacity, and verified inventory readings reconcile the book
+figure to the measured plant.
