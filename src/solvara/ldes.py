@@ -281,7 +281,7 @@ def add_unit(
         "min_soc_bp": min_soc_bp,
         "max_soc_bp": max_soc_bp,
     }
-    check_inventory_bounds(probe, stored_wh)  # type: ignore[arg-type]
+    check_inventory_bounds(probe, stored_wh)
     with store.transaction():
         site = sites.require_open_site(store, site_code)
         return entity.create_row(

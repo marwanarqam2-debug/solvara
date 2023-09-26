@@ -15,7 +15,7 @@ from solvara import entity, sites, validate
 from solvara.errors import ValidationError
 from solvara.ldes import degraded_bp, list_units, round_trip_bp, unit_row
 from solvara.render import Payload
-from solvara.store import Store
+from solvara.store import Row, Store
 from solvara.timeutil import day_window, parse_day
 from solvara.units import format_cents, format_kwh, half_up_div, ratio_bp
 
@@ -124,7 +124,7 @@ def efficiency_report(
         # An unknown unit must refuse, not report an empty fleet.
         unit_row(store, unit_filter)
 
-    def summarise(cycles: list[dict[str, object]]) -> dict[str, object]:
+    def summarise(cycles: list[Row]) -> dict[str, object]:
         charged = sum(int(c["realised_energy_wh"]) for c in cycles if c["direction"] == "charge")
         discharged = sum(
             int(c["realised_energy_wh"]) for c in cycles if c["direction"] == "discharge"
@@ -152,19 +152,19 @@ def efficiency_report(
         by_unit.append(
             {
                 "unit": code,
-                **summarise(cycles),  # type: ignore[arg-type]
+                **summarise(cycles),
                 "nameplate_round_trip_bp": round_trip_bp(first),
                 "equivalent_cycles_bp": half_up_div(
                     discharged * 10_000, int(first["current_capacity_wh"])
                 ),
             }
         )
-    total = summarise(rows)  # type: ignore[arg-type]
+    total = summarise(rows)
     rte = total["round_trip_bp"]
     return {
         **total,
         "by_unit": by_unit,
-        "attention": rte is not None and int(rte) < RTE_ATTENTION_BP,  # type: ignore[arg-type]
+        "attention": isinstance(rte, int) and rte < RTE_ATTENTION_BP,
     }
 
 
