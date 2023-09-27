@@ -94,6 +94,31 @@ def check_overlap(store: Store, table: str, unit_id: object, start: str, end: st
         )
 
 
+def check_realised_cap(unit: Row, row: Row, realised_wh: int, label: str) -> None:
+    """Realised energy may not exceed the rating over the window."""
+    seconds = period_seconds(
+        parse_instant(str(row["starts_at"])), parse_instant(str(row["ends_at"]))
+    )
+    if realised_wh * 3600 > power_cap(unit, str(row["direction"])) * seconds:
+        raise ValidationError(
+            f"realised {realised_wh} Wh exceeds what unit {row['unit_code']}"
+            f" can move in the {label} window",
+            code="realised_above_rating",
+        )
+
+
+def variance_field(planned_column: str) -> entity.Field:
+    """Spec field: realised-versus-planned variance in bp, or null."""
+
+    def derive(row: Row) -> int | None:
+        if row["realised_energy_wh"] is None:
+            return None
+        planned = int(row[planned_column])
+        return ratio_bp(int(row["realised_energy_wh"]) - planned, planned)
+
+    return ("variance_bp", derive)
+
+
 _CYCLE_SELECT = (
     "SELECT ldes_cycles.*, ldes_units.code AS unit_code, sites.code AS site_code"
     " FROM ldes_cycles JOIN ldes_units ON ldes_units.id = ldes_cycles.unit_id"
@@ -121,15 +146,7 @@ _CYCLE_SPEC: entity.Spec = (
     "realised_energy_wh",
     entity.kwh_field("realised_energy_kwh", "realised_energy_wh", optional=True),
     "realised_stored_delta_wh",
-    (
-        "variance_bp",
-        lambda r: ratio_bp(
-            int(r["realised_energy_wh"]) - int(r["planned_energy_wh"]),
-            int(r["planned_energy_wh"]),
-        )
-        if r["realised_energy_wh"] is not None
-        else None,
-    ),
+    variance_field("planned_energy_wh"),
     (
         "loss_wh",
         lambda r: abs(int(r["realised_energy_wh"])) - abs(int(r["realised_stored_delta_wh"]))
@@ -276,15 +293,7 @@ def set_cycle_status(
                     "completing a cycle requires --realised-kwh", code="realised_required"
                 )
             require_non_negative(realised_energy_wh, "realised_energy")
-            seconds = period_seconds(
-                parse_instant(str(row["starts_at"])), parse_instant(str(row["ends_at"]))
-            )
-            if realised_energy_wh * 3600 > power_cap(unit, str(row["direction"])) * seconds:
-                raise ValidationError(
-                    f"realised {realised_energy_wh} Wh exceeds what unit"
-                    f" {row['unit_code']} can move in the cycle window",
-                    code="realised_above_rating",
-                )
+            check_realised_cap(unit, row, realised_energy_wh, "cycle")
             delta_wh = stored_delta_wh(
                 str(row["direction"]), realised_energy_wh, int(row["efficiency_bp"])
             )

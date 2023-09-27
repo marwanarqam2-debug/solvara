@@ -19,8 +19,9 @@ from solvara.ldes_cycles import (
     DIRECTIONS,
     check_overlap,
     check_power,
+    check_realised_cap,
     cycle_row,
-    power_cap,
+    variance_field,
     window_energy_wh,
 )
 from solvara.render import Payload
@@ -72,15 +73,7 @@ _DISPATCH_SPEC: entity.Spec = (
         if r["realised_energy_wh"] is not None
         else None,
     ),
-    (
-        "variance_bp",
-        lambda r: ratio_bp(
-            int(r["realised_energy_wh"]) - int(r["scheduled_energy_wh"]),
-            int(r["scheduled_energy_wh"]),
-        )
-        if r["realised_energy_wh"] is not None
-        else None,
-    ),
+    variance_field("scheduled_energy_wh"),
     "settled_milli_cents",
     (
         "settled_usd",
@@ -247,15 +240,7 @@ def set_dispatch_status(
                     "completing a dispatch requires --realised-kwh", code="realised_required"
                 )
             require_non_negative(realised_energy_wh, "realised_energy")
-            seconds = period_seconds(
-                parse_instant(str(row["starts_at"])), parse_instant(str(row["ends_at"]))
-            )
-            if realised_energy_wh * 3600 > power_cap(unit, str(row["direction"])) * seconds:
-                raise ValidationError(
-                    f"realised {realised_energy_wh} Wh exceeds what unit"
-                    f" {row['unit_code']} can move in the dispatch window",
-                    code="realised_above_rating",
-                )
+            check_realised_cap(unit, row, realised_energy_wh, "dispatch")
             variance = ratio_bp(
                 realised_energy_wh - int(row["scheduled_energy_wh"]),
                 int(row["scheduled_energy_wh"]),
