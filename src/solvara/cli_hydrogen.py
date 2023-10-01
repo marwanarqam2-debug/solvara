@@ -15,7 +15,7 @@ from solvara.render import Payload, table
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
 milli, or_empty, percent, price = _cf.milli, _cf.or_empty, _cf.percent, _cf.price
-lines_report_command, report_command = _cf.lines_report_command, _cf.report_command
+lines_report_command = _cf.lines_report_command
 
 _ELECTROLYSER: Columns = [
     "code",
@@ -75,9 +75,6 @@ _STORAGE_FILTER = _F("--storage", kw="storage_code")
 _ELECTROLYSER_FILTER = _F("--electrolyser", kw="electrolyser_code")
 _KG = _F("--quantity-kg", kw="quantity_kg_milli", conv=milli("quantity_kg"), **REQ)
 _PRESSURE = _F("--pressure-bar", kw="pressure_bar_milli", conv=milli("pressure_bar"), **REQ)
-
-
-_status_leaf = _cf.status_leaf
 
 
 def _summary_lines(report: Payload) -> list[str]:

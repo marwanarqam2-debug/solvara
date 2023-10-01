@@ -62,7 +62,6 @@ _STORAGE_FILTER_REQUIRED = _F("--storage", kw="storage_code", **REQ)
 _CONTRACT_FILTER = _F("--contract", kw="contract_code")
 _CONTAMINANTS = _F("--contaminants", conv=or_empty)
 _TAKE_OR_PAY = _F("--take-or-pay-percent", kw="take_or_pay_bp", conv=percent("take_or_pay"), **REQ)
-_status_leaf = _cf.status_leaf
 _KG = _F("--quantity-kg", kw="quantity_kg_milli", conv=milli("quantity_kg"), **REQ)
 
 
