@@ -40,6 +40,7 @@ from solvara import (
     cli_indexation,
     cli_insurance,
     cli_land,
+    cli_ldes,
     cli_lease,
     cli_maintenance,
     cli_market,
@@ -126,6 +127,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_resilience.register,
     cli_restoration.register,
     cli_flexibility.register,
+    cli_ldes.register,
 )
 
 
@@ -328,6 +330,12 @@ _MUTATING_BY_GROUP: dict[str, tuple[str, ...]] = {
     "flexsample": ("add",),
     "flexmeasure": ("add",),
     "flexsettle": ("add", "status"),
+    "ldes": ("add", "status"),
+    "ldescycle": ("add", "status"),
+    "ldesdispatch": ("add", "status"),
+    "ldescontract": ("add", "status"),
+    "ldesaugment": ("add", "status"),
+    "ldesreading": ("add", "status"),
     "user": ("add", "status"),
     "import": ("",),
     "restore": ("",),

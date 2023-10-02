@@ -1905,6 +1905,89 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
 - `flexreport summary [--site SITE] [--from DATE] [--to DATE]` —
   per-portfolio capacity, performance and settlement totals; exits
   `1` while any confirmed settlement underperformed.
+## Long-duration energy storage
+
+- `ldes add CODE --site SITE --name NAME
+  --kind thermal|compressed_air|gravity|liquid_air|pumped_hydro|other
+  --medium molten_salt|steam|rock|compressed_air|liquid_air|water|raised_mass|other
+  --charge-kw KW --discharge-kw KW --nameplate-kwh KWH
+  [--current-kwh KWH] [--stored-kwh KWH] [--min-soc-percent PCT]
+  [--max-soc-percent PCT] --charge-efficiency-percent PCT
+  --discharge-efficiency-percent PCT [--commissioned-on DATE]` —
+  medium must fit the plant kind; stored energy starts inside the
+  usable SoC band, never clamped. Starts planned.
+  `ldes list [--site SITE] [--status STATUS] [--kind KIND]
+  [--medium MEDIUM]`, `ldes show CODE` — SoC, degradation,
+  round-trip efficiency, duration and contract cover included.
+- `ldes status CODE
+  planned|commissioning|operating|maintenance|suspended|retired
+  [--commissioned-on DATE]` — operating needs a commissioned date;
+  leaving service is refused mid-cycle, retiring with live
+  contracts or dispatches.
+- `ldes report [--site SITE] [--status STATUS] [--kind KIND]` —
+  fleet inventory, degradation and augmentation pipeline; exits
+  `1` while an operating unit is heavily degraded or near its
+  minimum SoC.
+- `ldescycle add CODE --unit UNIT --direction charge|discharge
+  --starts-at TS --ends-at TS --power-kw KW
+  [--soc-before-percent PCT]` — power within the direction rating,
+  whole watt-hours, SoC continuous with the previous cycle, no
+  overlapping live cycle. `ldescycle list [--unit UNIT]
+  [--site SITE] [--status STATUS] [--direction DIR]`,
+  `ldescycle show CODE`.
+- `ldescycle status CODE scheduled|active|completed|cancelled|failed
+  [--realised-kwh KWH] [--note TEXT]` — completion applies the
+  direction efficiency and moves unit inventory in the same
+  transaction, refusing any result outside the SoC band; failure
+  needs a note.
+- `ldescycle report [--unit UNIT] [--from DATE] [--to DATE]` —
+  realised round-trip efficiency, losses and equivalent cycles;
+  exits `1` below the efficiency floor.
+- `ldesdispatch add CODE --unit UNIT --direction charge|discharge
+  --starts-at TS --ends-at TS --power-kw KW
+  [--price-usd-per-kwh USD] [--contract CONTRACT]` — against a
+  contract, power, energy and window stay inside its terms.
+  `ldesdispatch list [--unit UNIT] [--site SITE]
+  [--contract CONTRACT] [--status STATUS] [--direction DIR]`,
+  `ldesdispatch show CODE`.
+- `ldesdispatch status CODE
+  scheduled|dispatched|completed|cancelled|failed
+  [--realised-kwh KWH] [--cycle CYCLE] [--deviation-note TEXT]` —
+  dispatching is second-person; completion settles exact
+  milli-cents, a variance beyond 5% needs a deviation note, and a
+  linked cycle must agree on realised energy.
+- `ldesdispatch report [--unit UNIT] [--site SITE] [--from DATE]
+  [--to DATE]` — scheduled versus realised, fulfilment and
+  settlement; exits `1` on failures or under-delivery.
+- `ldescontract add CODE --unit UNIT --counterparty NAME
+  --power-kw KW --capacity-kwh KWH --starts-on DATE --ends-on DATE
+  [--monthly-fee USD] [--availability-percent PCT]` — starts draft.
+  `ldescontract list [--unit UNIT] [--site SITE] [--status STATUS]`,
+  `ldescontract show CODE`.
+- `ldescontract status CODE
+  draft|active|suspended|expired|terminated [--on DATE]` —
+  activation is second-person and never overcommits the unit's
+  discharge rating or current capacity.
+- `ldescontract report --as-of DATE [--within-days N] [--site SITE]`
+  — contract cover per unit and near-term expiries; exits `1`
+  while contracts expire inside the window.
+- `ldesaugment add CODE --unit UNIT
+  --kind augmentation|refurbishment|capacity_test|degradation_assessment
+  --scheduled-on DATE [--cost USD]` — one open work per unit.
+  `ldesaugment list [--unit UNIT] [--site SITE] [--status STATUS]
+  [--kind KIND]`, `ldesaugment show CODE`.
+- `ldesaugment status CODE
+  planned|approved|in_progress|completed|cancelled [--on DATE]
+  [--capacity-after-kwh KWH]` — approval is second-person, work
+  starts out of service (capacity tests excepted), completion by
+  someone other than the approver rewrites current capacity.
+- `ldesreading add CODE --unit UNIT --read-at TS --measured-kwh KWH`
+  — measured against book inventory; a variance beyond 2% of
+  capacity needs a note. `ldesreading list [--unit UNIT]
+  [--site SITE] [--status STATUS]`, `ldesreading show CODE`.
+- `ldesreading status CODE recorded|verified|void` — verification
+  is second-person and reconciles book inventory to the
+  measurement, refusing mid-cycle or backwards reconciliation.
 
 ## Reports, transfer, health, users
 

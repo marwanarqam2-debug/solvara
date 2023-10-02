@@ -1,30 +1,21 @@
-"""CLI for vehicle-to-grid dispatch and depot energy.
+"""CLI for vehicle-to-grid dispatches and depot energy.
 
-Split from ``cli_ev`` at the V2G seam: chargers, vehicles and
-charging sessions stay there, while the dispatch and depot groups
-(their columns, report lines and registration) live here.
-``cli_ev.register`` calls :func:`register` so the command surface
-is unchanged.
+Split from ``cli_ev`` at the v2g seam, mirroring the domain split
+of ``ev_v2g`` out of ``ev_charging``: chargers, vehicles and
+charging sessions stay in ``cli_ev``.
 """
 
 from __future__ import annotations
 
 from solvara import cli_fields as _cf
-from solvara import ev_charging, ev_depot, ev_reports
+from solvara import ev_depot, ev_reports, ev_v2g
 from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
-energy, or_empty, percent, power, price = (
-    _cf.energy,
-    _cf.or_empty,
-    _cf.percent,
-    _cf.power,
-    _cf.price,
-)
+energy, or_empty, power, price = _cf.energy, _cf.or_empty, _cf.power, _cf.price
 lines_report_command = _cf.lines_report_command
-_lifecycle = _cf.status_leaf
 
 _DISPATCH: Columns = [
     "code",
@@ -62,6 +53,7 @@ _CHARGER_REQ = _F("--charger", kw="charger_code", **REQ)
 _CHARGER_FILTER = _F("--charger", kw="charger_code")
 _VEHICLE_REQ = _F("--vehicle", kw="vehicle_code", **REQ)
 _VEHICLE_FILTER = _F("--vehicle", kw="vehicle_code")
+_lifecycle = _cf.status_leaf
 
 
 def _v2g_lines(report: Payload) -> list[str]:
@@ -106,7 +98,7 @@ def _v2g_group(sub: SubParsers) -> None:
                 "add",
                 "schedule a v2g dispatch commitment",
                 *dispatch,
-                ev_charging.add_dispatch,
+                ev_v2g.add_dispatch,
                 (
                     _CODE,
                     _VEHICLE_REQ,
@@ -128,27 +120,27 @@ def _v2g_group(sub: SubParsers) -> None:
                 "list v2g dispatches with fulfilment and revenue",
                 "v2g_dispatches",
                 _DISPATCH,
-                ev_charging.list_dispatches,
+                ev_v2g.list_dispatches,
                 (
                     _VEHICLE_FILTER,
                     _CHARGER_FILTER,
                     _SITE_FILTER,
-                    _F("--status", choices=ev_charging.DISPATCH_STATUSES),
+                    _F("--status", choices=ev_v2g.DISPATCH_STATUSES),
                 ),
             ),
-            _R("show", "show one v2g dispatch", *dispatch, ev_charging.get_dispatch, (_CODE,)),
+            _R("show", "show one v2g dispatch", *dispatch, ev_v2g.get_dispatch, (_CODE,)),
             _E(
                 "dispatch",
                 "approve and dispatch (second person)",
                 *dispatch,
-                ev_charging.dispatch_dispatch,
+                ev_v2g.dispatch_dispatch,
                 (_CODE, _F("--at")),
             ),
             _E(
                 "complete",
                 "complete a dispatch with delivered energy",
                 *dispatch,
-                ev_charging.complete_dispatch,
+                ev_v2g.complete_dispatch,
                 (
                     _CODE,
                     _F("--delivered-kwh", kw="delivered_wh", conv=energy("delivered"), **REQ),
@@ -158,14 +150,14 @@ def _v2g_group(sub: SubParsers) -> None:
                 "fail",
                 "mark a dispatched commitment failed",
                 *dispatch,
-                ev_charging.fail_dispatch,
+                ev_v2g.fail_dispatch,
                 (_CODE,),
             ),
             _E(
                 "cancel",
                 "cancel a scheduled or dispatched commitment",
                 *dispatch,
-                ev_charging.cancel_dispatch,
+                ev_v2g.cancel_dispatch,
                 (_CODE,),
             ),
             lines_report_command(
@@ -253,6 +245,6 @@ def _depot_group(sub: SubParsers) -> None:
     )
 
 
-def register(sub: SubParsers) -> None:
+def register_v2g(sub: SubParsers) -> None:
     _v2g_group(sub)
     _depot_group(sub)

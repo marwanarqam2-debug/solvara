@@ -444,4 +444,4 @@ def register(sub: SubParsers) -> None:
     _charger_group(sub)
     _vehicle_group(sub)
     _charge_group(sub)
-    cli_ev_v2g.register(sub)
+    cli_ev_v2g.register_v2g(sub)

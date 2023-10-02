@@ -154,6 +154,12 @@ TABLE_ORDER = (
     "flex_baselines",
     "flex_measurements",
     "flex_settlements",
+    "ldes_units",
+    "ldes_contracts",
+    "ldes_cycles",
+    "ldes_dispatches",
+    "ldes_augmentations",
+    "ldes_readings",
     "users",
     "audit_log",
 )

@@ -221,3 +221,19 @@ event counts as settled. Schema migrations now split by version
 range across `migrations_mid.py` (8-13), `migrations_late.py`
 (14-21) and `migrations_final.py` (22+), assembled in `schema.py`
 with contiguity checked on apply.
+Long-duration storage (`ldes.py`, `ldes_readings.py`,
+`ldes_cycles.py`, `ldes_dispatch.py`, `ldes_contracts.py`,
+`ldes_reports.py`, schema v37) registers thermal, compressed-air,
+gravity, liquid-air and pumped-hydro plant whose energy inventory
+is exact watt-hours against a degrading current capacity; state of
+charge is derived, never stored, and the usable SoC band is a hard
+bound nothing is clamped into. Cycles apply direction efficiency
+and move inventory transactionally with SoC continuity across the
+unit's schedule; dispatches are the commercial schedule, second
+person dispatched, settled in exact milli-cents against realised
+delivery and optionally linked to the physical cycle. Capacity
+contracts activate second-person without overcommitting discharge
+rating or capacity, augmentation works approve, execute out of
+service and complete under segregation of duties rewriting current
+capacity, and verified inventory readings reconcile the book
+figure to the measured plant.
