@@ -130,6 +130,12 @@ TABLE_ORDER = (
     "drill_remediations",
     "readiness_checks",
     "islanding_events",
+    "dual_use_plots",
+    "crop_cycles",
+    "light_schedules",
+    "soil_records",
+    "grazing_rotations",
+    "revenue_shares",
     "users",
     "audit_log",
 )
