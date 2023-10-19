@@ -76,8 +76,9 @@ def compliance_report(
         cycle = store.fetch_one(
             "SELECT code, actual_yield_milli_t_ha, reference_yield_milli_t_ha"
             " FROM crop_cycles WHERE plot_id = ? AND status = 'harvested'"
+            " AND harvested_on <= ?"
             " ORDER BY harvested_on DESC, code DESC LIMIT 1",
-            (row["id"],),
+            (row["id"], day.isoformat()),
         )
         yield_ratio = None
         if cycle is not None:
