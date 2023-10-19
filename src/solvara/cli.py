@@ -13,6 +13,7 @@ from typing import Any
 
 from solvara import (
     __version__,
+    cli_agri,
     cli_alarms,
     cli_ancillary,
     cli_asset_life,
@@ -114,6 +115,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_blackstart.register,
     cli_resilience.register,
     cli_restoration.register,
+    cli_agri.register,
 )
 
 
@@ -289,6 +291,12 @@ _MUTATING_BY_GROUP: dict[str, tuple[str, ...]] = {
     "remediation": ("add", "status"),
     "readiness": ("add", "status"),
     "islandevent": ("add", "status"),
+    "dualplot": ("add", "status"),
+    "cropcycle": ("add", "status"),
+    "lightsched": ("add", "status"),
+    "soilrec": ("add", "status"),
+    "grazerot": ("add", "status"),
+    "revshare": ("add", "status"),
     "user": ("add", "status"),
     "import": ("",),
     "restore": ("",),
