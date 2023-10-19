@@ -377,7 +377,7 @@ _SOIL_DECISION = entity.DatedDecision(
     message="soil record {code} was recorded by {actor}; a second person must verify it",
     on_column="verified_on",
     table="soil_records",
-    transitions={"recorded": ("verified", "void"), "verified": ("void",), "void": ()},
+    transitions={"recorded": ("verified", "void"), "verified": (), "void": ()},
 )
 
 

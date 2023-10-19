@@ -77,7 +77,7 @@ _PLOT_SPEC: entity.Spec = (
     "created_by",
     *entity.SPEC_TAIL,
 )
-plot_row = entity.row_lookup(_PLOT_SELECT, "dual_use_plots", "dual-use plot")
+plot_row = entity.row_lookup(_PLOT_SELECT, "dual_use_plots", "dual use plot")
 
 
 def require_live_plot(store: Store, code: str) -> Row:
@@ -239,7 +239,7 @@ def add_plot(
             store,
             actor,
             table="dual_use_plots",
-            label="dual-use plot",
+            label="dual use plot",
             values={
                 "code": code,
                 "parcel_id": parcel["id"],
@@ -321,7 +321,7 @@ def set_plot_status(store: Store, actor: str, code: str, status: str) -> Payload
         store,
         actor,
         table="dual_use_plots",
-        label="dual-use plot",
+        label="dual use plot",
         lookup=plot_row,
         code=code,
         target=target,
