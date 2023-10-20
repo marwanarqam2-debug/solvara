@@ -157,3 +157,20 @@ before load pickup and their target duration, then executed under
 ordering guards; drills sign off second-person with remediation
 owned before closure, and readiness is derived from the latest
 verified fuel/charge check rather than stored as a flag.
+
+Agrivoltaics and dual land use (`agrivoltaics.py`, `agri_cycles.py`,
+`agri_ops.py`, `agri_grazing.py`, `agri_revenue.py`,
+`agri_reports.py`, schema v38) puts the agricultural half of a solar
+parcel on the same ledger as the array. A dual-use plot stores the
+promises it is judged against — minimum light, target soil moisture,
+minimum yield ratio against open-field reference, and the landowner
+revenue share — and compliance reporting reads those promises back
+rather than restating thresholds. Crop harvest, light-schedule
+approval and soil verification are second-person decisions; revenue
+settlement passes three hands (creator, confirmer, settler).
+Activation keeps active plots inside their parcel, live cycles,
+rotations, light schedules and revenue periods never overlap on one
+plot, and stocking density is capped per livestock type. Yields,
+light shares and moisture are exact milli-units and basis points;
+only harvested cycles and verified soil records count toward yield
+and water reporting.

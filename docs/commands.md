@@ -1589,6 +1589,90 @@ critical 7 days, high 30, medium 90, low 180, none 365.
   whether an available unit, an approved sequence and a recent
   passed drill all exist; exits `1` while any site is uncovered.
 
+## Agrivoltaics and dual land use
+
+- `dualplot add CODE --parcel CODE --kind crop|livestock|mixed
+  --area-ha HA --array-coverage-percent PCT --panel-height-m M
+  --min-light-percent PCT --target-moisture-percent PCT
+  --min-yield-ratio-percent PCT --landowner NAME
+  --revenue-share-percent PCT [--asset CODE]` — area is exact
+  milli-hectares and may not exceed the parcel; a crop plot must
+  promise light, a livestock plot carries no yield promise; the
+  asset, when named, must be a solar array at the parcel's site.
+  Starts as a draft.
+- `dualplot list [--parcel CODE] [--site SITE] [--status STATUS]
+  [--kind KIND]`, `dualplot show CODE` — live cycles, rotations,
+  light schedules and landowner due/settled/outstanding included.
+- `dualplot status CODE draft|active|suspended|retired` — activation
+  keeps active plots inside the parcel area; retiring is refused
+  while cycles, rotations or revenue shares are still open.
+- `dualplot compliance --as-of DATE [--site SITE] [--plot CODE]` —
+  each active plot judged against its own promises (active light
+  schedule at or above the minimum light, latest verified soil
+  moisture at or above target, latest harvest at or above the
+  minimum yield ratio, no confirmed-but-unsettled revenue); exits
+  `1` while any violation stands.
+- `cropcycle add CODE --plot CODE --crop NAME --season-year YYYY
+  --sown-on DATE --expected-harvest-on DATE
+  --reference-yield-t-ha T` — active crop/mixed plots only; live
+  cycles on one plot may not overlap; starts planned.
+- `cropcycle list [--plot CODE] [--site SITE] [--status STATUS]
+  [--crop NAME]`, `cropcycle show CODE` — yield ratio and variance
+  against the reference, and total harvest, derived in bp and
+  milli-tonnes.
+- `cropcycle status CODE
+  planned|sown|growing|harvested|failed|cancelled [--on DATE]
+  [--actual-yield-t-ha T]` — harvest is second-person, needs the
+  actual yield, and defaults `--on` to the expected harvest date.
+- `cropcycle yield-report [--site SITE] [--plot CODE]
+  [--season-year YYYY]` — harvested yield versus reference by plot
+  and crop; exits `1` while any harvest is below its plot promise.
+- `lightsched add CODE --plot CODE --starts-on DATE --ends-on DATE
+  --tracker-mode fixed|single_axis|dual_axis|stow
+  --shade-percent PCT --light-share-percent PCT` — light share plus
+  shade may not exceed 100%; starts as a draft.
+- `lightsched list [--plot CODE] [--site SITE] [--status STATUS]
+  [--tracker-mode MODE]`, `lightsched show CODE`.
+- `lightsched status CODE draft|active|superseded|cancelled
+  [--on DATE]` — activation is second-person approval, must honour
+  the plot's minimum-light promise, and may not overlap another
+  active schedule on the plot.
+- `soilrec add CODE --plot CODE --recorded-on DATE
+  --moisture-percent PCT --irrigation-mm MM --rainfall-mm MM
+  --soil-temp-c C --method probe|manual|satellite` — one live record
+  per plot/date/method; starts recorded.
+- `soilrec list [--plot CODE] [--site SITE] [--status STATUS]
+  [--method METHOD]`, `soilrec show CODE` — margin against the
+  plot moisture target included.
+- `soilrec status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person; verified records are terminal.
+- `soilrec water-report [--site SITE] [--plot CODE] [--from DATE]
+  [--to DATE]` — verified moisture and irrigation/rainfall totals
+  per plot; exits `1` while any verified record is below target.
+- `grazerot add CODE --plot CODE --paddock NAME
+  --livestock-type sheep|cattle|goats|horses|pigs|other
+  --head-count N --starts-on DATE --ends-on DATE` — livestock/mixed
+  plots only, under a per-type stocking-density cap; live rotations
+  on one plot may not overlap; starts planned.
+- `grazerot list [--plot CODE] [--site SITE] [--status STATUS]
+  [--livestock-type TYPE]`, `grazerot show CODE` — stocking density,
+  cap and head-days derived.
+- `grazerot status CODE planned|active|completed|cancelled
+  [--on DATE]` — completion defaults `--on` to the rotation end.
+- `revshare add CODE --plot CODE --period-start DATE
+  --period-end DATE --gross-revenue AMOUNT --crop-revenue AMOUNT` —
+  exact cents; the landowner share is snapshotted from the plot and
+  the due amount derived half-up; periods on one plot may not
+  overlap; starts as a draft.
+- `revshare list [--plot CODE] [--site SITE] [--status STATUS]
+  [--landowner NAME]`, `revshare show CODE`.
+- `revshare status CODE draft|confirmed|settled|void [--on DATE]` —
+  confirmation is second-person after the period ends; settlement
+  needs a third hand (neither creator nor confirmer).
+- `revshare ledger [--site SITE] [--plot CODE] [--status STATUS]` —
+  chronological ledger with draft/confirmed/settled totals; exits
+  `1` while confirmed money is outstanding.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,
