@@ -5,6 +5,20 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.45.0] - 2023-12-24
+
+### Added
+
+- Agrivoltaics and dual land use (schema v38): dual-use plots on land
+  parcels with stored light/moisture/yield promises and landowner
+  revenue share, crop cycles harvested second-person against
+  open-field reference yield, shading/light-sharing schedules approved
+  second-person against the plot promise, soil moisture and
+  irrigation records with second-person verification, grazing
+  rotations under per-type stocking caps, landowner revenue-share
+  settlements confirmed second-person and settled by a third hand,
+  and dual-use compliance, yield, water and revenue-ledger reporting.
+
 ## [0.42.0] - 2023-12-24
 
 ### Added
