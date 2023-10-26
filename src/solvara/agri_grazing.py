@@ -48,7 +48,7 @@ def present_rotation(_store: Store, row: Row) -> Payload:
     presented["term_days"] = (
         parse_day(str(row["ends_on"])) - parse_day(str(row["starts_on"]))
     ).days
-    presented["head_days"] = int(row["head_count"]) * int(presented["term_days"])  # type: ignore[arg-type]
+    presented["head_days"] = int(row["head_count"]) * int(presented["term_days"])
     return presented
 
 

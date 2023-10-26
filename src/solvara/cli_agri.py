@@ -110,7 +110,7 @@ def _compliance_lines(report: Payload) -> list[str]:
             "compliant",
         ],
     )
-    for plot in report["plots"]:  # type: ignore[union-attr]
+    for plot in report["plots"]:
         if plot["violations"]:
             lines.append(f"{plot['plot']}: {', '.join(plot['violations'])}")
     return lines

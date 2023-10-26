@@ -61,12 +61,12 @@ def present_cycle(_store: Store, row: Row) -> Payload:
         else None
     )
     presented["yield_variance_bp"] = (
-        int(presented["yield_ratio_bp"]) - 10_000  # type: ignore[arg-type]
+        int(presented["yield_ratio_bp"]) - 10_000
         if presented["yield_ratio_bp"] is not None
         else None
     )
     presented["meets_min_yield"] = (
-        int(presented["yield_ratio_bp"]) >= int(row["min_yield_ratio_bp"])  # type: ignore[arg-type]
+        int(presented["yield_ratio_bp"]) >= int(row["min_yield_ratio_bp"])
         if presented["yield_ratio_bp"] is not None
         else None
     )

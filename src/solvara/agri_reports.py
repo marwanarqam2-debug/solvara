@@ -192,8 +192,8 @@ def yield_report(
         "crop_name",
         lambda group: {
             "cycles": len(group),
-            "mean_yield_ratio_bp": mean_int([int(c["yield_ratio_bp"]) for c in group]),  # type: ignore[arg-type]
-            "total_yield_milli_t": sum(int(c["total_yield_milli_t"]) for c in group),  # type: ignore[arg-type]
+            "mean_yield_ratio_bp": mean_int([int(c["yield_ratio_bp"]) for c in group]),
+            "total_yield_milli_t": sum(int(c["total_yield_milli_t"]) for c in group),
         },
     )
     return {
@@ -256,10 +256,10 @@ def water_report(
         "plot",
         lambda group: {
             "records": len(group),
-            "mean_moisture_bp": mean_int([int(r["moisture_bp"]) for r in group]),  # type: ignore[arg-type]
+            "mean_moisture_bp": mean_int([int(r["moisture_bp"]) for r in group]),
             "below_target_count": sum(1 for r in group if r["below_target"]),
-            "irrigation_milli_mm": sum(int(r["irrigation_milli_mm"]) for r in group),  # type: ignore[arg-type]
-            "rainfall_milli_mm": sum(int(r["rainfall_milli_mm"]) for r in group),  # type: ignore[arg-type]
+            "irrigation_milli_mm": sum(int(r["irrigation_milli_mm"]) for r in group),
+            "rainfall_milli_mm": sum(int(r["rainfall_milli_mm"]) for r in group),
         },
     )
     below = sum(1 for r in records if r["below_target"])
@@ -269,9 +269,9 @@ def water_report(
         "verified_records": len(records),
         "below_target_count": below,
         "has_below_target": below > 0,
-        "irrigation_milli_mm": sum(int(r["irrigation_milli_mm"]) for r in records),  # type: ignore[arg-type]
-        "rainfall_milli_mm": sum(int(r["rainfall_milli_mm"]) for r in records),  # type: ignore[arg-type]
-        "mean_moisture_bp": mean_int([int(r["moisture_bp"]) for r in records]),  # type: ignore[arg-type]
+        "irrigation_milli_mm": sum(int(r["irrigation_milli_mm"]) for r in records),
+        "rainfall_milli_mm": sum(int(r["rainfall_milli_mm"]) for r in records),
+        "mean_moisture_bp": mean_int([int(r["moisture_bp"]) for r in records]),
         "by_plot": by_plot,
         "records": records,
     }
