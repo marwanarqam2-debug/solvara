@@ -160,6 +160,12 @@ TABLE_ORDER = (
     "ldes_dispatches",
     "ldes_augmentations",
     "ldes_readings",
+    "dual_use_plots",
+    "crop_cycles",
+    "light_schedules",
+    "soil_records",
+    "grazing_rotations",
+    "revenue_shares",
     "users",
     "audit_log",
 )
