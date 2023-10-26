@@ -360,9 +360,12 @@ def test_soil_record_verification_and_duplicates(seeded: Runner) -> None:
     )
     verified = ok(seeded, "soilrec status SOIL-01 verified --on 2026-05-02", actor="agri.lead")
     assert verified["soil_record"]["verified_by"] == "agri.lead"
-    # Voiding frees the plot/date/method slot again.
-    ok(seeded, "soilrec status SOIL-01 void")
-    add_soil(seeded, "SOIL-03")
+    # Verified records are terminal; voiding a recorded one frees
+    # its plot/date/method slot again.
+    status, code = err_status(seeded, "soilrec status SOIL-01 void")
+    assert (status, code) == (1, "bad_transition")
+    ok(seeded, "soilrec status SOIL-02 void")
+    add_soil(seeded, "SOIL-03", **{"--method": "manual"})
     assert ok(seeded, "soilrec list --plot PLOT-01")["count"] == 3
 
 
