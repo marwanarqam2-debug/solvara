@@ -2254,8 +2254,7 @@ RECENT_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (ends_at > starts_at),
                 CHECK (status NOT IN ('go','no_go')
                     OR decided_by IS NOT NULL),
-                CHECK (status NOT IN ('proposed','cancelled')
-                    OR decided_by IS NULL),
+                CHECK (status != 'proposed' OR decided_by IS NULL),
                 CHECK ((decided_by IS NULL) = (decided_on IS NULL)),
                 CHECK (status != 'no_go' OR decision_reason != ''),
                 CHECK (status != 'go'
