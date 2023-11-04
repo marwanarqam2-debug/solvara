@@ -44,6 +44,7 @@ from solvara import (
     cli_ldes,
     cli_lease,
     cli_maintenance,
+    cli_marine,
     cli_market,
     cli_metering,
     cli_noise,
@@ -130,6 +131,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_flexibility.register,
     cli_ldes.register,
     cli_agri.register,
+    cli_marine.register,
 )
 
 
@@ -344,6 +346,14 @@ _MUTATING_BY_GROUP: dict[str, tuple[str, ...]] = {
     "soilrec": ("add", "status"),
     "grazerot": ("add", "status"),
     "revshare": ("add", "status"),
+    "vessel": ("add", "status"),
+    "charter": ("add", "status"),
+    "wxwindow": ("add", "status"),
+    "marinetransfer": ("add", "status"),
+    "portcall": ("add", "status"),
+    "marinepermit": ("add", "status"),
+    "marineincident": ("add", "status"),
+    "fuellog": ("add", "status"),
     "user": ("add", "status"),
     "import": ("",),
     "restore": ("",),
