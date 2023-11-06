@@ -2072,6 +2072,143 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   chronological ledger with draft/confirmed/settled totals; exits
   `1` while confirmed money is outstanding.
 
+## Offshore marine operations
+
+- `vessel add CODE --site SITE --name NAME
+  --kind ctv|sov|jackup|guard|supply --operator NAME
+  --pob-capacity N --max-wave-m M --max-wind-ms MS
+  --fuel-capacity-l L [--deck-area-m2 M2] [--crane-capacity-kg KG]
+  [--min-visibility-km KM]` — POB capacity and sea-state limits are
+  exact integers (milli-metres, tenths of m/s); a CTV carries at
+  most 60 persons, an SOV at least 12, jackup/supply need a crane.
+  Starts as a draft.
+- `vessel list [--site SITE] [--status STATUS] [--kind KIND]
+  [--operator NAME]`, `vessel show CODE` — derived POB, live
+  charters/transfers/port calls, open incidents and settled hire
+  included.
+- `vessel status CODE draft|active|maintenance|suspended|retired`
+  — standing down is refused with persons aboard; retiring is
+  refused while charters, transfers or incidents are still open.
+- `charter add CODE --vessel CODE --charterer NAME
+  --kind time|voyage|bareboat --starts-on DATE --ends-on DATE
+  --day-rate AMOUNT [--offhire-rate AMOUNT]` — exact cents; the
+  off-hire rate may not exceed the day rate; starts as a draft.
+- `charter list [--vessel CODE] [--site SITE] [--status STATUS]
+  [--kind KIND] [--charterer NAME]`, `charter show CODE` — term
+  days, gross hire and derived amount due included.
+- `charter status CODE
+  draft|active|suspended|completed|settled|terminated [--on DATE]
+  [--offhire-days N]` — activation is second-person, needs an
+  active vessel and never overlaps a live charter on it;
+  completion records off-hire days inside the term; settlement
+  needs a third hand (neither creator nor approver) and freezes
+  billable days at the day rate plus off-hire at its rate.
+- `charter ledger [--site SITE] [--vessel CODE] [--status STATUS]`
+  — chronological ledger with settled and completed-unsettled
+  totals; exits `1` while completed hire is unsettled.
+- `wxwindow add CODE --site SITE [--vessel CODE] --starts-at TS
+  --ends-at TS --forecast-wave-m M --forecast-wind-ms MS
+  --forecast-visibility-km KM [--limit-wave-m M]
+  [--limit-wind-ms MS] [--limit-visibility-km KM]` — limits are
+  snapshotted from the vessel and may be tightened, never relaxed;
+  a vessel-less site window needs explicit limits; at most 7 days.
+- `wxwindow list [--site SITE] [--vessel CODE] [--status STATUS]`,
+  `wxwindow show CODE` — forecast margins and breaches derived.
+- `wxwindow status CODE proposed|go|no_go|cancelled [--on DATE]
+  [--reason TEXT]` — the go/no-go decision is second-person and
+  before the window starts; a go is refused on any limit breach or
+  overlapping go window for the vessel; a no-go needs `--reason`.
+- `wxwindow report --as-of DATE [--site SITE] [--vessel CODE]` —
+  go/no-go counts, go rate and mean wave margin; exits `1` while a
+  proposed window's start has passed undecided.
+- `marinetransfer add CODE --vessel CODE --person NAME
+  --role technician|supervisor|medic|visitor|crew
+  --direction embark|disembark
+  --method boat_landing|gangway|helicopter|crane
+  --scheduled-at TS [--asset CODE] [--window CODE]` — method must
+  suit the vessel kind, the asset must be a wind turbine at the
+  vessel's site, and a named window must be confirmed `go` and
+  cover the scheduled time; nobody embarks twice, disembarks from
+  ashore, or holds two live transfers.
+- `marinetransfer list [--vessel CODE] [--site SITE]
+  [--asset CODE] [--status STATUS] [--direction DIR]
+  [--person NAME]`, `marinetransfer show CODE` — vessel POB and
+  the person's on-board state derived from completed transfers.
+- `marinetransfer status CODE
+  planned|boarded|completed|cancelled|aborted [--at TS]` —
+  boarding and completion re-check POB capacity and on-board
+  state, so a stale manifest cannot complete into an impossible
+  muster.
+- `marinetransfer pob [--site SITE] [--vessel CODE]` — persons on
+  board per vessel against capacity, with the muster by name.
+- `portcall add CODE --vessel CODE --port NAME --berth NAME
+  --purpose crew_change|fuel|cargo|maintenance|shelter|inspection
+  --eta-at TS --etd-at TS [--cargo-on-kg KG] [--cargo-off-kg KG]
+  [--fuel-bunkered-l L] [--waste-off-kg KG]` — live calls never
+  overlap for one vessel and a berth is never promised twice; a
+  fuel call bunkers fuel within tank capacity, a cargo call moves
+  cargo.
+- `portcall list [--vessel CODE] [--site SITE] [--status STATUS]
+  [--purpose PURPOSE] [--port NAME]`, `portcall show CODE` —
+  planned stay, cargo net/total, arrival delay and turnaround
+  derived.
+- `portcall status CODE scheduled|berthed|departed|cancelled
+  [--at TS]` — berthing/departure stamps checked against the
+  ETA/ETD plan.
+- `marinepermit add CODE --site SITE [--vessel CODE]
+  --kind marine_operations|diving|lifting|cable_work|
+  exclusion_zone|helicopter_ops --authority NAME
+  --reference REF --valid-from DATE --valid-to DATE` — diving,
+  lifting and helicopter permits must name their vessel; starts
+  as a draft.
+- `marinepermit list [--site SITE] [--vessel CODE]
+  [--status STATUS] [--kind KIND]`, `marinepermit show CODE`.
+- `marinepermit status CODE draft|active|suspended|expired|revoked
+  [--on DATE]` — activation is second-person and never overlaps an
+  active permit for the same activity and scope (site-wide blocks
+  vessel-scoped and vice versa); expiry only after validity ends.
+- `marinepermit report --as-of DATE [--within-days N]
+  [--site SITE]` — active permits expiring inside the window or
+  already lapsed; exits `1` while either stands.
+- `marineincident add CODE --vessel CODE
+  --kind collision|grounding|person_overboard|medical|fire|
+  pollution|near_miss|equipment_failure
+  --severity minor|major|critical --occurred-at TS
+  --description TEXT [--persons-involved N]
+  [--lost-time-hours H]` — a near miss carries no lost time and is
+  never critical; a person overboard involves at least one person.
+- `marineincident list [--vessel CODE] [--site SITE]
+  [--status STATUS] [--kind KIND] [--severity SEVERITY]`,
+  `marineincident show CODE`.
+- `marineincident status CODE
+  reported|investigating|root_cause|closed [--on DATE]
+  [--root-cause TEXT] [--corrective-action TEXT]` — critical
+  incidents must be investigated before closing; closure is
+  second-person with root cause and corrective action.
+- `marineincident report [--site SITE] [--vessel CODE]
+  [--from DATE] [--to DATE]` — counts by kind, near-miss share,
+  persons involved and lost time; exits `1` while a critical
+  incident is open.
+- `fuellog add CODE --vessel CODE --recorded-on DATE
+  --fuel-kind marine_diesel|hvo|methanol|lng --quantity-l L
+  --distance-nm NM --operating-hours H` — one live log per
+  vessel/day/fuel; a day's burn may not exceed tank capacity or
+  24 operating hours.
+- `fuellog list [--vessel CODE] [--site SITE] [--status STATUS]
+  [--fuel-kind KIND]`, `fuellog show CODE` — CO2 derived in exact
+  grams from the stated per-fuel factor, with per-nm and
+  per-operating-hour intensity.
+- `fuellog status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person; only verified logs count toward
+  emissions.
+- `fuellog emissions [--site SITE] [--vessel CODE] [--from DATE]
+  [--to DATE]` — verified burn and CO2 by vessel and fuel; exits
+  `1` while recorded logs are unverified.
+- `marineops report --as-of DATE [--site SITE]` — fleet by status,
+  POB, charter money, go/no-go record, open incidents, permit
+  expiry and verified emissions in one picture; exits `1` while
+  any named issue stands.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,
