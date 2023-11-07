@@ -3,11 +3,11 @@
 Solvara is layered so derivations live in one place:
 
 - **Declarations** (`schema.py`, `migrations_mid.py`,
-  `migrations_late.py`, `migrations_final.py`): append-only,
-  contiguity-checked SQLite migrations, split by version range
-  (early in `schema.py`, then 8-13, 14-21 and 22+). A shipped
-  migration is never edited; new versions append to
-  `migrations_final.py`.
+  `migrations_late.py`, `migrations_final.py`,
+  `migrations_recent.py`): append-only, contiguity-checked SQLite
+  migrations, split by version range (early in `schema.py`, then
+  8-13, 14-21, 22-29 and 30+). A shipped migration is never
+  edited; new versions append to `migrations_recent.py`.
 - **Store** (`store.py`): connection, `BEGIN IMMEDIATE` transaction
   boundary (nested blocks join the outer transaction), bound-parameter
   queries, and the audit write that must happen inside the same
@@ -219,8 +219,8 @@ delivered energy capped at the instruction, and charges a
 threshold-shortfall penalty, confirmed second-person before the
 event counts as settled. Schema migrations now split by version
 range across `migrations_mid.py` (8-13), `migrations_late.py`
-(14-21) and `migrations_final.py` (22+), assembled in `schema.py`
-with contiguity checked on apply.
+(14-21), `migrations_final.py` (22-29) and `migrations_recent.py`
+(30+), assembled in `schema.py` with contiguity checked on apply.
 Long-duration storage (`ldes.py`, `ldes_readings.py`,
 `ldes_cycles.py`, `ldes_dispatch.py`, `ldes_contracts.py`,
 `ldes_reports.py`, schema v37) registers thermal, compressed-air,
@@ -253,3 +253,20 @@ plot, and stocking density is capped per livestock type. Yields,
 light shares and moisture are exact milli-units and basis points;
 only harvested cycles and verified soil records count toward yield
 and water reporting.
+
+Offshore marine operations (`marine.py`, `marine_charters.py`,
+`marine_weather.py`, `marine_transfers.py`, `marine_ops.py`,
+`marine_safety.py`, `marine_reports.py`, schema v39) runs the
+vessels that service offshore wind. A vessel stores the promises
+later decisions are judged against — POB capacity and wave/wind/
+visibility limits — and weather windows snapshot those limits,
+tightening but never relaxing them, with second-person go/no-go
+confirmation refused on any forecast breach. Personnel transfers
+derive the muster from completed movements, so POB, double
+embarkation and capacity are checked against the manifest itself
+at boarding and completion. Charters settle third-hand from the
+same hire derivation the ledger reports; port calls never promise
+a berth twice; marine permits overlap by activity and scope;
+incidents and near misses close second-person after investigation;
+and fuel emissions derive in exact grams from stated per-fuel
+factors over verified logs only.
