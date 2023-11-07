@@ -5,6 +5,28 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.46.0] - 2023-12-24
+
+### Added
+
+- Offshore wind marine operations (schema v39): CTV/SOV/jackup/
+  guard/supply vessels with POB capacity and sea-state limits,
+  charters with off-hire and third-hand settlement, weather-window
+  go/no-go decisions confirmed second-person against snapshotted
+  vessel limits, personnel transfers with a derived persons-on-board
+  muster, port calls with berth-conflict and turnaround tracking,
+  marine permits by activity and scope, incidents and near misses
+  closed second-person after investigation, vessel fuel logs with
+  exact derived CO2 emissions, and POB, charter-ledger, window,
+  permit, incident, emissions and composed marine-ops reporting.
+
+### Changed
+
+- Split `migrations_final.py` at the version seam: versions 22-29
+  stay there, versions 30+ move verbatim to `migrations_recent.py`
+  (new migrations append there); the assembled migration tuple is
+  unchanged and contiguity is still checked on apply.
+
 ## [0.40.0] - 2023-12-24
 
 ### Added
