@@ -1,6 +1,6 @@
 """Final schema migrations (versions 22+), split from migrations_late.
 
-Append-only; schema.py concatenates early, mid, late and final
+Append-only; schema.py concatenates early, mid, late, later and final
 tuples in version order and contiguity is checked on apply. New
 migrations are appended here, never edited in place.
 """
