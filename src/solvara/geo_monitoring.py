@@ -30,8 +30,8 @@ _MEASURABLE = ("completed", "active", "shut_in", "workover")
 def _well_select(table: str) -> str:
     if table not in ("geo_reservoir_readings", "geo_brine_samples"):
         raise ValueError(f"unknown monitoring table: {table}")
-    return (  # noqa: S608 - table is allowlisted above, values are bound
-        f"SELECT {table}.*, geo_wells.code AS well_code,"
+    return (
+        f"SELECT {table}.*, geo_wells.code AS well_code,"  # noqa: S608 - allowlisted table
         " geo_wells.well_kind AS well_kind,"
         " geo_wells.max_flow_milli_kg_s AS well_max_flow,"
         " geo_wells.design_temp_milli_c AS well_design_temp,"
