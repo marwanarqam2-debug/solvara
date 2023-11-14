@@ -35,6 +35,7 @@ from solvara import (
     cli_flexibility,
     cli_flicker,
     cli_forecasting,
+    cli_geothermal,
     cli_grid,
     cli_guarantee,
     cli_hydrogen,
@@ -130,6 +131,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_flexibility.register,
     cli_ldes.register,
     cli_agri.register,
+    cli_geothermal.register,
 )
 
 
@@ -344,6 +346,14 @@ _MUTATING_BY_GROUP: dict[str, tuple[str, ...]] = {
     "soilrec": ("add", "status"),
     "grazerot": ("add", "status"),
     "revshare": ("add", "status"),
+    "geoplant": ("add", "status"),
+    "geowell": ("add", "status"),
+    "georeading": ("add", "status"),
+    "geobrine": ("add", "status"),
+    "georeinject": ("add", "status"),
+    "geoworkover": ("add", "status"),
+    "geooutput": ("add", "status"),
+    "geoheatsale": ("add", "status"),
     "user": ("add", "status"),
     "import": ("",),
     "restore": ("",),
