@@ -5,6 +5,33 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.47.0] - 2023-12-24
+
+### Added
+
+- Geothermal plants (schema v40): flash/binary/dry-steam/enhanced
+  plants carrying rated and thermal capacity, design brine flow,
+  reinjection target, minimum reservoir pressure and brine
+  chemistry limits; production/injection/monitoring wells with
+  second-person completion and active flow capped by design flow;
+  verified reservoir pressure/temperature/flow/enthalpy readings;
+  brine chemistry (pH, silica, chloride, TDS, scaling index) with
+  a derived scaling-risk band; reinjection compliance in exact
+  kilograms with waiver-only shortfall confirmation; well
+  workovers that move the well in the same transaction and sign
+  off third-hand; output capped by nameplate over the period;
+  heat sales against confirmed output only, settled third-hand;
+  and decline/compliance/summary reporting that exits 1 on
+  concern, violation or overdue workovers.
+
+### Changed
+
+- Split `cli_flexibility.py` (633 lines) at the event seam into
+  `cli_flexibility_ops.py` and `migrations_late.py` (649 lines,
+  versions 14-21) into `migrations_late.py` (14-16) and
+  `migrations_later.py` (17-21); command surface and migration
+  statements unchanged.
+
 ## [0.40.0] - 2023-12-24
 
 ### Added

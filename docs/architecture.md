@@ -253,3 +253,20 @@ plot, and stocking density is capped per livestock type. Yields,
 light shares and moisture are exact milli-units and basis points;
 only harvested cycles and verified soil records count toward yield
 and water reporting.
+
+Geothermal plants (`geothermal.py`, `geo_monitoring.py`,
+`geo_ops.py`, `geo_output.py`, `geo_reports.py`, schema v40) put
+the reservoir on the same ledger as the surface plant. The plant
+register carries the promises — design flow, reinjection target,
+minimum pressure, silica and scaling limits — and every derived
+figure reads them back: active well flow is capped by design
+flow, reinjection compliance is exact kilograms against the
+target (a shortfall confirms only with a recorded waiver), brine
+scaling risk is judged against the plant limits, and decline is
+annualised from first to latest verified reading per well.
+Workovers are the only route into a well's workover state and
+move the well transactionally; output cannot exceed nameplate
+over its period, and heat is sold only against confirmed output.
+Well completion, reading/sample verification, reinjection and
+output confirmation are second-person decisions; workover
+sign-off and heat settlement pass three hands.

@@ -2072,6 +2072,81 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   chronological ledger with draft/confirmed/settled totals; exits
   `1` while confirmed money is outstanding.
 
+## Geothermal plants
+
+- `geoplant add CODE --site SITE --name NAME --kind KIND --rated-kw KW
+  --thermal-capacity-kw KW --design-flow-kg-s FLOW
+  --reinjection-target-percent PCT --min-pressure-bar BAR
+  --max-silica-mg-l MG --scaling-limit INDEX` — rated power must be
+  below thermal capacity; starts as a draft.
+- `geoplant list [--site SITE] [--status STATUS] [--kind KIND]`,
+  `geoplant show CODE` — well counts, active flow shares, open
+  workovers and outstanding heat money derived.
+- `geoplant status CODE draft|active|suspended|retired` — activation
+  needs a completed production and injection well; retirement is
+  refused while wells are active or heat/reinjection is unsettled.
+- `geowell add CODE --plant PLANT --kind production|injection|monitoring
+  --depth-m M --max-flow-kg-s FLOW --design-temp-c C` — monitoring
+  wells do not flow; max flow may not exceed plant design flow.
+- `geowell list [--plant PLANT] [--site SITE] [--status STATUS]
+  [--kind KIND]`, `geowell show CODE` — latest verified reading and
+  flow utilisation derived.
+- `geowell status CODE planned|drilling|completed|active|shut_in|abandoned
+  [--on DATE]` — completion is second-person; active flow capacity
+  per kind is capped by plant design flow; workover state is
+  reachable only through a workover.
+- `georeading add CODE --well WELL --read-at TIMESTAMP --pressure-bar BAR
+  --temp-c C --flow-kg-s FLOW --enthalpy-kj-kg KJ` — one reading per
+  well per instant; flow may not exceed the well maximum.
+- `georeading list [--well WELL] [--plant PLANT] [--status STATUS]`,
+  `georeading show CODE` — below-minimum-pressure and margins derived.
+- `georeading status CODE verified|void [--at TIMESTAMP]` —
+  verification is second-person.
+- `geobrine add CODE --well WELL --sampled-on DATE --ph PH
+  --silica-mg-l MG --chloride-mg-l MG --tds-mg-l MG
+  --scaling-index INDEX` — TDS must cover its components; brine is
+  sampled from flowing wells only.
+- `geobrine list [--well WELL] [--plant PLANT] [--status STATUS]`,
+  `geobrine show CODE` — scaling-risk band against plant limits.
+- `geobrine status CODE verified|void [--on DATE]` — second-person.
+- `georeinject add CODE --plant PLANT --period-start DATE
+  --period-end DATE --produced-kg KG --reinjected-kg KG
+  [--vented-kg KG]` — exact mass balance; periods may not overlap.
+- `georeinject list [--plant PLANT] [--site SITE] [--status STATUS]`,
+  `georeinject show CODE` — compliance and shortfall derived.
+- `georeinject status CODE confirmed|void [--on DATE]
+  [--waiver-reason TEXT]` — confirmation is second-person; a
+  shortfall against target needs a waiver reason.
+- `geoworkover add CODE --well WELL --kind KIND --scheduled-on DATE
+  --cost-usd AMOUNT` — one open workover per well.
+- `geoworkover list [--well WELL] [--plant PLANT] [--status STATUS]
+  [--kind KIND]`, `geoworkover show CODE`.
+- `geoworkover status CODE approved|in_progress|completed|cancelled
+  [--on DATE]` — approval second-person, sign-off third-hand;
+  starting requires a shut-in well and moves it to workover,
+  closing returns it to shut_in, in the same transaction.
+- `geooutput add CODE --plant PLANT --period-start DATE
+  --period-end DATE --electric-kwh KWH --heat-kwh KWH` — output may
+  not exceed nameplate over the period; periods may not overlap.
+- `geooutput list [--plant PLANT] [--site SITE] [--status STATUS]`,
+  `geooutput show CODE` — capacity factor and unsold heat derived.
+- `geooutput status CODE confirmed|void [--on DATE]` — second-person.
+- `geoheatsale add CODE --output OUTPUT --buyer NAME --heat-kwh KWH
+  --price-usd-per-kwh PRICE` — only against confirmed output;
+  cumulative sales may not exceed confirmed heat.
+- `geoheatsale list [--plant PLANT] [--output OUTPUT] [--status STATUS]
+  [--buyer NAME]`, `geoheatsale show CODE`.
+- `geoheatsale status CODE confirmed|settled|void [--on DATE]` —
+  confirmation second-person, settlement third-hand.
+- `georeport decline [--site SITE] [--plant PLANT]
+  [--decline-threshold-percent PCT]` — annualised pressure decline
+  from verified readings; exits `1` on concern.
+- `georeport compliance [--site SITE] [--plant PLANT]` — reinjection
+  against target and high-risk brine; exits `1` on violation.
+- `georeport summary [--site SITE] [--as-of DATE]` — confirmed
+  output, heat money, open/overdue workovers; exits `1` when a
+  workover is overdue.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,
