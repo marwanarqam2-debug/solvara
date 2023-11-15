@@ -257,7 +257,7 @@ def scaling_risk(row: Row) -> str:
     ) > int(row["plant_max_silica"]):
         return "high"
     silica_share = ratio_bp(int(row["silica_milli_mg_l"]), int(row["plant_max_silica"]))
-    if int(row["scaling_index_milli"]) > int(row["plant_scaling_limit"]) - 500 or (
+    if int(row["scaling_index_milli"]) > int(row["plant_scaling_limit"]) - 250 or (
         silica_share is not None and silica_share > 8000
     ):
         return "moderate"
