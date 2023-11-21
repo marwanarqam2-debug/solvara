@@ -8,7 +8,7 @@ and purity quality tests register from here.
 from __future__ import annotations
 
 from solvara import cli_fields as _cf
-from solvara import hydrogen_quality, hydrogen_reports, offtake
+from solvara import hydrogen_quality, hydrogen_reports, offtake, offtake_deliveries
 from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.render import Payload, table
 
@@ -183,7 +183,7 @@ def _offtake_group(sub: SubParsers) -> None:
                 "delivery-add",
                 "schedule a delivery against an active contract",
                 *delivery,
-                offtake.add_delivery,
+                offtake_deliveries.add_delivery,
                 (
                     _F("code"),
                     _F("--contract", kw="contract_code", **REQ),
@@ -198,39 +198,39 @@ def _offtake_group(sub: SubParsers) -> None:
                 "list offtake deliveries",
                 "offtake_deliveries",
                 _DELIVERY,
-                offtake.list_deliveries,
+                offtake_deliveries.list_deliveries,
                 (
                     _CONTRACT_FILTER,
                     _STORAGE_FILTER,
-                    _F("--status", choices=offtake.DELIVERY_STATUSES),
+                    _F("--status", choices=offtake_deliveries.DELIVERY_STATUSES),
                 ),
             ),
             _R(
                 "delivery-show",
                 "show one offtake delivery",
                 *delivery,
-                offtake.get_delivery,
+                offtake_deliveries.get_delivery,
                 _CODE_ONLY,
             ),
             _E(
                 "delivery-deliver",
                 "deliver a scheduled delivery; draws storage inventory",
                 *delivery,
-                offtake.deliver_delivery,
+                offtake_deliveries.deliver_delivery,
                 _CODE_ONLY,
             ),
             _E(
                 "delivery-invoice",
                 "invoice a delivered delivery at the contract price",
                 *delivery,
-                offtake.invoice_delivery,
+                offtake_deliveries.invoice_delivery,
                 _CODE_ONLY,
             ),
             _E(
                 "delivery-cancel",
                 "cancel a scheduled/delivered delivery; stock returns",
                 *delivery,
-                offtake.cancel_delivery,
+                offtake_deliveries.cancel_delivery,
                 _CODE_ONLY,
             ),
             report_command(

@@ -18,6 +18,7 @@ from __future__ import annotations
 from solvara import (
     blackstart,
     cranking_paths,
+    drill_remediations,
     drills,
     entity,
     island_events,
@@ -169,7 +170,7 @@ def drill_summary(
     passed = [d for d in conducted if d["result"] == "pass"]
     failed = [d for d in conducted if d["result"] in ("fail", "partial")]
     unremediated = [d for d in failed if int(d["remediation_count"]) == 0]
-    remediations = drills.list_remediations(store, site_code=site_code)
+    remediations = drill_remediations.list_remediations(store, site_code=site_code)
     overdue = [
         item for item in remediations if item["open"] and str(item["due_on"]) < day.isoformat()
     ]

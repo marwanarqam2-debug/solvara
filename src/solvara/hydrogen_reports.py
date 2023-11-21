@@ -12,7 +12,7 @@ the chronological export of offtake deliveries with totals.
 
 from __future__ import annotations
 
-from solvara import entity, hydrogen, hydrogen_storage, offtake
+from solvara import entity, hydrogen, hydrogen_storage, offtake, offtake_deliveries
 from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.sites import check_site_filter, require_site_filter
@@ -114,7 +114,7 @@ def fulfilment_report(store: Store, *, contract_code: str, period: str) -> Paylo
     figures = offtake.period_fulfilment(store, contract, period)
     deliveries = [
         row
-        for row in offtake.list_deliveries(store, contract_code=contract_code)
+        for row in offtake_deliveries.list_deliveries(store, contract_code=contract_code)
         if str(row["delivery_on"])[:7] == period
     ]
     liability = int(figures["shortfall_liability_cents"] or 0)
@@ -258,7 +258,7 @@ def delivery_ledger(
         offtake.contract_row(store, contract_code)
     start, end = day_window(from_on, to_on)
     entries: list[Payload] = []
-    for delivery in offtake.list_deliveries(store, contract_code=contract_code):
+    for delivery in offtake_deliveries.list_deliveries(store, contract_code=contract_code):
         if start and str(delivery["delivery_on"]) < start:
             continue
         if end and str(delivery["delivery_on"]) > end:
