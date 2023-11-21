@@ -29,8 +29,10 @@ Keep a Changelog; versions follow semantic versioning.
 - Split `cli_flexibility.py` (633 lines) at the event seam into
   `cli_flexibility_ops.py` and `migrations_late.py` (649 lines,
   versions 14-21) into `migrations_late.py` (14-16) and
-  `migrations_later.py` (17-21); command surface and migration
-  statements unchanged.
+  `migrations_later.py` (17-21), drill remediations out of
+  `drills.py` into `drill_remediations.py`, and offtake deliveries
+  out of `offtake.py` into `offtake_deliveries.py`; command surface
+  and migration statements unchanged.
 
 ## [0.40.0] - 2023-12-24
 

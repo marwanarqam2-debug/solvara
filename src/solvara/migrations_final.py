@@ -3028,8 +3028,7 @@ FINAL_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (completed_on IS NULL OR completed_on >= drilled_on)
             )
             """,
-            "CREATE INDEX geo_wells_plant_idx"
-            " ON geo_wells(plant_id, status, well_kind)",
+            "CREATE INDEX geo_wells_plant_idx" " ON geo_wells(plant_id, status, well_kind)",
             """
             CREATE TABLE geo_reservoir_readings (
                 id INTEGER PRIMARY KEY,
@@ -3085,8 +3084,7 @@ FINAL_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (verified_on IS NULL OR verified_on >= sampled_on)
             )
             """,
-            "CREATE INDEX geo_brine_well_idx"
-            " ON geo_brine_samples(well_id, status, sampled_on)",
+            "CREATE INDEX geo_brine_well_idx" " ON geo_brine_samples(well_id, status, sampled_on)",
             """
             CREATE TABLE geo_reinjection_records (
                 id INTEGER PRIMARY KEY,
