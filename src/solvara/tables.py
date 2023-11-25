@@ -166,6 +166,12 @@ TABLE_ORDER = (
     "soil_records",
     "grazing_rotations",
     "revenue_shares",
+    "soiling_stations",
+    "soiling_measurements",
+    "cleaning_robots",
+    "cleaning_campaigns",
+    "tracker_fleets",
+    "tracker_stow_events",
     "users",
     "audit_log",
 )
