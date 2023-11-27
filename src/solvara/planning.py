@@ -25,7 +25,7 @@ from solvara.planning_reports import due_report as due_report
 from solvara.planning_reports import workload_forecast as workload_forecast
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import now_stamp, parse_day
+from solvara.timeutil import parse_day
 
 PLAN_STATUSES = ("active", "paused", "ended")
 PLAN_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -95,37 +95,36 @@ def add_maintenance_plan(
     end = parse_day(ends_on, "ends_on") if ends_on else None
     if end is not None and end < start:
         raise ValidationError("ends_on is before starts_on", code="bad_period")
-    stamp = now_stamp()
     with store.transaction():
         asset = get_asset_row(store, asset_code)
         if asset["status"] == "decommissioned":
             raise ConflictError(f"asset {asset_code} is decommissioned", code="asset_closed")
-        entity.require_unique_code(store, "maintenance_plans", code, "maintenance plan")
-        store.execute(
-            "INSERT INTO maintenance_plans(code, asset_id, title, interval_days,"
-            " interval_months, starts_on, ends_on, lead_days, priority,"
-            " requires_permit, estimated_hours_milli, assigned_to, status,"
-            " created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)",
-            (
-                code,
-                asset["id"],
-                title,
-                interval_days,
-                interval_months,
-                start.isoformat(),
-                end.isoformat() if end else None,
-                lead_days,
-                priority,
-                1 if requires_permit else 0,
-                estimated_hours_milli,
-                validate.optional_text(assigned_to, "assigned_to", max_len=80),
-                stamp,
-                stamp,
-            ),
+        return entity.create_row(
+            store,
+            actor,
+            table="maintenance_plans",
+            label="maintenance plan",
+            values={
+                "code": code,
+                "asset_id": asset["id"],
+                "title": title,
+                "interval_days": interval_days,
+                "interval_months": interval_months,
+                "starts_on": start.isoformat(),
+                "ends_on": end.isoformat() if end else None,
+                "lead_days": lead_days,
+                "priority": priority,
+                "requires_permit": 1 if requires_permit else 0,
+                "estimated_hours_milli": estimated_hours_milli,
+                "assigned_to": validate.optional_text(assigned_to, "assigned_to", max_len=80),
+                "status": "active",
+            },
+            audit_action="plan.add",
+            entity="maintenance_plan",
+            detail=f"on {asset_code}",
+            lookup=plan_row,
+            spec=_PLAN_SPEC,
         )
-        store.audit(actor, "plan.add", "maintenance_plan", code, f"on {asset_code}")
-        return entity.present(plan_row(store, code), _PLAN_SPEC)
 
 
 def set_plan_status(store: Store, actor: str, code: str, status: str) -> Payload:

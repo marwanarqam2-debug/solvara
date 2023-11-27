@@ -22,7 +22,7 @@ from solvara.grid_reports import headroom_report as headroom_report
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Store
-from solvara.timeutil import format_instant, now_stamp, parse_instant, require_period
+from solvara.timeutil import format_instant, parse_instant, require_period
 from solvara.units import require_non_negative
 
 _SELECT = (
@@ -121,7 +121,6 @@ def issue_instruction(
     if limit_w is not None:
         require_non_negative(limit_w, "limit")
     reason = validate.optional_text(reason, "reason")
-    stamp = now_stamp()
     with store.transaction():
         site = get_site_row(store, site_code)
         if site["status"] == "decommissioned":
@@ -137,29 +136,29 @@ def issue_instruction(
                 f" {agreement['code']} ceiling {agreement['export_limit_w']} W",
                 code="instruction_above_agreement",
             )
-        entity.require_unique_code(store, "grid_instructions", code, "grid instruction")
-        store.execute(
-            "INSERT INTO grid_instructions(code, site_id, agreement_id, kind, status,"
-            " issued_at, starts_at, ends_at, limit_w, reason, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, 'issued', ?, ?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                site["id"],
-                agreement["id"] if agreement is not None else None,
-                kind,
-                format_instant(issued),
-                format_instant(start),
-                format_instant(end),
-                limit_w,
-                reason,
-                stamp,
-                stamp,
-            ),
+        return entity.create_row(
+            store,
+            actor,
+            table="grid_instructions",
+            label="grid instruction",
+            values={
+                "code": code,
+                "site_id": site["id"],
+                "agreement_id": agreement["id"] if agreement is not None else None,
+                "kind": kind,
+                "status": "issued",
+                "issued_at": format_instant(issued),
+                "starts_at": format_instant(start),
+                "ends_at": format_instant(end),
+                "limit_w": limit_w,
+                "reason": reason,
+            },
+            audit_action="grid.instruction_issue",
+            entity="grid_instruction",
+            detail=f"{kind} at {site_code}",
+            lookup=instruction_row,
+            spec=_SPEC,
         )
-        store.audit(
-            actor, "grid.instruction_issue", "grid_instruction", code, f"{kind} at {site_code}"
-        )
-        return entity.present(instruction_row(store, code), _SPEC)
 
 
 def _transition(
@@ -172,28 +171,22 @@ def _transition(
     updates: dict[str, object],
     detail: str = "",
 ) -> Payload:
-    with store.transaction():
-        row = instruction_row(store, code)
-        current = str(row["status"])
-        if current == target:
-            raise ConflictError(f"instruction {code} is already {target}", code="already_in_status")
-        if current not in from_statuses:
-            raise ConflictError(
-                f"instruction {code} cannot move from {current} to {target}",
-                code="bad_transition",
-            )
-        allowed = {"acknowledged_by", "acknowledged_at", "rejection_reason"}
-        if not set(updates) <= allowed:
-            raise ValidationError("unknown instruction update column", code="unknown_column")
-        assignments = "".join(f", {column} = ?" for column in updates)
-        sql = (  # columns checked against the allowlist above
-            f"UPDATE grid_instructions SET status = ?{assignments}, updated_at = ? WHERE id = ?"  # noqa: S608
-        )
-        store.execute(sql, (target, *updates.values(), now_stamp(), row["id"]))
-        store.audit(
-            actor, f"grid.instruction_{target}", "grid_instruction", str(row["code"]), detail
-        )
-        return entity.present(instruction_row(store, code), _SPEC)
+    """One instruction move via the shared transition machinery."""
+    return entity.transitioned(
+        store,
+        actor,
+        lookup=instruction_row,
+        code=code,
+        spec=_SPEC,
+        table="grid_instructions",
+        label="instruction",
+        allowed_from=from_statuses,
+        target=target,
+        entity="grid_instruction",
+        audit_action=f"grid.instruction_{target}",
+        audit_detail=detail,
+        extra=updates,
+    )
 
 
 def acknowledge_instruction(store: Store, actor: str, code: str, *, at: str) -> Payload:
@@ -272,10 +265,16 @@ def comply_instruction(store: Store, actor: str, code: str, *, at: str) -> Paylo
                 limit_w=int(row["limit_w"]),
                 reason=f"instruction {row['code']}",
             )
-        store.execute(
-            "UPDATE grid_instructions SET status = 'complied', complied_by = ?,"
-            " complied_at = ?, curtailment_code = ?, updated_at = ? WHERE id = ?",
-            (actor, format_instant(moment), curtailment_code, now_stamp(), row["id"]),
+        entity.update_row(
+            store,
+            "grid_instructions",
+            row["id"],
+            {
+                "status": "complied",
+                "complied_by": actor,
+                "complied_at": format_instant(moment),
+                "curtailment_code": curtailment_code,
+            },
         )
         store.audit(actor, "grid.instruction_complied", "grid_instruction", str(row["code"]))
         return entity.present(instruction_row(store, code), _SPEC)
@@ -308,10 +307,16 @@ def verify_instruction(
                 "verification measures the whole window; it cannot precede its end",
                 code="bad_timestamp",
             )
-        store.execute(
-            "UPDATE grid_instructions SET status = 'verified', verified_by = ?,"
-            " verified_at = ?, measured_peak_w = ?, updated_at = ? WHERE id = ?",
-            (actor, format_instant(moment), measured_peak_w, now_stamp(), row["id"]),
+        entity.update_row(
+            store,
+            "grid_instructions",
+            row["id"],
+            {
+                "status": "verified",
+                "verified_by": actor,
+                "verified_at": format_instant(moment),
+                "measured_peak_w": measured_peak_w,
+            },
         )
         store.audit(actor, "grid.instruction_verified", "grid_instruction", str(row["code"]))
         return entity.present(instruction_row(store, code), _SPEC)
