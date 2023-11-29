@@ -50,16 +50,20 @@ def function_bodies(roots: list[Path]) -> list[tuple[str, str]]:
     return bodies
 
 
-def _near_pairs_in_range(task: tuple[list[str], list[Counter[str]], int, int]) -> int:
-    """Count near-duplicate pairs whose first index lies in a range.
+def _near_pairs_in_range(
+    task: tuple[list[str], list[Counter[str]], list[int]],
+) -> int:
+    """Count near-duplicate pairs for the given first indices.
 
     Bodies are sorted by length, so the length-ratio bound
     (2*min >= 0.80*(a+b) implies b <= 1.5*a) lets each row stop at
-    the first body longer than 1.5x its own length.
+    the first body longer than 1.5x its own length. Rows are dealt
+    round-robin across workers: early rows have far more partners
+    than late rows, so contiguous ranges starve most workers.
     """
-    texts, multisets, start, stop = task
+    texts, multisets, rows = task
     pairs = 0
-    for i in range(start, stop):
+    for i in rows:
         length_i = len(texts[i])
         for j in range(i + 1, len(texts)):
             length_j = len(texts[j])
@@ -89,13 +93,8 @@ def count_near_pairs(bodies: list[str]) -> int:
     multisets = [Counter(text) for text in texts]
     workers = min(4, multiprocessing.cpu_count() or 1, max(1, len(texts)))
     if workers == 1:
-        return _near_pairs_in_range((texts, multisets, 0, len(texts)))
-    bounds = [round(i * len(texts) / workers) for i in range(workers + 1)]
-    tasks = [
-        (texts, multisets, bounds[k], bounds[k + 1])
-        for k in range(workers)
-        if bounds[k] < bounds[k + 1]
-    ]
+        return _near_pairs_in_range((texts, multisets, list(range(len(texts)))))
+    tasks = [(texts, multisets, list(range(k, len(texts), workers))) for k in range(workers)]
     with multiprocessing.Pool(workers) as pool:
         return sum(pool.map(_near_pairs_in_range, tasks))
 
