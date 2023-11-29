@@ -2282,6 +2282,91 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
 - `georeport summary [--site SITE] [--as-of DATE]` — confirmed
   output, heat money, open/overdue workovers; exits `1` when a
   workover is overdue.
+## Soiling, cleaning and tracker operations
+
+- `soilstation add CODE --site SITE --kind
+  reference_cell|paired_module|dust_sensor|optical --tilt-deg DEG
+  --trigger-loss-percent PCT --reference-capacity-kw KW
+  [--asset CODE]` — the asset, when named, must be a solar array at
+  the site; the trigger is the loss that should prompt cleaning.
+  Starts as a draft.
+- `soilstation list [--site SITE] [--status STATUS] [--kind KIND]`,
+  `soilstation show CODE` — latest verified loss and cleaning-due
+  flag included.
+- `soilstation status CODE draft|active|suspended|retired` —
+  retiring is refused while measurements are unverified or
+  campaigns are open.
+- `soilstation cleaning-due --as-of DATE [--site SITE]
+  [--station CODE]` — active stations whose latest verified loss
+  is at/above trigger with no completed cleaning since; exits `1`
+  while any station is due.
+- `soilmeasure add CODE --station CODE --recorded-on DATE
+  --clean-yield-kwh KWH --soiled-yield-kwh KWH
+  --dust-density-g-m2 G --rainfall-mm MM --method
+  paired_reference|iv_curve|optical|manual` — active stations
+  only; soiled yield may not exceed clean; one live record per
+  station/date/method. Loss and ratio are derived in bp.
+- `soilmeasure list [--station CODE] [--site SITE]
+  [--status STATUS] [--method METHOD]`, `soilmeasure show CODE`.
+- `soilmeasure status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `soilmeasure loss-report [--site SITE] [--station CODE]
+  [--from DATE] [--to DATE]` — verified loss by station with
+  trigger exceedances; exits `1` while any exceedance stands.
+- `cleanrobot add CODE --site SITE --kind
+  dry_brush|wet_wash|hybrid|tractor_mounted --coverage-ha-day HA
+  --water-tank-l L --energy-per-ha-kwh KWH` — dry-brush robots
+  carry no tank; wet/hybrid robots must.
+- `cleanrobot list [--site SITE] [--status STATUS] [--kind KIND]`,
+  `cleanrobot show CODE` — open/completed campaigns, cleaned area
+  and water totals included.
+- `cleanrobot status CODE planned|active|maintenance|retired` —
+  retiring is refused while campaigns are open.
+- `cleancampaign add CODE --site SITE --method
+  robot_dry|robot_wet|manual_wet|manual_dry|tractor
+  --planned-area-ha HA --starts-on DATE --ends-on DATE
+  --energy-price-usd-per-kwh PRICE [--robot CODE] [--asset CODE]
+  [--station CODE]` — robot methods need a matching robot at the
+  site, manual methods take none; the energy price is snapshotted.
+- `cleancampaign list [--site SITE] [--robot CODE]
+  [--station CODE] [--status STATUS] [--method METHOD]`,
+  `cleancampaign show CODE` — recovered value, net benefit, cost
+  and water per hectare and payback derived from the actuals.
+- `cleancampaign status CODE
+  draft|approved|in_progress|completed|settled|cancelled
+  [--on DATE] [--cleaned-area-ha HA] [--water-used-l L]
+  [--cost-usd AMOUNT] [--recovered-energy-kwh KWH]` — approval is
+  second-person and refuses a double-booked robot; completion
+  records every actual (cleaned area within plan, dry methods use
+  no water, wet methods record theirs); settlement is a
+  second-person confirmation — neither creator nor completer.
+- `cleancampaign economics [--site SITE] [--method METHOD]
+  [--from DATE] [--to DATE]` — cost versus recovered value by
+  method; exits `1` while any campaign is uneconomic.
+- `trackerfleet add CODE --site SITE --axis-kind
+  single_axis|dual_axis --tracker-count N --rated-kw KW
+  --stow-wind-ms MS --stow-angle-deg DEG --min-angle-deg DEG
+  --max-angle-deg DEG [--asset CODE]` — stow angle inside the
+  travel limits; fleet rating within its array's rating.
+- `trackerfleet list [--site SITE] [--status STATUS]
+  [--axis-kind KIND]`, `trackerfleet show CODE` — stow counts and
+  lost energy included.
+- `trackerfleet status CODE planned|active|maintenance|retired` —
+  retiring is refused while a stow event is open.
+- `stowevent add CODE --fleet CODE --reason
+  wind|hail|snow|maintenance|grid --starts-at TIMESTAMP
+  --peak-wind-ms MS --angle-deg DEG` — active fleets only; a wind
+  stow needs measured peak wind at/above the fleet threshold;
+  events on one fleet may not overlap.
+- `stowevent list [--fleet CODE] [--site SITE] [--status STATUS]
+  [--reason REASON]`, `stowevent show CODE` — duration, expected
+  energy and loss share derived.
+- `stowevent status CODE active|completed|cancelled
+  [--ends-at TIMESTAMP] [--lost-energy-kwh KWH]` — completion is
+  second-person and records end and lost energy.
+- `stowevent report [--site SITE] [--fleet CODE]
+  [--reason REASON]` — stow duration and lost energy by fleet and
+  reason; exits `1` while any stow is still open.
 
 ## Reports, transfer, health, users
 

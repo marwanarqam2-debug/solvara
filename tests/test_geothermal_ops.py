@@ -248,7 +248,7 @@ def test_cli_surface_and_schema(seeded: Runner) -> None:
     from solvara.schema import SCHEMA_VERSION
     from solvara.tables import TABLE_ORDER
 
-    assert SCHEMA_VERSION == 40
+    assert SCHEMA_VERSION == 41
     for table in (
         "geo_plants",
         "geo_wells",

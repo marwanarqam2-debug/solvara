@@ -1,25 +1,24 @@
-"""Hydrogen offtake deliveries against offtake contracts.
+"""Hydrogen offtake deliveries against contracts.
 
-Split from offtake.py at the delivery seam. A delivery is
-scheduled against an active contract and a storage vessel at the
-contract's site, then delivered (drawing inventory atomically),
-then invoiced at quantity x price, exact to the cent with half-up
-rounding on the single division. Cancelling a delivered delivery
-(second person) returns its hydrogen to the vessel; invoiced
-deliveries are final.
+Split from ``offtake`` (contracts and take-or-pay arithmetic) at
+the delivery seam: a delivery is scheduled against an active
+contract and a storage vessel at the contract's site, delivered
+(drawing inventory atomically), then invoiced at quantity x price.
+Cancelling a delivered delivery is second-person and returns its
+hydrogen to the vessel; invoiced deliveries are final.
 """
 
 from __future__ import annotations
 
-from solvara import entity, hydrogen_storage, validate
+from solvara import entity, hydrogen_storage, offtake, validate
 from solvara.errors import ConflictError, ValidationError
-from solvara.offtake import amount_cents, contract_row
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.units import format_cents, format_milliunits, require_positive
 
 DELIVERY_STATUSES = ("scheduled", "delivered", "invoiced", "cancelled")
+
 
 _DELIVERY_SELECT = (
     "SELECT offtake_deliveries.*, offtake_contracts.code AS contract_code,"
@@ -54,7 +53,9 @@ delivery_row = entity.row_lookup(_DELIVERY_SELECT, "offtake_deliveries", "offtak
 
 def present_delivery(row: Row) -> Payload:
     presented = entity.present(row, _DELIVERY_SPEC)
-    amount = amount_cents(int(row["quantity_kg_milli"]), int(row["price_micro_cents_per_kg"]))
+    amount = offtake.amount_cents(
+        int(row["quantity_kg_milli"]), int(row["price_micro_cents_per_kg"])
+    )
     presented["amount_cents"] = amount
     presented["amount_usd"] = format_cents(amount)
     return presented
@@ -64,28 +65,22 @@ def get_delivery(store: Store, code: str) -> Payload:
     return present_delivery(delivery_row(store, code))
 
 
-def list_deliveries(
-    store: Store,
-    *,
-    contract_code: str | None = None,
-    storage_code: str | None = None,
-    status: str | None = None,
-) -> list[Payload]:
-    rows = entity.list_filtered(
-        store,
-        _DELIVERY_SELECT,
-        _DELIVERY_SPEC,
-        "offtake_deliveries.delivery_on, offtake_deliveries.code",
+list_deliveries = entity.presenting_lister(
+    "list_deliveries",
+    _DELIVERY_SELECT,
+    _DELIVERY_SPEC,
+    "offtake_deliveries.delivery_on, offtake_deliveries.code",
+    (
+        ("contract_code", "offtake_contracts.code", validate.optional_code),
+        ("storage_code", "hydrogen_storage.code", validate.optional_code),
         (
-            ("offtake_contracts.code", validate.optional_code(contract_code)),
-            ("hydrogen_storage.code", validate.optional_code(storage_code)),
-            (
-                "offtake_deliveries.status",
-                validate.optional_choice(status, DELIVERY_STATUSES, "status"),
-            ),
+            "status",
+            "offtake_deliveries.status",
+            validate.choice_filter(DELIVERY_STATUSES, "status"),
         ),
-    )
-    return [get_delivery(store, str(row["code"])) for row in rows]
+    ),
+    get_delivery,
+)
 
 
 def add_delivery(
@@ -104,7 +99,7 @@ def add_delivery(
     day = parse_day(delivery_on, "delivery_on")
     note = validate.optional_text(note, "note")
     with store.transaction():
-        contract = contract_row(store, contract_code)
+        contract = offtake.contract_row(store, contract_code)
         if contract["status"] != "active":
             raise ConflictError(
                 f"offtake contract {contract_code} is {contract['status']};"
@@ -153,7 +148,7 @@ def deliver_delivery(store: Store, actor: str, code: str) -> Payload:
     """Deliver a scheduled delivery, drawing storage inventory."""
     with store.transaction():
         row = delivery_row(store, code)
-        contract = contract_row(store, str(row["contract_code"]))
+        contract = offtake.contract_row(store, str(row["contract_code"]))
         if row["status"] == "scheduled" and contract["status"] not in ("active", "suspended"):
             raise ConflictError(
                 f"offtake contract {row['contract_code']} is {contract['status']};"
@@ -185,7 +180,9 @@ def invoice_delivery(store: Store, actor: str, code: str) -> Payload:
     """Invoice a delivered delivery at quantity x contract price."""
 
     def amount(row: Row) -> int:
-        return amount_cents(int(row["quantity_kg_milli"]), int(row["price_micro_cents_per_kg"]))
+        return offtake.amount_cents(
+            int(row["quantity_kg_milli"]), int(row["price_micro_cents_per_kg"])
+        )
 
     def extra(row: Row) -> dict[str, object]:
         return {"invoiced_by": actor, "invoiced_cents": amount(row)}

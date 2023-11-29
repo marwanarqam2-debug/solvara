@@ -54,6 +54,35 @@ Keep a Changelog; versions follow semantic versioning.
   `drills.py` into `drill_remediations.py`, and offtake deliveries
   out of `offtake.py` into `offtake_deliveries.py`; command surface
   and migration statements unchanged.
+## [0.48.0] - 2023-12-24
+
+### Added
+
+- Soiling, cleaning robotics and tracker operations (schema v41):
+  paired-reference soiling stations with cleaning-trigger
+  thresholds and second-person verified measurements (loss derived
+  in basis points), cleaning robots with kind/water-tank rules,
+  cleaning campaigns with snapshotted energy price, second-person
+  approval, exact completion actuals (area, water, cost, recovered
+  energy) and second-person settlement confirmation, tracker
+  fleets with stow thresholds and travel limits, wind-justified
+  non-overlapping stow events completed second-person with lost
+  energy, and soiling-loss, cleaning-due, cleaning-economics and
+  tracker-stow reporting.
+
+### Changed
+
+- Split `planning.py` into `planning_occurrences.py` and
+  `planning_reports.py`, `grid_ops.py` reports into
+  `grid_reports.py`, `offtake.py` deliveries into
+  `offtake_deliveries.py`, `islanding.py` loads into
+  `islanding_loads.py` and `cli_carbon.py` movements into
+  `cli_carbon_ops.py`, all re-exported from the originals; grid
+  instructions and maintenance plans now use the shared
+  create/transition machinery, islanding watt totals share one
+  helper, offtake delivery listing uses the declarative lister,
+  and carbon/agrivoltaic/soiling report lines share
+  `cli_fields.headline_lines`. No command-surface change.
 
 ## [0.40.0] - 2023-12-24
 

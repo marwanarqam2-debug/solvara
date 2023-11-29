@@ -286,3 +286,23 @@ over its period, and heat is sold only against confirmed output.
 Well completion, reading/sample verification, reinjection and
 output confirmation are second-person decisions; workover
 sign-off and heat settlement pass three hands.
+Soiling, cleaning and tracker operations (`soiling.py`,
+`cleaning.py`, `cleaning_campaigns.py`, `trackers.py`,
+`soiling_reports.py`, schema v41) close the loop from measured
+loss to paid-for recovery. A station's trigger is the promise;
+paired clean/soiled yields derive loss in basis points, never
+stored, and only verified measurements count toward loss and
+cleaning-due reporting. Campaigns snapshot the energy price at
+drafting, record exact actuals at completion (area, water, cost,
+recovered watt-hours), and derive value, net benefit and payback
+from those actuals; approval and settlement confirmation are
+second-person, with the creator and completer both barred from
+settling. Tracker fleets carry their stow threshold and travel
+limits, wind stows must be justified by measured peak wind, and
+stow loss share is derived against rated power over the stowed
+duration. The same round split the near-limit `planning`,
+`grid_ops`, `offtake`, `islanding` and `cli_carbon` modules at
+their reporting/occurrence/delivery/load/operations seams,
+re-exported from the originals, and shared the headline-plus-table
+report renderer (`cli_fields.headline_lines`) across the carbon,
+agrivoltaic and soiling report commands.

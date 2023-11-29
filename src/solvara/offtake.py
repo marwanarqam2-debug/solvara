@@ -9,13 +9,24 @@ second live contract for the same counterparty at the same site over
 an overlapping term, and termination refuses while deliveries are
 still scheduled.
 
-Deliveries live in offtake_deliveries.
+Deliveries live in ``offtake_deliveries`` and are re-exported here;
+invoicing is exact to the cent with half-up rounding on the single
+division.
 """
 
 from __future__ import annotations
 
 from solvara import entity, validate
 from solvara.errors import ConflictError, ValidationError
+from solvara.offtake_deliveries import DELIVERY_STATUSES as DELIVERY_STATUSES
+from solvara.offtake_deliveries import add_delivery as add_delivery
+from solvara.offtake_deliveries import cancel_delivery as cancel_delivery
+from solvara.offtake_deliveries import deliver_delivery as deliver_delivery
+from solvara.offtake_deliveries import delivery_row as delivery_row
+from solvara.offtake_deliveries import get_delivery as get_delivery
+from solvara.offtake_deliveries import invoice_delivery as invoice_delivery
+from solvara.offtake_deliveries import list_deliveries as list_deliveries
+from solvara.offtake_deliveries import present_delivery as present_delivery
 from solvara.render import Payload
 from solvara.sites import require_open_site
 from solvara.store import Row, Store

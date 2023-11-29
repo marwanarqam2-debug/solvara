@@ -258,3 +258,19 @@ def lines_report_command(
         key, lambda a, s: fn(s, **_field_values(a, fields)), render_lines, negative
     )
     return name, help_text, handler, _field_args(fields)
+
+
+def headline_lines(headline: str, *tables: tuple[list[Payload], Columns]) -> list[str]:
+    """One headline line followed by rendered report tables.
+
+    The shape every ``*_lines`` report renderer repeats (carbon
+    summary/aging/ledger, soiling loss/economics/stow): declare the
+    headline and the (rows, columns) tables instead of restating the
+    list-building scaffolding per report.
+    """
+    from solvara.render import table
+
+    lines = [headline]
+    for rows, columns in tables:
+        lines += table(rows, columns)
+    return lines

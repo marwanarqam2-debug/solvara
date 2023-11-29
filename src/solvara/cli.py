@@ -63,6 +63,7 @@ from solvara import (
     cli_settlements,
     cli_site_permits,
     cli_sites,
+    cli_soiling,
     cli_telemetry,
     cli_topology,
     cli_training,
@@ -134,6 +135,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_agri.register,
     cli_marine.register,
     cli_geothermal.register,
+    cli_soiling.register,
 )
 
 
@@ -364,6 +366,12 @@ _MUTATING_BY_GROUP: dict[str, tuple[str, ...]] = {
     "geoworkover": ("add", "status"),
     "geooutput": ("add", "status"),
     "geoheatsale": ("add", "status"),
+    "soilstation": ("add", "status"),
+    "soilmeasure": ("add", "status"),
+    "cleanrobot": ("add", "status"),
+    "cleancampaign": ("add", "status"),
+    "trackerfleet": ("add", "status"),
+    "stowevent": ("add", "status"),
     "user": ("add", "status"),
     "import": ("",),
     "restore": ("",),

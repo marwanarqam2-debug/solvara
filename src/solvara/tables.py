@@ -182,6 +182,12 @@ TABLE_ORDER = (
     "geo_workovers",
     "geo_output_records",
     "geo_heat_sales",
+    "soiling_stations",
+    "soiling_measurements",
+    "cleaning_robots",
+    "cleaning_campaigns",
+    "tracker_fleets",
+    "tracker_stow_events",
     "users",
     "audit_log",
 )

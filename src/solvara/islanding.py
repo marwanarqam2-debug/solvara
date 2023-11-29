@@ -8,39 +8,35 @@ with an available black-start unit on site, islanded during an
 event, resynchronised to grid-connected, and finally retired —
 never retired while islanded.
 
-Critical loads are the demand inside a zone, tiered by how badly
-they must survive: tier 1 is life-safety and process-critical load
-that is never shed and never suspended, tier 2 is important load
-shed after tier 3, tier 3 is deferrable load shed first. Each load
-carries a unique shed priority inside its zone, and the active
-demand of a zone may never exceed its maximum island load: adding
-or reactivating a load that would breach the ceiling is refused,
-never clamped.
+Critical loads live in ``islanding_loads`` and are re-exported here;
+active demand may never exceed a zone's maximum island load.
 """
 
 from __future__ import annotations
 
 from solvara import entity, sites, validate
 from solvara.errors import ConflictError, ValidationError
+from solvara.islanding_loads import LOAD_STATUSES as LOAD_STATUSES
+from solvara.islanding_loads import LOAD_TIERS as LOAD_TIERS
+from solvara.islanding_loads import LOAD_TRANSITIONS as LOAD_TRANSITIONS
+from solvara.islanding_loads import add_load as add_load
+from solvara.islanding_loads import get_load as get_load
+from solvara.islanding_loads import list_loads as list_loads
+from solvara.islanding_loads import load_row as load_row
+from solvara.islanding_loads import present_load as present_load
+from solvara.islanding_loads import set_load_status as set_load_status
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.units import format_kw, format_milliunits, ratio_bp, require_positive
 
 ZONE_KINDS = ("microgrid", "campus", "industrial", "community", "other")
 ZONE_STATUSES = ("planned", "islandable", "islanded", "grid_connected", "retired")
-LOAD_STATUSES = ("active", "suspended", "retired")
-LOAD_TIERS = (1, 2, 3)
 
 ZONE_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "planned": ("islandable", "retired"),
     "islandable": ("islanded", "grid_connected", "retired"),
     "islanded": ("grid_connected",),
     "grid_connected": ("islandable", "islanded", "retired"),
-    "retired": (),
-}
-LOAD_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "active": ("suspended", "retired"),
-    "suspended": ("active", "retired"),
     "retired": (),
 }
 
@@ -68,41 +64,39 @@ _ZONE_SPEC: entity.Spec = (
 zone_row = entity.row_lookup(_ZONE_SELECT, "island_zones", "island zone")
 
 
+def _sum_w(store: Store, sql: str, params: tuple[object, ...]) -> int:
+    """One COALESCE(SUM(...)) watt total; sql is a literal at call sites."""
+    return int(entity.require_written(store.fetch_one(sql, params))["total_w"])
+
+
 def tier_demand_w(store: Store, zone_id: object, tier: int) -> int:
     """Active demand of one tier inside a zone, in watts."""
-    row = entity.require_written(
-        store.fetch_one(
-            "SELECT COALESCE(SUM(demand_w), 0) AS demand_w"
-            " FROM critical_loads WHERE zone_id = ? AND tier = ?"
-            " AND status = 'active'",
-            (zone_id, tier),
-        )
+    return _sum_w(
+        store,
+        "SELECT COALESCE(SUM(demand_w), 0) AS total_w FROM critical_loads"
+        " WHERE zone_id = ? AND tier = ? AND status = 'active'",
+        (zone_id, tier),
     )
-    return int(row["demand_w"])
 
 
 def active_demand_w(store: Store, zone_id: object) -> int:
-    row = entity.require_written(
-        store.fetch_one(
-            "SELECT COALESCE(SUM(demand_w), 0) AS demand_w"
-            " FROM critical_loads WHERE zone_id = ? AND status = 'active'",
-            (zone_id,),
-        )
+    """Active demand of every tier inside a zone, in watts."""
+    return _sum_w(
+        store,
+        "SELECT COALESCE(SUM(demand_w), 0) AS total_w FROM critical_loads"
+        " WHERE zone_id = ? AND status = 'active'",
+        (zone_id,),
     )
-    return int(row["demand_w"])
 
 
 def available_cranking_w(store: Store, site_id: object) -> int:
     """Total cranking power of available units at a site."""
-    row = entity.require_written(
-        store.fetch_one(
-            "SELECT COALESCE(SUM(cranking_power_w), 0) AS power_w"
-            " FROM blackstart_units WHERE site_id = ?"
-            " AND status = 'available'",
-            (site_id,),
-        )
+    return _sum_w(
+        store,
+        "SELECT COALESCE(SUM(cranking_power_w), 0) AS total_w"
+        " FROM blackstart_units WHERE site_id = ? AND status = 'available'",
+        (site_id,),
     )
-    return int(row["power_w"])
 
 
 def present_zone(store: Store, row: Row) -> Payload:
@@ -309,173 +303,5 @@ def set_zone_status(store: Store, actor: str, code: str, status: str) -> Payload
         audit_action="islandzone.status",
         entity="island_zone",
         present_row=lambda s, c, _row: get_zone(s, c),
-        guard=guard,
-    )
-
-
-_LOAD_SELECT = (
-    "SELECT critical_loads.*, island_zones.code AS zone_code,"
-    " island_zones.max_island_load_w AS zone_max_load_w,"
-    " sites.code AS site_code FROM critical_loads"
-    " JOIN island_zones ON island_zones.id = critical_loads.zone_id"
-    " JOIN sites ON sites.id = island_zones.site_id"
-)
-_LOAD_SPEC: entity.Spec = (
-    "code",
-    ("zone", "zone_code"),
-    ("site", "site_code"),
-    "tier",
-    "load_name",
-    "demand_w",
-    entity.kw_field("demand_kw", "demand_w"),
-    "shed_priority",
-    "status",
-    "created_by",
-    *entity.SPEC_TAIL,
-)
-load_row = entity.row_lookup(_LOAD_SELECT, "critical_loads", "critical load")
-
-
-def present_load(store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _LOAD_SPEC)
-    ceiling = int(row["zone_max_load_w"])
-    presented["share_of_zone_bp"] = ratio_bp(int(row["demand_w"]), ceiling)
-    presented["sheddable"] = int(row["tier"]) > 1
-    presented["zone_active_demand_w"] = active_demand_w(store, row["zone_id"])
-    return presented
-
-
-get_load = entity.derived_presenter(load_row, present_load)
-
-list_loads = entity.presenting_lister(
-    "list_loads",
-    _LOAD_SELECT,
-    _LOAD_SPEC,
-    "critical_loads.zone_id, critical_loads.shed_priority",
-    (
-        ("zone_code", "island_zones.code", validate.optional_code),
-        ("site_code", "sites.code", validate.optional_code),
-        ("status", "critical_loads.status", validate.choice_filter(LOAD_STATUSES, "status")),
-    ),
-    get_load,
-)
-
-
-def _require_headroom(store: Store, zone: Row, demand_w: int, code: str) -> None:
-    active = active_demand_w(store, zone["id"])
-    ceiling = int(zone["max_island_load_w"])
-    if active + demand_w > ceiling:
-        raise ConflictError(
-            f"critical load {code} would take zone {zone['code']} to"
-            f" {format_kw(active + demand_w)} kW of active demand,"
-            f" above its {format_kw(ceiling)} kW maximum island load",
-            code="zone_overloaded",
-        )
-
-
-def add_load(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    zone_code: str,
-    tier: int,
-    load_name: str,
-    demand_w: int,
-    shed_priority: int,
-    note: str = "",
-) -> Payload:
-    code = validate.require_code(code)
-    load_name = validate.require_name(load_name, "load_name", max_len=120)
-    if tier not in LOAD_TIERS:
-        raise ValidationError("tier must be 1, 2 or 3", code="bad_tier")
-    require_positive(demand_w, "demand")
-    if not 1 <= shed_priority <= 999:
-        raise ValidationError("shed_priority must be 1..999", code="shed_priority_out_of_range")
-    if tier == 1 and shed_priority < 900:
-        raise ValidationError(
-            "tier-1 load is shed last; its shed_priority must be 900..999",
-            code="tier1_priority",
-        )
-    if tier == 3 and shed_priority > 499:
-        raise ValidationError(
-            "tier-3 load is shed first; its shed_priority must be 1..499",
-            code="tier3_priority",
-        )
-    note = validate.optional_text(note, "note")
-    with store.transaction():
-        zone = require_live_zone(store, zone_code)
-        if zone["status"] == "islanded":
-            raise ConflictError(
-                f"island zone {zone_code} is islanded; its load register"
-                " is frozen until resynchronisation",
-                code="zone_islanded",
-            )
-        clash = store.fetch_one(
-            "SELECT code FROM critical_loads WHERE zone_id = ?" " AND shed_priority = ?",
-            (zone["id"], shed_priority),
-        )
-        if clash is not None:
-            raise ConflictError(
-                f"shed priority {shed_priority} in zone {zone_code} is"
-                f" already held by {clash['code']}",
-                code="duplicate_shed_priority",
-            )
-        _require_headroom(store, zone, demand_w, code)
-        return entity.create_row(
-            store,
-            actor,
-            table="critical_loads",
-            label="critical load",
-            values={
-                "code": code,
-                "zone_id": zone["id"],
-                "tier": tier,
-                "load_name": load_name,
-                "demand_w": demand_w,
-                "shed_priority": shed_priority,
-                "status": "active",
-                "created_by": actor,
-                "note": note,
-            },
-            audit_action="critload.add",
-            entity="critical_load",
-            detail=(
-                f"tier {tier} {format_kw(demand_w)} kW" f" priority {shed_priority} in {zone_code}"
-            ),
-            present_row=lambda s, c: get_load(s, c),
-        )
-
-
-def set_load_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    target = validate.require_choice(status, LOAD_STATUSES, "status")
-
-    def guard(row: Row) -> None:
-        if target == "suspended" and int(row["tier"]) == 1:
-            raise ConflictError(
-                f"tier-1 critical load {code} cannot be suspended",
-                code="tier1_suspend",
-            )
-        if target == "active":
-            zone = zone_row(store, str(row["zone_code"]))
-            if zone["status"] == "retired":
-                raise ConflictError(
-                    f"island zone {row['zone_code']} is retired",
-                    code="zone_retired",
-                )
-            _require_headroom(store, zone, int(row["demand_w"]), code)
-
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="critical_loads",
-        label="critical load",
-        lookup=load_row,
-        code=code,
-        target=target,
-        transitions=LOAD_TRANSITIONS,
-        audit_action="critload.status",
-        entity="critical_load",
-        present_row=lambda s, c, _row: get_load(s, c),
         guard=guard,
     )

@@ -5,12 +5,13 @@ from __future__ import annotations
 from solvara import agri_cycles, agri_ops, agri_reports, agrivoltaics
 from solvara import cli_fields as _cf
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
+from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
 milli, money, opt, or_empty, percent = _cf.milli, _cf.money, _cf.opt, _cf.or_empty, _cf.percent
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _PLOT: Columns = [
     "code",
@@ -94,74 +95,73 @@ _PLOT_FILTER = _F("--plot", kw="plot_code")
 
 
 def _compliance_lines(report: Payload) -> list[str]:
-    lines = [
+    lines = headline_lines(
         f"{report['compliant_count']} of {report['plot_count']} active plots compliant"
-        f" as of {report['as_of']}; {report['violation_count']} violations"
-    ]
-    lines += table(
-        list(report["plots"]),
-        [
-            "plot",
-            "site",
-            "plot_kind",
-            "light_share_bp",
-            "moisture_bp",
-            "yield_ratio_bp",
-            "compliant",
-        ],
+        f" as of {report['as_of']}; {report['violation_count']} violations",
+        (
+            list(report["plots"]),
+            [
+                "plot",
+                "site",
+                "plot_kind",
+                "light_share_bp",
+                "moisture_bp",
+                "yield_ratio_bp",
+                "compliant",
+            ],
+        ),
     )
-    for plot in report["plots"]:
-        if plot["violations"]:
-            lines.append(f"{plot['plot']}: {', '.join(plot['violations'])}")
+    lines += [
+        f"{plot['plot']}: {', '.join(plot['violations'])}"
+        for plot in report["plots"]
+        if plot["violations"]
+    ]
     return lines
 
 
 def _yield_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['harvested_cycles']} harvested cycles, mean yield ratio"
         f" {report['mean_yield_ratio_bp']} bp, total {report['total_yield_t']} t;"
-        f" {report['below_promise_count']} below promise"
-    ]
-    lines += table(
-        list(report["cycles"]),
-        [
-            "cycle",
-            "plot",
-            "crop_name",
-            "actual_yield_t_ha",
-            "reference_yield_t_ha",
-            "yield_ratio_bp",
-        ],
+        f" {report['below_promise_count']} below promise",
+        (
+            list(report["cycles"]),
+            [
+                "cycle",
+                "plot",
+                "crop_name",
+                "actual_yield_t_ha",
+                "reference_yield_t_ha",
+                "yield_ratio_bp",
+            ],
+        ),
     )
-    return lines
 
 
 def _water_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['verified_records']} verified soil records, mean moisture"
         f" {report['mean_moisture_bp']} bp, irrigation"
         f" {report['irrigation_milli_mm']} milli-mm, rainfall"
         f" {report['rainfall_milli_mm']} milli-mm;"
-        f" {report['below_target_count']} below target"
-    ]
-    lines += table(
-        list(report["by_plot"]),
-        ["plot", "records", "mean_moisture_bp", "below_target_count", "irrigation_milli_mm"],
+        f" {report['below_target_count']} below target",
+        (
+            list(report["by_plot"]),
+            ["plot", "records", "mean_moisture_bp", "below_target_count", "irrigation_milli_mm"],
+        ),
     )
-    return lines
 
 
 def _ledger_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['count']} revenue shares; settled {report['settled_cents']} cents,"
         f" outstanding {report['outstanding_cents']} cents"
-        f" ({report['settled_share_bp']} bp settled)"
-    ]
-    lines += table(
-        list(report["entries"]),
-        ["date", "code", "plot", "landowner", "landowner_due", "status"],
+        f" ({report['settled_share_bp']} bp settled)",
+        (
+            list(report["entries"]),
+            ["date", "code", "plot", "landowner", "landowner_due", "status"],
+        ),
     )
-    return lines
 
 
 def _plot_group(sub: SubParsers) -> None:

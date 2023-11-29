@@ -8,29 +8,22 @@ the curtailment window that enforces the ceiling, and verification
 is a second person's measurement of the peak export actually seen,
 so the record shows both what was ordered and what happened.
 
-Compliance replays export meter intervals against the effective
-limit: average interval power above the ceiling at either interval
-end is a breach, quantified as excess energy above the ceiling.
+Compliance, headroom and agreement-outlook reporting live in
+``grid_reports`` and are re-exported here.
 """
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
-
-from solvara import entity, grid, grid_limits, metering, validate, validity
+from solvara import entity, grid, grid_limits, validate
 from solvara.errors import ConflictError, ValidationError
+from solvara.grid_reports import agreement_outlook as agreement_outlook
+from solvara.grid_reports import compliance_report as compliance_report
+from solvara.grid_reports import headroom_report as headroom_report
 from solvara.render import Payload
-from solvara.sites import get_site_row, site_capacity
+from solvara.sites import get_site_row
 from solvara.store import Store
-from solvara.timeutil import (
-    format_instant,
-    now_stamp,
-    parse_day,
-    parse_instant,
-    require_period,
-    window_stamps,
-)
-from solvara.units import format_kwh, half_up_div, ratio_bp, require_non_negative
+from solvara.timeutil import format_instant, parse_instant, require_period
+from solvara.units import require_non_negative
 
 _SELECT = (
     "SELECT grid_instructions.*, sites.code AS site_code,"
@@ -128,7 +121,6 @@ def issue_instruction(
     if limit_w is not None:
         require_non_negative(limit_w, "limit")
     reason = validate.optional_text(reason, "reason")
-    stamp = now_stamp()
     with store.transaction():
         site = get_site_row(store, site_code)
         if site["status"] == "decommissioned":
@@ -144,29 +136,29 @@ def issue_instruction(
                 f" {agreement['code']} ceiling {agreement['export_limit_w']} W",
                 code="instruction_above_agreement",
             )
-        entity.require_unique_code(store, "grid_instructions", code, "grid instruction")
-        store.execute(
-            "INSERT INTO grid_instructions(code, site_id, agreement_id, kind, status,"
-            " issued_at, starts_at, ends_at, limit_w, reason, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, 'issued', ?, ?, ?, ?, ?, ?, ?)",
-            (
-                code,
-                site["id"],
-                agreement["id"] if agreement is not None else None,
-                kind,
-                format_instant(issued),
-                format_instant(start),
-                format_instant(end),
-                limit_w,
-                reason,
-                stamp,
-                stamp,
-            ),
+        return entity.create_row(
+            store,
+            actor,
+            table="grid_instructions",
+            label="grid instruction",
+            values={
+                "code": code,
+                "site_id": site["id"],
+                "agreement_id": agreement["id"] if agreement is not None else None,
+                "kind": kind,
+                "status": "issued",
+                "issued_at": format_instant(issued),
+                "starts_at": format_instant(start),
+                "ends_at": format_instant(end),
+                "limit_w": limit_w,
+                "reason": reason,
+            },
+            audit_action="grid.instruction_issue",
+            entity="grid_instruction",
+            detail=f"{kind} at {site_code}",
+            lookup=instruction_row,
+            spec=_SPEC,
         )
-        store.audit(
-            actor, "grid.instruction_issue", "grid_instruction", code, f"{kind} at {site_code}"
-        )
-        return entity.present(instruction_row(store, code), _SPEC)
 
 
 def _transition(
@@ -179,28 +171,22 @@ def _transition(
     updates: dict[str, object],
     detail: str = "",
 ) -> Payload:
-    with store.transaction():
-        row = instruction_row(store, code)
-        current = str(row["status"])
-        if current == target:
-            raise ConflictError(f"instruction {code} is already {target}", code="already_in_status")
-        if current not in from_statuses:
-            raise ConflictError(
-                f"instruction {code} cannot move from {current} to {target}",
-                code="bad_transition",
-            )
-        allowed = {"acknowledged_by", "acknowledged_at", "rejection_reason"}
-        if not set(updates) <= allowed:
-            raise ValidationError("unknown instruction update column", code="unknown_column")
-        assignments = "".join(f", {column} = ?" for column in updates)
-        sql = (  # columns checked against the allowlist above
-            f"UPDATE grid_instructions SET status = ?{assignments}, updated_at = ? WHERE id = ?"  # noqa: S608
-        )
-        store.execute(sql, (target, *updates.values(), now_stamp(), row["id"]))
-        store.audit(
-            actor, f"grid.instruction_{target}", "grid_instruction", str(row["code"]), detail
-        )
-        return entity.present(instruction_row(store, code), _SPEC)
+    """One instruction move via the shared transition machinery."""
+    return entity.transitioned(
+        store,
+        actor,
+        lookup=instruction_row,
+        code=code,
+        spec=_SPEC,
+        table="grid_instructions",
+        label="instruction",
+        allowed_from=from_statuses,
+        target=target,
+        entity="grid_instruction",
+        audit_action=f"grid.instruction_{target}",
+        audit_detail=detail,
+        extra=updates,
+    )
 
 
 def acknowledge_instruction(store: Store, actor: str, code: str, *, at: str) -> Payload:
@@ -279,10 +265,16 @@ def comply_instruction(store: Store, actor: str, code: str, *, at: str) -> Paylo
                 limit_w=int(row["limit_w"]),
                 reason=f"instruction {row['code']}",
             )
-        store.execute(
-            "UPDATE grid_instructions SET status = 'complied', complied_by = ?,"
-            " complied_at = ?, curtailment_code = ?, updated_at = ? WHERE id = ?",
-            (actor, format_instant(moment), curtailment_code, now_stamp(), row["id"]),
+        entity.update_row(
+            store,
+            "grid_instructions",
+            row["id"],
+            {
+                "status": "complied",
+                "complied_by": actor,
+                "complied_at": format_instant(moment),
+                "curtailment_code": curtailment_code,
+            },
         )
         store.audit(actor, "grid.instruction_complied", "grid_instruction", str(row["code"]))
         return entity.present(instruction_row(store, code), _SPEC)
@@ -315,171 +307,16 @@ def verify_instruction(
                 "verification measures the whole window; it cannot precede its end",
                 code="bad_timestamp",
             )
-        store.execute(
-            "UPDATE grid_instructions SET status = 'verified', verified_by = ?,"
-            " verified_at = ?, measured_peak_w = ?, updated_at = ? WHERE id = ?",
-            (actor, format_instant(moment), measured_peak_w, now_stamp(), row["id"]),
+        entity.update_row(
+            store,
+            "grid_instructions",
+            row["id"],
+            {
+                "status": "verified",
+                "verified_by": actor,
+                "verified_at": format_instant(moment),
+                "measured_peak_w": measured_peak_w,
+            },
         )
         store.audit(actor, "grid.instruction_verified", "grid_instruction", str(row["code"]))
         return entity.present(instruction_row(store, code), _SPEC)
-
-
-def _interval_average_w(energy_wh: int, seconds: int) -> int:
-    return half_up_div(energy_wh * 3600, seconds) if seconds > 0 else 0
-
-
-def compliance_report(store: Store, *, site_code: str, start: datetime, end: datetime) -> Payload:
-    """Export intervals replayed against the effective limit.
-
-    The ceiling for an interval is the tighter of the effective
-    limits at its start and end, so a limit tightening mid-interval
-    is not averaged away. Intervals with no recorded ceiling are
-    counted as unassessed rather than compliant.
-    """
-    start_stamp, end_stamp = window_stamps(start, end, "compliance window")
-    site = get_site_row(store, site_code)
-    intervals = metering.intervals_between(
-        store, site_code=site_code, kind="export", start=start, end=end
-    )
-    breaches: list[Payload] = []
-    unassessed = 0
-    partial = False
-    excess_wh = 0
-    peak_w = 0
-    for interval in intervals:
-        partial = partial or bool(interval["partial"])
-        if interval["starts_at"] is None:
-            unassessed += 1
-            continue
-        begin = parse_instant(str(interval["starts_at"]))
-        finish = parse_instant(str(interval["ends_at"]))
-        seconds = int((finish - begin).total_seconds())
-        average_w = _interval_average_w(int(interval["energy_wh"]), seconds)
-        peak_w = max(peak_w, average_w)
-        ceilings = [
-            int(
-                grid_limits.effective_limit_w(store, site_code, format_instant(moment))[
-                    "effective_limit_w"
-                ]
-            )
-            for moment in (begin, finish)
-        ]
-        recorded = [ceiling for ceiling in ceilings]
-        if all(ceiling == 0 for ceiling in recorded) and not _has_full_stop(
-            store, site_code, begin, finish
-        ):
-            unassessed += 1
-            continue
-        ceiling_w = min(recorded)
-        if average_w > ceiling_w:
-            excess = half_up_div((average_w - ceiling_w) * seconds, 3600)
-            excess_wh += excess
-            breaches.append(
-                {
-                    "meter": interval["meter"],
-                    "starts_at": interval["starts_at"],
-                    "ends_at": interval["ends_at"],
-                    "energy_wh": interval["energy_wh"],
-                    "average_w": average_w,
-                    "ceiling_w": ceiling_w,
-                    "excess_wh": excess,
-                    "partial": bool(interval["partial"]),
-                }
-            )
-    assessed = len(intervals) - unassessed
-    return {
-        "site": site["code"],
-        "from": start_stamp,
-        "to": end_stamp,
-        "intervals": len(intervals),
-        "assessed_intervals": assessed,
-        "unassessed_intervals": unassessed,
-        "breaches": breaches,
-        "breach_count": len(breaches),
-        "excess_wh": excess_wh,
-        "excess_kwh": format_kwh(excess_wh),
-        "peak_average_w": peak_w,
-        "compliance_bp": ratio_bp(assessed - len(breaches), assessed) if assessed else None,
-        "partial": partial or unassessed > 0,
-    }
-
-
-def _has_full_stop(store: Store, site_code: str, begin: datetime, finish: datetime) -> bool:
-    """True when a 0 W source binds at either end (a real full stop)."""
-    for moment in (begin, finish):
-        report = grid_limits.effective_limit_w(store, site_code, format_instant(moment))
-        if any(int(source["limit_w"]) == 0 for source in report["sources"]):
-            return True
-    return False
-
-
-def headroom_report(store: Store, *, site_code: str, at: str) -> Payload:
-    """Operating rated power against the effective ceiling at an instant."""
-    limit = grid_limits.effective_limit_w(store, site_code, at)
-    capacity = site_capacity(store, site_code)
-    operating_w = int(capacity["operating_rated_w"])
-    ceiling_w = int(limit["effective_limit_w"])
-    return {
-        "site": site_code,
-        "at": limit["at"],
-        "operating_rated_w": operating_w,
-        "installed_rated_w": capacity["installed_rated_w"],
-        "effective_limit_w": ceiling_w,
-        "binding_source": limit["binding_source"],
-        "agreement": limit["agreement"],
-        "headroom_w": ceiling_w - operating_w if ceiling_w else None,
-        "utilisation_bp": ratio_bp(operating_w, ceiling_w) if ceiling_w else None,
-        "over_limit": bool(ceiling_w) and operating_w > ceiling_w,
-        "sources": limit["sources"],
-    }
-
-
-def agreement_outlook(store: Store, *, as_of: str, within_days: int) -> Payload:
-    """Agreements expiring inside a horizon, with successor coverage.
-
-    A site whose governing agreement lapses without a successor loses
-    its recorded export ceiling, so each expiring agreement reports
-    whether another agreement at the same site starts on or before
-    the day this one ends. ``uncovered`` counts the ones that do not.
-    """
-    validity.require_within_days(within_days)
-    start = parse_day(as_of, "as_of")
-    horizon = start + timedelta(days=within_days)
-    rows = store.fetch_all(
-        "SELECT grid_agreements.*, sites.code AS site_code FROM grid_agreements"
-        " JOIN sites ON sites.id = grid_agreements.site_id"
-        " WHERE grid_agreements.status IN ('active', 'suspended')"
-        " AND grid_agreements.ends_on > ? AND grid_agreements.ends_on <= ?"
-        " ORDER BY grid_agreements.ends_on, grid_agreements.code",
-        (start.isoformat(), horizon.isoformat()),
-    )
-    expiring: list[Payload] = []
-    for row in rows:
-        successor = store.fetch_one(
-            "SELECT code FROM grid_agreements WHERE site_id = ? AND id != ?"
-            " AND status IN ('draft', 'active', 'suspended')"
-            " AND starts_on <= ? AND ends_on > ? ORDER BY starts_on LIMIT 1",
-            (row["site_id"], row["id"], row["ends_on"], row["ends_on"]),
-        )
-        expiring.append(
-            {
-                "agreement": row["code"],
-                "site": row["site_code"],
-                "operator": row["operator"],
-                "status": row["status"],
-                "ends_on": row["ends_on"],
-                "days_remaining": (parse_day(str(row["ends_on"])) - start).days,
-                "export_limit_w": int(row["export_limit_w"]),
-                "successor": successor["code"] if successor is not None else None,
-                "covered": successor is not None,
-            }
-        )
-    uncovered = sum(1 for item in expiring if not item["covered"])
-    return {
-        "as_of": start.isoformat(),
-        "within_days": within_days,
-        "horizon": horizon.isoformat(),
-        "expiring": expiring,
-        "expiring_count": len(expiring),
-        "uncovered_count": uncovered,
-    }
