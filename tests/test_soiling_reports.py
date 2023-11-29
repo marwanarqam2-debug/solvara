@@ -236,10 +236,12 @@ def test_cli_surface_export_and_text(seeded: Runner, tmp_path) -> None:  # type:
     )
     completed_campaign(seeded)
     active_fleet(seeded)
-    path = tmp_path / "export.json"
-    status, payload, _ = seeded("export", str(path))
+    status, payload, _ = seeded("status")
     assert status == 0 and payload["schema_version"] == SCHEMA_VERSION  # type: ignore[index]
+    path = tmp_path / "export.json"
+    assert seeded("export", str(path))[0] == 0
     document = json.loads(path.read_text())
+    assert document["schema_version"] == SCHEMA_VERSION
     for table in (
         "soiling_stations",
         "soiling_measurements",
