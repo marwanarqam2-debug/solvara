@@ -5,7 +5,7 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import geo_monitoring, geo_reports, geothermal
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
+from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
@@ -67,14 +67,11 @@ _BRINE: Columns = [
 ]
 
 
-def _decline_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['well_count']} wells, {report['concern_count']} decline concerns,"
-        f" {report['below_min_pressure_count']} below minimum pressure,"
-        f" {report['insufficient_count']} with insufficient readings"
-    ]
-    lines += table(
-        list(report["wells"]),
+_decline_lines = _cf.report_lines(
+    "{well_count} wells, {concern_count} decline concerns, {below_min_pressure_count} below "
+    "minimum pressure, {insufficient_count} with insufficient readings",
+    (
+        "wells",
         [
             "well",
             "plant",
@@ -85,17 +82,14 @@ def _decline_lines(report: Payload) -> list[str]:
             "annualised_pressure_decline_bp",
             "concern",
         ],
-    )
-    return lines
+    ),
+)
 
 
-def _compliance_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['compliant_count']} of {report['plant_count']} plants compliant;"
-        f" {report['violation_count']} violations"
-    ]
-    lines += table(
-        list(report["plants"]),
+_compliance_lines = _cf.report_lines(
+    "{compliant_count} of {plant_count} plants compliant; {violation_count} violations",
+    (
+        "plants",
         [
             "plant",
             "site",
@@ -105,8 +99,8 @@ def _compliance_lines(report: Payload) -> list[str]:
             "high_scaling_risk_samples",
             "compliant",
         ],
-    )
-    return lines
+    ),
+)
 
 
 def _summary_lines(report: Payload) -> list[str]:

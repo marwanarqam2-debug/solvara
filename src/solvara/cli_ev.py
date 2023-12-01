@@ -78,27 +78,17 @@ _VEHICLE_FILTER = _F("--vehicle", kw="vehicle_code")
 _lifecycle = _cf.status_leaf
 
 
-def _aging_lines(report: Payload) -> list[str]:
-    head = (
-        f"{report['open_count']} open faults as of {report['as_of']};"
-        f" {report['critical_old_count']} critical beyond"
-        f" {report['max_age_days']} days"
-    )
-    body = table(
-        list(report["faults"]),
-        ["fault", "charger", "site", "severity", "status", "reported_on", "age_days"],
-    )
-    return [head, *body]
+_aging_lines = _cf.report_lines(
+    "{open_count} open faults as of {as_of}; {critical_old_count} critical beyond "
+    "{max_age_days} days",
+    ("faults", ["fault", "charger", "site", "severity", "status", "reported_on", "age_days"]),
+)
 
 
-def _utilisation_lines(report: Payload) -> list[str]:
-    head = (
-        f"{report['charger_count']} chargers, {report['sessions']} sessions,"
-        f" {report['busy_seconds']} busy seconds"
-        f" {report['from']}..{report['to']}"
-    )
-    body = table(
-        list(report["chargers"]),
+_utilisation_lines = _cf.report_lines(
+    "{charger_count} chargers, {sessions} sessions, {busy_seconds} busy seconds " "{from}..{to}",
+    (
+        "chargers",
         [
             "charger",
             "site",
@@ -110,8 +100,8 @@ def _utilisation_lines(report: Payload) -> list[str]:
             "availability_bp",
             "open_faults",
         ],
-    )
-    return [head, *body]
+    ),
+)
 
 
 def _charger_group(sub: SubParsers) -> None:
@@ -317,14 +307,10 @@ def _summary_lines(report: Payload) -> list[str]:
     return [head, *vehicles, *chargers, *periods]
 
 
-def _ledger_lines(report: Payload) -> list[str]:
-    head = (
-        f"{report['count']} sessions; delivered"
-        f" {report['energy_delivered_wh']} Wh, cost"
-        f" {report['cost_milli_cents']} milli-cents"
-    )
-    body = table(
-        list(report["entries"]),
+_ledger_lines = _cf.report_lines(
+    "{count} sessions; delivered {energy_delivered_wh} Wh, cost {cost_milli_cents} " "milli-cents",
+    (
+        "entries",
         [
             "date",
             "code",
@@ -335,8 +321,8 @@ def _ledger_lines(report: Payload) -> list[str]:
             "cost_cents",
             "status",
         ],
-    )
-    return [head, *body]
+    ),
+)
 
 
 def _close_fields() -> tuple[FieldSpec, ...]:

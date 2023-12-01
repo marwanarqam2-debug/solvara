@@ -5,7 +5,6 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import cli_land_community, land, land_ops, land_reports, land_surveys
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
@@ -72,27 +71,22 @@ _CURRENT_UNITS = _F(
 _CONDITION = _F("--condition", choices=land.HABITAT_CONDITIONS)
 
 
-def _register_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['parcel_count']} parcels totalling {report['total_area_ha']} ha"
-        f" ({report['habitat_area_milli_ha']} milli-ha habitat/grazing)"
-    ]
-    lines += table(list(report["by_use"]), ["current_use", "parcel_count", "area_ha", "share_bp"])
-    lines += table(
-        list(report["parcels"]),
+_register_lines = _cf.report_lines(
+    "{parcel_count} parcels totalling {total_area_ha} ha ({habitat_area_milli_ha} milli-ha "
+    "habitat/grazing)",
+    ("by_use", ["current_use", "parcel_count", "area_ha", "share_bp"]),
+    (
+        "parcels",
         ["parcel", "site", "area_ha", "current_use", "land_grade", "status", "net_gain_bp"],
-    )
-    return lines
+    ),
+)
 
 
-def _net_gain_lines(report: Payload) -> list[str]:
-    lines = [
-        f"net gain {report['net_gain_bp']} bp against"
-        f" {report['required_gain_bp']} bp required;"
-        f" {report['below_required_count']} of {report['site_count']} sites below"
-    ]
-    lines += table(
-        list(report["sites"]),
+_net_gain_lines = _cf.report_lines(
+    "net gain {net_gain_bp} bp against {required_gain_bp} bp required; "
+    "{below_required_count} of {site_count} sites below",
+    (
+        "sites",
         [
             "site",
             "baseline_units",
@@ -103,21 +97,15 @@ def _net_gain_lines(report: Payload) -> list[str]:
             "meets_required",
             "failed_count",
         ],
-    )
-    return lines
+    ),
+)
 
 
-def _recency_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['stale_count']} of {report['parcel_count']} parcels stale"
-        f" at {report['months']} months as of {report['as_of']};"
-        f" {report['never_surveyed_count']} never surveyed"
-    ]
-    lines += table(
-        list(report["parcels"]),
-        ["parcel", "site", "latest_survey_on", "due_on", "months_since_evidence", "stale"],
-    )
-    return lines
+_recency_lines = _cf.report_lines(
+    "{stale_count} of {parcel_count} parcels stale at {months} months as of {as_of}; "
+    "{never_surveyed_count} never surveyed",
+    ("parcels", ["parcel", "site", "latest_survey_on", "due_on", "months_since_evidence", "stale"]),
+)
 
 
 def _parcel_group(sub: SubParsers) -> None:
@@ -320,16 +308,10 @@ def _survey_group(sub: SubParsers) -> None:
     )
 
 
-def _ledger_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['count']} land works; completed {report['completed_cost']},"
-        f" open {report['open_cents']} cents"
-    ]
-    lines += table(
-        list(report["entries"]),
-        ["date", "code", "parcel", "work_type", "contractor", "cost", "status"],
-    )
-    return lines
+_ledger_lines = _cf.report_lines(
+    "{count} land works; completed {completed_cost}, open {open_cents} cents",
+    ("entries", ["date", "code", "parcel", "work_type", "contractor", "cost", "status"]),
+)
 
 
 def _landwork_group(sub: SubParsers) -> None:

@@ -70,14 +70,11 @@ _VESSEL_REQ = _F("--vessel", kw="vessel_code", **REQ)
 _VESSEL_FILTER = _F("--vessel", kw="vessel_code")
 
 
-def _ledger_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['count']} charters; settled {report['settled_cents']} cents,"
-        f" completed-unsettled {report['completed_unsettled_cents']} cents"
-        f" ({report['settled_share_bp']} bp settled)"
-    ]
-    lines += table(
-        list(report["entries"]),
+_ledger_lines = _cf.report_lines(
+    "{count} charters; settled {settled_cents} cents, completed-unsettled "
+    "{completed_unsettled_cents} cents ({settled_share_bp} bp settled)",
+    (
+        "entries",
         [
             "date",
             "code",
@@ -88,8 +85,8 @@ def _ledger_lines(report: Payload) -> list[str]:
             "amount_due",
             "status",
         ],
-    )
-    return lines
+    ),
+)
 
 
 def _window_lines(report: Payload) -> list[str]:

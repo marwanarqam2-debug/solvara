@@ -9,15 +9,14 @@ from solvara.cli_fields import (
     REQ,
     entity_command,
     field,
-    headline_lines,
     lines_report_command,
     list_command,
     or_empty,
     read_command,
     report_command,
+    report_lines,
     status_command,
 )
-from solvara.render import Payload
 
 _E, _L, _R, _F = entity_command, list_command, read_command, field
 
@@ -96,52 +95,38 @@ _CODE_ONLY = (_F("code"),)
 _CODE_ON = (_F("code"), _ON)
 
 
-def _summary_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"issued {report['issued_tco2e']} tCO2e, available"
-        f" {report['available_tco2e']}, transferred {report['transferred_tco2e']},"
-        f" retired {report['retired_tco2e']} across {report['batch_count']} batches",
-        (list(report["projects"]), ["project", "site", "standard", "status", *_TOTALS]),
-        (list(report["vintages"]), [("vintage_year", "vintage"), *_TOTALS]),
-    )
+_summary_lines = report_lines(
+    "issued {issued_tco2e} tCO2e, available {available_tco2e}, transferred "
+    "{transferred_tco2e}, retired {retired_tco2e} across {batch_count} batches",
+    ("projects", ["project", "site", "standard", "status", *_TOTALS]),
+    ("vintages", [("vintage_year", "vintage"), *_TOTALS]),
+)
 
 
-def _aging_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"{report['batch_count']} live batches holding"
-        f" {report['available_tco2e']} tCO2e as of {report['as_of']}",
-        (
-            list(report["batches"]),
-            [
-                "batch",
-                "project",
-                ("vintage_year", "vintage"),
-                "age_years",
-                "status",
-                ("available_tco2e", "available"),
-            ],
-        ),
-    )
+_aging_lines = report_lines(
+    "{batch_count} live batches holding {available_tco2e} tCO2e as of {as_of}",
+    (
+        "batches",
+        [
+            "batch",
+            "project",
+            ("vintage_year", "vintage"),
+            "age_years",
+            "status",
+            ("available_tco2e", "available"),
+        ],
+    ),
+)
 
 
-def _ledger_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"{report['count']} ledger entries; completed transfers"
-        f" {report['completed_transfer_tco2e']} tCO2e, recorded retirements"
-        f" {report['recorded_retirement_tco2e']} tCO2e",
-        (
-            list(report["entries"]),
-            [
-                "date",
-                "kind",
-                "code",
-                "batch",
-                ("quantity_tco2e", "quantity"),
-                "counterparty",
-                "status",
-            ],
-        ),
-    )
+_ledger_lines = report_lines(
+    "{count} ledger entries; completed transfers {completed_transfer_tco2e} tCO2e, recorded "
+    "retirements {recorded_retirement_tco2e} tCO2e",
+    (
+        "entries",
+        ["date", "kind", "code", "batch", ("quantity_tco2e", "quantity"), "counterparty", "status"],
+    ),
+)
 
 
 def _carbon_group(sub: SubParsers) -> None:

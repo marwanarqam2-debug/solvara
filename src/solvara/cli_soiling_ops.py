@@ -11,7 +11,6 @@ from solvara import cleaning, cli_fields, soiling_reports, trackers
 from solvara import cli_fields as _cf
 from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.cli_soiling import _CODE_ONLY, _NOTE, _ON, _SITE_FILTER, _STATION_FILTER
-from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
@@ -84,39 +83,27 @@ _STOW: Columns = [
 _FLEET_FILTER = _F("--fleet", kw="fleet_code")
 
 
-def _economics_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"{report['campaign_count']} completed campaigns cleaned"
-        f" {report['cleaned_area_ha']} ha with {report['water_used_l']} L;"
-        f" cost {report['cost_cents']} cents, recovered value"
-        f" {report['recovered_value_cents']} cents, net"
-        f" {report['net_benefit_cents']} cents"
-        f" ({report['payback_bp']} bp payback)",
-        (
-            list(report["by_method"]),
-            ["method", "campaigns", "cost_cents", "recovered_value_cents", "net_benefit_cents"],
-        ),
-        (
-            list(report["campaigns"]),
-            ["campaign", "site", "method", "cost_cents", "net_benefit_cents", "worthwhile"],
-        ),
-    )
+_economics_lines = _cf.report_lines(
+    "{campaign_count} completed campaigns cleaned {cleaned_area_ha} ha with {water_used_l} "
+    "L; cost {cost_cents} cents, recovered value {recovered_value_cents} cents, net "
+    "{net_benefit_cents} cents ({payback_bp} bp payback)",
+    (
+        "by_method",
+        ["method", "campaigns", "cost_cents", "recovered_value_cents", "net_benefit_cents"],
+    ),
+    ("campaigns", ["campaign", "site", "method", "cost_cents", "net_benefit_cents", "worthwhile"]),
+)
 
 
-def _stow_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"{report['completed_count']} completed stows, {report['duration_minutes']}"
-        f" minutes, lost {report['lost_energy_kwh']} kWh;"
-        f" {report['open_count']} still open",
-        (
-            list(report["by_reason"]),
-            ["reason", "events", "duration_minutes", "lost_energy_wh"],
-        ),
-        (
-            list(report["by_fleet"]),
-            ["fleet", "site", "events", "duration_minutes", "lost_energy_wh", "mean_loss_share_bp"],
-        ),
-    )
+_stow_lines = _cf.report_lines(
+    "{completed_count} completed stows, {duration_minutes} minutes, lost {lost_energy_kwh} "
+    "kWh; {open_count} still open",
+    ("by_reason", ["reason", "events", "duration_minutes", "lost_energy_wh"]),
+    (
+        "by_fleet",
+        ["fleet", "site", "events", "duration_minutes", "lost_energy_wh", "mean_loss_share_bp"],
+    ),
+)
 
 
 def _robot_group(sub: SubParsers) -> None:

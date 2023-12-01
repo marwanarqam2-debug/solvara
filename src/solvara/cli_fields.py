@@ -274,3 +274,30 @@ def headline_lines(headline: str, *tables: tuple[list[Payload], Columns]) -> lis
     for rows, columns in tables:
         lines += table(rows, columns)
     return lines
+
+
+def report_lines(
+    headline: str,
+    *tables: tuple[str, Columns],
+    extra: Callable[[Payload], list[str]] | None = None,
+) -> Callable[[Payload], list[str]]:
+    """Declarative report renderer: headline template plus tables.
+
+    ``headline`` is a ``str.format`` template over the report fields
+    (``"{count} charters; settled {settled_cents} cents"``) and each
+    table is ``(report key, columns)``; ``extra`` appends conditional
+    footnote lines. This replaces the per-report ``_x_lines`` function
+    that restated the headline/table/return scaffolding around one
+    f-string and one column list in every cli_* module.
+    """
+    from solvara.render import table
+
+    def render(report: Payload) -> list[str]:
+        lines = [headline.format_map(report)]
+        for key, columns in tables:
+            lines += table(list(report[key]), columns)  # type: ignore[arg-type]
+        if extra is not None:
+            lines += extra(report)
+        return lines
+
+    return render

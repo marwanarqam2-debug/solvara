@@ -12,7 +12,6 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import community, land_ops, land_reports
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
@@ -65,14 +64,11 @@ _FUND_REQ = _F("--fund", kw="fund_code", **REQ)
 _FUND_FILTER = _F("--fund", kw="fund_code")
 
 
-def _utilisation_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['fund_count']} funds in {report['year']}; committed"
-        f" {report['committed_cents']} of {report['annual_amount_cents']} cents,"
-        f" {report['remaining_cents']} remaining"
-    ]
-    lines += table(
-        list(report["funds"]),
+_utilisation_lines = _cf.report_lines(
+    "{fund_count} funds in {year}; committed {committed_cents} of {annual_amount_cents} "
+    "cents, {remaining_cents} remaining",
+    (
+        "funds",
         [
             "fund",
             "site",
@@ -83,20 +79,14 @@ def _utilisation_lines(report: Payload) -> list[str]:
             "remaining",
             "utilisation_bp",
         ],
-    )
-    return lines
+    ),
+)
 
 
-def _grazing_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['active_count']} active grazing agreements,"
-        f" {report['head_count']} head, rent {report['rent']}"
-    ]
-    lines += table(
-        list(report["agreements"]),
-        ["code", "parcel", "grazier", "livestock_type", "head_count", "ends_on"],
-    )
-    return lines
+_grazing_lines = _cf.report_lines(
+    "{active_count} active grazing agreements, {head_count} head, rent {rent}",
+    ("agreements", ["code", "parcel", "grazier", "livestock_type", "head_count", "ends_on"]),
+)
 
 
 def _community_group(sub: SubParsers) -> None:

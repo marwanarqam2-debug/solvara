@@ -119,49 +119,39 @@ def _compliance_lines(report: Payload) -> list[str]:
     return lines
 
 
-def _yield_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"{report['harvested_cycles']} harvested cycles, mean yield ratio"
-        f" {report['mean_yield_ratio_bp']} bp, total {report['total_yield_t']} t;"
-        f" {report['below_promise_count']} below promise",
-        (
-            list(report["cycles"]),
-            [
-                "cycle",
-                "plot",
-                "crop_name",
-                "actual_yield_t_ha",
-                "reference_yield_t_ha",
-                "yield_ratio_bp",
-            ],
-        ),
-    )
+_yield_lines = _cf.report_lines(
+    "{harvested_cycles} harvested cycles, mean yield ratio {mean_yield_ratio_bp} bp, total "
+    "{total_yield_t} t; {below_promise_count} below promise",
+    (
+        "cycles",
+        [
+            "cycle",
+            "plot",
+            "crop_name",
+            "actual_yield_t_ha",
+            "reference_yield_t_ha",
+            "yield_ratio_bp",
+        ],
+    ),
+)
 
 
-def _water_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"{report['verified_records']} verified soil records, mean moisture"
-        f" {report['mean_moisture_bp']} bp, irrigation"
-        f" {report['irrigation_milli_mm']} milli-mm, rainfall"
-        f" {report['rainfall_milli_mm']} milli-mm;"
-        f" {report['below_target_count']} below target",
-        (
-            list(report["by_plot"]),
-            ["plot", "records", "mean_moisture_bp", "below_target_count", "irrigation_milli_mm"],
-        ),
-    )
+_water_lines = _cf.report_lines(
+    "{verified_records} verified soil records, mean moisture {mean_moisture_bp} bp, "
+    "irrigation {irrigation_milli_mm} milli-mm, rainfall {rainfall_milli_mm} milli-mm; "
+    "{below_target_count} below target",
+    (
+        "by_plot",
+        ["plot", "records", "mean_moisture_bp", "below_target_count", "irrigation_milli_mm"],
+    ),
+)
 
 
-def _ledger_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"{report['count']} revenue shares; settled {report['settled_cents']} cents,"
-        f" outstanding {report['outstanding_cents']} cents"
-        f" ({report['settled_share_bp']} bp settled)",
-        (
-            list(report["entries"]),
-            ["date", "code", "plot", "landowner", "landowner_due", "status"],
-        ),
-    )
+_ledger_lines = _cf.report_lines(
+    "{count} revenue shares; settled {settled_cents} cents, outstanding {outstanding_cents} "
+    "cents ({settled_share_bp} bp settled)",
+    ("entries", ["date", "code", "plot", "landowner", "landowner_due", "status"]),
+)
 
 
 def _plot_group(sub: SubParsers) -> None:

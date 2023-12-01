@@ -56,18 +56,14 @@ _VEHICLE_FILTER = _F("--vehicle", kw="vehicle_code")
 _lifecycle = _cf.status_leaf
 
 
-def _v2g_lines(report: Payload) -> list[str]:
-    head = (
-        f"delivered {report['delivered_kwh']} kWh of"
-        f" {report['committed_wh']} Wh committed"
-        f" ({report['fulfilment_bp']} bp), revenue {report['revenue_usd']} USD;"
-        f" {report['failed_dispatches']} failed"
-    )
-    body = table(
-        list(report["vehicles"]),
+_v2g_lines = _cf.report_lines(
+    "delivered {delivered_kwh} kWh of {committed_wh} Wh committed ({fulfilment_bp} bp), "
+    "revenue {revenue_usd} USD; {failed_dispatches} failed",
+    (
+        "vehicles",
         ["vehicle", "dispatches", "committed_wh", "delivered_wh", "fulfilment_bp", "revenue_cents"],
-    )
-    return [head, *body]
+    ),
+)
 
 
 def _depot_lines(report: Payload) -> list[str]:
