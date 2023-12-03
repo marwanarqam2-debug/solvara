@@ -5,7 +5,6 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import recycling, recycling_batches, recycling_composition, recycling_reports
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
@@ -59,13 +58,10 @@ _BATCH_FILTER = _F("--batch", kw="batch_code")
 _CONTRACT_FILTER = _F("--contract", kw="contract_code")
 
 
-def _performance_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['contract_count']} recycler contracts;"
-        f" {report['below_target_count']} below their recovery target"
-    ]
-    lines += table(
-        list(report["contracts"]),
+_performance_lines = _cf.report_lines(
+    "{contract_count} recycler contracts; {below_target_count} below their recovery target",
+    (
+        "contracts",
         [
             "contract",
             "recycler",
@@ -79,18 +75,15 @@ def _performance_lines(report: Payload) -> list[str]:
             "net_cents",
             "certificate_count",
         ],
-    )
-    return lines
+    ),
+)
 
 
-def _mass_balance_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['batch_count']} batches;"
-        f" {report['incomplete_count']} processed with incomplete mass balance"
-        f" (tolerance {report['tolerance_bp']} bp)"
-    ]
-    lines += table(
-        list(report["batches"]),
+_mass_balance_lines = _cf.report_lines(
+    "{batch_count} batches; {incomplete_count} processed with incomplete mass balance "
+    "(tolerance {tolerance_bp} bp)",
+    (
+        "batches",
         [
             "batch",
             "site",
@@ -102,8 +95,8 @@ def _mass_balance_lines(report: Payload) -> list[str]:
             "recovery_rate_bp",
             "complete",
         ],
-    )
-    return lines
+    ),
+)
 
 
 def _recycler_group(sub: SubParsers) -> None:

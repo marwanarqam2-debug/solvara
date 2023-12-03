@@ -11,7 +11,6 @@ from solvara import (
     restoration_steps,
 )
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
@@ -52,16 +51,12 @@ _ZONE_FILTER = _F("--zone", kw="zone_code")
 _UNIT_FILTER = _F("--unit", kw="unit_code")
 
 
-def _plan_lines(report: Payload) -> list[str]:
-    lines = [
-        f"sequence {report['sequence']} ({report['status']}) estimates"
-        f" {report['estimated_minutes']} min, critical path"
-        f" {report['critical_path_minutes']} min against"
-        f" {report['target_duration_minutes']} min target;"
-        f" {report['approved_path_count']} approved paths"
-    ]
-    lines += table(
-        list(report["steps"]),
+_plan_lines = _cf.report_lines(
+    "sequence {sequence} ({status}) estimates {estimated_minutes} min, critical path "
+    "{critical_path_minutes} min against {target_duration_minutes} min target; "
+    "{approved_path_count} approved paths",
+    (
+        "steps",
         [
             "step_order",
             "step",
@@ -72,8 +67,8 @@ def _plan_lines(report: Payload) -> list[str]:
             "depends_on_order",
             "status",
         ],
-    )
-    return lines
+    ),
+)
 
 
 def _sequence_group(sub: SubParsers) -> None:

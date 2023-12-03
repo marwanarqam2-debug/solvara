@@ -9,7 +9,6 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import flicker, flicker_curtail, flicker_events, noise_reports
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
@@ -59,15 +58,11 @@ _RECEPTOR_REQ = _F("--receptor", kw="receptor_code", **REQ)
 _RECEPTOR_FILTER = _F("--receptor", kw="receptor_code")
 
 
-def _budget_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['calendar_count']} calendars using"
-        f" {report['effective_minutes']} of {report['budget_minutes']} minutes,"
-        f" {report['curtailed_minutes']} curtailed,"
-        f" {report['over_budget_count']} over budget or daily cap"
-    ]
-    lines += table(
-        list(report["calendars"]),
+_budget_lines = _cf.report_lines(
+    "{calendar_count} calendars using {effective_minutes} of {budget_minutes} minutes, "
+    "{curtailed_minutes} curtailed, {over_budget_count} over budget or daily cap",
+    (
+        "calendars",
         [
             "calendar",
             "receptor",
@@ -79,8 +74,8 @@ def _budget_lines(report: Payload) -> list[str]:
             "daily_breach_count",
             "status",
         ],
-    )
-    return lines
+    ),
+)
 
 
 def register(sub: SubParsers) -> None:

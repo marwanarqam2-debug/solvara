@@ -10,7 +10,6 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import flex_contracts, flex_loads, flex_reports, flexibility
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
@@ -60,17 +59,12 @@ _PORTFOLIO_FILTER = _F("--portfolio", kw="portfolio_code")
 _FROM_TO = _cf.FROM_TO_FIELDS
 
 
-def _portfolio_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['code']}: {report['active_capacity_kw']} kW active,"
-        f" {report['event_count']} events"
-        f" ({report['settled_event_count']} settled),"
-        f" performance {report['performance_bp']} bp,"
-        f" net {report['net_usd']} USD,"
-        f" penalties {report['penalty_usd']} USD"
-    ]
-    lines += table(list(report["active_by_kind"]), ["load_kind", "load_count", "active_kw"])
-    return lines
+_portfolio_lines = _cf.report_lines(
+    "{code}: {active_capacity_kw} kW active, {event_count} events ({settled_event_count} "
+    "settled), performance {performance_bp} bp, net {net_usd} USD, penalties {penalty_usd} "
+    "USD",
+    ("active_by_kind", ["load_kind", "load_count", "active_kw"]),
+)
 
 
 def _portfolio_group(sub: SubParsers) -> None:

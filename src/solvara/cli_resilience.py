@@ -13,7 +13,6 @@ from solvara import (
     resilience_reports,
 )
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
@@ -85,32 +84,23 @@ _SITE_FILTER = _F("--site", kw="site_code")
 _ZONE_FILTER = _F("--zone", kw="zone_code")
 
 
-def _summary_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['passed_count']} of {report['conducted_count']} conducted"
-        f" drills passed as of {report['as_of']};"
-        f" {report['overdue_remediation_count']} overdue remediations,"
-        f" {report['unremediated_count']} unremediated failures"
-    ]
-    lines += table(
-        list(report["by_kind"]),
-        ["drill_kind", "conducted_count", "passed_count", "failed_count", "pass_rate_bp"],
-    )
-    lines += table(
-        list(report["overdue_remediations"]),
+_summary_lines = _cf.report_lines(
+    "{passed_count} of {conducted_count} conducted drills passed as of {as_of}; "
+    "{overdue_remediation_count} overdue remediations, {unremediated_count} unremediated "
+    "failures",
+    ("by_kind", ["drill_kind", "conducted_count", "passed_count", "failed_count", "pass_rate_bp"]),
+    (
+        "overdue_remediations",
         ["remediation", "drill", "severity", "owner", "due_on", "days_overdue"],
-    )
-    return lines
+    ),
+)
 
 
-def _ledger_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['event_count']} islanding events; served"
-        f" {report['served_kwh']} kWh, unserved {report['unserved_kwh']} kWh,"
-        f" {report['open_count']} open, {report['failed_count']} failed"
-    ]
-    lines += table(
-        list(report["events"]),
+_ledger_lines = _cf.report_lines(
+    "{event_count} islanding events; served {served_kwh} kWh, unserved {unserved_kwh} kWh, "
+    "{open_count} open, {failed_count} failed",
+    (
+        "events",
         [
             "event",
             "zone",
@@ -122,17 +112,14 @@ def _ledger_lines(report: Payload) -> list[str]:
             "served_share_bp",
             "status",
         ],
-    )
-    return lines
+    ),
+)
 
 
-def _coverage_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['covered_count']} of {report['site_count']} sites covered"
-        f" as of {report['as_of']} (unit, sequence, passed drill)"
-    ]
-    lines += table(
-        list(report["sites"]),
+_coverage_lines = _cf.report_lines(
+    "{covered_count} of {site_count} sites covered as of {as_of} (unit, sequence, passed " "drill)",
+    (
+        "sites",
         [
             "site",
             "available_unit_count",
@@ -141,8 +128,8 @@ def _coverage_lines(report: Payload) -> list[str]:
             "zone_count",
             "covered",
         ],
-    )
-    return lines
+    ),
+)
 
 
 def _drill_group(sub: SubParsers) -> None:

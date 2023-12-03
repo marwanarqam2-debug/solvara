@@ -12,7 +12,6 @@ from solvara import (
     cli_fields as _cf,
 )
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
@@ -82,27 +81,18 @@ _UNIT_REQ = _F("--unit", kw="unit_code", **REQ)
 _UNIT_FILTER = _F("--unit", kw="unit_code")
 
 
-def _readiness_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['ready_count']} of {report['available_count']} available"
-        f" units ready as of {report['as_of']};"
-        f" {report['stale_count']} stale, {report['unchecked_count']} unchecked"
-    ]
-    lines += table(
-        list(report["units"]),
-        ["unit", "site", "status", "checked_on", "age_days", "level_bp", "ready"],
-    )
-    return lines
+_readiness_lines = _cf.report_lines(
+    "{ready_count} of {available_count} available units ready as of {as_of}; {stale_count} "
+    "stale, {unchecked_count} unchecked",
+    ("units", ["unit", "site", "status", "checked_on", "age_days", "level_bp", "ready"]),
+)
 
 
-def _balance_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['zone_count']} zones, {report['uncovered_count']} islandable"
-        f" zones cannot cover tier-1 load; tier-1 total"
-        f" {report['total_tier1_kw']} kW"
-    ]
-    lines += table(
-        list(report["zones"]),
+_balance_lines = _cf.report_lines(
+    "{zone_count} zones, {uncovered_count} islandable zones cannot cover tier-1 load; "
+    "tier-1 total {total_tier1_kw} kW",
+    (
+        "zones",
         [
             "zone",
             "site",
@@ -113,8 +103,8 @@ def _balance_lines(report: Payload) -> list[str]:
             "available_cranking_w",
             "can_island",
         ],
-    )
-    return lines
+    ),
+)
 
 
 def _unit_group(sub: SubParsers) -> None:

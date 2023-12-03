@@ -16,8 +16,8 @@ from solvara.cli_fields import (
     power,
     read_command,
     report_command,
+    report_lines,
 )
-from solvara.render import Payload, table
 
 _E, _L, _R, _F = entity_command, list_command, read_command, field
 
@@ -70,21 +70,19 @@ _AS_OF = _F("--as-of", **REQ)
 _NOTE = _F("--note", conv=or_empty)
 
 
-def _schedule_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['code']} {report['method']} schedule for {report['asset']}"
-        f" (age {report['age_months']} months, book {report['book_value_cents']} cents)"
-    ]
-    lines += table(
-        list(report["months"]),
+_schedule_lines = report_lines(
+    "{code} {method} schedule for {asset} (age {age_months} months, book {book_value_cents} "
+    "cents)",
+    (
+        "months",
         [
             "month",
             ("charge_cents", "charge cents"),
             ("accumulated_cents", "accumulated cents"),
             ("book_value_cents", "book cents"),
         ],
-    )
-    return lines
+    ),
+)
 
 
 def _valuation_group(sub: SubParsers) -> None:

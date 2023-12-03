@@ -18,7 +18,6 @@ from solvara import (
     flexibility,
 )
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
@@ -88,16 +87,11 @@ _LOAD_FILTER = _F("--load", kw="load_code")
 _FROM_TO = _cf.FROM_TO_FIELDS
 
 
-def _summary_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['portfolio_count']} portfolios,"
-        f" {report['event_count']} events,"
-        f" performance {report['performance_bp']} bp,"
-        f" net {report['net_usd']} USD,"
-        f" {report['underperforming_count']} underperforming settlements"
-    ]
-    lines += table(
-        list(report["portfolios"]),
+_summary_lines = _cf.report_lines(
+    "{portfolio_count} portfolios, {event_count} events, performance {performance_bp} bp, "
+    "net {net_usd} USD, {underperforming_count} underperforming settlements",
+    (
+        "portfolios",
         [
             "portfolio",
             "site",
@@ -108,8 +102,8 @@ def _summary_lines(report: Payload) -> list[str]:
             "net_usd",
             "underperforming_count",
         ],
-    )
-    return lines
+    ),
+)
 
 
 def _event_group(sub: SubParsers) -> None:
