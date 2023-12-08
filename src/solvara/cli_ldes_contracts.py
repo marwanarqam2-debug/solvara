@@ -50,10 +50,6 @@ _READING: Columns = [
     "verified_by",
 ]
 
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
-_SITE_FILTER = _F("--site", kw="site_code")
 _UNIT_REQ = _F("--unit", kw="unit_code", **REQ)
 _UNIT_FILTER = _F("--unit", kw="unit_code")
 
@@ -102,7 +98,7 @@ def _contract_group(sub: SubParsers) -> None:
                         kw="availability_target_bp",
                         conv=opt(percent("availability_target"), 9_500),
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -113,18 +109,24 @@ def _contract_group(sub: SubParsers) -> None:
                 ldes_contracts.list_contracts,
                 (
                     _UNIT_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=ldes_contracts.CONTRACT_STATUSES),
                 ),
             ),
-            _R("show", "show one contract", *unit, ldes_contracts.get_contract, _CODE_ONLY),
+            _R(
+                "show",
+                "show one contract",
+                *unit,
+                ldes_contracts.get_contract,
+                _cf.CODE_ONLY_FIELDS,
+            ),
             _cf.status_leaf(
                 "status",
                 "draft/active (second person)/suspended/expired/terminated",
                 "ldes_contract",
                 ldes_contracts.set_contract_status,
                 ldes_contracts.CONTRACT_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
             lines_report_command(
                 "report",
@@ -134,7 +136,7 @@ def _contract_group(sub: SubParsers) -> None:
                 (
                     _F("--as-of", **REQ),
                     _F("--within-days", type=int, default=90),
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                 ),
                 _contract_lines,
                 negative="attention",
@@ -161,7 +163,7 @@ def _augment_group(sub: SubParsers) -> None:
                     _F("--kind", choices=ldes_contracts.AUGMENTATION_KINDS, **REQ),
                     _F("--scheduled-on", **REQ),
                     _F("--cost", kw="cost_cents", conv=opt(money("cost"), 0)),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -172,12 +174,18 @@ def _augment_group(sub: SubParsers) -> None:
                 ldes_contracts.list_augmentations,
                 (
                     _UNIT_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=ldes_contracts.AUGMENTATION_STATUSES),
                     _F("--kind", choices=ldes_contracts.AUGMENTATION_KINDS),
                 ),
             ),
-            _R("show", "show one work", *unit, ldes_contracts.get_augmentation, _CODE_ONLY),
+            _R(
+                "show",
+                "show one work",
+                *unit,
+                ldes_contracts.get_augmentation,
+                _cf.CODE_ONLY_FIELDS,
+            ),
             _cf.status_leaf(
                 "status",
                 "planned/approved (second person)/in_progress/completed/cancelled",
@@ -185,7 +193,7 @@ def _augment_group(sub: SubParsers) -> None:
                 ldes_contracts.set_augmentation_status,
                 ldes_contracts.AUGMENTATION_STATUSES,
                 (
-                    _ON,
+                    _cf.ON_FIELD,
                     _F(
                         "--capacity-after-kwh",
                         kw="capacity_after_wh",
@@ -219,7 +227,7 @@ def _reading_group(sub: SubParsers) -> None:
                         conv=energy("measured_stored"),
                         **REQ,
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -230,11 +238,11 @@ def _reading_group(sub: SubParsers) -> None:
                 ldes_readings.list_readings,
                 (
                     _UNIT_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=ldes_readings.READING_STATUSES),
                 ),
             ),
-            _R("show", "show one reading", *unit, ldes_readings.get_reading, _CODE_ONLY),
+            _R("show", "show one reading", *unit, ldes_readings.get_reading, _cf.CODE_ONLY_FIELDS),
             _cf.status_leaf(
                 "status",
                 "recorded/verified (second person)/void",

@@ -10,7 +10,7 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import marine_ops, marine_reports, marine_safety
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.cli_marine import _CODE_ONLY, _NOTE, _ON, _SITE_FILTER, _VESSEL_FILTER, _VESSEL_REQ
+from solvara.cli_marine import _VESSEL_FILTER, _VESSEL_REQ
 from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
@@ -64,10 +64,6 @@ _FUEL: Columns = [
     "co2_grams_per_nm",
     "status",
 ]
-_FROM_TO = (
-    _F("--from", dest="from_on", kw="from_on"),
-    _F("--to", dest="to_on", kw="to_on"),
-)
 
 
 _permit_lines = _cf.report_lines(
@@ -139,7 +135,7 @@ def _port_group(sub: SubParsers) -> None:
                         conv=opt(milli("fuel_bunkered_l"), 0),
                     ),
                     _F("--waste-off-kg", type=int, default=0),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -150,13 +146,13 @@ def _port_group(sub: SubParsers) -> None:
                 marine_ops.list_port_calls,
                 (
                     _VESSEL_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=marine_ops.PORT_STATUSES),
                     _F("--purpose", choices=marine_ops.PORT_PURPOSES),
                     _F("--port", kw="port_name"),
                 ),
             ),
-            _R("show", "show one port call", *unit, marine_ops.get_port_call, _CODE_ONLY),
+            _R("show", "show one port call", *unit, marine_ops.get_port_call, _cf.CODE_ONLY_FIELDS),
             _cf.status_leaf(
                 "status",
                 "scheduled/berthed/departed/cancelled",
@@ -190,7 +186,7 @@ def _permit_group(sub: SubParsers) -> None:
                     _F("--reference", **REQ),
                     _F("--valid-from", **REQ),
                     _F("--valid-to", **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -200,27 +196,33 @@ def _permit_group(sub: SubParsers) -> None:
                 _PERMIT,
                 marine_ops.list_permits,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _VESSEL_FILTER,
                     _F("--status", choices=marine_ops.PERMIT_STATUSES),
                     _F("--kind", kw="permit_kind", choices=marine_ops.PERMIT_KINDS),
                 ),
             ),
-            _R("show", "show one marine permit", *unit, marine_ops.get_permit, _CODE_ONLY),
+            _R(
+                "show", "show one marine permit", *unit, marine_ops.get_permit, _cf.CODE_ONLY_FIELDS
+            ),
             _cf.status_leaf(
                 "status",
                 "draft/active (second person)/suspended/expired/revoked",
                 "marine_permit",
                 marine_ops.set_permit_status,
                 marine_ops.PERMIT_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
             lines_report_command(
                 "report",
                 "active permits expiring soon or lapsed",
                 "marine_permit_report",
                 marine_reports.permit_report,
-                (_F("--as-of", **REQ), _F("--within-days", type=int, default=30), _SITE_FILTER),
+                (
+                    _F("--as-of", **REQ),
+                    _F("--within-days", type=int, default=30),
+                    _cf.SITE_FILTER_FIELD,
+                ),
                 _permit_lines,
                 negative="has_expiry_risk",
             ),
@@ -253,7 +255,7 @@ def _incident_group(sub: SubParsers) -> None:
                         kw="lost_time_milli_hours",
                         conv=opt(milli("lost_time_hours"), 0),
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -264,13 +266,19 @@ def _incident_group(sub: SubParsers) -> None:
                 marine_safety.list_incidents,
                 (
                     _VESSEL_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=marine_safety.INCIDENT_STATUSES),
                     _F("--kind", kw="incident_kind", choices=marine_safety.INCIDENT_KINDS),
                     _F("--severity", choices=marine_safety.SEVERITIES),
                 ),
             ),
-            _R("show", "show one marine incident", *unit, marine_safety.get_incident, _CODE_ONLY),
+            _R(
+                "show",
+                "show one marine incident",
+                *unit,
+                marine_safety.get_incident,
+                _cf.CODE_ONLY_FIELDS,
+            ),
             _cf.status_leaf(
                 "status",
                 "reported/investigating/root_cause/closed (second person)",
@@ -278,7 +286,7 @@ def _incident_group(sub: SubParsers) -> None:
                 marine_safety.set_incident_status,
                 marine_safety.INCIDENT_STATUSES,
                 (
-                    _ON,
+                    _cf.ON_FIELD,
                     _F("--root-cause", conv=or_empty),
                     _F("--corrective-action", conv=or_empty),
                 ),
@@ -288,7 +296,7 @@ def _incident_group(sub: SubParsers) -> None:
                 "incident and near-miss summary by kind",
                 "marine_incident_report",
                 marine_reports.incident_report,
-                (_SITE_FILTER, _VESSEL_FILTER, *_FROM_TO),
+                (_cf.SITE_FILTER_FIELD, _VESSEL_FILTER, *_cf.FROM_TO_FIELDS),
                 _incident_lines,
                 negative="has_open_critical",
             ),
@@ -321,7 +329,7 @@ def _fuel_group(sub: SubParsers) -> None:
                         conv=milli("operating_hours"),
                         **REQ,
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -332,26 +340,26 @@ def _fuel_group(sub: SubParsers) -> None:
                 marine_safety.list_fuel,
                 (
                     _VESSEL_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=marine_safety.FUEL_STATUSES),
                     _F("--fuel-kind", choices=marine_safety.FUEL_KINDS),
                 ),
             ),
-            _R("show", "show one fuel log", *unit, marine_safety.get_fuel, _CODE_ONLY),
+            _R("show", "show one fuel log", *unit, marine_safety.get_fuel, _cf.CODE_ONLY_FIELDS),
             _cf.status_leaf(
                 "status",
                 "recorded/verified (second person)/void",
                 "marine_fuel_log",
                 marine_safety.set_fuel_status,
                 marine_safety.FUEL_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
             lines_report_command(
                 "emissions",
                 "verified fuel burn and CO2 by vessel and fuel",
                 "marine_emissions_report",
                 marine_reports.emissions_report,
-                (_SITE_FILTER, _VESSEL_FILTER, *_FROM_TO),
+                (_cf.SITE_FILTER_FIELD, _VESSEL_FILTER, *_cf.FROM_TO_FIELDS),
                 _emissions_lines,
                 negative="has_unverified",
             ),
@@ -370,7 +378,7 @@ def _ops_group(sub: SubParsers) -> None:
                 "fleet, POB, charters, windows, incidents, permits, emissions",
                 "marine_ops_report",
                 marine_reports.ops_report,
-                (_F("--as-of", **REQ), _SITE_FILTER),
+                (_F("--as-of", **REQ), _cf.SITE_FILTER_FIELD),
                 _ops_lines,
                 negative="has_issues",
             ),

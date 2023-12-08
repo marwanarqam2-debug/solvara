@@ -44,11 +44,6 @@ _DEPOT: Columns = [
     "confirmed_by",
 ]
 
-_CODE = _F("code")
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_SITE_REQ = _F("--site", kw="site_code", **REQ)
-_SITE_FILTER = _F("--site", kw="site_code")
 _CHARGER_REQ = _F("--charger", kw="charger_code", **REQ)
 _CHARGER_FILTER = _F("--charger", kw="charger_code")
 _VEHICLE_REQ = _F("--vehicle", kw="vehicle_code", **REQ)
@@ -96,13 +91,13 @@ def _v2g_group(sub: SubParsers) -> None:
                 *dispatch,
                 ev_v2g.add_dispatch,
                 (
-                    _CODE,
+                    _cf.CODE_FIELD,
                     _VEHICLE_REQ,
                     _CHARGER_REQ,
                     _F("--starts-at", **REQ),
                     _F("--ends-at", **REQ),
                     _F("--committed-kw", kw="committed_w", conv=power("committed"), **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                     _F(
                         "--price-usd-per-kwh",
                         kw="price_micro_cents_per_kwh",
@@ -120,17 +115,17 @@ def _v2g_group(sub: SubParsers) -> None:
                 (
                     _VEHICLE_FILTER,
                     _CHARGER_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=ev_v2g.DISPATCH_STATUSES),
                 ),
             ),
-            _R("show", "show one v2g dispatch", *dispatch, ev_v2g.get_dispatch, (_CODE,)),
+            _R("show", "show one v2g dispatch", *dispatch, ev_v2g.get_dispatch, (_cf.CODE_FIELD,)),
             _E(
                 "dispatch",
                 "approve and dispatch (second person)",
                 *dispatch,
                 ev_v2g.dispatch_dispatch,
-                (_CODE, _F("--at")),
+                (_cf.CODE_FIELD, _F("--at")),
             ),
             _E(
                 "complete",
@@ -138,7 +133,7 @@ def _v2g_group(sub: SubParsers) -> None:
                 *dispatch,
                 ev_v2g.complete_dispatch,
                 (
-                    _CODE,
+                    _cf.CODE_FIELD,
                     _F("--delivered-kwh", kw="delivered_wh", conv=energy("delivered"), **REQ),
                 ),
             ),
@@ -147,21 +142,21 @@ def _v2g_group(sub: SubParsers) -> None:
                 "mark a dispatched commitment failed",
                 *dispatch,
                 ev_v2g.fail_dispatch,
-                (_CODE,),
+                (_cf.CODE_FIELD,),
             ),
             _E(
                 "cancel",
                 "cancel a scheduled or dispatched commitment",
                 *dispatch,
                 ev_v2g.cancel_dispatch,
-                (_CODE,),
+                (_cf.CODE_FIELD,),
             ),
             lines_report_command(
                 "report",
                 "committed vs delivered and revenue; exit 1 on failures",
                 "v2g_report",
                 ev_reports.v2g_report,
-                (_SITE_FILTER, _CHARGER_FILTER, _VEHICLE_FILTER, *FROM_TO_FIELDS),
+                (_cf.SITE_FILTER_FIELD, _CHARGER_FILTER, _VEHICLE_FILTER, *FROM_TO_FIELDS),
                 _v2g_lines,
                 negative="attention",
             ),
@@ -182,8 +177,8 @@ def _depot_group(sub: SubParsers) -> None:
                 *depot,
                 ev_depot.add_depot_energy,
                 (
-                    _CODE,
-                    _SITE_REQ,
+                    _cf.CODE_FIELD,
+                    _cf.SITE_FIELD,
                     _F(
                         "--solar-kwh",
                         kw="solar_self_consumed_wh",
@@ -218,23 +213,23 @@ def _depot_group(sub: SubParsers) -> None:
                 "depot_energy",
                 _DEPOT,
                 ev_depot.list_depot_energy,
-                (_SITE_FILTER, _F("--status", choices=ev_depot.DEPOT_STATUSES)),
+                (_cf.SITE_FILTER_FIELD, _F("--status", choices=ev_depot.DEPOT_STATUSES)),
             ),
-            _R("show", "show one depot day", *depot, ev_depot.get_depot_energy, (_CODE,)),
+            _R("show", "show one depot day", *depot, ev_depot.get_depot_energy, (_cf.CODE_FIELD,)),
             _lifecycle(
                 "status",
                 "draft -> confirmed (second person) -> locked",
                 "depot_energy",
                 ev_depot.set_depot_status,
                 ev_depot.DEPOT_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
             lines_report_command(
                 "report",
                 "self-sufficiency over confirmed depot days",
                 "depot_report",
                 ev_reports.depot_report,
-                (_SITE_FILTER, *FROM_TO_FIELDS),
+                (_cf.SITE_FILTER_FIELD, *FROM_TO_FIELDS),
                 _depot_lines,
             ),
         ),

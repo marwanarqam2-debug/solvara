@@ -86,10 +86,6 @@ _SHARE: Columns = [
     ("landowner_due", "due"),
     "status",
 ]
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
-_SITE_FILTER = _F("--site", kw="site_code")
 _PLOT_REQ = _F("--plot", kw="plot_code", **REQ)
 _PLOT_FILTER = _F("--plot", kw="plot_code")
 
@@ -204,7 +200,7 @@ def _plot_group(sub: SubParsers) -> None:
                         **REQ,
                     ),
                     _F("--asset", kw="asset_code"),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -215,12 +211,14 @@ def _plot_group(sub: SubParsers) -> None:
                 agrivoltaics.list_plots,
                 (
                     _F("--parcel", kw="parcel_code"),
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=agrivoltaics.PLOT_STATUSES),
                     _F("--kind", kw="plot_kind", choices=agrivoltaics.PLOT_KINDS),
                 ),
             ),
-            _R("show", "show one dual-use plot", *unit, agrivoltaics.get_plot, _CODE_ONLY),
+            _R(
+                "show", "show one dual-use plot", *unit, agrivoltaics.get_plot, _cf.CODE_ONLY_FIELDS
+            ),
             _cf.status_leaf(
                 "status",
                 "draft/active/suspended/retired",
@@ -233,7 +231,7 @@ def _plot_group(sub: SubParsers) -> None:
                 "dual-use compliance against each plot's promises",
                 "dual_use_compliance",
                 agri_reports.compliance_report,
-                (_F("--as-of", **REQ), _SITE_FILTER, _PLOT_FILTER),
+                (_F("--as-of", **REQ), _cf.SITE_FILTER_FIELD, _PLOT_FILTER),
                 _compliance_lines,
                 negative="has_violations",
             ),
@@ -266,7 +264,7 @@ def _cycle_group(sub: SubParsers) -> None:
                         conv=milli("reference_yield_t_ha"),
                         **REQ,
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -277,12 +275,12 @@ def _cycle_group(sub: SubParsers) -> None:
                 agri_cycles.list_cycles,
                 (
                     _PLOT_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=agrivoltaics.CYCLE_STATUSES),
                     _F("--crop", kw="crop_name"),
                 ),
             ),
-            _R("show", "show one crop cycle", *unit, agri_cycles.get_cycle, _CODE_ONLY),
+            _R("show", "show one crop cycle", *unit, agri_cycles.get_cycle, _cf.CODE_ONLY_FIELDS),
             _cf.status_leaf(
                 "status",
                 "planned/sown/growing/harvested (second person)/failed/cancelled",
@@ -290,7 +288,7 @@ def _cycle_group(sub: SubParsers) -> None:
                 agri_cycles.set_cycle_status,
                 agrivoltaics.CYCLE_STATUSES,
                 (
-                    _ON,
+                    _cf.ON_FIELD,
                     _F(
                         "--actual-yield-t-ha",
                         kw="actual_yield_milli_t_ha",
@@ -303,7 +301,7 @@ def _cycle_group(sub: SubParsers) -> None:
                 "harvested yield versus reference by plot and crop",
                 "yield_report",
                 agri_reports.yield_report,
-                (_SITE_FILTER, _PLOT_FILTER, _F("--season-year", type=int)),
+                (_cf.SITE_FILTER_FIELD, _PLOT_FILTER, _F("--season-year", type=int)),
                 _yield_lines,
                 negative="has_below_promise",
             ),
@@ -336,7 +334,7 @@ def _light_group(sub: SubParsers) -> None:
                         conv=percent("light_share"),
                         **REQ,
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -347,19 +345,19 @@ def _light_group(sub: SubParsers) -> None:
                 agri_ops.list_lights,
                 (
                     _PLOT_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=agri_ops.LIGHT_STATUSES),
                     _F("--tracker-mode", choices=agri_ops.TRACKER_MODES),
                 ),
             ),
-            _R("show", "show one light schedule", *unit, agri_ops.get_light, _CODE_ONLY),
+            _R("show", "show one light schedule", *unit, agri_ops.get_light, _cf.CODE_ONLY_FIELDS),
             _cf.status_leaf(
                 "status",
                 "draft/active (second-person approval)/superseded/cancelled",
                 "light_schedule",
                 agri_ops.set_light_status,
                 agri_ops.LIGHT_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
         ),
     )

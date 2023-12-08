@@ -50,13 +50,8 @@ _CONTRACT: Columns = [
     "status",
     "open_event_count",
 ]
-_NOTE = _cf.NOTE_FIELD
-_CODE = _cf.CODE_FIELD
-_ON = _F("--on")
-_SITE_FILTER = _F("--site", kw="site_code")
 _PORTFOLIO_REQ = _F("--portfolio", kw="portfolio_code", **REQ)
 _PORTFOLIO_FILTER = _F("--portfolio", kw="portfolio_code")
-_FROM_TO = _cf.FROM_TO_FIELDS
 
 
 _portfolio_lines = _cf.report_lines(
@@ -80,7 +75,7 @@ def _portfolio_group(sub: SubParsers) -> None:
                 *unit,
                 flexibility.add_portfolio,
                 (
-                    _CODE,
+                    _cf.CODE_FIELD,
                     _F("--site", kw="site_code", **REQ),
                     _F("--name", **REQ),
                     _F("--aggregator", kw="aggregator_name", **REQ),
@@ -100,7 +95,7 @@ def _portfolio_group(sub: SubParsers) -> None:
                     ),
                     _F("--min-notice-minutes", type=int, default=60),
                     _F("--max-event-minutes", type=int, default=240),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -110,13 +105,19 @@ def _portfolio_group(sub: SubParsers) -> None:
                 _PORTFOLIO,
                 flexibility.list_portfolios,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=flexibility.PORTFOLIO_STATUSES),
                     _F("--baseline-method", choices=flexibility.BASELINE_METHODS),
                     _F("--aggregator", kw="aggregator_name"),
                 ),
             ),
-            _R("show", "show one flex portfolio", *unit, flexibility.get_portfolio, (_CODE,)),
+            _R(
+                "show",
+                "show one flex portfolio",
+                *unit,
+                flexibility.get_portfolio,
+                (_cf.CODE_FIELD,),
+            ),
             _cf.status_leaf(
                 "status",
                 "draft/active/suspended/retired",
@@ -129,7 +130,7 @@ def _portfolio_group(sub: SubParsers) -> None:
                 "capacity, performance and settlement report; exit 1 if underperforming",
                 "flex_portfolio_report",
                 flex_reports.portfolio_report,
-                (_CODE, *_FROM_TO),
+                (_cf.CODE_FIELD, *_cf.FROM_TO_FIELDS),
                 _portfolio_lines,
                 negative="underperforming",
             ),
@@ -150,7 +151,7 @@ def _load_group(sub: SubParsers) -> None:
                 *unit,
                 flex_loads.add_load,
                 (
-                    _CODE,
+                    _cf.CODE_FIELD,
                     _PORTFOLIO_REQ,
                     _F("--load-name", **REQ),
                     _F("--customer-ref", conv=or_empty),
@@ -164,7 +165,7 @@ def _load_group(sub: SubParsers) -> None:
                     _F("--window-start-minute", type=int, default=0),
                     _F("--window-end-minute", type=int, default=1440),
                     _F("--enrolled-on", **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -175,13 +176,13 @@ def _load_group(sub: SubParsers) -> None:
                 flex_loads.list_loads,
                 (
                     _PORTFOLIO_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=flex_loads.LOAD_STATUSES),
                     _F("--direction", choices=flexibility.DIRECTIONS),
                     _F("--load-kind", choices=flex_loads.LOAD_KINDS),
                 ),
             ),
-            _R("show", "show one flexible load", *unit, flex_loads.get_load, (_CODE,)),
+            _R("show", "show one flexible load", *unit, flex_loads.get_load, (_cf.CODE_FIELD,)),
             _cf.status_leaf(
                 "status",
                 "enrolled/active/suspended/withdrawn",
@@ -206,7 +207,7 @@ def _contract_group(sub: SubParsers) -> None:
                 *unit,
                 flex_contracts.add_contract,
                 (
-                    _CODE,
+                    _cf.CODE_FIELD,
                     _PORTFOLIO_REQ,
                     _F("--counterparty", **REQ),
                     _F("--market", choices=flex_contracts.MARKETS, **REQ),
@@ -242,7 +243,7 @@ def _contract_group(sub: SubParsers) -> None:
                         kw="penalty_cap_cents",
                         conv=opt_money("penalty_cap"),
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -253,14 +254,18 @@ def _contract_group(sub: SubParsers) -> None:
                 flex_contracts.list_contracts,
                 (
                     _PORTFOLIO_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=flex_contracts.CONTRACT_STATUSES),
                     _F("--market", choices=flex_contracts.MARKETS),
                     _F("--counterparty"),
                 ),
             ),
             _R(
-                "show", "show one aggregator contract", *unit, flex_contracts.get_contract, (_CODE,)
+                "show",
+                "show one aggregator contract",
+                *unit,
+                flex_contracts.get_contract,
+                (_cf.CODE_FIELD,),
             ),
             _cf.status_leaf(
                 "status",
@@ -268,7 +273,7 @@ def _contract_group(sub: SubParsers) -> None:
                 "flex_contract",
                 flex_contracts.set_contract_status,
                 flex_contracts.CONTRACT_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
         ),
     )

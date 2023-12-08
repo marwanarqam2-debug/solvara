@@ -76,15 +76,10 @@ _SETTLE: Columns = [
     ("net_usd", "net $"),
     "status",
 ]
-_NOTE = _cf.NOTE_FIELD
-_CODE = _cf.CODE_FIELD
-_ON = _F("--on")
 _AT = _F("--at")
-_SITE_FILTER = _F("--site", kw="site_code")
 _PORTFOLIO_FILTER = _F("--portfolio", kw="portfolio_code")
 _EVENT_FILTER = _F("--event", kw="event_code")
 _LOAD_FILTER = _F("--load", kw="load_code")
-_FROM_TO = _cf.FROM_TO_FIELDS
 
 
 _summary_lines = _cf.report_lines(
@@ -119,13 +114,13 @@ def _event_group(sub: SubParsers) -> None:
                 *unit,
                 flex_events.add_event,
                 (
-                    _CODE,
+                    _cf.CODE_FIELD,
                     _F("--contract", kw="contract_code", **REQ),
                     _F("--direction", choices=flexibility.DIRECTIONS, **REQ),
                     _F("--starts-at", **REQ),
                     _F("--ends-at", **REQ),
                     _F("--target-kw", kw="target_w", conv=power("target_kw"), **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -137,12 +132,18 @@ def _event_group(sub: SubParsers) -> None:
                 (
                     _F("--contract", kw="contract_code"),
                     _PORTFOLIO_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=flex_events.EVENT_STATUSES),
                     _F("--direction", choices=flexibility.DIRECTIONS),
                 ),
             ),
-            _R("show", "show one flexibility event", *unit, flex_events.get_event, (_CODE,)),
+            _R(
+                "show",
+                "show one flexibility event",
+                *unit,
+                flex_events.get_event,
+                (_cf.CODE_FIELD,),
+            ),
             _cf.status_leaf(
                 "status",
                 "scheduled/dispatched/completed/measured/cancelled",
@@ -189,7 +190,7 @@ def _dispatch_group(sub: SubParsers) -> None:
                     _F("--status", choices=flex_dispatch.DISPATCH_STATUSES),
                 ),
             ),
-            _R("show", "show one dispatch", *unit, flex_dispatch.get_dispatch, (_CODE,)),
+            _R("show", "show one dispatch", *unit, flex_dispatch.get_dispatch, (_cf.CODE_FIELD,)),
             _cf.status_leaf(
                 "status",
                 "acknowledged/opted_out/failed",
@@ -215,13 +216,13 @@ def _sample_group(sub: SubParsers) -> None:
                 *unit,
                 flex_baseline.add_sample,
                 (
-                    _CODE,
+                    _cf.CODE_FIELD,
                     _F("--load", kw="load_code", **REQ),
                     _F("--sample-on", **REQ),
                     _F("--avg-kw", kw="avg_w", conv=power("avg_kw"), **REQ),
                     _F("--excluded", action="store_true"),
                     _F("--exclusion-reason", conv=or_empty),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -232,7 +233,13 @@ def _sample_group(sub: SubParsers) -> None:
                 flex_baseline.list_baseline_samples,
                 (_LOAD_FILTER, _PORTFOLIO_FILTER, _F("--excluded", choices=("yes", "no"))),
             ),
-            _R("show", "show one baseline sample", *unit, flex_baseline.get_sample, (_CODE,)),
+            _R(
+                "show",
+                "show one baseline sample",
+                *unit,
+                flex_baseline.get_sample,
+                (_cf.CODE_FIELD,),
+            ),
         ),
     )
 
@@ -257,7 +264,7 @@ def _baseline_group(sub: SubParsers) -> None:
                 "flex_baseline",
                 _BASELINE,
                 flex_baseline.get_baseline,
-                (_CODE,),
+                (_cf.CODE_FIELD,),
             ),
         ),
     )
@@ -276,13 +283,13 @@ def _measure_group(sub: SubParsers) -> None:
                 *unit,
                 flex_measurements.add_measurement,
                 (
-                    _CODE,
+                    _cf.CODE_FIELD,
                     _F("--event", kw="event_code", **REQ),
                     _F("--load", kw="load_code", **REQ),
                     _F("--actual-kw", kw="actual_w", conv=power("actual_kw"), **REQ),
                     _F("--before-kw", kw="before_w", conv=opt(power("before_kw"), None)),
                     _F("--after-kw", kw="after_w", conv=opt(power("after_kw"), None)),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -293,7 +300,13 @@ def _measure_group(sub: SubParsers) -> None:
                 flex_measurements.list_measurements,
                 (_EVENT_FILTER, _LOAD_FILTER),
             ),
-            _R("show", "show one measurement", *unit, flex_measurements.get_measurement, (_CODE,)),
+            _R(
+                "show",
+                "show one measurement",
+                *unit,
+                flex_measurements.get_measurement,
+                (_cf.CODE_FIELD,),
+            ),
         ),
     )
 
@@ -310,7 +323,7 @@ def _settle_group(sub: SubParsers) -> None:
                 "draft a settlement for a measured event",
                 *unit,
                 flex_settlements.add_settlement,
-                (_CODE, _F("--event", kw="event_code", **REQ), _NOTE),
+                (_cf.CODE_FIELD, _F("--event", kw="event_code", **REQ), _cf.NOTE_FIELD),
             ),
             _L(
                 "list",
@@ -325,14 +338,20 @@ def _settle_group(sub: SubParsers) -> None:
                     _F("--status", choices=flex_settlements.SETTLEMENT_STATUSES),
                 ),
             ),
-            _R("show", "show one settlement", *unit, flex_settlements.get_settlement, (_CODE,)),
+            _R(
+                "show",
+                "show one settlement",
+                *unit,
+                flex_settlements.get_settlement,
+                (_cf.CODE_FIELD,),
+            ),
             _cf.status_leaf(
                 "status",
                 "confirmed (second person)/paid/void",
                 "flex_settlement",
                 flex_settlements.set_settlement_status,
                 flex_settlements.SETTLEMENT_STATUSES,
-                (_ON, _F("--reason", conv=or_empty)),
+                (_cf.ON_FIELD, _F("--reason", conv=or_empty)),
             ),
         ),
     )
@@ -349,7 +368,7 @@ def _report_group(sub: SubParsers) -> None:
                 "per-portfolio capacity, performance and settlement summary",
                 "flex_summary",
                 flex_reports.summary_report,
-                (_SITE_FILTER, *_FROM_TO),
+                (_cf.SITE_FILTER_FIELD, *_cf.FROM_TO_FIELDS),
                 _summary_lines,
                 negative="underperforming",
             ),

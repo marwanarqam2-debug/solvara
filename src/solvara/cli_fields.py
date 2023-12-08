@@ -222,6 +222,9 @@ def opt(conv: Callable[[Any], Any], default: Any) -> Callable[[Any], Any]:
 # Field specs shared by several command groups, declared once.
 CODE_FIELD = field("code")
 NOTE_FIELD = field("--note", conv=or_empty)
+ON_FIELD = field("--on")
+CODE_ONLY_FIELDS: tuple[FieldSpec, ...] = (CODE_FIELD,)
+CODE_ON_FIELDS: tuple[FieldSpec, ...] = (CODE_FIELD, ON_FIELD)
 SITE_FIELD = field("--site", kw="site_code", required=True)
 SITE_FILTER_FIELD = field("--site", kw="site_code")
 FROM_TO_FIELDS: tuple[FieldSpec, ...] = (

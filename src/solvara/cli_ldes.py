@@ -56,11 +56,6 @@ _DISPATCH: Columns = [
     "fulfilment_bp",
     "settled_usd",
 ]
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
-_SITE_REQ = _F("--site", kw="site_code", **REQ)
-_SITE_FILTER = _F("--site", kw="site_code")
 _UNIT_REQ = _F("--unit", kw="unit_code", **REQ)
 _UNIT_FILTER = _F("--unit", kw="unit_code")
 _REALISED = _F("--realised-kwh", kw="realised_energy_wh", conv=opt(energy("realised_energy"), None))
@@ -102,7 +97,7 @@ def _unit_group(sub: SubParsers) -> None:
                 ldes.add_unit,
                 (
                     _F("code"),
-                    _SITE_REQ,
+                    _cf.SITE_FIELD,
                     _F("--name", **REQ),
                     _F("--kind", choices=ldes.KINDS, **REQ),
                     _F("--medium", choices=ldes.MEDIUMS, **REQ),
@@ -144,7 +139,7 @@ def _unit_group(sub: SubParsers) -> None:
                         **REQ,
                     ),
                     _F("--commissioned-on"),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -154,13 +149,13 @@ def _unit_group(sub: SubParsers) -> None:
                 _UNIT,
                 ldes.list_units,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=ldes.STATUSES),
                     _F("--kind", choices=ldes.KINDS),
                     _F("--medium", choices=ldes.MEDIUMS),
                 ),
             ),
-            _R("show", "show one storage unit", *unit, ldes.get_unit, _CODE_ONLY),
+            _R("show", "show one storage unit", *unit, ldes.get_unit, _cf.CODE_ONLY_FIELDS),
             _cf.status_leaf(
                 "status",
                 "planned/commissioning/operating/maintenance/suspended/retired",
@@ -175,7 +170,7 @@ def _unit_group(sub: SubParsers) -> None:
                 "ldes_fleet",
                 ldes_reports.fleet_report,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=ldes.STATUSES),
                     _F("--kind", choices=ldes.KINDS),
                 ),
@@ -210,7 +205,7 @@ def _cycle_group(sub: SubParsers) -> None:
                         kw="soc_before_bp",
                         conv=opt(percent("soc_before"), None),
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -221,19 +216,19 @@ def _cycle_group(sub: SubParsers) -> None:
                 ldes_cycles.list_cycles,
                 (
                     _UNIT_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=ldes_cycles.CYCLE_STATUSES),
                     _F("--direction", choices=ldes_cycles.DIRECTIONS),
                 ),
             ),
-            _R("show", "show one cycle", *unit, ldes_cycles.get_cycle, _CODE_ONLY),
+            _R("show", "show one cycle", *unit, ldes_cycles.get_cycle, _cf.CODE_ONLY_FIELDS),
             _cf.status_leaf(
                 "status",
                 "scheduled/active/completed/cancelled/failed",
                 "ldes_cycle",
                 ldes_cycles.set_cycle_status,
                 ldes_cycles.CYCLE_STATUSES,
-                (_REALISED, _NOTE),
+                (_REALISED, _cf.NOTE_FIELD),
             ),
             lines_report_command(
                 "report",
@@ -278,7 +273,7 @@ def _dispatch_group(sub: SubParsers) -> None:
                         conv=opt(_cf.price("price"), 0),
                     ),
                     _F("--contract", kw="contract_code"),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -289,13 +284,15 @@ def _dispatch_group(sub: SubParsers) -> None:
                 ldes_dispatch.list_dispatches,
                 (
                     _UNIT_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--contract", kw="contract_code"),
                     _F("--status", choices=ldes_dispatch.DISPATCH_STATUSES),
                     _F("--direction", choices=ldes_cycles.DIRECTIONS),
                 ),
             ),
-            _R("show", "show one dispatch", *unit, ldes_dispatch.get_dispatch, _CODE_ONLY),
+            _R(
+                "show", "show one dispatch", *unit, ldes_dispatch.get_dispatch, _cf.CODE_ONLY_FIELDS
+            ),
             _cf.status_leaf(
                 "status",
                 "scheduled/dispatched (second person)/completed/cancelled/failed",
@@ -313,7 +310,7 @@ def _dispatch_group(sub: SubParsers) -> None:
                 "scheduled versus realised dispatch; exit 1 on failures",
                 "ldes_dispatch_report",
                 ldes_reports.dispatch_report,
-                (_UNIT_FILTER, _SITE_FILTER, *FROM_TO_FIELDS),
+                (_UNIT_FILTER, _cf.SITE_FILTER_FIELD, *FROM_TO_FIELDS),
                 _dispatch_lines,
                 negative="attention",
             ),

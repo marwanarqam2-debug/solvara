@@ -11,14 +11,10 @@ from solvara import carbon_ops, emissions
 from solvara import cli_fields as _cf
 from solvara.cli_carbon import (
     _BATCH_FILTER,
-    _CODE_ON,
-    _CODE_ONLY,
     _EMISSIONS,
-    _NOTE,
     _PROJECT_FILTER,
     _QTY,
     _RETIREMENT,
-    _SITE_FILTER,
     _TRANSFER,
 )
 from solvara.cli_common import SubParsers, command_group
@@ -47,7 +43,7 @@ def _transfer_group(sub: SubParsers) -> None:
                     _QTY,
                     _F("--counterparty", **REQ),
                     _F("--transfer-on", **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -67,28 +63,28 @@ def _transfer_group(sub: SubParsers) -> None:
                 "show one credit transfer",
                 *transfer,
                 carbon_ops.get_transfer,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _E(
                 "approve",
                 "approve a pending transfer (second person, reserves credits)",
                 *transfer,
                 carbon_ops.approve_transfer,
-                _CODE_ON,
+                _cf.CODE_ON_FIELDS,
             ),
             _E(
                 "reject",
                 "reject a pending/approved transfer (second person)",
                 *transfer,
                 carbon_ops.reject_transfer,
-                _CODE_ON,
+                _cf.CODE_ON_FIELDS,
             ),
             _E(
                 "complete",
                 "complete an approved transfer; credits leave the batch",
                 *transfer,
                 carbon_ops.complete_transfer,
-                _CODE_ON,
+                _cf.CODE_ON_FIELDS,
             ),
         ),
     )
@@ -114,7 +110,7 @@ def _retire_group(sub: SubParsers) -> None:
                     _F("--purpose", choices=carbon_ops.PURPOSES, **REQ),
                     _F("--retired-on", **REQ),
                     _F("--certificate-ref", conv=or_empty),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -135,14 +131,14 @@ def _retire_group(sub: SubParsers) -> None:
                 "show one credit retirement",
                 *retirement,
                 carbon_ops.get_retirement,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _E(
                 "cancel",
                 "cancel a retirement (second person); credits return",
                 *retirement,
                 carbon_ops.cancel_retirement,
-                _CODE_ON,
+                _cf.CODE_ON_FIELDS,
             ),
         ),
     )
@@ -168,7 +164,7 @@ def _emissions_group(sub: SubParsers) -> None:
                     _F("--category", **REQ),
                     _F("--tco2e", kw="tco2e_milli", conv=milli("tco2e"), **REQ),
                     _F("--methodology", conv=or_empty),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -178,7 +174,7 @@ def _emissions_group(sub: SubParsers) -> None:
                 _EMISSIONS,
                 emissions.list_entries,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--period"),
                     _F("--scope"),
                     _F("--status", choices=emissions.STATUSES),
@@ -189,7 +185,7 @@ def _emissions_group(sub: SubParsers) -> None:
                 "show one emissions entry",
                 *entry,
                 emissions.get_entry,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             status_command(
                 "status",

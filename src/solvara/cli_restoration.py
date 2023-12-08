@@ -41,12 +41,7 @@ _STEP: Columns = [
     "depends_on_order",
     "status",
 ]
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
 _AT = _F("--at")
-_CODE_ONLY = (_F("code"),)
-_SITE_REQ = _F("--site", kw="site_code", **REQ)
-_SITE_FILTER = _F("--site", kw="site_code")
 _ZONE_FILTER = _F("--zone", kw="zone_code")
 _UNIT_FILTER = _F("--unit", kw="unit_code")
 
@@ -85,12 +80,12 @@ def _sequence_group(sub: SubParsers) -> None:
                 restoration.add_sequence,
                 (
                     _F("code"),
-                    _SITE_REQ,
+                    _cf.SITE_FIELD,
                     _ZONE_FILTER,
                     _F("--name", **REQ),
                     _F("--trigger-kind", choices=restoration.TRIGGER_KINDS, **REQ),
                     _F("--target-minutes", kw="target_duration_minutes", type=int, **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -100,7 +95,7 @@ def _sequence_group(sub: SubParsers) -> None:
                 _SEQUENCE,
                 restoration.list_sequences,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _ZONE_FILTER,
                     _F("--status", choices=restoration.SEQUENCE_STATUSES),
                     _F("--trigger-kind", choices=restoration.TRIGGER_KINDS),
@@ -111,7 +106,7 @@ def _sequence_group(sub: SubParsers) -> None:
                 "show one restoration sequence",
                 *unit,
                 restoration.get_sequence,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _cf.status_leaf(
                 "status",
@@ -119,14 +114,14 @@ def _sequence_group(sub: SubParsers) -> None:
                 "restoration_sequence",
                 restoration.set_sequence_status,
                 restoration.SEQUENCE_STATUSES,
-                (_ON, _AT),
+                (_cf.ON_FIELD, _AT),
             ),
             lines_report_command(
                 "plan",
                 "ordered steps, critical path and referenced plant",
                 "sequence_plan",
                 resilience_reports.sequence_plan,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
                 _plan_lines,
                 negative="attention",
             ),
@@ -156,7 +151,7 @@ def _step_group(sub: SubParsers) -> None:
                     _ZONE_FILTER,
                     _F("--load-tier", type=int),
                     _F("--depends-on", kw="depends_on_order", type=int),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -178,7 +173,7 @@ def _step_group(sub: SubParsers) -> None:
                 "show one restoration step",
                 *unit,
                 restoration_steps.get_step,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _cf.status_leaf(
                 "status",

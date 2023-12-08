@@ -76,11 +76,7 @@ _EVENT: Columns = [
     ("unserved_kwh", "unserved kwh"),
     "status",
 ]
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
 _AT = _F("--at")
-_CODE_ONLY = (_F("code"),)
-_SITE_FILTER = _F("--site", kw="site_code")
 _ZONE_FILTER = _F("--zone", kw="zone_code")
 
 
@@ -151,7 +147,7 @@ def _drill_group(sub: SubParsers) -> None:
                     _F("--sequence", kw="sequence_code"),
                     _F("--drill-kind", choices=drills.DRILL_KINDS, **REQ),
                     _F("--scheduled-on", **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -161,7 +157,7 @@ def _drill_group(sub: SubParsers) -> None:
                 _DRILL,
                 drills.list_drills,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _ZONE_FILTER,
                     _F("--sequence", kw="sequence_code"),
                     _F("--status", choices=drills.DRILL_STATUSES),
@@ -169,7 +165,7 @@ def _drill_group(sub: SubParsers) -> None:
                     _F("--result", choices=drills.DRILL_RESULTS),
                 ),
             ),
-            _R("show", "show one resilience drill", *unit, drills.get_drill, _CODE_ONLY),
+            _R("show", "show one resilience drill", *unit, drills.get_drill, _cf.CODE_ONLY_FIELDS),
             _cf.status_leaf(
                 "status",
                 "scheduled/conducted/signed_off (second person)/cancelled",
@@ -177,7 +173,7 @@ def _drill_group(sub: SubParsers) -> None:
                 drills.set_drill_status,
                 drills.DRILL_STATUSES,
                 (
-                    _ON,
+                    _cf.ON_FIELD,
                     _F("--result", choices=drills.DRILL_RESULTS),
                     _F("--duration-minutes", type=int),
                 ),
@@ -187,7 +183,7 @@ def _drill_group(sub: SubParsers) -> None:
                 "pass rate and overdue remediations; exit 1 on attention",
                 "drill_summary",
                 resilience_reports.drill_summary,
-                (_F("--as-of", **REQ), _SITE_FILTER, *FROM_TO_FIELDS),
+                (_F("--as-of", **REQ), _cf.SITE_FILTER_FIELD, *FROM_TO_FIELDS),
                 _summary_lines,
                 negative="attention",
             ),
@@ -218,7 +214,7 @@ def _remediation_group(sub: SubParsers) -> None:
                         choices=drill_remediations.REMEDIATION_SEVERITIES,
                         default="major",
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -229,7 +225,7 @@ def _remediation_group(sub: SubParsers) -> None:
                 drill_remediations.list_remediations,
                 (
                     _F("--drill", kw="drill_code"),
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=drill_remediations.REMEDIATION_STATUSES),
                     _F("--severity", choices=drill_remediations.REMEDIATION_SEVERITIES),
                 ),
@@ -239,7 +235,7 @@ def _remediation_group(sub: SubParsers) -> None:
                 "show one drill remediation",
                 *unit,
                 drill_remediations.get_remediation,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _cf.status_leaf(
                 "status",
@@ -247,7 +243,7 @@ def _remediation_group(sub: SubParsers) -> None:
                 "drill_remediation",
                 drill_remediations.set_remediation_status,
                 drill_remediations.REMEDIATION_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
         ),
     )
@@ -287,7 +283,7 @@ def _readiness_group(sub: SubParsers) -> None:
                         conv=opt(percent("charge_level"), None),
                     ),
                     _F("--runtime-minutes", type=int, default=0),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -298,7 +294,7 @@ def _readiness_group(sub: SubParsers) -> None:
                 readiness.list_checks,
                 (
                     _F("--unit", kw="unit_code"),
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=readiness.CHECK_STATUSES),
                 ),
             ),
@@ -307,7 +303,7 @@ def _readiness_group(sub: SubParsers) -> None:
                 "show one readiness check",
                 *unit,
                 readiness.get_check,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _cf.status_leaf(
                 "status",
@@ -315,7 +311,7 @@ def _readiness_group(sub: SubParsers) -> None:
                 "readiness_check",
                 readiness.set_check_status,
                 readiness.CHECK_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
         ),
     )
@@ -346,7 +342,7 @@ def _event_group(sub: SubParsers) -> None:
                         default="0",
                     ),
                     _F("--tiers-shed", type=int, default=0),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -357,7 +353,7 @@ def _event_group(sub: SubParsers) -> None:
                 island_events.list_events,
                 (
                     _ZONE_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=island_events.EVENT_STATUSES),
                     _F("--cause", choices=island_events.EVENT_CAUSES),
                 ),
@@ -367,7 +363,7 @@ def _event_group(sub: SubParsers) -> None:
                 "show one islanding event",
                 *unit,
                 island_events.get_event,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _cf.status_leaf(
                 "status",
@@ -402,7 +398,7 @@ def _event_group(sub: SubParsers) -> None:
                 "islanding history; exit 1 while open or failed events exist",
                 "event_ledger",
                 resilience_reports.event_ledger,
-                (_SITE_FILTER, _ZONE_FILTER, *FROM_TO_FIELDS),
+                (_cf.SITE_FILTER_FIELD, _ZONE_FILTER, *FROM_TO_FIELDS),
                 _ledger_lines,
                 negative="attention",
             ),

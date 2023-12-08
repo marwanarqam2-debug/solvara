@@ -10,7 +10,7 @@ from __future__ import annotations
 from solvara import cleaning, cli_fields, soiling_reports, trackers
 from solvara import cli_fields as _cf
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.cli_soiling import _CODE_ONLY, _NOTE, _ON, _SITE_FILTER, _STATION_FILTER
+from solvara.cli_soiling import _STATION_FILTER
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
@@ -140,7 +140,7 @@ def _robot_group(sub: SubParsers) -> None:
                         conv=energy("energy_per_ha_kwh"),
                         **REQ,
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -150,12 +150,12 @@ def _robot_group(sub: SubParsers) -> None:
                 _ROBOT,
                 cleaning.list_robots,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=cleaning.ROBOT_STATUSES),
                     _F("--kind", choices=cleaning.ROBOT_KINDS),
                 ),
             ),
-            _R("show", "show one cleaning robot", *unit, cleaning.get_robot, _CODE_ONLY),
+            _R("show", "show one cleaning robot", *unit, cleaning.get_robot, _cf.CODE_ONLY_FIELDS),
             _cf.status_leaf(
                 "status",
                 "planned/active/maintenance/retired",
@@ -200,7 +200,7 @@ def _campaign_group(sub: SubParsers) -> None:
                     _F("--robot", kw="robot_code"),
                     _F("--asset", kw="asset_code"),
                     _STATION_FILTER,
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -210,7 +210,7 @@ def _campaign_group(sub: SubParsers) -> None:
                 _CAMPAIGN,
                 cleaning.list_campaigns,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--robot", kw="robot_code"),
                     _STATION_FILTER,
                     _F("--status", choices=cleaning.CAMPAIGN_STATUSES),
@@ -222,7 +222,7 @@ def _campaign_group(sub: SubParsers) -> None:
                 "show one cleaning campaign",
                 *unit,
                 cleaning.get_campaign,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _cf.status_leaf(
                 "status",
@@ -232,7 +232,7 @@ def _campaign_group(sub: SubParsers) -> None:
                 cleaning.set_campaign_status,
                 cleaning.CAMPAIGN_STATUSES,
                 (
-                    _ON,
+                    _cf.ON_FIELD,
                     _F(
                         "--cleaned-area-ha",
                         kw="cleaned_area_milli_ha",
@@ -257,7 +257,7 @@ def _campaign_group(sub: SubParsers) -> None:
                 "cleaning_economics",
                 soiling_reports.cleaning_economics_report,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--method", choices=cleaning.CAMPAIGN_METHODS),
                     _F("--from", dest="from_on", kw="from_on"),
                     _F("--to", dest="to_on", kw="to_on"),
@@ -312,7 +312,7 @@ def _fleet_group(sub: SubParsers) -> None:
                         **REQ,
                     ),
                     _F("--asset", kw="asset_code"),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -322,12 +322,12 @@ def _fleet_group(sub: SubParsers) -> None:
                 _FLEET,
                 trackers.list_fleets,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=trackers.FLEET_STATUSES),
                     _F("--axis-kind", choices=trackers.AXIS_KINDS),
                 ),
             ),
-            _R("show", "show one tracker fleet", *unit, trackers.get_fleet, _CODE_ONLY),
+            _R("show", "show one tracker fleet", *unit, trackers.get_fleet, _cf.CODE_ONLY_FIELDS),
             _cf.status_leaf(
                 "status",
                 "planned/active/maintenance/retired",
@@ -363,7 +363,7 @@ def _stow_group(sub: SubParsers) -> None:
                         **REQ,
                     ),
                     _F("--angle-deg", kw="angle_tenths_deg", conv=tenths("angle_deg"), **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -374,12 +374,12 @@ def _stow_group(sub: SubParsers) -> None:
                 trackers.list_stows,
                 (
                     _FLEET_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=trackers.STOW_STATUSES),
                     _F("--reason", choices=trackers.STOW_REASONS),
                 ),
             ),
-            _R("show", "show one stow event", *unit, trackers.get_stow, _CODE_ONLY),
+            _R("show", "show one stow event", *unit, trackers.get_stow, _cf.CODE_ONLY_FIELDS),
             cli_fields.status_command(
                 "status",
                 "active/completed (second person, end + lost energy)/cancelled",
@@ -402,7 +402,7 @@ def _stow_group(sub: SubParsers) -> None:
                 "tracker_stow",
                 soiling_reports.tracker_stow_report,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _FLEET_FILTER,
                     _F("--reason", choices=trackers.STOW_REASONS),
                 ),

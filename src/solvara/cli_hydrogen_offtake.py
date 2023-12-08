@@ -52,10 +52,6 @@ _QUALITY: Columns = [
     "tester",
 ]
 
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
-_SITE_FILTER = _F("--site", kw="site_code")
 _STORAGE_FILTER = _F("--storage", kw="storage_code")
 _STORAGE_FILTER_REQUIRED = _F("--storage", kw="storage_code", **REQ)
 _CONTRACT_FILTER = _F("--contract", kw="contract_code")
@@ -139,7 +135,7 @@ def _offtake_group(sub: SubParsers) -> None:
                     _F("--starts-on", **REQ),
                     _F("--ends-on", **REQ),
                     _TAKE_OR_PAY,
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -149,7 +145,7 @@ def _offtake_group(sub: SubParsers) -> None:
                 _CONTRACT,
                 offtake.list_contracts,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=offtake.CONTRACT_STATUSES),
                     _F("--counterparty"),
                 ),
@@ -159,7 +155,7 @@ def _offtake_group(sub: SubParsers) -> None:
                 "show one offtake contract",
                 *contract,
                 offtake.get_contract,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _cf.status_leaf(
                 "contract-status",
@@ -179,7 +175,7 @@ def _offtake_group(sub: SubParsers) -> None:
                     _STORAGE_FILTER_REQUIRED,
                     _F("--delivery-on", **REQ),
                     _KG,
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -199,28 +195,28 @@ def _offtake_group(sub: SubParsers) -> None:
                 "show one offtake delivery",
                 *delivery,
                 offtake_deliveries.get_delivery,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _E(
                 "delivery-deliver",
                 "deliver a scheduled delivery; draws storage inventory",
                 *delivery,
                 offtake_deliveries.deliver_delivery,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _E(
                 "delivery-invoice",
                 "invoice a delivered delivery at the contract price",
                 *delivery,
                 offtake_deliveries.invoice_delivery,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _E(
                 "delivery-cancel",
                 "cancel a scheduled/delivered delivery; stock returns",
                 *delivery,
                 offtake_deliveries.cancel_delivery,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             report_command(
                 "fulfilment",
@@ -275,7 +271,7 @@ def _quality_group(sub: SubParsers) -> None:
                     _F("--result", choices=hydrogen_quality.RESULTS, **REQ),
                     _F("--tester", **REQ),
                     _CONTAMINANTS,
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -295,14 +291,14 @@ def _quality_group(sub: SubParsers) -> None:
                 "show one quality test",
                 *test,
                 hydrogen_quality.get_quality_test,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             lines_report_command(
                 "summary",
                 "pass and fuel-cell rates; exit 1 while a latest test failed",
                 "quality_summary",
                 hydrogen_quality.quality_summary,
-                (_STORAGE_FILTER, _SITE_FILTER),
+                (_STORAGE_FILTER, _cf.SITE_FILTER_FIELD),
                 _quality_lines,
                 negative="failed",
             ),

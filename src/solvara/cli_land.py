@@ -58,11 +58,6 @@ _WORK: Columns = [
     "cost",
     "status",
 ]
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
-_SITE_REQ = _F("--site", kw="site_code", **REQ)
-_SITE_FILTER = _F("--site", kw="site_code")
 _PARCEL_REQ = _F("--parcel", kw="parcel_code", **REQ)
 _PARCEL_FILTER = _F("--parcel", kw="parcel_code")
 _CURRENT_UNITS = _F(
@@ -122,12 +117,12 @@ def _parcel_group(sub: SubParsers) -> None:
                 land.add_parcel,
                 (
                     _F("code"),
-                    _SITE_REQ,
+                    _cf.SITE_FIELD,
                     _F("--area-ha", kw="area_milli_ha", conv=milli("area_ha"), **REQ),
                     _F("--use", kw="current_use", choices=land.PARCEL_USES, **REQ),
                     _F("--land-grade", choices=land.LAND_GRADES, **REQ),
                     _F("--acquired-on", **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -137,13 +132,13 @@ def _parcel_group(sub: SubParsers) -> None:
                 _PARCEL,
                 land.list_parcels,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=land.PARCEL_STATUSES),
                     _F("--use", kw="current_use", choices=land.PARCEL_USES),
                     _F("--land-grade", choices=land.LAND_GRADES),
                 ),
             ),
-            _R("show", "show one land parcel", *unit, land.get_parcel, _CODE_ONLY),
+            _R("show", "show one land parcel", *unit, land.get_parcel, _cf.CODE_ONLY_FIELDS),
             _cf.status_leaf(
                 "status",
                 "acquired/managed/restoration/returned",
@@ -157,7 +152,7 @@ def _parcel_group(sub: SubParsers) -> None:
                 "parcel_register",
                 land_reports.parcel_register,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=land.PARCEL_STATUSES),
                     _F("--use", kw="current_use", choices=land.PARCEL_USES),
                 ),
@@ -197,7 +192,7 @@ def _habitat_group(sub: SubParsers) -> None:
                     ),
                     _CURRENT_UNITS,
                     _F("--condition", choices=land.HABITAT_CONDITIONS, default="moderate"),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -208,12 +203,12 @@ def _habitat_group(sub: SubParsers) -> None:
                 land.list_habitats,
                 (
                     _PARCEL_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=land.HABITAT_STATUSES),
                     _F("--habitat-type", choices=land.HABITAT_TYPES),
                 ),
             ),
-            _R("show", "show one habitat unit", *unit, land.get_habitat, _CODE_ONLY),
+            _R("show", "show one habitat unit", *unit, land.get_habitat, _cf.CODE_ONLY_FIELDS),
             _cf.status_leaf(
                 "status",
                 "baseline/managed/achieved/failed, optionally rescoring",
@@ -231,7 +226,7 @@ def _habitat_group(sub: SubParsers) -> None:
                 "net_gain_summary",
                 land_reports.net_gain_summary,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F(
                         "--required-gain-percent",
                         kw="required_gain_bp",
@@ -266,7 +261,7 @@ def _survey_group(sub: SubParsers) -> None:
                     _F("--species-count", type=int, **REQ),
                     _F("--method", choices=land_surveys.SURVEY_METHODS, **REQ),
                     _F("--notable-species", conv=or_empty),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -277,19 +272,25 @@ def _survey_group(sub: SubParsers) -> None:
                 land_surveys.list_surveys,
                 (
                     _PARCEL_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=land_surveys.SURVEY_STATUSES),
                     _F("--method", choices=land_surveys.SURVEY_METHODS),
                 ),
             ),
-            _R("show", "show one biodiversity survey", *unit, land_surveys.get_survey, _CODE_ONLY),
+            _R(
+                "show",
+                "show one biodiversity survey",
+                *unit,
+                land_surveys.get_survey,
+                _cf.CODE_ONLY_FIELDS,
+            ),
             _cf.status_leaf(
                 "status",
                 "draft -> verified (second person) -> locked",
                 "survey",
                 land_surveys.set_survey_status,
                 land_surveys.SURVEY_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
             lines_report_command(
                 "recency",
@@ -299,7 +300,7 @@ def _survey_group(sub: SubParsers) -> None:
                 (
                     _F("--as-of", **REQ),
                     _F("--months", type=int, default=12),
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                 ),
                 _recency_lines,
                 negative="stale_found",
@@ -333,7 +334,7 @@ def _landwork_group(sub: SubParsers) -> None:
                     _F("--planned-on", **REQ),
                     _F("--contractor", **REQ),
                     _F("--cost", kw="cost_cents", conv=money("cost"), **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -344,19 +345,19 @@ def _landwork_group(sub: SubParsers) -> None:
                 land_ops.list_works,
                 (
                     _PARCEL_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=land_ops.WORK_STATUSES),
                     _F("--work-type", choices=land_ops.WORK_TYPES),
                 ),
             ),
-            _R("show", "show one land work", *unit, land_ops.get_work, _CODE_ONLY),
+            _R("show", "show one land work", *unit, land_ops.get_work, _cf.CODE_ONLY_FIELDS),
             _cf.status_leaf(
                 "status",
                 "planned/in_progress/completed (second person)/cancelled",
                 "landwork",
                 land_ops.set_work_status,
                 land_ops.WORK_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
             lines_report_command(
                 "ledger",
@@ -366,7 +367,7 @@ def _landwork_group(sub: SubParsers) -> None:
                 (
                     *FROM_TO_FIELDS,
                     _PARCEL_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=land_ops.WORK_STATUSES),
                 ),
                 _ledger_lines,

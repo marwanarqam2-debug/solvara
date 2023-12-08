@@ -69,12 +69,7 @@ _LOAD: Columns = [
     "sheddable",
     "status",
 ]
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
 _AT = _F("--at")
-_CODE_ONLY = (_F("code"),)
-_SITE_REQ = _F("--site", kw="site_code", **REQ)
-_SITE_FILTER = _F("--site", kw="site_code")
 _ZONE_REQ = _F("--zone", kw="zone_code", **REQ)
 _ZONE_FILTER = _F("--zone", kw="zone_code")
 _UNIT_REQ = _F("--unit", kw="unit_code", **REQ)
@@ -121,7 +116,7 @@ def _unit_group(sub: SubParsers) -> None:
                 blackstart.add_unit,
                 (
                     _F("code"),
-                    _SITE_REQ,
+                    _cf.SITE_FIELD,
                     _F("--asset", kw="asset_code", **REQ),
                     _F("--source-kind", choices=blackstart.SOURCE_KINDS, **REQ),
                     _F(
@@ -144,7 +139,7 @@ def _unit_group(sub: SubParsers) -> None:
                         conv=percent("min_reserve"),
                         default="20",
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -154,14 +149,20 @@ def _unit_group(sub: SubParsers) -> None:
                 _UNIT,
                 blackstart.list_units,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--asset", kw="asset_code"),
                     _F("--status", choices=blackstart.UNIT_STATUSES),
                     _F("--source-kind", choices=blackstart.SOURCE_KINDS),
                     _F("--fuel-kind", choices=blackstart.FUEL_KINDS),
                 ),
             ),
-            _R("show", "show one black-start unit", *unit, blackstart.get_unit, _CODE_ONLY),
+            _R(
+                "show",
+                "show one black-start unit",
+                *unit,
+                blackstart.get_unit,
+                _cf.CODE_ONLY_FIELDS,
+            ),
             _cf.status_leaf(
                 "status",
                 "registered/available/unavailable/maintenance/retired",
@@ -176,7 +177,7 @@ def _unit_group(sub: SubParsers) -> None:
                 resilience_reports.readiness_report,
                 (
                     _F("--as-of", **REQ),
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--within-days", type=int, default=30),
                 ),
                 _readiness_lines,
@@ -217,7 +218,7 @@ def _path_group(sub: SubParsers) -> None:
                     ),
                     _F("--switching-steps", type=int, default=1),
                     _F("--target-asset", kw="target_asset_code"),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -228,19 +229,25 @@ def _path_group(sub: SubParsers) -> None:
                 cranking_paths.list_paths,
                 (
                     _UNIT_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=cranking_paths.PATH_STATUSES),
                     _F("--path-kind", choices=cranking_paths.PATH_KINDS),
                 ),
             ),
-            _R("show", "show one cranking path", *unit, cranking_paths.get_path, _CODE_ONLY),
+            _R(
+                "show",
+                "show one cranking path",
+                *unit,
+                cranking_paths.get_path,
+                _cf.CODE_ONLY_FIELDS,
+            ),
             _cf.status_leaf(
                 "status",
                 "draft/approved (second person)/suspended/retired",
                 "cranking_path",
                 cranking_paths.set_path_status,
                 cranking_paths.PATH_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
         ),
     )
@@ -260,7 +267,7 @@ def _zone_group(sub: SubParsers) -> None:
                 islanding.add_zone,
                 (
                     _F("code"),
-                    _SITE_REQ,
+                    _cf.SITE_FIELD,
                     _F("--name", **REQ),
                     _F("--zone-kind", choices=islanding.ZONE_KINDS, **REQ),
                     _F(
@@ -287,7 +294,7 @@ def _zone_group(sub: SubParsers) -> None:
                         conv=power("min_generation_kw"),
                         default="0",
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -297,12 +304,12 @@ def _zone_group(sub: SubParsers) -> None:
                 _ZONE,
                 islanding.list_zones,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=islanding.ZONE_STATUSES),
                     _F("--zone-kind", choices=islanding.ZONE_KINDS),
                 ),
             ),
-            _R("show", "show one island zone", *unit, islanding.get_zone, _CODE_ONLY),
+            _R("show", "show one island zone", *unit, islanding.get_zone, _cf.CODE_ONLY_FIELDS),
             _cf.status_leaf(
                 "status",
                 "planned/islandable/islanded/grid_connected/retired",
@@ -315,7 +322,7 @@ def _zone_group(sub: SubParsers) -> None:
                 "tier demand vs available cranking; exit 1 while uncovered",
                 "zone_balance",
                 resilience_reports.zone_balance,
-                (_SITE_FILTER, _F("--status", choices=islanding.ZONE_STATUSES)),
+                (_cf.SITE_FILTER_FIELD, _F("--status", choices=islanding.ZONE_STATUSES)),
                 _balance_lines,
                 negative="uncovered",
             ),
@@ -342,7 +349,7 @@ def _load_group(sub: SubParsers) -> None:
                     _F("--load-name", **REQ),
                     _F("--demand-kw", kw="demand_w", conv=power("demand_kw"), **REQ),
                     _F("--shed-priority", type=int, **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -353,11 +360,11 @@ def _load_group(sub: SubParsers) -> None:
                 islanding.list_loads,
                 (
                     _ZONE_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=islanding.LOAD_STATUSES),
                 ),
             ),
-            _R("show", "show one critical load", *unit, islanding.get_load, _CODE_ONLY),
+            _R("show", "show one critical load", *unit, islanding.get_load, _cf.CODE_ONLY_FIELDS),
             _cf.status_leaf(
                 "status",
                 "active/suspended/retired",

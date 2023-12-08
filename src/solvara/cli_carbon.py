@@ -5,8 +5,11 @@ from __future__ import annotations
 from solvara import carbon, carbon_reports
 from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.cli_fields import (
+    CODE_ONLY_FIELDS,
     FROM_TO_FIELDS,
+    NOTE_FIELD,
     REQ,
+    SITE_FILTER_FIELD,
     entity_command,
     field,
     lines_report_command,
@@ -85,14 +88,9 @@ _EMISSIONS: Columns = [
     "created_by",
     "verified_by",
 ]
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
 _QTY = _F("--quantity-tco2e", type=int, **REQ)
 _PROJECT_FILTER = _F("--project", kw="project_code")
-_SITE_FILTER = _F("--site", kw="site_code")
 _BATCH_FILTER = _F("--batch", kw="batch_code")
-_CODE_ONLY = (_F("code"),)
-_CODE_ON = (_F("code"), _ON)
 
 
 _summary_lines = report_lines(
@@ -150,7 +148,7 @@ def _carbon_group(sub: SubParsers) -> None:
                     _F("--vintage-end", type=int, **REQ),
                     _F("--expected-annual-tco2e", type=int, **REQ),
                     _F("--validator", conv=or_empty),
-                    _NOTE,
+                    NOTE_FIELD,
                 ),
             ),
             _L(
@@ -160,7 +158,7 @@ def _carbon_group(sub: SubParsers) -> None:
                 _PROJECT,
                 carbon.list_projects,
                 (
-                    _SITE_FILTER,
+                    SITE_FILTER_FIELD,
                     _F("--status", choices=carbon.PROJECT_STATUSES),
                     _F("--standard", choices=carbon.STANDARDS),
                 ),
@@ -170,7 +168,7 @@ def _carbon_group(sub: SubParsers) -> None:
                 "show one carbon project with credit totals",
                 *project,
                 carbon.get_project,
-                _CODE_ONLY,
+                CODE_ONLY_FIELDS,
             ),
             status_command(
                 "project-status",
@@ -239,7 +237,7 @@ def _credit_group(sub: SubParsers) -> None:
                     _F("--serial-start", type=int, **REQ),
                     _F("--serial-end", type=int, **REQ),
                     _F("--issued-on", **REQ),
-                    _NOTE,
+                    NOTE_FIELD,
                 ),
             ),
             _L(
@@ -250,7 +248,7 @@ def _credit_group(sub: SubParsers) -> None:
                 carbon.list_batches,
                 (
                     _PROJECT_FILTER,
-                    _SITE_FILTER,
+                    SITE_FILTER_FIELD,
                     _F("--status", choices=carbon.BATCH_STATUSES),
                     _F("--vintage-year", type=int),
                 ),
@@ -261,7 +259,7 @@ def _credit_group(sub: SubParsers) -> None:
                 "make an issued batch available for movements",
                 *batch,
                 lambda s, actor, code: carbon.activate_batch(s, actor, code),
-                _CODE_ONLY,
+                CODE_ONLY_FIELDS,
             ),
             _R(
                 "serial",

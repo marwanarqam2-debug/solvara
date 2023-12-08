@@ -50,10 +50,6 @@ _CURTAIL: Columns = [
     "approved_by",
 ]
 
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
-_SITE_FILTER = _F("--site", kw="site_code")
 _RECEPTOR_REQ = _F("--receptor", kw="receptor_code", **REQ)
 _RECEPTOR_FILTER = _F("--receptor", kw="receptor_code")
 
@@ -98,7 +94,7 @@ def register(sub: SubParsers) -> None:
                     _F("--year", type=int, **REQ),
                     _F("--annual-budget-minutes", type=int, **REQ),
                     _F("--daily-cap-minutes", type=int, **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -109,7 +105,7 @@ def register(sub: SubParsers) -> None:
                 flicker.list_calendars,
                 (
                     _RECEPTOR_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=flicker.CALENDAR_STATUSES),
                 ),
             ),
@@ -118,7 +114,7 @@ def register(sub: SubParsers) -> None:
                 "show one flicker calendar",
                 *calendar,
                 flicker.get_calendar,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _cf.status_leaf(
                 "calendar-status",
@@ -126,7 +122,7 @@ def register(sub: SubParsers) -> None:
                 "flicker_calendar",
                 flicker.set_calendar_status,
                 flicker.CALENDAR_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
             _E(
                 "event-add",
@@ -139,7 +135,7 @@ def register(sub: SubParsers) -> None:
                     _F("--turbine", kw="asset_code", **REQ),
                     _F("--starts-at", **REQ),
                     _F("--ends-at", **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -151,13 +147,17 @@ def register(sub: SubParsers) -> None:
                 (
                     _F("--calendar", kw="calendar_code"),
                     _RECEPTOR_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--turbine", kw="asset_code"),
                     _F("--status", choices=flicker_events.EVENT_STATUSES),
                 ),
             ),
             _R(
-                "event-show", "show one flicker event", *event, flicker_events.get_event, _CODE_ONLY
+                "event-show",
+                "show one flicker event",
+                *event,
+                flicker_events.get_event,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _cf.status_leaf(
                 "event-status",
@@ -178,7 +178,7 @@ def register(sub: SubParsers) -> None:
                     _F("--starts-at", **REQ),
                     _F("--ends-at", **REQ),
                     _F("--turbine", kw="asset_code"),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -191,7 +191,7 @@ def register(sub: SubParsers) -> None:
                     _F("--event", kw="event_code"),
                     _F("--calendar", kw="calendar_code"),
                     _RECEPTOR_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--turbine", kw="asset_code"),
                     _F("--status", choices=flicker_curtail.CURTAILMENT_STATUSES),
                 ),
@@ -201,7 +201,7 @@ def register(sub: SubParsers) -> None:
                 "show one flicker curtailment",
                 *curtail,
                 flicker_curtail.get_curtailment,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _cf.status_leaf(
                 "curtail-status",
@@ -209,7 +209,7 @@ def register(sub: SubParsers) -> None:
                 "flicker_curtailment",
                 flicker_curtail.set_curtailment_status,
                 flicker_curtail.CURTAILMENT_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
             lines_report_command(
                 "budget",
@@ -217,7 +217,7 @@ def register(sub: SubParsers) -> None:
                 "flicker_budget",
                 noise_reports.flicker_budget,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _RECEPTOR_FILTER,
                     _F("--year", type=int),
                     _F("--status", choices=flicker.CALENDAR_STATUSES),

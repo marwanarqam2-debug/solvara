@@ -65,11 +65,6 @@ _MOVEMENT: Columns = [
     "status",
     "recorded_by",
 ]
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
-_CODE_ON = (_F("code"), _ON)
-_SITE_FILTER = _F("--site", kw="site_code")
 _STORAGE_FILTER = _F("--storage", kw="storage_code")
 _ELECTROLYSER_FILTER = _F("--electrolyser", kw="electrolyser_code")
 _KG = _F("--quantity-kg", kw="quantity_kg_milli", conv=milli("quantity_kg"), **REQ)
@@ -151,7 +146,7 @@ def _electrolyser_group(sub: SubParsers) -> None:
                         **REQ,
                     ),
                     _F("--commissioned-on"),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -161,12 +156,18 @@ def _electrolyser_group(sub: SubParsers) -> None:
                 _ELECTROLYSER,
                 hydrogen.list_electrolysers,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=hydrogen.ELECTROLYSER_STATUSES),
                     _F("--technology", choices=hydrogen.TECHNOLOGIES),
                 ),
             ),
-            _R("show", "show one electrolyser", *unit, hydrogen.get_electrolyser, _CODE_ONLY),
+            _R(
+                "show",
+                "show one electrolyser",
+                *unit,
+                hydrogen.get_electrolyser,
+                _cf.CODE_ONLY_FIELDS,
+            ),
             _cf.status_leaf(
                 "status",
                 "commissioning/operational/maintenance/decommissioned",
@@ -208,7 +209,7 @@ def _hydrogen_group(sub: SubParsers) -> None:
                     ),
                     _F("--hydrogen-kg", kw="hydrogen_kg_milli", conv=milli("hydrogen_kg"), **REQ),
                     _F("--water-litres", type=int, **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -219,7 +220,7 @@ def _hydrogen_group(sub: SubParsers) -> None:
                 hydrogen.list_production,
                 (
                     _ELECTROLYSER_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=hydrogen.PRODUCTION_STATUSES),
                     _F("--period-on"),
                 ),
@@ -229,7 +230,7 @@ def _hydrogen_group(sub: SubParsers) -> None:
                 "show one production record",
                 *record,
                 hydrogen.get_production,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _cf.status_leaf(
                 "production-status",
@@ -237,14 +238,14 @@ def _hydrogen_group(sub: SubParsers) -> None:
                 "hydrogen_production",
                 hydrogen.set_production_status,
                 hydrogen.PRODUCTION_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
             lines_report_command(
                 "summary",
                 "confirmed production, monthly trend, inventory by site",
                 "hydrogen_summary",
                 hydrogen_reports.hydrogen_summary,
-                (_SITE_FILTER, _ELECTROLYSER_FILTER),
+                (_cf.SITE_FILTER_FIELD, _ELECTROLYSER_FILTER),
                 _summary_lines,
             ),
             lines_report_command(
@@ -259,7 +260,7 @@ def _hydrogen_group(sub: SubParsers) -> None:
                         conv=percent("threshold"),
                         default="10",
                     ),
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _ELECTROLYSER_FILTER,
                 ),
                 _outlier_lines,
@@ -288,7 +289,7 @@ def _storage_group(sub: SubParsers) -> None:
                     _F("--storage-type", choices=hydrogen_storage.STORAGE_TYPES, **REQ),
                     _F("--capacity-kg", kw="capacity_kg_milli", conv=milli("capacity_kg"), **REQ),
                     _PRESSURE,
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -298,13 +299,17 @@ def _storage_group(sub: SubParsers) -> None:
                 _STORAGE,
                 hydrogen_storage.list_storage,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=hydrogen_storage.STORAGE_STATUSES),
                     _F("--storage-type", choices=hydrogen_storage.STORAGE_TYPES),
                 ),
             ),
             _R(
-                "show", "show one storage vessel", *vessel, hydrogen_storage.get_storage, _CODE_ONLY
+                "show",
+                "show one storage vessel",
+                *vessel,
+                hydrogen_storage.get_storage,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _cf.status_leaf(
                 "status",
@@ -325,7 +330,7 @@ def _storage_group(sub: SubParsers) -> None:
                     _KG,
                     _F("--movement-on", **REQ),
                     _F("--reference", conv=or_empty),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -336,7 +341,7 @@ def _storage_group(sub: SubParsers) -> None:
                 hydrogen_storage.list_movements,
                 (
                     _STORAGE_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--direction", choices=hydrogen_storage.DIRECTIONS),
                     _F("--status", choices=hydrogen_storage.MOVEMENT_STATUSES),
                 ),
@@ -346,14 +351,14 @@ def _storage_group(sub: SubParsers) -> None:
                 "show one storage movement",
                 *movement,
                 hydrogen_storage.get_movement,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _E(
                 "movement-cancel",
                 "cancel a movement (second person); inventory reverses",
                 *movement,
                 hydrogen_storage.cancel_movement,
-                _CODE_ON,
+                _cf.CODE_ON_FIELDS,
             ),
             _E(
                 "transfer",
@@ -385,7 +390,7 @@ def _storage_group(sub: SubParsers) -> None:
                 hydrogen_reports.inventory_report,
                 (
                     _F("--as-of", **REQ),
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--stale-days", type=int, default=90),
                 ),
                 _inventory_lines,

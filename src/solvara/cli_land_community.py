@@ -53,11 +53,6 @@ _GRAZING: Columns = [
     "status",
 ]
 
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
-_SITE_REQ = _F("--site", kw="site_code", **REQ)
-_SITE_FILTER = _F("--site", kw="site_code")
 _PARCEL_REQ = _F("--parcel", kw="parcel_code", **REQ)
 _PARCEL_FILTER = _F("--parcel", kw="parcel_code")
 _FUND_REQ = _F("--fund", kw="fund_code", **REQ)
@@ -104,7 +99,7 @@ def _community_group(sub: SubParsers) -> None:
                 community.add_fund,
                 (
                     _F("code"),
-                    _SITE_REQ,
+                    _cf.SITE_FIELD,
                     _F(
                         "--annual-amount",
                         kw="annual_amount_cents",
@@ -113,7 +108,7 @@ def _community_group(sub: SubParsers) -> None:
                     ),
                     _F("--start-year", type=int, **REQ),
                     _F("--currency", default="USD"),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -122,14 +117,14 @@ def _community_group(sub: SubParsers) -> None:
                 "community_funds",
                 _FUND,
                 community.list_funds,
-                (_SITE_FILTER, _F("--status", choices=community.FUND_STATUSES)),
+                (_cf.SITE_FILTER_FIELD, _F("--status", choices=community.FUND_STATUSES)),
             ),
             _R(
                 "fund-show",
                 "show one community fund",
                 *fund,
                 community.get_fund,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _cf.status_leaf(
                 "fund-status",
@@ -150,7 +145,7 @@ def _community_group(sub: SubParsers) -> None:
                     _F("--purpose", **REQ),
                     _F("--amount", kw="amount_cents", conv=money("amount"), **REQ),
                     _F("--application-on", **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -161,7 +156,7 @@ def _community_group(sub: SubParsers) -> None:
                 community.list_grants,
                 (
                     _FUND_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=community.GRANT_STATUSES),
                     _F("--beneficiary"),
                 ),
@@ -171,7 +166,7 @@ def _community_group(sub: SubParsers) -> None:
                 "show one community grant",
                 *grant,
                 community.get_grant,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _cf.status_leaf(
                 "grant-status",
@@ -179,14 +174,14 @@ def _community_group(sub: SubParsers) -> None:
                 "community_grant",
                 community.set_grant_status,
                 community.GRANT_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
             lines_report_command(
                 "utilisation",
                 "fund utilisation per year against the annual amount",
                 "fund_utilisation",
                 land_reports.fund_utilisation,
-                (_F("--year", type=int, **REQ), _SITE_FILTER, _FUND_FILTER),
+                (_F("--year", type=int, **REQ), _cf.SITE_FILTER_FIELD, _FUND_FILTER),
                 _utilisation_lines,
             ),
         ),
@@ -214,7 +209,7 @@ def _grazing_group(sub: SubParsers) -> None:
                     _F("--starts-on", **REQ),
                     _F("--ends-on", **REQ),
                     _F("--rent", kw="rent_cents", conv=money("rent"), **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -225,7 +220,7 @@ def _grazing_group(sub: SubParsers) -> None:
                 land_ops.list_grazing,
                 (
                     _PARCEL_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=land_ops.GRAZING_STATUSES),
                     _F("--livestock-type", choices=land_ops.LIVESTOCK_TYPES),
                 ),
@@ -235,7 +230,7 @@ def _grazing_group(sub: SubParsers) -> None:
                 "show one grazing agreement",
                 *unit,
                 land_ops.get_grazing,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _cf.status_leaf(
                 "status",
@@ -249,7 +244,7 @@ def _grazing_group(sub: SubParsers) -> None:
                 "active grazing pressure and rent by site",
                 "grazing_summary",
                 land_reports.grazing_summary,
-                (_SITE_FILTER, _F("--as-of")),
+                (_cf.SITE_FILTER_FIELD, _F("--as-of")),
                 _grazing_lines,
             ),
         ),

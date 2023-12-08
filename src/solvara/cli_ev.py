@@ -64,11 +64,6 @@ _SESSION: Columns = [
     "status",
 ]
 
-_CODE = _F("code")
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_SITE_REQ = _F("--site", kw="site_code", **REQ)
-_SITE_FILTER = _F("--site", kw="site_code")
 _CHARGER_REQ = _F("--charger", kw="charger_code", **REQ)
 _CHARGER_FILTER = _F("--charger", kw="charger_code")
 _VEHICLE_REQ = _F("--vehicle", kw="vehicle_code", **REQ)
@@ -118,13 +113,13 @@ def _charger_group(sub: SubParsers) -> None:
                 *charger,
                 ev_fleet.add_charger,
                 (
-                    _CODE,
-                    _SITE_REQ,
+                    _cf.CODE_FIELD,
+                    _cf.SITE_FIELD,
                     _F("--connector", kw="connector_type", choices=ev_fleet.CONNECTOR_TYPES, **REQ),
                     _F("--max-power-kw", kw="max_power_w", conv=power("max_power"), **REQ),
                     _F("--bidirectional", action="store_true"),
                     _F("--installed-on"),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -134,12 +129,12 @@ def _charger_group(sub: SubParsers) -> None:
                 _CHARGER,
                 ev_fleet.list_chargers,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=ev_fleet.CHARGER_STATUSES),
                     _F("--connector", kw="connector_type", choices=ev_fleet.CONNECTOR_TYPES),
                 ),
             ),
-            _R("show", "show one charger", *charger, ev_fleet.get_charger, (_CODE,)),
+            _R("show", "show one charger", *charger, ev_fleet.get_charger, (_cf.CODE_FIELD,)),
             _lifecycle(
                 "status",
                 "commissioning/available/faulted/maintenance/decommissioned",
@@ -153,7 +148,7 @@ def _charger_group(sub: SubParsers) -> None:
                 *fault,
                 ev_fleet.report_fault,
                 (
-                    _CODE,
+                    _cf.CODE_FIELD,
                     _CHARGER_REQ,
                     _F("--reported-on", **REQ),
                     _F("--severity", choices=ev_fleet.FAULT_SEVERITIES, **REQ),
@@ -169,19 +164,25 @@ def _charger_group(sub: SubParsers) -> None:
                 ev_fleet.list_faults,
                 (
                     _CHARGER_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=ev_fleet.FAULT_STATUSES),
                     _F("--severity", choices=ev_fleet.FAULT_SEVERITIES),
                 ),
             ),
-            _R("fault-show", "show one charger fault", *fault, ev_fleet.get_fault, (_CODE,)),
+            _R(
+                "fault-show",
+                "show one charger fault",
+                *fault,
+                ev_fleet.get_fault,
+                (_cf.CODE_FIELD,),
+            ),
             _lifecycle(
                 "fault-status",
                 "open/in_repair/resolved (resolution restores the charger)",
                 "charger_fault",
                 ev_fleet.set_fault_status,
                 ev_fleet.FAULT_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
             lines_report_command(
                 "fault-aging",
@@ -190,7 +191,7 @@ def _charger_group(sub: SubParsers) -> None:
                 ev_reports.fault_aging,
                 (
                     _F("--as-of", **REQ),
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--max-age-days", type=int, default=30),
                 ),
                 _aging_lines,
@@ -204,7 +205,7 @@ def _charger_group(sub: SubParsers) -> None:
                 (
                     _F("--from", dest="from_on", kw="from_on", **REQ),
                     _F("--to", dest="to_on", kw="to_on", **REQ),
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                 ),
                 _utilisation_lines,
             ),
@@ -225,7 +226,7 @@ def _vehicle_group(sub: SubParsers) -> None:
                 *vehicle,
                 ev_fleet.add_vehicle,
                 (
-                    _CODE,
+                    _cf.CODE_FIELD,
                     _F("--fleet", kw="fleet_name", **REQ),
                     _F(
                         "--battery-kwh",
@@ -259,7 +260,7 @@ def _vehicle_group(sub: SubParsers) -> None:
                     _F("--status", choices=ev_fleet.VEHICLE_STATUSES),
                 ),
             ),
-            _R("show", "show one vehicle", *vehicle, ev_fleet.get_vehicle, (_CODE,)),
+            _R("show", "show one vehicle", *vehicle, ev_fleet.get_vehicle, (_cf.CODE_FIELD,)),
             _lifecycle(
                 "status",
                 "active/maintenance/retired",
@@ -273,7 +274,7 @@ def _vehicle_group(sub: SubParsers) -> None:
                 *vehicle,
                 ev_fleet.record_odometer,
                 (
-                    _CODE,
+                    _cf.CODE_FIELD,
                     _F(
                         "--odometer-km",
                         kw="odometer_milli_km",
@@ -327,7 +328,7 @@ _ledger_lines = _cf.report_lines(
 
 def _close_fields() -> tuple[FieldSpec, ...]:
     return (
-        _CODE,
+        _cf.CODE_FIELD,
         _F("--ends-at", **REQ),
         _F("--delivered-kwh", kw="delivered_wh", conv=energy("energy_delivered"), **REQ),
         _F(
@@ -352,7 +353,7 @@ def _charge_group(sub: SubParsers) -> None:
                 *session,
                 ev_charging.start_session,
                 (
-                    _CODE,
+                    _cf.CODE_FIELD,
                     _CHARGER_REQ,
                     _VEHICLE_REQ,
                     _F("--starts-at", **REQ),
@@ -363,7 +364,7 @@ def _charge_group(sub: SubParsers) -> None:
                         kw="price_micro_cents_per_kwh",
                         conv=_cf.opt(price("price"), None),
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                     _F(
                         "--export-price-usd-per-kwh",
                         kw="export_price_micro_cents_per_kwh",
@@ -380,11 +381,17 @@ def _charge_group(sub: SubParsers) -> None:
                 (
                     _CHARGER_FILTER,
                     _VEHICLE_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=ev_charging.SESSION_STATUSES),
                 ),
             ),
-            _R("show", "show one charging session", *session, ev_charging.get_session, (_CODE,)),
+            _R(
+                "show",
+                "show one charging session",
+                *session,
+                ev_charging.get_session,
+                (_cf.CODE_FIELD,),
+            ),
             _E(
                 "complete",
                 "complete a session with delivered/exported energy and end SoC",
@@ -404,14 +411,14 @@ def _charge_group(sub: SubParsers) -> None:
                 "cancel an active session with no recorded energy",
                 *session,
                 ev_charging.cancel_session,
-                (_CODE, _F("--at")),
+                (_cf.CODE_FIELD, _F("--at")),
             ),
             lines_report_command(
                 "summary",
                 "sessions, energy and cost per vehicle/charger/period",
                 "charging_summary",
                 ev_reports.charging_summary,
-                (_SITE_FILTER, _CHARGER_FILTER, _VEHICLE_FILTER, *FROM_TO_FIELDS),
+                (_cf.SITE_FILTER_FIELD, _CHARGER_FILTER, _VEHICLE_FILTER, *FROM_TO_FIELDS),
                 _summary_lines,
             ),
             lines_report_command(
@@ -419,7 +426,7 @@ def _charge_group(sub: SubParsers) -> None:
                 "chronological session ledger export with totals",
                 "session_ledger",
                 ev_reports.session_ledger,
-                (_SITE_FILTER, _CHARGER_FILTER, _VEHICLE_FILTER, *FROM_TO_FIELDS),
+                (_cf.SITE_FILTER_FIELD, _CHARGER_FILTER, _VEHICLE_FILTER, *FROM_TO_FIELDS),
                 _ledger_lines,
             ),
         ),
