@@ -19,11 +19,7 @@ from solvara.units import ratio_bp, require_non_negative, require_positive
 
 READING_STATUSES = ("recorded", "verified", "void")
 SAMPLE_STATUSES = ("recorded", "verified", "void")
-_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "recorded": ("verified", "void"),
-    "verified": (),
-    "void": (),
-}
+_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 _MEASURABLE = ("completed", "active", "shut_in", "workover")
 
 

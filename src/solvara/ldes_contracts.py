@@ -28,22 +28,10 @@ from solvara.timeutil import now_utc, parse_day
 from solvara.units import require_bp, require_non_negative, require_positive
 
 CONTRACT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
-CONTRACT_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("active", "terminated"),
-    "active": ("suspended", "expired", "terminated"),
-    "suspended": ("active", "terminated"),
-    "expired": (),
-    "terminated": (),
-}
+CONTRACT_TRANSITIONS = entity.DRAFT_LIFECYCLE
 AUGMENTATION_KINDS = ("augmentation", "refurbishment", "capacity_test", "degradation_assessment")
 AUGMENTATION_STATUSES = ("planned", "approved", "in_progress", "completed", "cancelled")
-AUGMENTATION_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "planned": ("approved", "cancelled"),
-    "approved": ("in_progress", "cancelled"),
-    "in_progress": ("completed", "cancelled"),
-    "completed": (),
-    "cancelled": (),
-}
+AUGMENTATION_TRANSITIONS = entity.PLANNED_WORK_LIFECYCLE
 
 _CONTRACT_SELECT = (
     "SELECT ldes_contracts.*, ldes_units.code AS unit_code, sites.code AS site_code"

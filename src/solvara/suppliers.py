@@ -24,11 +24,7 @@ from solvara.units import (
 
 SUPPLIER_KINDS = ("oem", "distributor", "manufacturer")
 SUPPLIER_STATUSES = ("active", "suspended", "terminated")
-SUPPLIER_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "active": ("suspended", "terminated"),
-    "suspended": ("active", "terminated"),
-    "terminated": (),
-}
+SUPPLIER_TRANSITIONS = entity.ACTIVE_SUSPENDED_LIFECYCLE
 MAX_LEAD_DAYS = 3650
 
 _SELECT = "SELECT suppliers.* FROM suppliers"

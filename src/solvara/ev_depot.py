@@ -27,11 +27,7 @@ from solvara.validate import (
 )
 
 DEPOT_STATUSES = ("draft", "confirmed", "locked")
-DEPOT_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("confirmed",),
-    "confirmed": ("locked",),
-    "locked": (),
-}
+DEPOT_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
 
 _SELECT = (
     "SELECT depot_energy.*, sites.code AS site_code FROM depot_energy"

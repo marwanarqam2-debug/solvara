@@ -30,13 +30,7 @@ from solvara.units import format_cents, format_kw, ratio_bp, require_bp, require
 
 MARKETS = ("capacity", "balancing", "wholesale", "distribution", "ancillary")
 CONTRACT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
-CONTRACT_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("active", "terminated"),
-    "active": ("suspended", "expired", "terminated"),
-    "suspended": ("active", "terminated"),
-    "expired": (),
-    "terminated": (),
-}
+CONTRACT_TRANSITIONS = entity.DRAFT_LIFECYCLE
 
 _SELECT = (
     "SELECT flex_contracts.*, flex_portfolios.code AS portfolio_code,"

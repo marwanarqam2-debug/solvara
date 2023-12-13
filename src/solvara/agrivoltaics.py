@@ -29,12 +29,7 @@ PLOT_STATUSES = ("draft", "active", "suspended", "retired")
 CYCLE_STATUSES = ("planned", "sown", "growing", "harvested", "failed", "cancelled")
 LIVE_CYCLE_STATUSES = ("planned", "sown", "growing")
 
-PLOT_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("active", "retired"),
-    "active": ("suspended", "retired"),
-    "suspended": ("active", "retired"),
-    "retired": (),
-}
+PLOT_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 CYCLE_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "planned": ("sown", "cancelled"),
     "sown": ("growing", "failed", "cancelled"),

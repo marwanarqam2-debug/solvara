@@ -31,12 +31,7 @@ BASELINE_METHODS = ("rolling_average", "x_of_y", "meter_before_after")
 PORTFOLIO_STATUSES = ("draft", "active", "suspended", "retired")
 DIRECTIONS = ("reduce", "increase", "shift")
 
-PORTFOLIO_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("active", "retired"),
-    "active": ("suspended", "retired"),
-    "suspended": ("active", "retired"),
-    "retired": (),
-}
+PORTFOLIO_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 
 _PORTFOLIO_SELECT = (
     "SELECT flex_portfolios.*, sites.code AS site_code"
