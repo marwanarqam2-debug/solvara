@@ -13,6 +13,7 @@ or any more.
 
 from __future__ import annotations
 
+from solvara import entity
 from solvara.assets import get_asset_row
 from solvara.render import Payload
 from solvara.sites import get_site_row
@@ -177,7 +178,7 @@ def site_orphans(store: Store, *, site_code: str | None = None) -> Payload:
         "sites_checked": len(sites),
         "orphans": rows,
         "orphan_count": len(rows),
-        "orphan_rated_w": sum(int(row["rated_w"]) for row in rows),
+        "orphan_rated_w": entity.total_of(rows, "rated_w"),
     }
 
 

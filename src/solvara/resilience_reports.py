@@ -85,7 +85,7 @@ def readiness_report(
         "within_days": within_days,
         "unit_count": len(rows),
         "available_count": len(available),
-        "ready_count": sum(1 for row in available if row["ready"]),
+        "ready_count": entity.count_flag(available, "ready"),
         "not_ready_count": len(not_ready),
         "stale_count": sum(1 for row in rows if row["latest_check"] and not row["fresh"]),
         "unchecked_count": sum(1 for row in rows if not row["latest_check"]),
@@ -137,9 +137,9 @@ def zone_balance(
         "zone_count": len(rows),
         "islandable_count": len(islandable),
         "uncovered_count": len(uncovered),
-        "total_tier1_w": sum(int(row["tier1_demand_w"]) for row in rows),
-        "total_tier1_kw": format_kw(sum(int(row["tier1_demand_w"]) for row in rows)),
-        "total_sheddable_w": sum(int(row["sheddable_w"]) for row in rows),
+        "total_tier1_w": entity.total_of(rows, "tier1_demand_w"),
+        "total_tier1_kw": format_kw(entity.total_of(rows, "tier1_demand_w")),
+        "total_sheddable_w": entity.total_of(rows, "sheddable_w"),
         "uncovered": bool(uncovered),
         "zones": rows,
     }
@@ -179,9 +179,9 @@ def drill_summary(
         "drill_kind",
         lambda group: {
             "conducted_count": len(group),
-            "passed_count": sum(1 for d in group if d["result"] == "pass"),
+            "passed_count": entity.count_where(group, "result", "pass"),
             "failed_count": sum(1 for d in group if d["result"] in ("fail", "partial")),
-            "pass_rate_bp": ratio_bp(sum(1 for d in group if d["result"] == "pass"), len(group)),
+            "pass_rate_bp": ratio_bp(entity.count_where(group, "result", "pass"), len(group)),
         },
     )
     return {
@@ -190,15 +190,15 @@ def drill_summary(
         "from_on": start,
         "to_on": end,
         "drill_count": len(counted),
-        "scheduled_count": sum(1 for d in counted if d["status"] == "scheduled"),
+        "scheduled_count": entity.count_where(counted, "status", "scheduled"),
         "conducted_count": len(conducted),
-        "signed_off_count": sum(1 for d in counted if d["status"] == "signed_off"),
+        "signed_off_count": entity.count_where(counted, "status", "signed_off"),
         "passed_count": len(passed),
         "failed_count": len(failed),
         "pass_rate_bp": ratio_bp(len(passed), len(conducted)),
         "unremediated_count": len(unremediated),
         "overdue_remediation_count": len(overdue),
-        "critical_overdue_count": sum(1 for item in overdue if item["severity"] == "critical"),
+        "critical_overdue_count": entity.count_where(overdue, "severity", "critical"),
         "attention": bool(overdue or unremediated),
         "by_kind": by_kind,
         "drills": [
@@ -252,32 +252,32 @@ def event_ledger(
         and (end is None or str(event["started_at"])[:10] <= end)
     ]
     closed = [e for e in events if e["status"] in ("resynchronised", "failed")]
-    served = sum(int(e["served_energy_wh"]) for e in closed)
-    unserved = sum(int(e["unserved_energy_wh"]) for e in closed)
+    served = entity.total_of(closed, "served_energy_wh")
+    unserved = entity.total_of(closed, "unserved_energy_wh")
     return {
         "site": site_code,
         "zone": zone_code,
         "from_on": start,
         "to_on": end,
         "event_count": len(events),
-        "open_count": sum(1 for e in events if e["open"]),
-        "resynchronised_count": sum(1 for e in events if e["status"] == "resynchronised"),
-        "failed_count": sum(1 for e in events if e["status"] == "failed"),
+        "open_count": entity.count_flag(events, "open"),
+        "resynchronised_count": entity.count_where(events, "status", "resynchronised"),
+        "failed_count": entity.count_where(events, "status", "failed"),
         "served_energy_wh": served,
         "served_kwh": format_kwh(served),
         "unserved_energy_wh": unserved,
         "unserved_kwh": format_kwh(unserved),
         "served_share_bp": ratio_bp(served, served + unserved),
-        "total_shed_w": sum(int(e["load_shed_w"]) for e in events),
-        "total_duration_seconds": sum(int(e["duration_seconds"] or 0) for e in closed),
+        "total_shed_w": entity.total_of(events, "load_shed_w"),
+        "total_duration_seconds": entity.total_of(closed, "duration_seconds"),
         "attention": any(e["open"] or e["status"] == "failed" for e in events),
         "by_cause": entity.grouped_rows(
             events,
             "cause",
             lambda group: {
                 "event_count": len(group),
-                "failed_count": sum(1 for e in group if e["status"] == "failed"),
-                "unserved_energy_wh": sum(int(e["unserved_energy_wh"]) for e in group),
+                "failed_count": entity.count_where(group, "status", "failed"),
+                "unserved_energy_wh": entity.total_of(group, "unserved_energy_wh"),
             },
         ),
         "events": [

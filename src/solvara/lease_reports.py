@@ -7,7 +7,7 @@ passed notice deadlines are the negative answers the CLI exits 1 on.
 
 from __future__ import annotations
 
-from solvara import validity
+from solvara import entity, validity
 from solvara.render import Payload
 from solvara.rent_payments import list_payments
 from solvara.store import Store
@@ -103,7 +103,7 @@ def expiry_report(store: Store, *, as_of: str, within_days: int = 180) -> Payloa
         "as_of": notice_day.isoformat(),
         "within_days": within_days,
         "count": len(items),
-        "notice_due_count": sum(1 for item in items if item["notice_due"]),
-        "lapsed_count": sum(1 for item in items if item["lapsed"]),
+        "notice_due_count": entity.count_flag(items, "notice_due"),
+        "lapsed_count": entity.count_flag(items, "lapsed"),
         "leases": items,
     }

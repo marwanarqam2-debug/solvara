@@ -22,6 +22,12 @@ from solvara.entity_decisions import (
     confirmed_lifecycle as confirmed_lifecycle,
 )
 from solvara.entity_decisions import (
+    count_flag as count_flag,
+)
+from solvara.entity_decisions import (
+    count_where as count_where,
+)
+from solvara.entity_decisions import (
     grouped_rows as grouped_rows,
 )
 from solvara.entity_decisions import (
@@ -29,6 +35,9 @@ from solvara.entity_decisions import (
 )
 from solvara.entity_decisions import (
     second_person_dated_status as second_person_dated_status,
+)
+from solvara.entity_decisions import (
+    total_of as total_of,
 )
 from solvara.entity_decisions import (
     two_state_status as two_state_status,

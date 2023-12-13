@@ -50,7 +50,7 @@ def expiring_training(store: Store, *, as_of: str, within_days: int = 90) -> Pay
         item["state"] = "expired" if expires < day else "expiring"
         flagged.append(item)
     flagged.sort(key=lambda item: (str(item["expires_on"]), str(item["code"])))
-    expired = sum(1 for item in flagged if item["state"] == "expired")
+    expired = entity.count_where(flagged, "state", "expired")
     return {
         "as_of": day.isoformat(),
         "within_days": within_days,
@@ -118,8 +118,8 @@ def course_stats(store: Store, *, as_of: str) -> Payload:
                 "passed_hours_milli": duration * passes,
             }
         )
-    total_attempts = sum(int(item["attempts"]) for item in courses)
-    total_passes = sum(int(item["passes"]) for item in courses)
+    total_attempts = entity.total_of(courses, "attempts")
+    total_passes = entity.total_of(courses, "passes")
     return {
         "as_of": day.isoformat(),
         "course_count": len(courses),
@@ -127,8 +127,8 @@ def course_stats(store: Store, *, as_of: str) -> Payload:
         "passes": total_passes,
         "fails": total_attempts - total_passes,
         "pass_rate_bp": ratio_bp(total_passes, total_attempts),
-        "valid_passes": sum(int(item["valid_passes"]) for item in courses),
-        "expired_passes": sum(int(item["expired_passes"]) for item in courses),
-        "training_hours_milli": sum(int(item["training_hours_milli"]) for item in courses),
+        "valid_passes": entity.total_of(courses, "valid_passes"),
+        "expired_passes": entity.total_of(courses, "expired_passes"),
+        "training_hours_milli": entity.total_of(courses, "training_hours_milli"),
         "courses": courses,
     }

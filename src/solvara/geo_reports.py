@@ -125,9 +125,9 @@ def decline_report(
     return {
         "decline_threshold_bp": decline_threshold_bp,
         "well_count": len(wells),
-        "sufficient_count": sum(1 for w in wells if w["sufficient"]),
+        "sufficient_count": entity.count_flag(wells, "sufficient"),
         "insufficient_count": sum(1 for w in wells if not w["sufficient"]),
-        "below_min_pressure_count": sum(1 for w in wells if w["below_min_pressure"]),
+        "below_min_pressure_count": entity.count_flag(wells, "below_min_pressure"),
         "concern_count": len(concerns),
         "has_concern": bool(concerns),
         "wells": wells,

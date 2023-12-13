@@ -8,7 +8,7 @@ turns into exit 1, matching the other negative-answer reports.
 
 from __future__ import annotations
 
-from solvara import purchases, validate
+from solvara import entity, purchases, validate
 from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.store import Store
@@ -43,8 +43,8 @@ def overdue_orders(store: Store, *, as_of: str, supplier_code: str | None = None
         "as_of": day.isoformat(),
         "overdue": overdue,
         "overdue_count": len(overdue),
-        "outstanding_cents": sum(int(item["outstanding_cents"]) for item in overdue),
-        "outstanding_quantity": sum(int(item["outstanding_quantity"]) for item in overdue),
+        "outstanding_cents": entity.total_of(overdue, "outstanding_cents"),
+        "outstanding_quantity": entity.total_of(overdue, "outstanding_quantity"),
     }
 
 
@@ -204,7 +204,7 @@ def reorder_suggestions(store: Store, *, as_of: str, site_code: str | None = Non
         "suggestions": suggestions,
         "suggestion_count": len(suggestions),
         "actionable_count": len(actionable),
-        "estimated_cost_cents": sum(int(item["estimated_cost_cents"] or 0) for item in actionable),
+        "estimated_cost_cents": entity.total_of(actionable, "estimated_cost_cents"),
     }
 
 

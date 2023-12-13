@@ -16,7 +16,7 @@ chronological export of land works with cost totals by status.
 
 from __future__ import annotations
 
-from solvara import community, land, land_ops
+from solvara import community, entity, land, land_ops
 from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.sites import check_site_filter, require_site_filter
@@ -27,9 +27,9 @@ from solvara.validate import require_choice
 
 
 def _gain_row(site: str, habitats: list[Payload], required_bp: int, parcels: int) -> Payload:
-    baseline = sum(int(row["baseline_units_milli"]) for row in habitats)
-    current = sum(int(row["current_units_milli"]) for row in habitats)
-    target = sum(int(row["target_units_milli"]) for row in habitats)
+    baseline = entity.total_of(habitats, "baseline_units_milli")
+    current = entity.total_of(habitats, "current_units_milli")
+    target = entity.total_of(habitats, "target_units_milli")
     gain = land.net_gain_bp(current, baseline)
     return {
         "site": site,
@@ -45,8 +45,8 @@ def _gain_row(site: str, habitats: list[Payload], required_bp: int, parcels: int
         "target_gain_bp": land.net_gain_bp(target, baseline),
         "required_gain_bp": required_bp,
         "meets_required": gain is not None and gain >= required_bp,
-        "achieved_count": sum(1 for row in habitats if row["status"] == "achieved"),
-        "failed_count": sum(1 for row in habitats if row["status"] == "failed"),
+        "achieved_count": entity.count_where(habitats, "status", "achieved"),
+        "failed_count": entity.count_where(habitats, "status", "failed"),
         "shortfall_units_milli": max(target - current, 0),
     }
 
@@ -105,7 +105,7 @@ def parcel_register(
     require_site_filter(store, site_code)
     check_site_filter(store, site_code)
     parcels = land.list_parcels(store, site_code=site_code, status=status, current_use=current_use)
-    total_area = sum(int(row["area_milli_ha"]) for row in parcels)
+    total_area = entity.total_of(parcels, "area_milli_ha")
 
     def breakdown(key: str, order: tuple[str, ...]) -> list[Payload]:
         rows: list[Payload] = []
@@ -113,7 +113,7 @@ def parcel_register(
             group = [row for row in parcels if row[key] == value]
             if not group:
                 continue
-            area = sum(int(row["area_milli_ha"]) for row in group)
+            area = entity.total_of(group, "area_milli_ha")
             rows.append(
                 {
                     key: value,
@@ -269,10 +269,10 @@ def fund_utilisation(
         "site": site_code,
         "fund": fund_code,
         "fund_count": len(rows),
-        "annual_amount_cents": sum(int(row["annual_amount_cents"]) for row in rows),
-        "committed_cents": sum(int(row["committed_cents"]) for row in rows),
-        "paid_cents": sum(int(row["paid_cents"]) for row in rows),
-        "remaining_cents": sum(int(row["remaining_cents"]) for row in rows),
+        "annual_amount_cents": entity.total_of(rows, "annual_amount_cents"),
+        "committed_cents": entity.total_of(rows, "committed_cents"),
+        "paid_cents": entity.total_of(rows, "paid_cents"),
+        "remaining_cents": entity.total_of(rows, "remaining_cents"),
         "funds": rows,
     }
 
@@ -327,7 +327,7 @@ def works_ledger(
             {
                 key: value,
                 "count": len(group),
-                "cost_cents": sum(int(work["cost_cents"]) for work in group),
+                "cost_cents": entity.total_of(group, "cost_cents"),
             }
             for value in order
             if (group := [work for work in works if work[key] == value])
@@ -380,8 +380,8 @@ def grazing_summary(
         {
             "site": name,
             "agreement_count": len(group),
-            "head_count": sum(int(row["head_count"]) for row in group),
-            "rent_cents": sum(int(row["rent_cents"]) for row in group),
+            "head_count": entity.total_of(group, "head_count"),
+            "rent_cents": entity.total_of(group, "rent_cents"),
             "livestock_types": sorted({str(row["livestock_type"]) for row in group}),
         }
         for name, group in sorted(by_site.items())
@@ -390,9 +390,9 @@ def grazing_summary(
         "as_of": day.isoformat() if day else None,
         "site": site_code,
         "active_count": len(active),
-        "head_count": sum(int(row["head_count"]) for row in active),
-        "rent_cents": sum(int(row["rent_cents"]) for row in active),
-        "rent": format_cents(sum(int(row["rent_cents"]) for row in active)),
+        "head_count": entity.total_of(active, "head_count"),
+        "rent_cents": entity.total_of(active, "rent_cents"),
+        "rent": format_cents(entity.total_of(active, "rent_cents")),
         "sites": rows,
         "agreements": [
             {

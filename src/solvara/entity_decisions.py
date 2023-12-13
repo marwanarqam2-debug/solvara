@@ -281,3 +281,22 @@ def grouped_rows(
     for row in rows:
         buckets.setdefault(str(row[key]), []).append(row)
     return [{key: name, **totals(buckets[name])} for name in sorted(buckets)]
+
+
+def total_of(rows: list[Payload], key: str) -> int:
+    """Sum one integer field over report rows; missing/None counts 0.
+
+    The aggregation behind every report total, instead of each
+    report restating ``sum(int(row[key] or 0) for row in rows)``.
+    """
+    return sum(int(row.get(key) or 0) for row in rows)
+
+
+def count_flag(rows: list[Payload], key: str) -> int:
+    """Count report rows whose ``key`` flag is truthy."""
+    return sum(1 for row in rows if row.get(key))
+
+
+def count_where(rows: list[Payload], key: str, value: object) -> int:
+    """Count report rows whose ``key`` equals ``value``."""
+    return sum(1 for row in rows if row.get(key) == value)

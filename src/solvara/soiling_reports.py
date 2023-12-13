@@ -31,11 +31,6 @@ from solvara.units import (
 )
 
 
-def _site_params(store: Store, site_code: str | None) -> list[object]:
-    sites.check_site_filter(store, site_code)
-    return [site_code, site_code]
-
-
 def loss_report(
     store: Store,
     *,
@@ -60,7 +55,7 @@ def loss_report(
         " AND (? IS NULL OR soiling_measurements.recorded_on >= ?)"
         " AND (? IS NULL OR soiling_measurements.recorded_on <= ?)"
         " ORDER BY soiling_measurements.recorded_on, soiling_measurements.code",
-        [*_site_params(store, site_code), station, station, start, start, end, end],
+        [*sites.site_filter_params(store, site_code), station, station, start, start, end, end],
     )
     measurements: list[Payload] = []
     for row in rows:
@@ -88,12 +83,12 @@ def loss_report(
             "measurements": len(group),
             "mean_loss_bp": mean_int([int(m["loss_bp"]) for m in group]),
             "max_loss_bp": max(int(m["loss_bp"]) for m in group),
-            "exceedance_count": sum(1 for m in group if m["exceeds_trigger"]),
-            "lost_yield_wh": sum(int(m["lost_yield_wh"]) for m in group),
+            "exceedance_count": entity.count_flag(group, "exceeds_trigger"),
+            "lost_yield_wh": entity.total_of(group, "lost_yield_wh"),
         },
     )
-    exceedances = sum(1 for m in measurements if m["exceeds_trigger"])
-    lost_wh = sum(int(m["lost_yield_wh"]) for m in measurements)
+    exceedances = entity.count_flag(measurements, "exceeds_trigger")
+    lost_wh = entity.total_of(measurements, "lost_yield_wh")
     return {
         "from": start,
         "to": end,
@@ -134,7 +129,7 @@ def cleaning_due_report(
         " AND (? IS NULL OR soiling_stations.code = ?)"
         " AND soiling_stations.status = 'active'"
         " ORDER BY soiling_stations.code",
-        [*_site_params(store, site_code), station, station],
+        [*sites.site_filter_params(store, site_code), station, station],
     )
     stations: list[Payload] = []
     due_count = 0
@@ -219,7 +214,7 @@ def cleaning_economics_report(
         " AND (? IS NULL OR cleaning_campaigns.completed_on >= ?)"
         " AND (? IS NULL OR cleaning_campaigns.completed_on <= ?)"
         " ORDER BY cleaning_campaigns.completed_on, cleaning_campaigns.code",
-        [*_site_params(store, site_code), checked, checked, start, start, end, end],
+        [*sites.site_filter_params(store, site_code), checked, checked, start, start, end, end],
     )
     campaigns: list[Payload] = []
     for row in rows:
@@ -244,24 +239,24 @@ def cleaning_economics_report(
         "method",
         lambda group: {
             "campaigns": len(group),
-            "cleaned_area_milli_ha": sum(int(c["cleaned_area_milli_ha"]) for c in group),
-            "water_used_milli_l": sum(int(c["water_used_milli_l"]) for c in group),
-            "cost_cents": sum(int(c["cost_cents"]) for c in group),
-            "recovered_value_cents": sum(int(c["recovered_value_cents"]) for c in group),
-            "net_benefit_cents": sum(int(c["net_benefit_cents"]) for c in group),
+            "cleaned_area_milli_ha": entity.total_of(group, "cleaned_area_milli_ha"),
+            "water_used_milli_l": entity.total_of(group, "water_used_milli_l"),
+            "cost_cents": entity.total_of(group, "cost_cents"),
+            "recovered_value_cents": entity.total_of(group, "recovered_value_cents"),
+            "net_benefit_cents": entity.total_of(group, "net_benefit_cents"),
         },
     )
-    cost = sum(int(c["cost_cents"]) for c in campaigns)
-    value = sum(int(c["recovered_value_cents"]) for c in campaigns)
-    water = sum(int(c["water_used_milli_l"]) for c in campaigns)
-    cleaned_area = sum(int(c["cleaned_area_milli_ha"]) for c in campaigns)
-    recovered_wh = sum(int(c["recovered_energy_wh"]) for c in campaigns)
+    cost = entity.total_of(campaigns, "cost_cents")
+    value = entity.total_of(campaigns, "recovered_value_cents")
+    water = entity.total_of(campaigns, "water_used_milli_l")
+    cleaned_area = entity.total_of(campaigns, "cleaned_area_milli_ha")
+    recovered_wh = entity.total_of(campaigns, "recovered_energy_wh")
     uneconomic = [str(c["campaign"]) for c in campaigns if not c["worthwhile"]]
     return {
         "from": start,
         "to": end,
         "campaign_count": len(campaigns),
-        "settled_count": sum(1 for c in campaigns if c["status"] == "settled"),
+        "settled_count": entity.count_where(campaigns, "status", "settled"),
         "cleaned_area_milli_ha": cleaned_area,
         "cleaned_area_ha": format_milliunits(cleaned_area),
         "water_used_milli_l": water,
@@ -305,7 +300,7 @@ def tracker_stow_report(
         " AND (? IS NULL OR tracker_stow_events.reason = ?)"
         " AND tracker_stow_events.status != 'cancelled'"
         " ORDER BY tracker_stow_events.starts_at, tracker_stow_events.code",
-        [*_site_params(store, site_code), fleet, fleet, checked, checked],
+        [*sites.site_filter_params(store, site_code), fleet, fleet, checked, checked],
     )
     events: list[Payload] = []
     for row in rows:
@@ -332,8 +327,8 @@ def tracker_stow_report(
         "reason",
         lambda group: {
             "events": len(group),
-            "duration_minutes": sum(int(e["duration_minutes"] or 0) for e in group),
-            "lost_energy_wh": sum(int(e["lost_energy_wh"] or 0) for e in group),
+            "duration_minutes": entity.total_of(group, "duration_minutes"),
+            "lost_energy_wh": entity.total_of(group, "lost_energy_wh"),
         },
     )
     by_fleet = entity.grouped_rows(
@@ -342,14 +337,14 @@ def tracker_stow_report(
         lambda group: {
             "site": group[0]["site"],
             "events": len(group),
-            "duration_minutes": sum(int(e["duration_minutes"] or 0) for e in group),
-            "lost_energy_wh": sum(int(e["lost_energy_wh"] or 0) for e in group),
+            "duration_minutes": entity.total_of(group, "duration_minutes"),
+            "lost_energy_wh": entity.total_of(group, "lost_energy_wh"),
             "mean_loss_share_bp": mean_int(
                 [int(e["loss_share_bp"]) for e in group if e["loss_share_bp"] is not None]
             ),
         },
     )
-    lost_wh = sum(int(e["lost_energy_wh"] or 0) for e in completed)
+    lost_wh = entity.total_of(completed, "lost_energy_wh")
     if not events and fleet is not None:
         # A named fleet with no events is a valid empty answer only
         # when the fleet exists; otherwise it is a typo.
@@ -360,7 +355,7 @@ def tracker_stow_report(
         "open_count": len(open_events),
         "open_events": open_events,
         "has_open": bool(open_events),
-        "duration_minutes": sum(int(e["duration_minutes"] or 0) for e in completed),
+        "duration_minutes": entity.total_of(completed, "duration_minutes"),
         "lost_energy_wh": lost_wh,
         "lost_energy_kwh": format_kwh(lost_wh),
         "by_reason": by_reason,

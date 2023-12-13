@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+from solvara import entity
 from solvara.alarm_state import ALARM_SELECT, present_alarm, record_event
 from solvara.alarms import ALARM_STATUSES, ESCALATION_MINUTES, SEVERITIES
 from solvara.render import Payload
@@ -87,7 +88,7 @@ def escalation_check(
             "at": format_instant(at),
             "site": site,
             "count": len(escalations),
-            "newly_escalated": sum(1 for item in escalations if item["newly_escalated"]),
+            "newly_escalated": entity.count_flag(escalations, "newly_escalated"),
             "escalations": escalations,
         }
 
@@ -113,7 +114,7 @@ def flood_check(
         " GROUP BY alarm_rules.code ORDER BY raises DESC, alarm_rules.code",
         (site["id"], start_stamp, end_stamp),
     )
-    raises = sum(int(row["raises"]) for row in rows)
+    raises = entity.total_of(rows, "raises")
     return {
         "site": site["code"],
         "from": start_stamp,

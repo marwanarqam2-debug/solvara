@@ -31,11 +31,6 @@ from solvara.timeutil import day_window, parse_day
 from solvara.units import format_cents, format_milliunits, half_up_div, mean_int, ratio_bp
 
 
-def _site_params(store: Store, site_code: str | None) -> list[object]:
-    sites.check_site_filter(store, site_code)
-    return [site_code, site_code]
-
-
 def pob_report(
     store: Store,
     *,
@@ -43,7 +38,7 @@ def pob_report(
     vessel_code: str | None = None,
 ) -> Payload:
     """Persons on board per vessel against capacity, with the muster."""
-    params = _site_params(store, site_code)
+    params = sites.site_filter_params(store, site_code)
     vessel = validate.optional_code(vessel_code, "vessel")
     rows = store.fetch_all(
         "SELECT marine_vessels.*, sites.code AS site_code FROM marine_vessels"
@@ -81,8 +76,8 @@ def pob_report(
         )
     return {
         "vessel_count": len(vessels),
-        "total_pob": sum(int(v["pob"]) for v in vessels),
-        "total_capacity": sum(int(v["pob_capacity"]) for v in vessels),
+        "total_pob": entity.total_of(vessels, "pob"),
+        "total_capacity": entity.total_of(vessels, "pob_capacity"),
         "over_capacity_count": over,
         "has_over_capacity": over > 0,
         "vessels": vessels,
@@ -98,7 +93,7 @@ def charter_ledger(
 ) -> Payload:
     """Chronological charter ledger; exits 1 on unsettled completions."""
     checked = validate.optional_choice(status, marine_charters.CHARTER_STATUSES, "status")
-    params = _site_params(store, site_code)
+    params = sites.site_filter_params(store, site_code)
     vessel = validate.optional_code(vessel_code, "vessel")
     rows = store.fetch_all(
         "SELECT marine_charters.*, marine_vessels.code AS vessel_code,"
@@ -155,7 +150,7 @@ def window_report(
 ) -> Payload:
     """Go/no-go record and margins; exits 1 on undecided past windows."""
     day = parse_day(as_of, "as_of")
-    params = _site_params(store, site_code)
+    params = sites.site_filter_params(store, site_code)
     vessel = validate.optional_code(vessel_code, "vessel")
     rows = store.fetch_all(
         "SELECT marine_weather_windows.*, sites.code AS site_code,"
@@ -216,7 +211,7 @@ def permit_report(
     day = parse_day(as_of, "as_of")
     if within_days < 0:
         raise ValidationError("within_days must not be negative", code="negative_value")
-    params = _site_params(store, site_code)
+    params = sites.site_filter_params(store, site_code)
     rows = store.fetch_all(
         "SELECT marine_permits.*, sites.code AS site_code,"
         " marine_vessels.code AS vessel_code FROM marine_permits"
@@ -271,7 +266,7 @@ def incident_report(
 ) -> Payload:
     """Incident and near-miss record; exits 1 while a critical is open."""
     start, end = day_window(from_on, to_on)
-    params = _site_params(store, site_code)
+    params = sites.site_filter_params(store, site_code)
     vessel = validate.optional_code(vessel_code, "vessel")
     rows = store.fetch_all(
         "SELECT marine_incidents.*, marine_vessels.code AS vessel_code,"
@@ -299,7 +294,7 @@ def incident_report(
         }
         for row in rows
     ]
-    near_misses = sum(1 for e in entries if e["incident_kind"] == "near_miss")
+    near_misses = entity.count_where(entries, "incident_kind", "near_miss")
     open_critical = sum(
         1 for e in entries if e["severity"] == "critical" and e["status"] != "closed"
     )
@@ -309,7 +304,7 @@ def incident_report(
         lambda group: {
             "incidents": len(group),
             "open": sum(1 for e in group if e["status"] != "closed"),
-            "lost_time_milli_hours": sum(int(e["lost_time_milli_hours"]) for e in group),
+            "lost_time_milli_hours": entity.total_of(group, "lost_time_milli_hours"),
         },
     )
     return {
@@ -321,8 +316,8 @@ def incident_report(
         "open_count": sum(1 for e in entries if e["status"] != "closed"),
         "open_critical_count": open_critical,
         "has_open_critical": open_critical > 0,
-        "persons_involved": sum(int(e["persons_involved"]) for e in entries),
-        "lost_time_milli_hours": sum(int(e["lost_time_milli_hours"]) for e in entries),
+        "persons_involved": entity.total_of(entries, "persons_involved"),
+        "lost_time_milli_hours": entity.total_of(entries, "lost_time_milli_hours"),
         "by_kind": by_kind,
         "incidents": entries,
     }
@@ -338,7 +333,7 @@ def emissions_report(
 ) -> Payload:
     """Verified fuel burn and CO2 by vessel/fuel; exits 1 if unverified."""
     start, end = day_window(from_on, to_on)
-    params = _site_params(store, site_code)
+    params = sites.site_filter_params(store, site_code)
     vessel = validate.optional_code(vessel_code, "vessel")
     rows = store.fetch_all(
         "SELECT marine_fuel_logs.*, marine_vessels.code AS vessel_code,"
@@ -376,11 +371,11 @@ def emissions_report(
         )
 
     def totals(group: list[Payload]) -> dict[str, object]:
-        distance = sum(int(e["distance_milli_nm"]) for e in group)
-        grams = sum(int(e["co2_grams"]) for e in group)
+        distance = entity.total_of(group, "distance_milli_nm")
+        grams = entity.total_of(group, "co2_grams")
         return {
             "logs": len(group),
-            "quantity_milli_l": sum(int(e["quantity_milli_l"]) for e in group),
+            "quantity_milli_l": entity.total_of(group, "quantity_milli_l"),
             "distance_milli_nm": distance,
             "co2_grams": grams,
             "co2_kg": format_milliunits(grams),
@@ -419,7 +414,7 @@ def ops_report(
     field stands.
     """
     day = parse_day(as_of, "as_of")
-    params = _site_params(store, site_code)
+    params = sites.site_filter_params(store, site_code)
     fleet = store.fetch_all(
         "SELECT marine_vessels.status AS status, COUNT(*) AS n"
         " FROM marine_vessels JOIN sites ON sites.id = marine_vessels.site_id"

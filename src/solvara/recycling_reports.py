@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import cast
 
 from solvara import (
+    entity,
     recycling,
     recycling_batches,
     recycling_certs,
@@ -32,11 +33,11 @@ from solvara.validate import require_choice
 
 
 def _batch_totals(batches: list[Payload]) -> dict[str, object]:
-    input_grams = sum(int(row["input_mass_grams"]) for row in batches)
-    recovered = sum(int(row["recovered_grams"]) for row in batches)
-    accounted = sum(int(row["accounted_grams"]) for row in batches)
-    landfill = sum(int(row["landfill_grams"]) for row in batches)
-    verified = sum(int(row["verified_grams"]) for row in batches)
+    input_grams = entity.total_of(batches, "input_mass_grams")
+    recovered = entity.total_of(batches, "recovered_grams")
+    accounted = entity.total_of(batches, "accounted_grams")
+    landfill = entity.total_of(batches, "landfill_grams")
+    verified = entity.total_of(batches, "verified_grams")
     return {
         "batch_count": len(batches),
         "input_grams": input_grams,
@@ -48,7 +49,7 @@ def _batch_totals(batches: list[Payload]) -> dict[str, object]:
         "recovery_rate_bp": ratio_bp(recovered, input_grams),
         "landfill_grams": landfill,
         "diversion_bp": ratio_bp(verified - landfill, input_grams),
-        "verified_value_cents": sum(int(row["verified_value_cents"]) for row in batches),
+        "verified_value_cents": entity.total_of(batches, "verified_value_cents"),
     }
 
 
@@ -94,7 +95,7 @@ def recovery_rate(
     ]
 
     def material_totals(rows: list[Payload]) -> dict[str, object]:
-        mass = sum(int(row["mass_grams"]) for row in rows)
+        mass = entity.total_of(rows, "mass_grams")
         recovered = sum(int(row["mass_grams"]) for row in rows if row["counts_as_recovered"])
         return {
             "records": len(rows),
@@ -102,7 +103,7 @@ def recovery_rate(
             "mass_kg": format_kg(mass),
             "recovered_grams": recovered,
             "recovered_bp": ratio_bp(recovered, mass),
-            "value_cents": sum(int(row["value_cents"]) for row in rows),
+            "value_cents": entity.total_of(rows, "value_cents"),
         }
 
     overall = _batch_totals(batches)
@@ -241,7 +242,7 @@ def custody_aging(
         "overdue_count": overdue,
         "overdue_found": overdue > 0,
         "received_count": len(received),
-        "discrepancy_accepted_count": sum(1 for row in received if row["discrepancy_accepted"]),
+        "discrepancy_accepted_count": entity.count_flag(received, "discrepancy_accepted"),
         "transfers": rows,
     }
 
@@ -285,7 +286,7 @@ def hazardous_summary(
     open_lots = [lot for lot in lots if lot["open"]]
 
     def class_totals(group: list[Payload]) -> dict[str, object]:
-        mass = sum(int(row["mass_grams"]) for row in group)
+        mass = entity.total_of(group, "mass_grams")
         return {"lots": len(group), "mass_grams": mass, "mass_kg": format_kg(mass)}
 
     return {
@@ -295,7 +296,7 @@ def hazardous_summary(
         "open_count": len(rows),
         "overdue_count": overdue,
         "overdue_found": overdue > 0,
-        "open_mass_grams": sum(int(row["mass_grams"]) for row in open_lots),
+        "open_mass_grams": entity.total_of(open_lots, "mass_grams"),
         "closed_count": len(lots) - len(open_lots),
         "by_class": [
             {"hazard_class": name, **class_totals(group)}
@@ -383,7 +384,7 @@ def circularity_summary(
         "from": start,
         "to": end,
         **totals,
-        "unit_count": sum(int(row["unit_count"]) for row in batches),
+        "unit_count": entity.total_of(batches, "unit_count"),
         "by_status": [
             {"status": name, "batch_count": len(group)} for name, group in _group(batches, "status")
         ],
@@ -392,10 +393,10 @@ def circularity_summary(
             for name, group in _group(batches, "source_kind")
         ],
         "open_custody": sum(1 for row in custody if row["status"] in ("prepared", "dispatched")),
-        "open_hazardous_lots": sum(1 for row in hazards if row["open"]),
+        "open_hazardous_lots": entity.count_flag(hazards, "open"),
         "open_hazardous_grams": sum(int(row["mass_grams"]) for row in hazards if row["open"]),
         "certificates": sum(1 for row in certs if row["status"] != "revoked"),
-        "verified_certificates": sum(1 for row in certs if row["status"] == "verified"),
+        "verified_certificates": entity.count_where(certs, "status", "verified"),
         "certified_recovered_grams": sum(
             int(row["recovered_mass_grams"]) for row in certs if row["status"] == "verified"
         ),

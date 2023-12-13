@@ -12,7 +12,7 @@ a forecast. Settled guarantees contribute their final LD total.
 
 from __future__ import annotations
 
-from solvara import availability, guarantees, validate
+from solvara import availability, entity, guarantees, validate
 from solvara.contractors import contractor_row
 from solvara.errors import ConflictError
 from solvara.render import Payload
@@ -110,7 +110,7 @@ def guarantee_report(
         "settled_count": counts["settled"],
         "void_count": counts["void"],
         "at_risk_count": len(at_risk),
-        "total_ld_exposure_cents": sum(int(e["ld_exposure_cents"]) for e in entries),
+        "total_ld_exposure_cents": entity.total_of(entries, "ld_exposure_cents"),
         "settled_ld_cents": settled_ld_cents,
         "guarantees": entries,
     }

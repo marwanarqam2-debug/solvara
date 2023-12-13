@@ -9,7 +9,7 @@ entries by kind, status and contractor for one site or the fleet.
 
 from __future__ import annotations
 
-from solvara import validate
+from solvara import entity, validate
 from solvara.contractors import contractor_row
 from solvara.costing import COST_KINDS, COST_STATUSES
 from solvara.errors import ValidationError
@@ -67,7 +67,7 @@ def contractor_performance(store: Store, code: str, *, as_of: str) -> Payload:
         "insurance_expiry_on": expiry,
         "insurance_expired": bool(expiry) and parse_day(str(expiry)) < day,
         "assignments": len(assignments),
-        "open_assignments": sum(1 for r in assignments if r["assignment_status"] == "active"),
+        "open_assignments": entity.count_where(assignments, "assignment_status", "active"),
         "completed_assignments": sum(
             1 for r in assignments if r["assignment_status"] == "completed"
         ),

@@ -123,7 +123,7 @@ def compliance_report(
     return {
         "as_of": day.isoformat(),
         "plot_count": len(plots),
-        "compliant_count": sum(1 for p in plots if p["compliant"]),
+        "compliant_count": entity.count_flag(plots, "compliant"),
         "violation_count": violation_count,
         "has_violations": violation_count > 0,
         "plots": plots,
@@ -193,7 +193,7 @@ def yield_report(
         lambda group: {
             "cycles": len(group),
             "mean_yield_ratio_bp": mean_int([int(c["yield_ratio_bp"]) for c in group]),
-            "total_yield_milli_t": sum(int(c["total_yield_milli_t"]) for c in group),
+            "total_yield_milli_t": entity.total_of(group, "total_yield_milli_t"),
         },
     )
     return {
@@ -257,20 +257,20 @@ def water_report(
         lambda group: {
             "records": len(group),
             "mean_moisture_bp": mean_int([int(r["moisture_bp"]) for r in group]),
-            "below_target_count": sum(1 for r in group if r["below_target"]),
-            "irrigation_milli_mm": sum(int(r["irrigation_milli_mm"]) for r in group),
-            "rainfall_milli_mm": sum(int(r["rainfall_milli_mm"]) for r in group),
+            "below_target_count": entity.count_flag(group, "below_target"),
+            "irrigation_milli_mm": entity.total_of(group, "irrigation_milli_mm"),
+            "rainfall_milli_mm": entity.total_of(group, "rainfall_milli_mm"),
         },
     )
-    below = sum(1 for r in records if r["below_target"])
+    below = entity.count_flag(records, "below_target")
     return {
         "from": start,
         "to": end,
         "verified_records": len(records),
         "below_target_count": below,
         "has_below_target": below > 0,
-        "irrigation_milli_mm": sum(int(r["irrigation_milli_mm"]) for r in records),
-        "rainfall_milli_mm": sum(int(r["rainfall_milli_mm"]) for r in records),
+        "irrigation_milli_mm": entity.total_of(records, "irrigation_milli_mm"),
+        "rainfall_milli_mm": entity.total_of(records, "rainfall_milli_mm"),
         "mean_moisture_bp": mean_int([int(r["moisture_bp"]) for r in records]),
         "by_plot": by_plot,
         "records": records,
