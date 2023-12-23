@@ -14,8 +14,10 @@ def summary_report(store: Store, *, as_of: str, site_code: str | None = None) ->
     day = parse_day(as_of, "as_of")
     params = sites.site_filter_params(store, site_code)
     devices = store.fetch_all(
-        "SELECT tidal_devices.*, sites.code AS site_code FROM tidal_devices"
+        "SELECT tidal_devices.*, sites.code AS site_code,"
+        " assets.code AS asset_code FROM tidal_devices"
         " JOIN sites ON sites.id = tidal_devices.site_id"
+        " LEFT JOIN assets ON assets.id = tidal_devices.asset_id"
         " WHERE (? IS NULL OR sites.code = ?) ORDER BY tidal_devices.code",
         params,
     )
