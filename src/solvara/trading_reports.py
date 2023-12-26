@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from solvara import market, metering, trading, validate
+from solvara import entity, market, metering, trading, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
@@ -190,11 +190,11 @@ def _site_totals(rows: list[Row]) -> Payload:
     return {
         "positions": len(rows),
         "open_positions": len(open_rows),
-        "closed_positions": sum(1 for row in rows if row["status"] == "closed"),
-        "settled_positions": sum(1 for row in rows if row["status"] == "settled"),
+        "closed_positions": entity.count_where(rows, "status", "closed"),
+        "settled_positions": entity.count_where(rows, "status", "settled"),
         "long_open_wh": sum(int(r["volume_wh"]) for r in open_rows if int(r["volume_wh"]) > 0),
         "short_open_wh": -sum(int(r["volume_wh"]) for r in open_rows if int(r["volume_wh"]) < 0),
-        "net_open_wh": sum(int(r["volume_wh"]) for r in open_rows),
+        "net_open_wh": entity.total_of(open_rows, "volume_wh"),
         "realized_pnl_cents": sum(
             int(r["realized_pnl_cents"] or 0) for r in rows if r["status"] in ("closed", "settled")
         ),

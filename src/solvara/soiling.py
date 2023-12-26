@@ -36,17 +36,8 @@ STATION_STATUSES = ("draft", "active", "suspended", "retired")
 MEASUREMENT_METHODS = ("paired_reference", "iv_curve", "optical", "manual")
 MEASUREMENT_STATUSES = ("recorded", "verified", "void")
 
-STATION_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("active", "retired"),
-    "active": ("suspended", "retired"),
-    "suspended": ("active", "retired"),
-    "retired": (),
-}
-MEASUREMENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "recorded": ("verified", "void"),
-    "verified": (),
-    "void": (),
-}
+STATION_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
+MEASUREMENT_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 
 _STATION_SELECT = (
     "SELECT soiling_stations.*, sites.code AS site_code,"

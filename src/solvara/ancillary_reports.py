@@ -18,7 +18,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 
-from solvara import validate, validity
+from solvara import entity, validate, validity
 from solvara.ancillary import PRODUCT_KINDS
 from solvara.enrollments import enrollment_row
 from solvara.render import Payload
@@ -306,5 +306,5 @@ def expiring_enrollments(store: Store, *, as_of: str, within_days: int = 30) -> 
         "horizon": horizon.isoformat(),
         "expiring": lines,
         "count": len(lines),
-        "overdue": sum(1 for line in lines if line["overdue"]),
+        "overdue": entity.count_flag(lines, "overdue"),
     }

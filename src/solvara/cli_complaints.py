@@ -9,7 +9,6 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import complaints, mitigations, noise_reports
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
@@ -39,24 +38,16 @@ _MITIGATION: Columns = [
     "status",
 ]
 
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
-_SITE_FILTER = _F("--site", kw="site_code")
 _RECEPTOR_REQ = _F("--receptor", kw="receptor_code", **REQ)
 _RECEPTOR_FILTER = _F("--receptor", kw="receptor_code")
 
 
-def _sla_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['open_count']} open complaints as of {report['as_of']},"
-        f" {report['overdue_count']} overdue"
-        f" ({report['ack_overdue_count']} acknowledgement,"
-        f" {report['resolve_overdue_count']} resolution);"
-        f" {report['resolved_late_count']} resolved late"
-    ]
-    lines += table(
-        list(report["complaints"]),
+_sla_lines = _cf.report_lines(
+    "{open_count} open complaints as of {as_of}, {overdue_count} overdue "
+    "({ack_overdue_count} acknowledgement, {resolve_overdue_count} resolution); "
+    "{resolved_late_count} resolved late",
+    (
+        "complaints",
         [
             "complaint",
             "receptor",
@@ -67,8 +58,8 @@ def _sla_lines(report: Payload) -> list[str]:
             "resolve_due_on",
             "days_overdue",
         ],
-    )
-    return lines
+    ),
+)
 
 
 def _complaint_group(sub: SubParsers) -> None:
@@ -92,7 +83,7 @@ def _complaint_group(sub: SubParsers) -> None:
                     _F("--category", choices=complaints.CATEGORIES, **REQ),
                     _F("--severity", choices=complaints.SEVERITIES, **REQ),
                     _F("--description", **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -103,27 +94,27 @@ def _complaint_group(sub: SubParsers) -> None:
                 complaints.list_complaints,
                 (
                     _RECEPTOR_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=complaints.COMPLAINT_STATUSES),
                     _F("--category", choices=complaints.CATEGORIES),
                     _F("--severity", choices=complaints.SEVERITIES),
                 ),
             ),
-            _R("show", "show one complaint", *unit, complaints.get_complaint, _CODE_ONLY),
+            _R("show", "show one complaint", *unit, complaints.get_complaint, _cf.CODE_ONLY_FIELDS),
             _cf.status_leaf(
                 "status",
                 "received/acknowledged/investigating/resolved/closed/rejected",
                 "complaint",
                 complaints.set_complaint_status,
                 complaints.COMPLAINT_STATUSES,
-                (_ON, _F("--findings", conv=or_empty)),
+                (_cf.ON_FIELD, _F("--findings", conv=or_empty)),
             ),
             lines_report_command(
                 "sla",
                 "open complaints against SLA deadlines; exit 1 while any is overdue",
                 "complaint_sla",
                 noise_reports.complaint_sla,
-                (_F("--as-of", **REQ), _SITE_FILTER, _RECEPTOR_FILTER),
+                (_F("--as-of", **REQ), _cf.SITE_FILTER_FIELD, _RECEPTOR_FILTER),
                 _sla_lines,
                 negative="overdue_found",
             ),
@@ -153,7 +144,7 @@ def _mitigation_group(sub: SubParsers) -> None:
                     _F("--complaint", kw="complaint_code"),
                     _F("--reading", kw="reading_code"),
                     _F("--cost", kw="cost_cents", conv=opt(money("cost"), 0)),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -164,21 +155,27 @@ def _mitigation_group(sub: SubParsers) -> None:
                 mitigations.list_mitigations,
                 (
                     _RECEPTOR_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--complaint", kw="complaint_code"),
                     _F("--reading", kw="reading_code"),
                     _F("--status", choices=mitigations.MITIGATION_STATUSES),
                     _F("--action-type", choices=mitigations.ACTION_TYPES),
                 ),
             ),
-            _R("show", "show one mitigation action", *unit, mitigations.get_mitigation, _CODE_ONLY),
+            _R(
+                "show",
+                "show one mitigation action",
+                *unit,
+                mitigations.get_mitigation,
+                _cf.CODE_ONLY_FIELDS,
+            ),
             _cf.status_leaf(
                 "status",
                 "planned/in_progress/completed/verified (second person)/cancelled",
                 "mitigation",
                 mitigations.set_mitigation_status,
                 mitigations.MITIGATION_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
         ),
     )

@@ -21,17 +21,8 @@ from solvara.units import energy_value_cents, ratio_bp, require_non_negative, re
 
 OUTPUT_STATUSES = ("draft", "confirmed", "void")
 SALE_STATUSES = ("draft", "confirmed", "settled", "void")
-_OUTPUT_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("confirmed", "void"),
-    "confirmed": (),
-    "void": (),
-}
-_SALE_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("confirmed", "void"),
-    "confirmed": ("settled", "void"),
-    "settled": (),
-    "void": (),
-}
+_OUTPUT_TRANSITIONS = entity.CONFIRMED_VOID_LIFECYCLE
+_SALE_TRANSITIONS = entity.CONFIRMED_SETTLED_LIFECYCLE
 
 _OUTPUT_SELECT = (
     "SELECT geo_output_records.*, geo_plants.code AS plant_code,"

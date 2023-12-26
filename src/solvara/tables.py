@@ -188,6 +188,12 @@ TABLE_ORDER = (
     "cleaning_campaigns",
     "tracker_fleets",
     "tracker_stow_events",
+    "tidal_devices",
+    "tidal_cables",
+    "tidal_windows",
+    "tidal_output",
+    "subsea_inspections",
+    "marine_cleanings",
     "users",
     "audit_log",
 )

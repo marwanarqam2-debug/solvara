@@ -12,7 +12,6 @@ from solvara import (
     recycling_reports,
 )
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
@@ -71,42 +70,28 @@ _CERT: Columns = [
     "meets_target",
     "status",
 ]
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
-_SITE_FILTER = _F("--site", kw="site_code")
 _BATCH_REQ = _F("--batch", kw="batch_code", **REQ)
 _BATCH_FILTER = _F("--batch", kw="batch_code")
 _CONTRACT_FILTER = _F("--contract", kw="contract_code")
 
 
-def _recovery_lines(report: Payload) -> list[str]:
-    lines = [
-        f"recovery rate {report['recovery_rate_bp']} bp"
-        f" (judged {report['judged_recovery_rate_bp']} bp"
-        f" against {report['target_bp']} bp target);"
-        f" {report['recovered_kg']} of {report['input_kg']} kg recovered,"
-        f" diversion {report['diversion_bp']} bp"
-    ]
-    lines += table(
-        list(report["by_material"]),
+_recovery_lines = _cf.report_lines(
+    "recovery rate {recovery_rate_bp} bp (judged {judged_recovery_rate_bp} bp against "
+    "{target_bp} bp target); {recovered_kg} of {input_kg} kg recovered, diversion "
+    "{diversion_bp} bp",
+    (
+        "by_material",
         ["material", "records", "mass_kg", "recovered_grams", "recovered_bp", "value_cents"],
-    )
-    lines += table(
-        list(report["by_site"]),
-        ["site", "batch_count", "input_kg", "recovered_kg", "recovery_rate_bp"],
-    )
-    return lines
+    ),
+    ("by_site", ["site", "batch_count", "input_kg", "recovered_kg", "recovery_rate_bp"]),
+)
 
 
-def _custody_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['open_count']} open custody transfers as of {report['as_of']};"
-        f" {report['overdue_count']} overdue past {report['max_days']} days;"
-        f" {report['received_count']} received"
-    ]
-    lines += table(
-        list(report["transfers"]),
+_custody_lines = _cf.report_lines(
+    "{open_count} open custody transfers as of {as_of}; {overdue_count} overdue past "
+    "{max_days} days; {received_count} received",
+    (
+        "transfers",
         [
             "transfer",
             "batch",
@@ -118,17 +103,15 @@ def _custody_lines(report: Payload) -> list[str]:
             "age_days",
             "overdue",
         ],
-    )
-    return lines
+    ),
+)
 
 
-def _hazard_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['open_count']} open hazardous lots as of {report['as_of']};"
-        f" {report['overdue_count']} stored past {report['max_storage_days']} days"
-    ]
-    lines += table(
-        list(report["lots"]),
+_hazard_lines = _cf.report_lines(
+    "{open_count} open hazardous lots as of {as_of}; {overdue_count} stored past "
+    "{max_storage_days} days",
+    (
+        "lots",
         [
             "lot",
             "batch",
@@ -141,24 +124,19 @@ def _hazard_lines(report: Payload) -> list[str]:
             "age_days",
             "overdue",
         ],
-    )
-    return lines
+    ),
+)
 
 
-def _summary_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['batch_count']} batches, {report['unit_count']} units,"
-        f" {report['input_kg']} kg input, {report['recovered_kg']} kg recovered"
-        f" ({report['recovery_rate_bp']} bp);"
-        f" {report['certificates']} certificates,"
-        f" {report['open_hazardous_lots']} open hazardous lots,"
-        f" {report['open_custody']} open custody transfers"
-    ]
-    lines += table(
-        list(report["by_source_kind"]),
+_summary_lines = _cf.report_lines(
+    "{batch_count} batches, {unit_count} units, {input_kg} kg input, {recovered_kg} kg "
+    "recovered ({recovery_rate_bp} bp); {certificates} certificates, {open_hazardous_lots} "
+    "open hazardous lots, {open_custody} open custody transfers",
+    (
+        "by_source_kind",
         ["source_kind", "batch_count", "input_kg", "recovered_kg", "recovery_rate_bp"],
-    )
-    return lines
+    ),
+)
 
 
 def _recovery_group(sub: SubParsers) -> None:
@@ -191,7 +169,7 @@ def _recovery_group(sub: SubParsers) -> None:
                         conv=opt(money("price_per_tonne"), None),
                     ),
                     _F("--value", kw="value_cents", conv=opt(money("value"), None)),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -202,21 +180,27 @@ def _recovery_group(sub: SubParsers) -> None:
                 recycling_ops.list_recoveries,
                 (
                     _BATCH_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _CONTRACT_FILTER,
                     _F("--material", choices=recycling.MATERIALS),
                     _F("--disposition", choices=recycling_ops.DISPOSITIONS),
                     _F("--status", choices=recycling_ops.RECOVERY_STATUSES),
                 ),
             ),
-            _R("show", "show one recovery record", *unit, recycling_ops.get_recovery, _CODE_ONLY),
+            _R(
+                "show",
+                "show one recovery record",
+                *unit,
+                recycling_ops.get_recovery,
+                _cf.CODE_ONLY_FIELDS,
+            ),
             _cf.status_leaf(
                 "status",
                 "recorded/verified/rejected (second person)",
                 "material_recovery",
                 recycling_ops.set_recovery_status,
                 recycling_ops.RECOVERY_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
             lines_report_command(
                 "rate",
@@ -224,7 +208,7 @@ def _recovery_group(sub: SubParsers) -> None:
                 "recovery_rate",
                 recycling_reports.recovery_rate,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _CONTRACT_FILTER,
                     _F("--source-kind", choices=recycling.SOURCE_KINDS),
                     _F(
@@ -267,7 +251,7 @@ def _custody_group(sub: SubParsers) -> None:
                     ),
                     _F("--vehicle-ref", conv=or_empty),
                     _F("--seal-ref", conv=or_empty),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -278,7 +262,7 @@ def _custody_group(sub: SubParsers) -> None:
                 recycling_custody.list_custody,
                 (
                     _BATCH_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _CONTRACT_FILTER,
                     _F("--status", choices=recycling_custody.CUSTODY_STATUSES),
                 ),
@@ -288,7 +272,7 @@ def _custody_group(sub: SubParsers) -> None:
                 "show one custody transfer",
                 *unit,
                 recycling_custody.get_custody,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _cf.status_leaf(
                 "status",
@@ -297,7 +281,7 @@ def _custody_group(sub: SubParsers) -> None:
                 recycling_custody.set_custody_status,
                 recycling_custody.CUSTODY_STATUSES,
                 (
-                    _ON,
+                    _cf.ON_FIELD,
                     _F(
                         "--received-mass-kg",
                         kw="received_mass_grams",
@@ -314,7 +298,7 @@ def _custody_group(sub: SubParsers) -> None:
                 (
                     _F("--as-of", **REQ),
                     _F("--max-days", type=int, default=30),
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                 ),
                 _custody_lines,
                 negative="overdue_found",
@@ -343,7 +327,7 @@ def _hazard_group(sub: SubParsers) -> None:
                     _F("--containment", choices=recycling_haz.CONTAINMENTS, **REQ),
                     _F("--storage-location", **REQ),
                     _F("--identified-on", **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -354,19 +338,25 @@ def _hazard_group(sub: SubParsers) -> None:
                 recycling_haz.list_hazards,
                 (
                     _BATCH_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--hazard-class", choices=recycling_haz.HAZARD_CLASSES),
                     _F("--status", choices=recycling_haz.HAZARD_STATUSES),
                 ),
             ),
-            _R("show", "show one hazardous lot", *unit, recycling_haz.get_hazard, _CODE_ONLY),
+            _R(
+                "show",
+                "show one hazardous lot",
+                *unit,
+                recycling_haz.get_hazard,
+                _cf.CODE_ONLY_FIELDS,
+            ),
             _cf.status_leaf(
                 "status",
                 "identified/contained/in_transit/treated/disposed/quarantined",
                 "hazardous_lot",
                 recycling_haz.set_hazard_status,
                 recycling_haz.HAZARD_STATUSES,
-                (_ON, _F("--disposal-ref", conv=or_empty)),
+                (_cf.ON_FIELD, _F("--disposal-ref", conv=or_empty)),
             ),
             lines_report_command(
                 "summary",
@@ -376,7 +366,7 @@ def _hazard_group(sub: SubParsers) -> None:
                 (
                     _F("--as-of", **REQ),
                     _F("--max-storage-days", type=int, default=180),
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                 ),
                 _hazard_lines,
                 negative="overdue_found",
@@ -402,7 +392,7 @@ def _cert_group(sub: SubParsers) -> None:
                     _BATCH_REQ,
                     _F("--issuer", **REQ),
                     _F("--issued-on", **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -413,26 +403,32 @@ def _cert_group(sub: SubParsers) -> None:
                 recycling_certs.list_certs,
                 (
                     _BATCH_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _CONTRACT_FILTER,
                     _F("--status", choices=recycling_certs.CERT_STATUSES),
                 ),
             ),
-            _R("show", "show one certificate", *unit, recycling_certs.get_cert, _CODE_ONLY),
+            _R(
+                "show",
+                "show one certificate",
+                *unit,
+                recycling_certs.get_cert,
+                _cf.CODE_ONLY_FIELDS,
+            ),
             _cf.status_leaf(
                 "status",
                 "issued/verified/revoked (second person, reason to revoke)",
                 "recycled_certificate",
                 recycling_certs.set_cert_status,
                 recycling_certs.CERT_STATUSES,
-                (_ON, _F("--reason", conv=or_empty)),
+                (_cf.ON_FIELD, _F("--reason", conv=or_empty)),
             ),
             lines_report_command(
                 "summary",
                 "fleet circularity summary by source kind and status",
                 "circularity_summary",
                 recycling_reports.circularity_summary,
-                (_SITE_FILTER, *FROM_TO_FIELDS),
+                (_cf.SITE_FILTER_FIELD, *FROM_TO_FIELDS),
                 _summary_lines,
             ),
         ),

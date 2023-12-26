@@ -10,7 +10,6 @@ from solvara import (
     noise_reports,
 )
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
@@ -55,24 +54,15 @@ _READING: Columns = [
     "status",
     "exceedance_status",
 ]
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
-_SITE_REQ = _F("--site", kw="site_code", **REQ)
-_SITE_FILTER = _F("--site", kw="site_code")
 _RECEPTOR_REQ = _F("--receptor", kw="receptor_code", **REQ)
 _RECEPTOR_FILTER = _F("--receptor", kw="receptor_code")
 
 
-def _compliance_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['noncompliant_count']} of {report['receptor_count']} receptors"
-        f" non-compliant as of {report['as_of']};"
-        f" {report['open_exceedances']} open exceedances,"
-        f" {report['overdue_complaints']} overdue complaints"
-    ]
-    lines += table(
-        list(report["receptors"]),
+_compliance_lines = _cf.report_lines(
+    "{noncompliant_count} of {receptor_count} receptors non-compliant as of {as_of}; "
+    "{open_exceedances} open exceedances, {overdue_complaints} overdue complaints",
+    (
+        "receptors",
         [
             "receptor",
             "site",
@@ -85,36 +75,29 @@ def _compliance_lines(report: Payload) -> list[str]:
             "open_complaints",
             "compliant",
         ],
-    )
-    return lines
+    ),
+)
 
 
-def _summary_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['validated_count']} validated readings,"
-        f" {report['exceedance_count']} exceedances"
-        f" ({report['exceedance_rate_bp']} bp), worst margin"
-        f" {report['worst_margin_dba']} dB(A), mean model bias"
-        f" {report['mean_model_bias_dba']} dB(A)"
-    ]
-    lines += table(
-        list(report["by_period"]),
+_summary_lines = _cf.report_lines(
+    "{validated_count} validated readings, {exceedance_count} exceedances "
+    "({exceedance_rate_bp} bp), worst margin {worst_margin_dba} dB(A), mean model bias "
+    "{mean_model_bias_dba} dB(A)",
+    (
+        "by_period",
         ["group", "validated_count", "exceedance_count", "exceedance_rate_bp", "worst_margin_dba"],
-    )
-    lines += table(
-        list(report["by_site"]),
+    ),
+    (
+        "by_site",
         ["group", "validated_count", "exceedance_count", "open_exceedances", "worst_margin_dba"],
-    )
-    return lines
+    ),
+)
 
 
-def _register_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['count']} exceedances, {report['open_count']} open,"
-        f" worst margin {report['worst_margin_dba']} dB(A)"
-    ]
-    lines += table(
-        list(report["entries"]),
+_register_lines = _cf.report_lines(
+    "{count} exceedances, {open_count} open, worst margin {worst_margin_dba} dB(A)",
+    (
+        "entries",
         [
             "date",
             "code",
@@ -125,8 +108,8 @@ def _register_lines(report: Payload) -> list[str]:
             "margin_dba",
             "exceedance_status",
         ],
-    )
-    return lines
+    ),
+)
 
 
 def _receptor_group(sub: SubParsers) -> None:
@@ -143,14 +126,14 @@ def _receptor_group(sub: SubParsers) -> None:
                 noise.add_receptor,
                 (
                     _F("code"),
-                    _SITE_REQ,
+                    _cf.SITE_FIELD,
                     _F("--turbine", kw="asset_code", **REQ),
                     _F("--kind", choices=noise.RECEPTOR_KINDS, **REQ),
                     _F("--name", **REQ),
                     _F("--distance-m", type=int, **REQ),
                     _F("--bearing-deg", kw="bearing_tenths", conv=tenths("bearing_deg"), **REQ),
                     _F("--households", type=int, default=1),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -160,13 +143,19 @@ def _receptor_group(sub: SubParsers) -> None:
                 _RECEPTOR,
                 noise.list_receptors,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--turbine", kw="asset_code"),
                     _F("--status", choices=noise.RECEPTOR_STATUSES),
                     _F("--kind", choices=noise.RECEPTOR_KINDS),
                 ),
             ),
-            _R("show", "show one sensitive receptor", *unit, noise.get_receptor, _CODE_ONLY),
+            _R(
+                "show",
+                "show one sensitive receptor",
+                *unit,
+                noise.get_receptor,
+                _cf.CODE_ONLY_FIELDS,
+            ),
             _cf.status_leaf(
                 "status",
                 "active/unoccupied/retired",
@@ -179,7 +168,7 @@ def _receptor_group(sub: SubParsers) -> None:
                 "per-receptor compliance; exit 1 while any receptor is non-compliant",
                 "compliance_report",
                 noise_reports.compliance_report,
-                (_SITE_FILTER, _RECEPTOR_FILTER, _F("--as-of"), _F("--year", type=int)),
+                (_cf.SITE_FILTER_FIELD, _RECEPTOR_FILTER, _F("--as-of"), _F("--year", type=int)),
                 _compliance_lines,
                 negative="noncompliant_found",
             ),
@@ -217,7 +206,7 @@ def _noise_group(sub: SubParsers) -> None:
                         kw="tonal_penalty_tenths",
                         conv=opt(tenths("tonal_penalty_dba"), 0),
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -228,19 +217,25 @@ def _noise_group(sub: SubParsers) -> None:
                 noise_limits.list_limits,
                 (
                     _RECEPTOR_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=noise_limits.LIMIT_STATUSES),
                     _F("--period", choices=noise.PERIODS),
                 ),
             ),
-            _R("limit-show", "show one noise limit", *limit, noise_limits.get_limit, _CODE_ONLY),
+            _R(
+                "limit-show",
+                "show one noise limit",
+                *limit,
+                noise_limits.get_limit,
+                _cf.CODE_ONLY_FIELDS,
+            ),
             _cf.status_leaf(
                 "limit-status",
                 "draft/active (second person)/superseded/expired",
                 "noise_limit",
                 noise_limits.set_limit_status,
                 noise_limits.LIMIT_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
             _E(
                 "reading-add",
@@ -271,7 +266,7 @@ def _noise_group(sub: SubParsers) -> None:
                         kw="wind_bearing_tenths",
                         conv=opt(tenths("wind_bearing_deg"), None),
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -282,7 +277,7 @@ def _noise_group(sub: SubParsers) -> None:
                 noise_readings.list_readings,
                 (
                     _RECEPTOR_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=noise_readings.READING_STATUSES),
                     _F("--period", choices=noise.PERIODS),
                     _F("--exceedance-status", choices=noise_readings.EXCEEDANCE_STATUSES),
@@ -293,7 +288,7 @@ def _noise_group(sub: SubParsers) -> None:
                 "show one noise reading",
                 *reading,
                 noise_readings.get_reading,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _cf.status_leaf(
                 "reading-status",
@@ -301,7 +296,7 @@ def _noise_group(sub: SubParsers) -> None:
                 "noise_reading",
                 noise_readings.set_reading_status,
                 noise_readings.READING_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
             _cf.status_command(
                 "exceedance",
@@ -313,7 +308,7 @@ def _noise_group(sub: SubParsers) -> None:
                 (
                     _F("code"),
                     _F("status", choices=noise_readings.EXCEEDANCE_ACTIONS),
-                    _ON,
+                    _cf.ON_FIELD,
                 ),
             ),
             lines_report_command(
@@ -322,7 +317,7 @@ def _noise_group(sub: SubParsers) -> None:
                 "noise_summary",
                 noise_reports.noise_summary,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _RECEPTOR_FILTER,
                     _F("--period", choices=noise.PERIODS),
                     *FROM_TO_FIELDS,
@@ -336,7 +331,7 @@ def _noise_group(sub: SubParsers) -> None:
                 "exceedance_register",
                 noise_reports.exceedance_register,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _RECEPTOR_FILTER,
                     _F("--exceedance-status", choices=noise_readings.EXCEEDANCE_STATUSES),
                     *FROM_TO_FIELDS,

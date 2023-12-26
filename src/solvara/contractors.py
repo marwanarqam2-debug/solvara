@@ -23,11 +23,7 @@ from solvara.units import optional_bp, require_non_negative
 
 CONTRACTOR_KINDS = ("oem", "epc", "om_provider", "specialist", "general")
 CONTRACTOR_STATUSES = ("active", "suspended", "terminated")
-CONTRACTOR_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "active": ("suspended", "terminated"),
-    "suspended": ("active", "terminated"),
-    "terminated": (),
-}
+CONTRACTOR_TRANSITIONS = entity.ACTIVE_SUSPENDED_LIFECYCLE
 ASSIGNMENT_ROLES = ("lead", "support", "specialist", "supervisor")
 ASSIGNMENT_STATUSES = ("active", "completed", "cancelled")
 

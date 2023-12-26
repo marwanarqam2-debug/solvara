@@ -65,6 +65,7 @@ from solvara import (
     cli_sites,
     cli_soiling,
     cli_telemetry,
+    cli_tidal,
     cli_topology,
     cli_training,
     cli_warranty_env,
@@ -136,6 +137,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_marine.register,
     cli_geothermal.register,
     cli_soiling.register,
+    cli_tidal.register,
 )
 
 
@@ -372,6 +374,12 @@ _MUTATING_BY_GROUP: dict[str, tuple[str, ...]] = {
     "cleancampaign": ("add", "status"),
     "trackerfleet": ("add", "status"),
     "stowevent": ("add", "status"),
+    "tidaldevice": ("add", "status"),
+    "tidalcable": ("add", "status"),
+    "tidalwindow": ("add", "status"),
+    "tidaloutput": ("add", "status"),
+    "subseainspect": ("add", "status"),
+    "marineclean": ("add", "status"),
     "user": ("add", "status"),
     "import": ("",),
     "restore": ("",),

@@ -11,7 +11,6 @@ from solvara import cli_fields as _cf
 from solvara import ldes, ldes_cycles, ldes_dispatch, ldes_reports
 from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.cli_ldes_contracts import register_contracts
-from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
@@ -57,58 +56,31 @@ _DISPATCH: Columns = [
     "fulfilment_bp",
     "settled_usd",
 ]
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
-_SITE_REQ = _F("--site", kw="site_code", **REQ)
-_SITE_FILTER = _F("--site", kw="site_code")
 _UNIT_REQ = _F("--unit", kw="unit_code", **REQ)
 _UNIT_FILTER = _F("--unit", kw="unit_code")
 _REALISED = _F("--realised-kwh", kw="realised_energy_wh", conv=opt(energy("realised_energy"), None))
 
 
-def _fleet_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['unit_count']} units ({report['operating_count']} operating),"
-        f" stored {report['stored_kwh']} of {report['current_capacity_kwh']} kWh"
-        f" ({report['soc_bp']} bp), degraded {report['fleet_degraded_bp']} bp"
-    ]
-    lines += table(
-        list(report["by_kind"]),
-        ["kind", "unit_count", "current_capacity_wh", "stored_wh", "soc_bp"],
-    )
-    lines += table(
-        list(report["units"]),
-        ["code", "site", "kind", "status", "stored_wh", "soc_bp", "degraded_bp"],
-    )
-    return lines
+_fleet_lines = _cf.report_lines(
+    "{unit_count} units ({operating_count} operating), stored {stored_kwh} of "
+    "{current_capacity_kwh} kWh ({soc_bp} bp), degraded {fleet_degraded_bp} bp",
+    ("by_kind", ["kind", "unit_count", "current_capacity_wh", "stored_wh", "soc_bp"]),
+    ("units", ["code", "site", "kind", "status", "stored_wh", "soc_bp", "degraded_bp"]),
+)
 
 
-def _efficiency_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['completed_cycles']} completed cycles: charged"
-        f" {report['charged_wh']} Wh, discharged {report['discharged_wh']} Wh,"
-        f" round-trip {report['round_trip_bp']} bp, losses {report['loss_wh']} Wh"
-    ]
-    lines += table(
-        list(report["by_unit"]),
-        ["unit", "completed_cycles", "charged_wh", "discharged_wh", "round_trip_bp"],
-    )
-    return lines
+_efficiency_lines = _cf.report_lines(
+    "{completed_cycles} completed cycles: charged {charged_wh} Wh, discharged "
+    "{discharged_wh} Wh, round-trip {round_trip_bp} bp, losses {loss_wh} Wh",
+    ("by_unit", ["unit", "completed_cycles", "charged_wh", "discharged_wh", "round_trip_bp"]),
+)
 
 
-def _dispatch_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['completed_count']} completed dispatches: realised"
-        f" {report['realised_wh']} of {report['scheduled_wh']} Wh"
-        f" ({report['fulfilment_bp']} bp), settled {report['settled_usd']} USD,"
-        f" {report['failed_count']} failed"
-    ]
-    lines += table(
-        list(report["by_direction"]),
-        ["direction", "dispatches", "scheduled_wh", "realised_wh"],
-    )
-    return lines
+_dispatch_lines = _cf.report_lines(
+    "{completed_count} completed dispatches: realised {realised_wh} of {scheduled_wh} Wh "
+    "({fulfilment_bp} bp), settled {settled_usd} USD, {failed_count} failed",
+    ("by_direction", ["direction", "dispatches", "scheduled_wh", "realised_wh"]),
+)
 
 
 def _unit_group(sub: SubParsers) -> None:
@@ -125,7 +97,7 @@ def _unit_group(sub: SubParsers) -> None:
                 ldes.add_unit,
                 (
                     _F("code"),
-                    _SITE_REQ,
+                    _cf.SITE_FIELD,
                     _F("--name", **REQ),
                     _F("--kind", choices=ldes.KINDS, **REQ),
                     _F("--medium", choices=ldes.MEDIUMS, **REQ),
@@ -167,7 +139,7 @@ def _unit_group(sub: SubParsers) -> None:
                         **REQ,
                     ),
                     _F("--commissioned-on"),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -177,13 +149,13 @@ def _unit_group(sub: SubParsers) -> None:
                 _UNIT,
                 ldes.list_units,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=ldes.STATUSES),
                     _F("--kind", choices=ldes.KINDS),
                     _F("--medium", choices=ldes.MEDIUMS),
                 ),
             ),
-            _R("show", "show one storage unit", *unit, ldes.get_unit, _CODE_ONLY),
+            _R("show", "show one storage unit", *unit, ldes.get_unit, _cf.CODE_ONLY_FIELDS),
             _cf.status_leaf(
                 "status",
                 "planned/commissioning/operating/maintenance/suspended/retired",
@@ -198,7 +170,7 @@ def _unit_group(sub: SubParsers) -> None:
                 "ldes_fleet",
                 ldes_reports.fleet_report,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=ldes.STATUSES),
                     _F("--kind", choices=ldes.KINDS),
                 ),
@@ -233,7 +205,7 @@ def _cycle_group(sub: SubParsers) -> None:
                         kw="soc_before_bp",
                         conv=opt(percent("soc_before"), None),
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -244,19 +216,19 @@ def _cycle_group(sub: SubParsers) -> None:
                 ldes_cycles.list_cycles,
                 (
                     _UNIT_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=ldes_cycles.CYCLE_STATUSES),
                     _F("--direction", choices=ldes_cycles.DIRECTIONS),
                 ),
             ),
-            _R("show", "show one cycle", *unit, ldes_cycles.get_cycle, _CODE_ONLY),
+            _R("show", "show one cycle", *unit, ldes_cycles.get_cycle, _cf.CODE_ONLY_FIELDS),
             _cf.status_leaf(
                 "status",
                 "scheduled/active/completed/cancelled/failed",
                 "ldes_cycle",
                 ldes_cycles.set_cycle_status,
                 ldes_cycles.CYCLE_STATUSES,
-                (_REALISED, _NOTE),
+                (_REALISED, _cf.NOTE_FIELD),
             ),
             lines_report_command(
                 "report",
@@ -301,7 +273,7 @@ def _dispatch_group(sub: SubParsers) -> None:
                         conv=opt(_cf.price("price"), 0),
                     ),
                     _F("--contract", kw="contract_code"),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -312,13 +284,15 @@ def _dispatch_group(sub: SubParsers) -> None:
                 ldes_dispatch.list_dispatches,
                 (
                     _UNIT_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--contract", kw="contract_code"),
                     _F("--status", choices=ldes_dispatch.DISPATCH_STATUSES),
                     _F("--direction", choices=ldes_cycles.DIRECTIONS),
                 ),
             ),
-            _R("show", "show one dispatch", *unit, ldes_dispatch.get_dispatch, _CODE_ONLY),
+            _R(
+                "show", "show one dispatch", *unit, ldes_dispatch.get_dispatch, _cf.CODE_ONLY_FIELDS
+            ),
             _cf.status_leaf(
                 "status",
                 "scheduled/dispatched (second person)/completed/cancelled/failed",
@@ -336,7 +310,7 @@ def _dispatch_group(sub: SubParsers) -> None:
                 "scheduled versus realised dispatch; exit 1 on failures",
                 "ldes_dispatch_report",
                 ldes_reports.dispatch_report,
-                (_UNIT_FILTER, _SITE_FILTER, *FROM_TO_FIELDS),
+                (_UNIT_FILTER, _cf.SITE_FILTER_FIELD, *FROM_TO_FIELDS),
                 _dispatch_lines,
                 negative="attention",
             ),

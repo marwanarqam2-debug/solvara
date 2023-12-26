@@ -5,7 +5,6 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import soiling, soiling_reports
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
@@ -45,44 +44,35 @@ _MEASUREMENT: Columns = [
     "status",
     "verified_by",
 ]
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
-_SITE_FILTER = _F("--site", kw="site_code")
 _STATION_FILTER = _F("--station", kw="station_code")
 
 
-def _loss_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"{report['verified_measurements']} verified measurements, mean loss"
-        f" {report['mean_loss_bp']} bp, max {report['max_loss_bp']} bp,"
-        f" lost {report['lost_yield_kwh']} kWh;"
-        f" {report['exceedance_count']} above trigger",
-        (
-            list(report["by_station"]),
-            ["station", "site", "measurements", "mean_loss_bp", "max_loss_bp", "exceedance_count"],
-        ),
-    )
+_loss_lines = _cf.report_lines(
+    "{verified_measurements} verified measurements, mean loss {mean_loss_bp} bp, max "
+    "{max_loss_bp} bp, lost {lost_yield_kwh} kWh; {exceedance_count} above trigger",
+    (
+        "by_station",
+        ["station", "site", "measurements", "mean_loss_bp", "max_loss_bp", "exceedance_count"],
+    ),
+)
 
 
-def _due_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"{report['due_count']} of {report['station_count']} active stations due"
-        f" for cleaning as of {report['as_of']};"
-        f" {report['unmeasured_count']} unmeasured",
-        (
-            list(report["stations"]),
-            [
-                "station",
-                "site",
-                "trigger_loss_bp",
-                "latest_loss_bp",
-                "days_since_measurement",
-                "cleaned_since",
-                "due",
-            ],
-        ),
-    )
+_due_lines = _cf.report_lines(
+    "{due_count} of {station_count} active stations due for cleaning as of {as_of}; "
+    "{unmeasured_count} unmeasured",
+    (
+        "stations",
+        [
+            "station",
+            "site",
+            "trigger_loss_bp",
+            "latest_loss_bp",
+            "days_since_measurement",
+            "cleaned_since",
+            "due",
+        ],
+    ),
+)
 
 
 def _station_group(sub: SubParsers) -> None:
@@ -115,7 +105,7 @@ def _station_group(sub: SubParsers) -> None:
                         **REQ,
                     ),
                     _F("--asset", kw="asset_code"),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -125,12 +115,14 @@ def _station_group(sub: SubParsers) -> None:
                 _STATION,
                 soiling.list_stations,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=soiling.STATION_STATUSES),
                     _F("--kind", choices=soiling.STATION_KINDS),
                 ),
             ),
-            _R("show", "show one soiling station", *unit, soiling.get_station, _CODE_ONLY),
+            _R(
+                "show", "show one soiling station", *unit, soiling.get_station, _cf.CODE_ONLY_FIELDS
+            ),
             _cf.status_leaf(
                 "status",
                 "draft/active/suspended/retired",
@@ -143,7 +135,7 @@ def _station_group(sub: SubParsers) -> None:
                 "active stations at/above trigger with no cleaning since",
                 "cleaning_due",
                 soiling_reports.cleaning_due_report,
-                (_F("--as-of", **REQ), _SITE_FILTER, _STATION_FILTER),
+                (_F("--as-of", **REQ), _cf.SITE_FILTER_FIELD, _STATION_FILTER),
                 _due_lines,
                 negative="has_due",
             ),
@@ -192,7 +184,7 @@ def _measurement_group(sub: SubParsers) -> None:
                         **REQ,
                     ),
                     _F("--method", choices=soiling.MEASUREMENT_METHODS, **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -203,7 +195,7 @@ def _measurement_group(sub: SubParsers) -> None:
                 soiling.list_measurements,
                 (
                     _STATION_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=soiling.MEASUREMENT_STATUSES),
                     _F("--method", choices=soiling.MEASUREMENT_METHODS),
                 ),
@@ -213,7 +205,7 @@ def _measurement_group(sub: SubParsers) -> None:
                 "show one soiling measurement",
                 *unit,
                 soiling.get_measurement,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _cf.status_leaf(
                 "status",
@@ -221,7 +213,7 @@ def _measurement_group(sub: SubParsers) -> None:
                 "soiling_measurement",
                 soiling.set_measurement_status,
                 soiling.MEASUREMENT_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
             lines_report_command(
                 "loss-report",
@@ -229,7 +221,7 @@ def _measurement_group(sub: SubParsers) -> None:
                 "soiling_loss",
                 soiling_reports.loss_report,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _STATION_FILTER,
                     _F("--from", dest="from_on", kw="from_on"),
                     _F("--to", dest="to_on", kw="to_on"),

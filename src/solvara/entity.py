@@ -22,6 +22,12 @@ from solvara.entity_decisions import (
     confirmed_lifecycle as confirmed_lifecycle,
 )
 from solvara.entity_decisions import (
+    count_flag as count_flag,
+)
+from solvara.entity_decisions import (
+    count_where as count_where,
+)
+from solvara.entity_decisions import (
     grouped_rows as grouped_rows,
 )
 from solvara.entity_decisions import (
@@ -29,6 +35,9 @@ from solvara.entity_decisions import (
 )
 from solvara.entity_decisions import (
     second_person_dated_status as second_person_dated_status,
+)
+from solvara.entity_decisions import (
+    total_of as total_of,
 )
 from solvara.entity_decisions import (
     two_state_status as two_state_status,
@@ -423,6 +432,56 @@ DRAFT_LIFECYCLE: dict[str, tuple[str, ...]] = {
     "suspended": ("active", "terminated"),
     "expired": (),
     "terminated": (),
+}
+
+# Further lifecycles shared verbatim by several registers, declared
+# once so a state-machine change cannot drift between domains that
+# promise the same moves (plots/portfolios/plants/stations, verified
+# readings, planned equipment, confirmed ledgers, work orders).
+DRAFT_ACTIVE_LIFECYCLE: dict[str, tuple[str, ...]] = {
+    "draft": ("active", "retired"),
+    "active": ("suspended", "retired"),
+    "suspended": ("active", "retired"),
+    "retired": (),
+}
+RECORDED_VERIFIED_LIFECYCLE: dict[str, tuple[str, ...]] = {
+    "recorded": ("verified", "void"),
+    "verified": (),
+    "void": (),
+}
+PLANNED_ACTIVE_LIFECYCLE: dict[str, tuple[str, ...]] = {
+    "planned": ("active", "retired"),
+    "active": ("maintenance", "retired"),
+    "maintenance": ("active", "retired"),
+    "retired": (),
+}
+ACTIVE_SUSPENDED_LIFECYCLE: dict[str, tuple[str, ...]] = {
+    "active": ("suspended", "terminated"),
+    "suspended": ("active", "terminated"),
+    "terminated": (),
+}
+CONFIRMED_LOCKED_LIFECYCLE: dict[str, tuple[str, ...]] = {
+    "draft": ("confirmed",),
+    "confirmed": ("locked",),
+    "locked": (),
+}
+CONFIRMED_SETTLED_LIFECYCLE: dict[str, tuple[str, ...]] = {
+    "draft": ("confirmed", "void"),
+    "confirmed": ("settled", "void"),
+    "settled": (),
+    "void": (),
+}
+CONFIRMED_VOID_LIFECYCLE: dict[str, tuple[str, ...]] = {
+    "draft": ("confirmed", "void"),
+    "confirmed": (),
+    "void": (),
+}
+PLANNED_WORK_LIFECYCLE: dict[str, tuple[str, ...]] = {
+    "planned": ("approved", "cancelled"),
+    "approved": ("in_progress", "cancelled"),
+    "in_progress": ("completed", "cancelled"),
+    "completed": (),
+    "cancelled": (),
 }
 
 

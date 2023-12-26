@@ -84,6 +84,38 @@ Keep a Changelog; versions follow semantic versioning.
   and carbon/agrivoltaic/soiling report lines share
   `cli_fields.headline_lines`. No command-surface change.
 
+## [0.49.0] - 2023-12-24
+
+### Added
+
+- Wave and tidal energy (schema v42): tidal turbines and wave
+  devices carrying an exact operating envelope (cut-in, rated and
+  cut-out resource), availability target and marine-growth cleaning
+  trigger; subsea export/array cables, umbilicals and mooring
+  lines with kind-specific voltage/burial rules; tidal-cycle
+  generation windows by phase and spring/neap regime, forecast
+  against second-person-closed actuals with envelope and nameplate
+  caps; metered output with gross/parasitic energy and
+  available/resource minutes, verified second-person, so
+  availability is judged against the resource; mooring, cable and
+  device subsea inspections completed second-person with growth,
+  exposure, finding and next-due date; marine-growth cleaning
+  approved second-person and completed by a third hand with exact
+  actuals; and availability, resource-forecast, inspection,
+  cleaning-due and fleet-summary reporting.
+
+### Changed
+
+- Consolidated repeated CLI/report boilerplate with no
+  command-surface change: report text lines are now declared with
+  `cli_fields.report_lines` (headline template plus tables) across
+  the report commands, the shared note/on/code/site field specs
+  live once in `cli_fields`, identical register lifecycles share
+  transition maps from `entity`, and report totals/counts and the
+  site-filter parameter pair are shared helpers
+  (`entity.total_of`/`count_flag`/`count_where`,
+  `sites.site_filter_params`).
+
 ## [0.40.0] - 2023-12-24
 
 ### Added

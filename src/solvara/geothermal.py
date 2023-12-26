@@ -32,12 +32,7 @@ WELL_STATUSES = (
     "workover",
     "abandoned",
 )
-PLANT_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("active", "retired"),
-    "active": ("suspended", "retired"),
-    "suspended": ("active", "retired"),
-    "retired": (),
-}
+PLANT_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 # Workover is entered and left only through a workover record, so
 # the well can never claim to be under intervention without one.
 WELL_TRANSITIONS: dict[str, tuple[str, ...]] = {

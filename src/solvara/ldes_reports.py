@@ -39,9 +39,9 @@ def fleet_report(
     """Fleet inventory, degradation and augmentation pipeline."""
     sites.check_site_filter(store, site_code)
     units = list_units(store, site_code=site_code, status=status, kind=kind)
-    capacity = sum(int(u["current_capacity_wh"]) for u in units)
-    nameplate = sum(int(u["nameplate_capacity_wh"]) for u in units)
-    stored = sum(int(u["stored_wh"]) for u in units)
+    capacity = entity.total_of(units, "current_capacity_wh")
+    nameplate = entity.total_of(units, "nameplate_capacity_wh")
+    stored = entity.total_of(units, "stored_wh")
     operating = [u for u in units if u["status"] == "operating"]
     attention_units = [
         str(u["code"])
@@ -59,14 +59,14 @@ def fleet_report(
     )
 
     def totals(rows: list[Payload]) -> dict[str, object]:
-        cap = sum(int(r["current_capacity_wh"]) for r in rows)
-        sto = sum(int(r["stored_wh"]) for r in rows)
+        cap = entity.total_of(rows, "current_capacity_wh")
+        sto = entity.total_of(rows, "stored_wh")
         return {
             "unit_count": len(rows),
             "current_capacity_wh": cap,
             "stored_wh": sto,
             "soc_bp": ratio_bp(sto, cap),
-            "discharge_power_w": sum(int(r["discharge_power_w"]) for r in rows),
+            "discharge_power_w": entity.total_of(rows, "discharge_power_w"),
         }
 
     return {
@@ -79,10 +79,10 @@ def fleet_report(
         "stored_kwh": format_kwh(stored),
         "soc_bp": ratio_bp(stored, capacity),
         "fleet_degraded_bp": ratio_bp(nameplate - capacity, nameplate),
-        "charge_power_w": sum(int(u["charge_power_w"]) for u in units),
-        "discharge_power_w": sum(int(u["discharge_power_w"]) for u in units),
-        "contracted_power_w": sum(int(u["contracted_power_w"]) for u in units),
-        "live_cycles": sum(int(u["live_cycles"]) for u in units),
+        "charge_power_w": entity.total_of(units, "charge_power_w"),
+        "discharge_power_w": entity.total_of(units, "discharge_power_w"),
+        "contracted_power_w": entity.total_of(units, "contracted_power_w"),
+        "live_cycles": entity.total_of(units, "live_cycles"),
         "open_augmentations": int(pipeline["open_works"]),
         "open_augmentation_cost_cents": int(pipeline["open_cost_cents"]),
         "by_kind": entity.grouped_rows(units, "kind", totals),
@@ -129,7 +129,7 @@ def efficiency_report(
         discharged = sum(
             int(c["realised_energy_wh"]) for c in cycles if c["direction"] == "discharge"
         )
-        planned = sum(int(c["planned_energy_wh"]) for c in cycles)
+        planned = entity.total_of(cycles, "planned_energy_wh")
         realised = charged + discharged
         return {
             "completed_cycles": len(cycles),
@@ -194,10 +194,10 @@ def dispatch_report(
         (unit_filter, unit_filter, site_filter, site_filter, start, start, end, end),
     )
     completed = [r for r in rows if r["status"] == "completed"]
-    scheduled = sum(int(r["scheduled_energy_wh"]) for r in completed)
-    realised = sum(int(r["realised_energy_wh"] or 0) for r in completed)
-    settled = sum(int(r["settled_milli_cents"] or 0) for r in completed)
-    failed = sum(1 for r in rows if r["status"] == "failed")
+    scheduled = entity.total_of(completed, "scheduled_energy_wh")
+    realised = entity.total_of(completed, "realised_energy_wh")
+    settled = entity.total_of(completed, "settled_milli_cents")
+    failed = entity.count_where(rows, "status", "failed")
     fulfilment = ratio_bp(realised, scheduled)
     return {
         "dispatch_count": len(rows),
@@ -210,7 +210,7 @@ def dispatch_report(
         "variance_bp": ratio_bp(realised - scheduled, scheduled),
         "settled_milli_cents": settled,
         "settled_usd": format_cents(half_up_div(settled, 1_000)),
-        "deviation_count": sum(1 for r in completed if r["deviation_note"]),
+        "deviation_count": entity.count_flag(completed, "deviation_note"),
         "by_direction": entity.grouped_rows(
             [
                 {
@@ -223,8 +223,8 @@ def dispatch_report(
             "direction",
             lambda rs: {
                 "dispatches": len(rs),
-                "scheduled_wh": sum(int(r["scheduled_energy_wh"]) for r in rs),
-                "realised_wh": sum(int(r["realised_energy_wh"]) for r in rs),
+                "scheduled_wh": entity.total_of(rs, "scheduled_energy_wh"),
+                "realised_wh": entity.total_of(rs, "realised_energy_wh"),
             },
         ),
         "attention": failed > 0
@@ -257,9 +257,9 @@ def contract_report(
             " ORDER BY ends_on, code",
             (unit["id"],),
         )
-        power = sum(int(c["contracted_power_w"]) for c in contracts)
-        capacity = sum(int(c["contracted_capacity_wh"]) for c in contracts)
-        monthly_fee += sum(int(c["monthly_fee_cents"]) for c in contracts)
+        power = entity.total_of(contracts, "contracted_power_w")
+        capacity = entity.total_of(contracts, "contracted_capacity_wh")
+        monthly_fee += entity.total_of(contracts, "monthly_fee_cents")
         cover.append(
             {
                 "unit": unit["code"],
@@ -294,7 +294,7 @@ def contract_report(
         "as_of": day.isoformat(),
         "within_days": within_days,
         "unit_count": len(cover),
-        "active_contracts": sum(int(c["active_contracts"]) for c in cover),
+        "active_contracts": entity.total_of(cover, "active_contracts"),
         "monthly_fee_cents": monthly_fee,
         "monthly_fee": format_cents(monthly_fee),
         "annual_fee_cents": monthly_fee * 12,

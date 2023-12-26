@@ -31,13 +31,13 @@ def _counted_production(
 
 
 def _production_totals(rows: list[Payload]) -> dict[str, int | None]:
-    kg = sum(int(row["hydrogen_kg_milli"]) for row in rows)
-    kwh = sum(int(row["electricity_kwh"]) for row in rows)
+    kg = entity.total_of(rows, "hydrogen_kg_milli")
+    kwh = entity.total_of(rows, "electricity_kwh")
     return {
         "records": len(rows),
         "hydrogen_kg_milli": kg,
         "electricity_kwh": kwh,
-        "water_litres": sum(int(row["water_litres"]) for row in rows),
+        "water_litres": entity.total_of(rows, "water_litres"),
         "specific_milli_kwh_per_kg": hydrogen.specific_milli(kwh, kg) if kg else None,
     }
 
@@ -76,8 +76,8 @@ def hydrogen_summary(
     unit_rows = entity.grouped_rows(counted, "electrolyser", unit_totals)
 
     def site_totals(rows: list[Payload]) -> dict[str, object]:
-        capacity = sum(int(v["capacity_kg_milli"]) for v in rows)
-        inventory = sum(int(v["inventory_kg_milli"]) for v in rows)
+        capacity = entity.total_of(rows, "capacity_kg_milli")
+        inventory = entity.total_of(rows, "inventory_kg_milli")
         return {
             "fill_bp": ratio_bp(inventory, capacity),
             "headroom_kg_milli": capacity - inventory,
@@ -97,9 +97,9 @@ def hydrogen_summary(
         **overall,
         "hydrogen_kg": format_milliunits(int(overall["hydrogen_kg_milli"] or 0)),
         "draft_records": len(drafts),
-        "draft_hydrogen_kg_milli": sum(int(row["hydrogen_kg_milli"]) for row in drafts),
-        "inventory_kg_milli": sum(int(row["inventory_kg_milli"]) for row in site_rows),
-        "capacity_kg_milli": sum(int(row["capacity_kg_milli"]) for row in site_rows),
+        "draft_hydrogen_kg_milli": entity.total_of(drafts, "hydrogen_kg_milli"),
+        "inventory_kg_milli": entity.total_of(site_rows, "inventory_kg_milli"),
+        "capacity_kg_milli": entity.total_of(site_rows, "capacity_kg_milli"),
         "trend": trend,
         "electrolysers": unit_rows,
         "sites": site_rows,
@@ -178,8 +178,8 @@ def inventory_report(
             }
         )
     rows.sort(key=lambda row: (-int(row["fill_bp"] or 0), str(row["storage"])))
-    capacity = sum(int(row["capacity_kg_milli"]) for row in rows)
-    inventory = sum(int(row["inventory_kg_milli"]) for row in rows)
+    capacity = entity.total_of(rows, "capacity_kg_milli")
+    inventory = entity.total_of(rows, "inventory_kg_milli")
     return {
         "as_of": day.isoformat(),
         "site": site_code,
@@ -190,8 +190,8 @@ def inventory_report(
         "inventory_kg": format_milliunits(inventory),
         "headroom_kg_milli": capacity - inventory,
         "fill_bp": ratio_bp(inventory, capacity),
-        "stale_count": sum(1 for row in rows if row["stale"]),
-        "nearly_full_count": sum(1 for row in rows if row["nearly_full"]),
+        "stale_count": entity.count_flag(rows, "stale"),
+        "nearly_full_count": entity.count_flag(rows, "nearly_full"),
         "attention": any(row["stale"] or row["nearly_full"] for row in rows),
         "vessels": rows,
     }
@@ -239,8 +239,8 @@ def outlier_report(
         "threshold_bp": threshold_bp,
         "examined": len(examined),
         "outlier_count": len(rows),
-        "above_count": sum(1 for row in rows if row["direction"] == "above"),
-        "below_count": sum(1 for row in rows if row["direction"] == "below"),
+        "above_count": entity.count_where(rows, "direction", "above"),
+        "below_count": entity.count_where(rows, "direction", "below"),
         "outliers_found": bool(rows),
         "outliers": rows,
     }
@@ -326,7 +326,7 @@ def fulfilment_history(store: Store, *, contract_code: str, through: str | None 
             }
         )
         cursor = add_months(cursor, 1)
-    liability = sum(int(row["shortfall_liability_cents"] or 0) for row in months)
+    liability = entity.total_of(months, "shortfall_liability_cents")
     return {
         "contract": contract_code,
         "counterparty": contract["counterparty"],
@@ -334,9 +334,9 @@ def fulfilment_history(store: Store, *, contract_code: str, through: str | None 
         "contract_status": contract["status"],
         "through": through,
         "month_count": len(months),
-        "shortfall_months": sum(1 for row in months if row["shortfall"]),
-        "delivered_kg_milli": sum(int(row["delivered_kg_milli"] or 0) for row in months),
-        "shortfall_kg_milli": sum(int(row["shortfall_kg_milli"] or 0) for row in months),
+        "shortfall_months": entity.count_flag(months, "shortfall"),
+        "delivered_kg_milli": entity.total_of(months, "delivered_kg_milli"),
+        "shortfall_kg_milli": entity.total_of(months, "shortfall_kg_milli"),
         "shortfall_liability_cents": liability,
         "shortfall_liability_usd": format_cents(liability),
         "months": months,

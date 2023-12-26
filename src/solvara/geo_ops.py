@@ -31,18 +31,8 @@ WORKOVER_KINDS = (
     "other",
 )
 WORKOVER_STATUSES = ("planned", "approved", "in_progress", "completed", "cancelled")
-_REINJECTION_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("confirmed", "void"),
-    "confirmed": (),
-    "void": (),
-}
-_WORKOVER_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "planned": ("approved", "cancelled"),
-    "approved": ("in_progress", "cancelled"),
-    "in_progress": ("completed", "cancelled"),
-    "completed": (),
-    "cancelled": (),
-}
+_REINJECTION_TRANSITIONS = entity.CONFIRMED_VOID_LIFECYCLE
+_WORKOVER_TRANSITIONS = entity.PLANNED_WORK_LIFECYCLE
 OPEN_WORKOVER_STATUSES = ("planned", "approved", "in_progress")
 
 _REINJECTION_SELECT = (

@@ -32,12 +32,7 @@ FLEET_STATUSES = ("planned", "active", "maintenance", "retired")
 STOW_REASONS = ("wind", "hail", "snow", "maintenance", "grid")
 STOW_STATUSES = ("active", "completed", "cancelled")
 
-FLEET_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "planned": ("active", "retired"),
-    "active": ("maintenance", "retired"),
-    "maintenance": ("active", "retired"),
-    "retired": (),
-}
+FLEET_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
 STOW_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "active": ("completed", "cancelled"),
     "completed": (),

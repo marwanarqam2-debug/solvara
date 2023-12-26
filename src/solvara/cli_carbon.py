@@ -5,19 +5,21 @@ from __future__ import annotations
 from solvara import carbon, carbon_reports
 from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.cli_fields import (
+    CODE_ONLY_FIELDS,
     FROM_TO_FIELDS,
+    NOTE_FIELD,
     REQ,
+    SITE_FILTER_FIELD,
     entity_command,
     field,
-    headline_lines,
     lines_report_command,
     list_command,
     or_empty,
     read_command,
     report_command,
+    report_lines,
     status_command,
 )
-from solvara.render import Payload
 
 _E, _L, _R, _F = entity_command, list_command, read_command, field
 
@@ -86,62 +88,43 @@ _EMISSIONS: Columns = [
     "created_by",
     "verified_by",
 ]
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
 _QTY = _F("--quantity-tco2e", type=int, **REQ)
 _PROJECT_FILTER = _F("--project", kw="project_code")
-_SITE_FILTER = _F("--site", kw="site_code")
 _BATCH_FILTER = _F("--batch", kw="batch_code")
-_CODE_ONLY = (_F("code"),)
-_CODE_ON = (_F("code"), _ON)
 
 
-def _summary_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"issued {report['issued_tco2e']} tCO2e, available"
-        f" {report['available_tco2e']}, transferred {report['transferred_tco2e']},"
-        f" retired {report['retired_tco2e']} across {report['batch_count']} batches",
-        (list(report["projects"]), ["project", "site", "standard", "status", *_TOTALS]),
-        (list(report["vintages"]), [("vintage_year", "vintage"), *_TOTALS]),
-    )
+_summary_lines = report_lines(
+    "issued {issued_tco2e} tCO2e, available {available_tco2e}, transferred "
+    "{transferred_tco2e}, retired {retired_tco2e} across {batch_count} batches",
+    ("projects", ["project", "site", "standard", "status", *_TOTALS]),
+    ("vintages", [("vintage_year", "vintage"), *_TOTALS]),
+)
 
 
-def _aging_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"{report['batch_count']} live batches holding"
-        f" {report['available_tco2e']} tCO2e as of {report['as_of']}",
-        (
-            list(report["batches"]),
-            [
-                "batch",
-                "project",
-                ("vintage_year", "vintage"),
-                "age_years",
-                "status",
-                ("available_tco2e", "available"),
-            ],
-        ),
-    )
+_aging_lines = report_lines(
+    "{batch_count} live batches holding {available_tco2e} tCO2e as of {as_of}",
+    (
+        "batches",
+        [
+            "batch",
+            "project",
+            ("vintage_year", "vintage"),
+            "age_years",
+            "status",
+            ("available_tco2e", "available"),
+        ],
+    ),
+)
 
 
-def _ledger_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"{report['count']} ledger entries; completed transfers"
-        f" {report['completed_transfer_tco2e']} tCO2e, recorded retirements"
-        f" {report['recorded_retirement_tco2e']} tCO2e",
-        (
-            list(report["entries"]),
-            [
-                "date",
-                "kind",
-                "code",
-                "batch",
-                ("quantity_tco2e", "quantity"),
-                "counterparty",
-                "status",
-            ],
-        ),
-    )
+_ledger_lines = report_lines(
+    "{count} ledger entries; completed transfers {completed_transfer_tco2e} tCO2e, recorded "
+    "retirements {recorded_retirement_tco2e} tCO2e",
+    (
+        "entries",
+        ["date", "kind", "code", "batch", ("quantity_tco2e", "quantity"), "counterparty", "status"],
+    ),
+)
 
 
 def _carbon_group(sub: SubParsers) -> None:
@@ -165,7 +148,7 @@ def _carbon_group(sub: SubParsers) -> None:
                     _F("--vintage-end", type=int, **REQ),
                     _F("--expected-annual-tco2e", type=int, **REQ),
                     _F("--validator", conv=or_empty),
-                    _NOTE,
+                    NOTE_FIELD,
                 ),
             ),
             _L(
@@ -175,7 +158,7 @@ def _carbon_group(sub: SubParsers) -> None:
                 _PROJECT,
                 carbon.list_projects,
                 (
-                    _SITE_FILTER,
+                    SITE_FILTER_FIELD,
                     _F("--status", choices=carbon.PROJECT_STATUSES),
                     _F("--standard", choices=carbon.STANDARDS),
                 ),
@@ -185,7 +168,7 @@ def _carbon_group(sub: SubParsers) -> None:
                 "show one carbon project with credit totals",
                 *project,
                 carbon.get_project,
-                _CODE_ONLY,
+                CODE_ONLY_FIELDS,
             ),
             status_command(
                 "project-status",
@@ -254,7 +237,7 @@ def _credit_group(sub: SubParsers) -> None:
                     _F("--serial-start", type=int, **REQ),
                     _F("--serial-end", type=int, **REQ),
                     _F("--issued-on", **REQ),
-                    _NOTE,
+                    NOTE_FIELD,
                 ),
             ),
             _L(
@@ -265,7 +248,7 @@ def _credit_group(sub: SubParsers) -> None:
                 carbon.list_batches,
                 (
                     _PROJECT_FILTER,
-                    _SITE_FILTER,
+                    SITE_FILTER_FIELD,
                     _F("--status", choices=carbon.BATCH_STATUSES),
                     _F("--vintage-year", type=int),
                 ),
@@ -276,7 +259,7 @@ def _credit_group(sub: SubParsers) -> None:
                 "make an issued batch available for movements",
                 *batch,
                 lambda s, actor, code: carbon.activate_batch(s, actor, code),
-                _CODE_ONLY,
+                CODE_ONLY_FIELDS,
             ),
             _R(
                 "serial",

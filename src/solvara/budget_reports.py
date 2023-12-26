@@ -11,6 +11,7 @@ overspending early pushes the forecast above the budget total.
 
 from __future__ import annotations
 
+from solvara import entity
 from solvara.budgets import (
     BUDGET_CATEGORIES,
     allocations_for,
@@ -74,8 +75,8 @@ def budget_variance(store: Store, code: str, *, as_of: str) -> Payload:
                 "overspent": spent > to_date,
             }
         )
-    allocated_total = sum(int(item["allocated_cents"]) for item in categories)
-    allocated_to_date = sum(int(item["allocated_to_date_cents"]) for item in categories)
+    allocated_total = entity.total_of(categories, "allocated_cents")
+    allocated_to_date = entity.total_of(categories, "allocated_to_date_cents")
     actual_total = sum(actual.values())
     overspent_categories = [item["category"] for item in categories if item["overspent"]]
     return {

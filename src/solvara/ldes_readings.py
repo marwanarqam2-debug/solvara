@@ -23,11 +23,7 @@ from solvara.timeutil import format_instant, now_stamp, parse_instant
 from solvara.units import ratio_bp
 
 READING_STATUSES = ("recorded", "verified", "void")
-READING_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "recorded": ("verified", "void"),
-    "verified": (),
-    "void": (),
-}
+READING_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 
 
 _READING_SELECT = (

@@ -12,7 +12,7 @@ transfers and retirements into one chronological export.
 
 from __future__ import annotations
 
-from solvara import carbon, carbon_ops, emissions
+from solvara import carbon, carbon_ops, emissions, entity
 from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.sites import check_site_filter, require_site_filter
@@ -184,7 +184,7 @@ def aging_report(store: Store, *, as_of: str, min_age_years: int = 0) -> Payload
         "as_of": day.isoformat(),
         "min_age_years": min_age_years,
         "batch_count": len(rows),
-        "available_tco2e": sum(int(row["available_tco2e"]) for row in rows),
+        "available_tco2e": entity.total_of(rows, "available_tco2e"),
         "buckets": buckets,
         "stale": buckets["over_three_years"] > 0,
         "batches": rows,

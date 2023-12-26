@@ -62,22 +62,15 @@ _TRANSFER: Columns = [
     "status",
     "vessel_pob",
 ]
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
-_SITE_FILTER = _F("--site", kw="site_code")
 _VESSEL_REQ = _F("--vessel", kw="vessel_code", **REQ)
 _VESSEL_FILTER = _F("--vessel", kw="vessel_code")
 
 
-def _ledger_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['count']} charters; settled {report['settled_cents']} cents,"
-        f" completed-unsettled {report['completed_unsettled_cents']} cents"
-        f" ({report['settled_share_bp']} bp settled)"
-    ]
-    lines += table(
-        list(report["entries"]),
+_ledger_lines = _cf.report_lines(
+    "{count} charters; settled {settled_cents} cents, completed-unsettled "
+    "{completed_unsettled_cents} cents ({settled_share_bp} bp settled)",
+    (
+        "entries",
         [
             "date",
             "code",
@@ -88,8 +81,8 @@ def _ledger_lines(report: Payload) -> list[str]:
             "amount_due",
             "status",
         ],
-    )
-    return lines
+    ),
+)
 
 
 def _window_lines(report: Payload) -> list[str]:
@@ -165,7 +158,7 @@ def _vessel_group(sub: SubParsers) -> None:
                         conv=milli("fuel_capacity_l"),
                         **REQ,
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -175,13 +168,13 @@ def _vessel_group(sub: SubParsers) -> None:
                 _VESSEL,
                 marine.list_vessels,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=marine.VESSEL_STATUSES),
                     _F("--kind", kw="vessel_kind", choices=marine.VESSEL_KINDS),
                     _F("--operator"),
                 ),
             ),
-            _R("show", "show one vessel", *unit, marine.get_vessel, _CODE_ONLY),
+            _R("show", "show one vessel", *unit, marine.get_vessel, _cf.CODE_ONLY_FIELDS),
             _cf.status_leaf(
                 "status",
                 "draft/active/maintenance/suspended/retired",
@@ -218,7 +211,7 @@ def _charter_group(sub: SubParsers) -> None:
                         kw="offhire_rate_cents",
                         conv=opt(money("offhire_rate"), 0),
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -229,13 +222,15 @@ def _charter_group(sub: SubParsers) -> None:
                 marine_charters.list_charters,
                 (
                     _VESSEL_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=marine_charters.CHARTER_STATUSES),
                     _F("--kind", kw="charter_kind", choices=marine_charters.CHARTER_KINDS),
                     _F("--charterer"),
                 ),
             ),
-            _R("show", "show one charter", *unit, marine_charters.get_charter, _CODE_ONLY),
+            _R(
+                "show", "show one charter", *unit, marine_charters.get_charter, _cf.CODE_ONLY_FIELDS
+            ),
             _cf.status_leaf(
                 "status",
                 "draft/active (second person)/suspended/completed"
@@ -243,7 +238,7 @@ def _charter_group(sub: SubParsers) -> None:
                 "marine_charter",
                 marine_charters.set_charter_status,
                 marine_charters.CHARTER_STATUSES,
-                (_ON, _F("--offhire-days", type=int)),
+                (_cf.ON_FIELD, _F("--offhire-days", type=int)),
             ),
             lines_report_command(
                 "ledger",
@@ -251,7 +246,7 @@ def _charter_group(sub: SubParsers) -> None:
                 "charter_ledger",
                 marine_reports.charter_ledger,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _VESSEL_FILTER,
                     _F("--status", choices=marine_charters.CHARTER_STATUSES),
                 ),
@@ -313,7 +308,7 @@ def _window_group(sub: SubParsers) -> None:
                         kw="limit_visibility_milli_km",
                         conv=opt(milli("limit_visibility_km"), None),
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -323,26 +318,32 @@ def _window_group(sub: SubParsers) -> None:
                 _WINDOW,
                 marine_weather.list_windows,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _VESSEL_FILTER,
                     _F("--status", choices=marine_weather.WINDOW_STATUSES),
                 ),
             ),
-            _R("show", "show one weather window", *unit, marine_weather.get_window, _CODE_ONLY),
+            _R(
+                "show",
+                "show one weather window",
+                *unit,
+                marine_weather.get_window,
+                _cf.CODE_ONLY_FIELDS,
+            ),
             _cf.status_leaf(
                 "status",
                 "proposed/go (second person)/no_go (second person, reason)/cancelled",
                 "marine_weather_window",
                 marine_weather.set_window_status,
                 marine_weather.WINDOW_STATUSES,
-                (_ON, _F("--reason", conv=or_empty)),
+                (_cf.ON_FIELD, _F("--reason", conv=or_empty)),
             ),
             lines_report_command(
                 "report",
                 "go/no-go record, margins and undecided windows",
                 "weather_window_report",
                 marine_reports.window_report,
-                (_F("--as-of", **REQ), _SITE_FILTER, _VESSEL_FILTER),
+                (_F("--as-of", **REQ), _cf.SITE_FILTER_FIELD, _VESSEL_FILTER),
                 _window_lines,
                 negative="has_overdue_proposed",
             ),
@@ -372,7 +373,7 @@ def _transfer_group(sub: SubParsers) -> None:
                     _F("--scheduled-at", **REQ),
                     _F("--asset", kw="asset_code"),
                     _F("--window", kw="window_code"),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -383,14 +384,20 @@ def _transfer_group(sub: SubParsers) -> None:
                 marine_transfers.list_transfers,
                 (
                     _VESSEL_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--asset", kw="asset_code"),
                     _F("--status", choices=marine_transfers.TRANSFER_STATUSES),
                     _F("--direction", choices=marine_transfers.DIRECTIONS),
                     _F("--person", kw="person_name"),
                 ),
             ),
-            _R("show", "show one transfer", *unit, marine_transfers.get_transfer, _CODE_ONLY),
+            _R(
+                "show",
+                "show one transfer",
+                *unit,
+                marine_transfers.get_transfer,
+                _cf.CODE_ONLY_FIELDS,
+            ),
             _cf.status_leaf(
                 "status",
                 "planned/boarded/completed/cancelled/aborted",
@@ -404,7 +411,7 @@ def _transfer_group(sub: SubParsers) -> None:
                 "persons on board per vessel with the muster",
                 "pob_report",
                 marine_reports.pob_report,
-                (_SITE_FILTER, _VESSEL_FILTER),
+                (_cf.SITE_FILTER_FIELD, _VESSEL_FILTER),
                 _pob_lines,
                 negative="has_over_capacity",
             ),

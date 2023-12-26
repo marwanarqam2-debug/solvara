@@ -64,11 +64,7 @@ ELECTROLYSER_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "maintenance": ("operational", "decommissioned"),
     "decommissioned": (),
 }
-PRODUCTION_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("confirmed",),
-    "confirmed": ("locked",),
-    "locked": (),
-}
+PRODUCTION_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
 
 _ELECTROLYSER_SELECT = (
     "SELECT electrolysers.*, sites.code AS site_code FROM electrolysers"

@@ -21,12 +21,7 @@ from solvara.timeutil import parse_day
 from solvara.units import half_up_div, require_non_negative
 
 SHARE_STATUSES = ("draft", "confirmed", "settled", "void")
-SHARE_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("confirmed", "void"),
-    "confirmed": ("settled", "void"),
-    "settled": (),
-    "void": (),
-}
+SHARE_TRANSITIONS = entity.CONFIRMED_SETTLED_LIFECYCLE
 
 _SELECT = (
     "SELECT revenue_shares.*, dual_use_plots.code AS plot_code,"

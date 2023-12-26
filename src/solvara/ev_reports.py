@@ -57,9 +57,9 @@ def _report_head(
 
 
 def _session_totals(rows: list[Payload]) -> dict[str, object]:
-    delivered = sum(int(row["energy_delivered_wh"]) for row in rows)
-    exported = sum(int(row["energy_exported_wh"]) for row in rows)
-    cost = sum(int(row["cost_milli_cents"]) for row in rows)
+    delivered = entity.total_of(rows, "energy_delivered_wh")
+    exported = entity.total_of(rows, "energy_exported_wh")
+    cost = entity.total_of(rows, "cost_milli_cents")
     return {
         "sessions": len(rows),
         "energy_delivered_wh": delivered,
@@ -110,14 +110,14 @@ def charging_summary(
     return {
         **_report_head(site_code, charger_code, vehicle_code, start, end),
         **_session_totals(counted),
-        "active_sessions": sum(1 for row in rows if row["status"] == "active"),
-        "cancelled_sessions": sum(1 for row in rows if row["status"] == "cancelled"),
-        "completed_sessions": sum(1 for row in counted if row["status"] == "completed"),
-        "interrupted_sessions": sum(1 for row in counted if row["status"] == "interrupted"),
+        "active_sessions": entity.count_where(rows, "status", "active"),
+        "cancelled_sessions": entity.count_where(rows, "status", "cancelled"),
+        "completed_sessions": entity.count_where(counted, "status", "completed"),
+        "interrupted_sessions": entity.count_where(counted, "status", "interrupted"),
         "gross_cost_milli_cents": gross,
         "export_credit_milli_cents": credit,
         "mean_delivered_wh": (
-            half_up_div(sum(int(r["energy_delivered_wh"]) for r in counted), len(counted))
+            half_up_div(entity.total_of(counted, "energy_delivered_wh"), len(counted))
             if counted
             else None
         ),
@@ -129,9 +129,9 @@ def charging_summary(
 
 
 def _dispatch_totals(rows: list[Payload]) -> dict[str, object]:
-    committed = sum(int(row["committed_wh"]) for row in rows)
-    delivered = sum(int(row["delivered_wh"]) for row in rows)
-    revenue = sum(int(row["revenue_milli_cents"]) for row in rows)
+    committed = entity.total_of(rows, "committed_wh")
+    delivered = entity.total_of(rows, "delivered_wh")
+    revenue = entity.total_of(rows, "revenue_milli_cents")
     return {
         "dispatches": len(rows),
         "committed_wh": committed,
@@ -249,8 +249,8 @@ def charger_utilisation(
                 "sessions": len(in_window),
                 "busy_seconds": busy,
                 "utilisation_bp": ratio_bp(busy, window_seconds),
-                "energy_delivered_wh": sum(int(row["energy_delivered_wh"]) for row in in_window),
-                "energy_exported_wh": sum(int(row["energy_exported_wh"]) for row in in_window),
+                "energy_delivered_wh": entity.total_of(in_window, "energy_delivered_wh"),
+                "energy_exported_wh": entity.total_of(in_window, "energy_exported_wh"),
                 "downtime_seconds": downtime_seconds,
                 "downtime_milli_hours": downtime_seconds * 1_000 // 3_600,
                 "availability_bp": ratio_bp(window_seconds - downtime_seconds, window_seconds),
@@ -264,18 +264,18 @@ def charger_utilisation(
         "to": end_day.isoformat(),
         "window_seconds": window_seconds,
         "charger_count": len(rows),
-        "busy_seconds": sum(int(row["busy_seconds"]) for row in rows),
-        "downtime_seconds": sum(int(row["downtime_seconds"]) for row in rows),
-        "sessions": sum(int(row["sessions"]) for row in rows),
+        "busy_seconds": entity.total_of(rows, "busy_seconds"),
+        "downtime_seconds": entity.total_of(rows, "downtime_seconds"),
+        "sessions": entity.total_of(rows, "sessions"),
         "chargers": rows,
     }
 
 
 def _depot_totals(rows: list[Payload]) -> dict[str, object]:
-    solar = sum(int(row["solar_self_consumed_wh"]) for row in rows)
-    imported = sum(int(row["grid_import_wh"]) for row in rows)
-    exported = sum(int(row["grid_export_wh"]) for row in rows)
-    fleet = sum(int(row["fleet_consumption_wh"]) for row in rows)
+    solar = entity.total_of(rows, "solar_self_consumed_wh")
+    imported = entity.total_of(rows, "grid_import_wh")
+    exported = entity.total_of(rows, "grid_export_wh")
+    fleet = entity.total_of(rows, "fleet_consumption_wh")
     return {
         "days": len(rows),
         "solar_self_consumed_wh": solar,
@@ -312,8 +312,8 @@ def depot_report(
         "from": start,
         "to": end,
         **_depot_totals(counted),
-        "draft_days": sum(1 for row in rows if row["status"] == "draft"),
-        "locked_days": sum(1 for row in counted if row["status"] == "locked"),
+        "draft_days": entity.count_where(rows, "status", "draft"),
+        "locked_days": entity.count_where(counted, "status", "locked"),
         "sites": entity.grouped_rows(counted, "site", _depot_totals),
         "periods": entity.grouped_rows(months, "period", _depot_totals),
     }
@@ -356,9 +356,9 @@ def fault_aging(
         "site": site_code,
         "max_age_days": max_age_days,
         "open_count": len(rows),
-        "critical_count": sum(1 for row in rows if row["severity"] == "critical"),
-        "overdue_count": sum(1 for row in rows if row["overdue"]),
-        "critical_old_count": sum(1 for row in rows if row["critical_old"]),
+        "critical_count": entity.count_where(rows, "severity", "critical"),
+        "overdue_count": entity.count_flag(rows, "overdue"),
+        "critical_old_count": entity.count_flag(rows, "critical_old"),
         "oldest_age_days": max((int(row["age_days"]) for row in rows), default=None),
         "attention": any(row["critical_old"] for row in rows),
         "faults": rows,
@@ -408,7 +408,7 @@ def session_ledger(
         **_report_head(site_code, charger_code, vehicle_code, start, end),
         "count": len(entries),
         **_session_totals(counted),
-        "active_sessions": sum(1 for e in entries if e["status"] == "active"),
-        "cancelled_sessions": sum(1 for e in entries if e["status"] == "cancelled"),
+        "active_sessions": entity.count_where(entries, "status", "active"),
+        "cancelled_sessions": entity.count_where(entries, "status", "cancelled"),
         "entries": entries,
     }

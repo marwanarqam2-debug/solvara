@@ -10,7 +10,6 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import hydrogen_quality, hydrogen_reports, offtake, offtake_deliveries
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
@@ -53,10 +52,6 @@ _QUALITY: Columns = [
     "tester",
 ]
 
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
-_SITE_FILTER = _F("--site", kw="site_code")
 _STORAGE_FILTER = _F("--storage", kw="storage_code")
 _STORAGE_FILTER_REQUIRED = _F("--storage", kw="storage_code", **REQ)
 _CONTRACT_FILTER = _F("--contract", kw="contract_code")
@@ -65,13 +60,10 @@ _TAKE_OR_PAY = _F("--take-or-pay-percent", kw="take_or_pay_bp", conv=percent("ta
 _KG = _F("--quantity-kg", kw="quantity_kg_milli", conv=milli("quantity_kg"), **REQ)
 
 
-def _history_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['month_count']} months, {report['shortfall_months']} short,"
-        f" liability {report['shortfall_liability_usd']} USD"
-    ]
-    lines += table(
-        list(report["months"]),
+_history_lines = _cf.report_lines(
+    "{month_count} months, {shortfall_months} short, liability {shortfall_liability_usd} " "USD",
+    (
+        "months",
         [
             "period",
             "contracted_kg_milli",
@@ -80,18 +72,14 @@ def _history_lines(report: Payload) -> list[str]:
             "shortfall_liability_cents",
             "fulfilment_bp",
         ],
-    )
-    return lines
+    ),
+)
 
 
-def _delivery_ledger_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['count']} deliveries; delivered"
-        f" {report['delivered_kg_milli']} milli-kg, invoiced"
-        f" {report['invoiced_usd']} USD"
-    ]
-    lines += table(
-        list(report["entries"]),
+_delivery_ledger_lines = _cf.report_lines(
+    "{count} deliveries; delivered {delivered_kg_milli} milli-kg, invoiced {invoiced_usd} " "USD",
+    (
+        "entries",
         [
             "date",
             "code",
@@ -102,20 +90,17 @@ def _delivery_ledger_lines(report: Payload) -> list[str]:
             "amount_cents",
             "status",
         ],
-    )
-    return lines
+    ),
+)
 
 
-def _quality_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['test_count']} tests, {report['pass_count']} passed,"
-        f" {report['fuel_cell_count']} fuel-cell grade"
-    ]
-    lines += table(
-        list(report["latest"]),
+_quality_lines = _cf.report_lines(
+    "{test_count} tests, {pass_count} passed, {fuel_cell_count} fuel-cell grade",
+    (
+        "latest",
         ["source", "source_kind", "site", "test", "test_on", "purity_bp", "grade", "result"],
-    )
-    return lines
+    ),
+)
 
 
 def _offtake_group(sub: SubParsers) -> None:
@@ -150,7 +135,7 @@ def _offtake_group(sub: SubParsers) -> None:
                     _F("--starts-on", **REQ),
                     _F("--ends-on", **REQ),
                     _TAKE_OR_PAY,
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -160,7 +145,7 @@ def _offtake_group(sub: SubParsers) -> None:
                 _CONTRACT,
                 offtake.list_contracts,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=offtake.CONTRACT_STATUSES),
                     _F("--counterparty"),
                 ),
@@ -170,7 +155,7 @@ def _offtake_group(sub: SubParsers) -> None:
                 "show one offtake contract",
                 *contract,
                 offtake.get_contract,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _cf.status_leaf(
                 "contract-status",
@@ -190,7 +175,7 @@ def _offtake_group(sub: SubParsers) -> None:
                     _STORAGE_FILTER_REQUIRED,
                     _F("--delivery-on", **REQ),
                     _KG,
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -210,28 +195,28 @@ def _offtake_group(sub: SubParsers) -> None:
                 "show one offtake delivery",
                 *delivery,
                 offtake_deliveries.get_delivery,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _E(
                 "delivery-deliver",
                 "deliver a scheduled delivery; draws storage inventory",
                 *delivery,
                 offtake_deliveries.deliver_delivery,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _E(
                 "delivery-invoice",
                 "invoice a delivered delivery at the contract price",
                 *delivery,
                 offtake_deliveries.invoice_delivery,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _E(
                 "delivery-cancel",
                 "cancel a scheduled/delivered delivery; stock returns",
                 *delivery,
                 offtake_deliveries.cancel_delivery,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             report_command(
                 "fulfilment",
@@ -286,7 +271,7 @@ def _quality_group(sub: SubParsers) -> None:
                     _F("--result", choices=hydrogen_quality.RESULTS, **REQ),
                     _F("--tester", **REQ),
                     _CONTAMINANTS,
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -306,14 +291,14 @@ def _quality_group(sub: SubParsers) -> None:
                 "show one quality test",
                 *test,
                 hydrogen_quality.get_quality_test,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             lines_report_command(
                 "summary",
                 "pass and fuel-cell rates; exit 1 while a latest test failed",
                 "quality_summary",
                 hydrogen_quality.quality_summary,
-                (_STORAGE_FILTER, _SITE_FILTER),
+                (_STORAGE_FILTER, _cf.SITE_FILTER_FIELD),
                 _quality_lines,
                 negative="failed",
             ),

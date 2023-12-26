@@ -5,19 +5,19 @@ from __future__ import annotations
 from solvara import lifecycle, repowering, repowering_ops, valuations
 from solvara.cli_common import CODE_ARG, Columns, SubParsers, command_group, lines_handler
 from solvara.cli_fields import (
+    NOTE_FIELD,
     REQ,
     entity_command,
     field,
     list_command,
     money,
     opt,
-    or_empty,
     percent,
     power,
     read_command,
     report_command,
+    report_lines,
 )
-from solvara.render import Payload, table
 
 _E, _L, _R, _F = entity_command, list_command, read_command, field
 
@@ -67,24 +67,21 @@ _LIFECYCLE: Columns = [
     "last_inspection_result",
 ]
 _AS_OF = _F("--as-of", **REQ)
-_NOTE = _F("--note", conv=or_empty)
 
 
-def _schedule_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['code']} {report['method']} schedule for {report['asset']}"
-        f" (age {report['age_months']} months, book {report['book_value_cents']} cents)"
-    ]
-    lines += table(
-        list(report["months"]),
+_schedule_lines = report_lines(
+    "{code} {method} schedule for {asset} (age {age_months} months, book {book_value_cents} "
+    "cents)",
+    (
+        "months",
         [
             "month",
             ("charge_cents", "charge cents"),
             ("accumulated_cents", "accumulated cents"),
             ("book_value_cents", "book cents"),
         ],
-    )
-    return lines
+    ),
+)
 
 
 def _valuation_group(sub: SubParsers) -> None:
@@ -107,7 +104,7 @@ def _valuation_group(sub: SubParsers) -> None:
                     _F("--cost-usd", kw="cost_cents", conv=money("cost"), **REQ),
                     _F("--residual-usd", kw="residual_cents", conv=opt(money("residual"), 0)),
                     _F("--useful-life-months", type=int, **REQ),
-                    _NOTE,
+                    NOTE_FIELD,
                 ),
             ),
             _L(
@@ -167,7 +164,7 @@ def _repower_group(sub: SubParsers) -> None:
                         conv=percent("expected_uplift"),
                         **REQ,
                     ),
-                    _NOTE,
+                    NOTE_FIELD,
                 ),
             ),
             _L(
@@ -195,7 +192,7 @@ def _repower_group(sub: SubParsers) -> None:
                     _F("--asset", kw="asset_code", **REQ),
                     _F("--action", choices=repowering.ACTIONS, **REQ),
                     _F("--new-rated-kw", kw="new_rated_w", conv=opt(power("new_rated_kw"), None)),
-                    _NOTE,
+                    NOTE_FIELD,
                 ),
             ),
             _E(

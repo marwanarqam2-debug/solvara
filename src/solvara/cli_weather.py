@@ -7,6 +7,7 @@ from typing import Any
 
 from solvara import cli_common as cc
 from solvara import weather, weather_agg, weather_quality
+from solvara.cli_fields import report_lines
 from solvara.render import Payload, table
 from solvara.store import Store
 from solvara.timeutil import parse_instant
@@ -116,14 +117,11 @@ def _daily(bucket: str) -> cc.HandlerFn:
     )
 
 
-def _completeness_lines(report: Payload) -> list[str]:
-    lines = [
-        f"completeness {report['completeness_bp']} bp"
-        f" ({report['observations']}/{report['expected_observations']}),"
-        f" {report['below_threshold_stations']} stations below {report['threshold_bp']} bp"
-    ]
-    lines += table(
-        list(report["stations"]),
+_completeness_lines = report_lines(
+    "completeness {completeness_bp} bp ({observations}/{expected_observations}), "
+    "{below_threshold_stations} stations below {threshold_bp} bp",
+    (
+        "stations",
         [
             "station",
             "kind",
@@ -133,8 +131,8 @@ def _completeness_lines(report: Payload) -> list[str]:
             "longest_gap_seconds",
             "below_threshold",
         ],
-    )
-    return lines
+    ),
+)
 
 
 _completeness = cc.window_lines_handler(
@@ -152,14 +150,11 @@ _completeness = cc.window_lines_handler(
 )
 
 
-def _suspect_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['site']}: {report['flagged_observations']} flagged of"
-        f" {report['assessed_observations']} assessed observations"
-        f" ({report['unassessed_observations']} unassessed)"
-    ]
-    lines += table(
-        list(report["flags"]),
+_suspect_lines = report_lines(
+    "{site}: {flagged_observations} flagged of {assessed_observations} assessed "
+    "observations ({unassessed_observations} unassessed)",
+    (
+        "flags",
         [
             "code",
             "station",
@@ -169,8 +164,8 @@ def _suspect_lines(report: Payload) -> list[str]:
             "neighbour_median_milli",
             "deviation_bp",
         ],
-    )
-    return lines
+    ),
+)
 
 
 _suspects = cc.window_lines_handler(

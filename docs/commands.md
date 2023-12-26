@@ -2368,6 +2368,103 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   [--reason REASON]` — stow duration and lost energy by fleet and
   reason; exits `1` while any stow is still open.
 
+## Wave and tidal energy
+
+- `tidaldevice add CODE --site SITE --kind
+  tidal_turbine|wave_point_absorber|wave_oscillating_column|wave_attenuator
+  --rated-kw KW --dimension-m M --depth-m M --min-resource R
+  --rated-resource R --max-resource R
+  --availability-target-percent PCT --cleaning-trigger-percent PCT
+  [--asset CODE]` — the resource is current speed (m/s) for a
+  turbine and wave height (m) for a wave device; the envelope must
+  satisfy cut-in < rated <= cut-out, and a named asset at the site
+  must carry at least the device rating. Starts planned.
+- `tidaldevice list [--site SITE] [--status STATUS] [--kind KIND]`,
+  `tidaldevice show CODE` — faulted cables, open windows, scheduled
+  inspections and verified net energy included.
+- `tidaldevice status CODE planned|active|maintenance|retired` —
+  retiring is refused while windows are open, inspections are
+  scheduled, cleanings are unfinished or a cable is faulted.
+- `tidaldevice availability [--site SITE] [--device CODE]
+  [--from DATE] [--to DATE]` — verified output only, availability
+  against each device's own target and capture against nameplate
+  over resource minutes; exits `1` while a device is below target.
+- `tidaldevice resource [--site SITE] [--device CODE]
+  [--phase PHASE] [--regime REGIME]` — closed-window forecast
+  accuracy by phase, regime and device; exits `1` while a window
+  delivered under 90% of forecast.
+- `tidaldevice summary --as-of DATE [--site SITE]` — fleet
+  capacity, faulted cables, overdue inspections, due cleanings and
+  verified energy; exits `1` while any of that bad news stands.
+- `tidalcable add CODE --device CODE --kind
+  export_cable|array_cable|mooring_line|umbilical --length-m M
+  --voltage-kv KV --burial-m M` — mooring lines carry no voltage
+  and are not buried; cables must state a voltage.
+- `tidalcable list [--device CODE] [--site SITE] [--status STATUS]
+  [--kind KIND]`, `tidalcable show CODE`.
+- `tidalcable status CODE planned|active|faulted|retired` —
+  retiring is refused while an inspection is scheduled.
+- `tidalwindow add CODE --device CODE --phase
+  flood|ebb|high_slack|low_slack --regime spring|neap|mean
+  --starts-at TIMESTAMP --ends-at TIMESTAMP --predicted-resource R
+  --predicted-energy-kwh KWH` — active devices only, windows on one
+  device may not overlap, predicted energy is zero outside the
+  envelope and capped by nameplate over the window.
+- `tidalwindow list [--device CODE] [--site SITE] [--status STATUS]
+  [--phase PHASE] [--regime REGIME]`, `tidalwindow show CODE` —
+  resource band, capacity factor and forecast ratio derived.
+- `tidalwindow status CODE open|closed|cancelled [--on DATE]
+  [--actual-resource R] [--actual-energy-kwh KWH]` — closing is
+  second-person and records the actuals under the same envelope
+  and nameplate rules.
+- `tidaloutput add CODE --device CODE --period-start TIMESTAMP
+  --period-end TIMESTAMP --gross-energy-kwh KWH
+  --parasitic-energy-kwh KWH --available-minutes N
+  --resource-minutes N [--window CODE]` — parasitic energy may not
+  exceed gross, minutes may not exceed the period, gross energy is
+  capped by nameplate over the resource minutes and is zero when
+  the resource never entered the envelope; a named window must be
+  closed, on the device, and contain the period.
+- `tidaloutput list [--device CODE] [--site SITE] [--window CODE]
+  [--status STATUS]`, `tidaloutput show CODE` — net energy, time
+  availability, resource share and capture derived.
+- `tidaloutput status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person, dated no earlier than period end.
+- `subseainspect add CODE --device CODE --kind
+  mooring|cable|connector|foundation|scour|device --method
+  rov|diver|sonar|visual --scheduled-on DATE [--cable CODE]` —
+  mooring and cable inspections must name a matching mooring line
+  or cable on the device.
+- `subseainspect list [--device CODE] [--site SITE] [--cable CODE]
+  [--status STATUS] [--kind KIND] [--result RESULT]`,
+  `subseainspect show CODE` — growth against the device cleaning
+  trigger flagged.
+- `subseainspect status CODE scheduled|completed|cancelled
+  [--on DATE] [--result pass|attention|fail]
+  [--marine-growth-percent PCT] [--exposure-m M]
+  [--next-due-on DATE] [--finding TEXT]` — completion is
+  second-person; a non-pass result must state its finding, and
+  exposure belongs to mooring/cable inspections.
+- `subseainspect report --as-of DATE [--site SITE] [--device CODE]
+  [--within-days N]` — overdue scheduled inspections, failures and
+  next-due dates; exits `1` while any is overdue or failed.
+- `marineclean add CODE --device CODE --method
+  rov_brush|diver_manual|water_jet --planned-on DATE` — deployed
+  (active or maintenance) devices only.
+- `marineclean list [--device CODE] [--site SITE] [--status STATUS]
+  [--method METHOD]`, `marineclean show CODE` — growth reduction
+  and whether the cleaning was due derived.
+- `marineclean status CODE planned|approved|completed|cancelled
+  [--on DATE] [--growth-before-percent PCT]
+  [--growth-after-percent PCT] [--removed-mass-kg KG]
+  [--cost-usd AMOUNT] [--downtime-minutes N]` — approval is
+  second-person, completion a third hand recording every actual;
+  growth after may not exceed growth before.
+- `marineclean report --as-of DATE [--site SITE] [--device CODE]` —
+  completed cleaning economics and devices whose latest inspection
+  growth is at/above trigger with no cleaning since; exits `1`
+  while a device is due.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,

@@ -306,3 +306,23 @@ their reporting/occurrence/delivery/load/operations seams,
 re-exported from the originals, and shared the headline-plus-table
 report renderer (`cli_fields.headline_lines`) across the carbon,
 agrivoltaic and soiling report commands.
+
+Wave and tidal energy (`tidal.py`, `tidal_windows.py`,
+`tidal_output.py`, `tidal_ops.py`, `tidal_reports.py`,
+`tidal_summary.py`, schema v42) treats the operating envelope as
+the device's promise: cut-in, rated and cut-out resource in exact
+milli-units, read back by every derived figure. Generation windows
+state the tidal cycle (phase and spring/neap regime) with a
+forecast that a second person closes against actuals, energy zero
+outside the envelope and capped by nameplate; metered output
+separates available minutes from resource minutes so availability
+is judged against the tide, capture against nameplate over
+resource minutes only, and only second-person-verified output
+counts. Subsea inspections of mooring lines and cables record
+marine growth against the device's cleaning trigger, and cleaning
+passes three hands (plan, approve, complete) with exact actuals.
+The same round consolidated repeated CLI/report boilerplate:
+declarative `cli_fields.report_lines` renderers, shared field
+specs, shared lifecycle transition maps in `entity`, and shared
+report total/count and site-filter helpers, with no
+command-surface change.

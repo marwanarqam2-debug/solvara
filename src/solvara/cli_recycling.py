@@ -5,7 +5,6 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import recycling, recycling_batches, recycling_composition, recycling_reports
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
@@ -49,23 +48,15 @@ _COMPOSITION: Columns = [
     "recovered_grams",
     "status",
 ]
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
-_SITE_REQ = _F("--site", kw="site_code", **REQ)
-_SITE_FILTER = _F("--site", kw="site_code")
 _BATCH_REQ = _F("--batch", kw="batch_code", **REQ)
 _BATCH_FILTER = _F("--batch", kw="batch_code")
 _CONTRACT_FILTER = _F("--contract", kw="contract_code")
 
 
-def _performance_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['contract_count']} recycler contracts;"
-        f" {report['below_target_count']} below their recovery target"
-    ]
-    lines += table(
-        list(report["contracts"]),
+_performance_lines = _cf.report_lines(
+    "{contract_count} recycler contracts; {below_target_count} below their recovery target",
+    (
+        "contracts",
         [
             "contract",
             "recycler",
@@ -79,18 +70,15 @@ def _performance_lines(report: Payload) -> list[str]:
             "net_cents",
             "certificate_count",
         ],
-    )
-    return lines
+    ),
+)
 
 
-def _mass_balance_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['batch_count']} batches;"
-        f" {report['incomplete_count']} processed with incomplete mass balance"
-        f" (tolerance {report['tolerance_bp']} bp)"
-    ]
-    lines += table(
-        list(report["batches"]),
+_mass_balance_lines = _cf.report_lines(
+    "{batch_count} batches; {incomplete_count} processed with incomplete mass balance "
+    "(tolerance {tolerance_bp} bp)",
+    (
+        "batches",
         [
             "batch",
             "site",
@@ -102,8 +90,8 @@ def _mass_balance_lines(report: Payload) -> list[str]:
             "recovery_rate_bp",
             "complete",
         ],
-    )
-    return lines
+    ),
+)
 
 
 def _recycler_group(sub: SubParsers) -> None:
@@ -138,7 +126,7 @@ def _recycler_group(sub: SubParsers) -> None:
                         conv=opt(money("gate_fee_per_tonne"), 0),
                     ),
                     _F("--hazardous-licensed", action="store_true"),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -153,14 +141,20 @@ def _recycler_group(sub: SubParsers) -> None:
                     _F("--recycler"),
                 ),
             ),
-            _R("show", "show one recycler contract", *unit, recycling.get_contract, _CODE_ONLY),
+            _R(
+                "show",
+                "show one recycler contract",
+                *unit,
+                recycling.get_contract,
+                _cf.CODE_ONLY_FIELDS,
+            ),
             _cf.status_leaf(
                 "status",
                 "draft/active (second-person approval)/suspended/expired/terminated",
                 "recycling_contract",
                 recycling.set_contract_status,
                 recycling.CONTRACT_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
             lines_report_command(
                 "performance",
@@ -189,7 +183,7 @@ def _batch_group(sub: SubParsers) -> None:
                 recycling_batches.add_batch,
                 (
                     _F("code"),
-                    _SITE_REQ,
+                    _cf.SITE_FIELD,
                     _F("--asset", kw="asset_code"),
                     _F("--source-kind", choices=recycling.SOURCE_KINDS, **REQ),
                     _F("--origin", choices=recycling.ORIGINS, **REQ),
@@ -201,7 +195,7 @@ def _batch_group(sub: SubParsers) -> None:
                         **REQ,
                     ),
                     _F("--retired-on", **REQ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -211,7 +205,7 @@ def _batch_group(sub: SubParsers) -> None:
                 _BATCH,
                 recycling_batches.list_batches,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _CONTRACT_FILTER,
                     _F("--status", choices=recycling.BATCH_STATUSES),
                     _F("--source-kind", choices=recycling.SOURCE_KINDS),
@@ -219,7 +213,11 @@ def _batch_group(sub: SubParsers) -> None:
                 ),
             ),
             _R(
-                "show", "show one end-of-life batch", *unit, recycling_batches.get_batch, _CODE_ONLY
+                "show",
+                "show one end-of-life batch",
+                *unit,
+                recycling_batches.get_batch,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _E(
                 "assign",
@@ -229,7 +227,7 @@ def _batch_group(sub: SubParsers) -> None:
                 (
                     _F("code"),
                     _F("--contract", kw="contract_code", **REQ),
-                    _ON,
+                    _cf.ON_FIELD,
                 ),
             ),
             _cf.status_leaf(
@@ -238,14 +236,14 @@ def _batch_group(sub: SubParsers) -> None:
                 "eol_batch",
                 recycling_batches.set_batch_status,
                 recycling.BATCH_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
             lines_report_command(
                 "mass-balance",
                 "per-batch accounted share; exit 1 on incomplete processed batches",
                 "mass_balance",
                 recycling_reports.mass_balance_report,
-                (_SITE_FILTER, _CONTRACT_FILTER),
+                (_cf.SITE_FILTER_FIELD, _CONTRACT_FILTER),
                 _mass_balance_lines,
                 negative="incomplete_found",
             ),
@@ -275,7 +273,7 @@ def _composition_group(sub: SubParsers) -> None:
                         conv=mass("expected_mass_kg"),
                         **REQ,
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -286,7 +284,7 @@ def _composition_group(sub: SubParsers) -> None:
                 recycling_composition.list_compositions,
                 (
                     _BATCH_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--material", choices=recycling.MATERIALS),
                     _F("--status", choices=recycling.COMPOSITION_STATUSES),
                 ),
@@ -296,7 +294,7 @@ def _composition_group(sub: SubParsers) -> None:
                 "show one composition line",
                 *unit,
                 recycling_composition.get_composition,
-                _CODE_ONLY,
+                _cf.CODE_ONLY_FIELDS,
             ),
             _cf.status_leaf(
                 "status",
@@ -304,7 +302,7 @@ def _composition_group(sub: SubParsers) -> None:
                 "batch_composition",
                 recycling_composition.set_composition_status,
                 recycling.COMPOSITION_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
         ),
     )

@@ -5,14 +5,12 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import geo_monitoring, geo_reports, geothermal
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
+from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
 milli, opt, or_empty, percent, power = _cf.milli, _cf.opt, _cf.or_empty, _cf.percent, _cf.power
 lines_report_command = _cf.lines_report_command
-_NOTE, _CODE, _ON = _cf.NOTE_FIELD, _cf.CODE_FIELD, _F("--on")
-_SITE_FILTER = _F("--site", kw="site_code")
 _PLANT_REQ = _F("--plant", kw="plant_code", **REQ)
 _PLANT_FILTER = _F("--plant", kw="plant_code")
 _WELL_REQ = _F("--well", kw="well_code", **REQ)
@@ -67,14 +65,11 @@ _BRINE: Columns = [
 ]
 
 
-def _decline_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['well_count']} wells, {report['concern_count']} decline concerns,"
-        f" {report['below_min_pressure_count']} below minimum pressure,"
-        f" {report['insufficient_count']} with insufficient readings"
-    ]
-    lines += table(
-        list(report["wells"]),
+_decline_lines = _cf.report_lines(
+    "{well_count} wells, {concern_count} decline concerns, {below_min_pressure_count} below "
+    "minimum pressure, {insufficient_count} with insufficient readings",
+    (
+        "wells",
         [
             "well",
             "plant",
@@ -85,17 +80,14 @@ def _decline_lines(report: Payload) -> list[str]:
             "annualised_pressure_decline_bp",
             "concern",
         ],
-    )
-    return lines
+    ),
+)
 
 
-def _compliance_lines(report: Payload) -> list[str]:
-    lines = [
-        f"{report['compliant_count']} of {report['plant_count']} plants compliant;"
-        f" {report['violation_count']} violations"
-    ]
-    lines += table(
-        list(report["plants"]),
+_compliance_lines = _cf.report_lines(
+    "{compliant_count} of {plant_count} plants compliant; {violation_count} violations",
+    (
+        "plants",
         [
             "plant",
             "site",
@@ -105,8 +97,8 @@ def _compliance_lines(report: Payload) -> list[str]:
             "high_scaling_risk_samples",
             "compliant",
         ],
-    )
-    return lines
+    ),
+)
 
 
 def _summary_lines(report: Payload) -> list[str]:
@@ -135,7 +127,7 @@ def _plant_group(sub: SubParsers) -> None:
                 *unit,
                 geothermal.add_plant,
                 (
-                    _CODE,
+                    _cf.CODE_FIELD,
                     _F("--site", kw="site_code", **REQ),
                     _F("--name", **REQ),
                     _F("--kind", kw="plant_kind", choices=geothermal.PLANT_KINDS, **REQ),
@@ -176,7 +168,7 @@ def _plant_group(sub: SubParsers) -> None:
                         conv=milli("scaling_limit"),
                         **REQ,
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -186,12 +178,12 @@ def _plant_group(sub: SubParsers) -> None:
                 _PLANT,
                 geothermal.list_plants,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=geothermal.PLANT_STATUSES),
                     _F("--kind", kw="plant_kind", choices=geothermal.PLANT_KINDS),
                 ),
             ),
-            _R("show", "show one geothermal plant", *unit, geothermal.get_plant, (_CODE,)),
+            _R("show", "show one geothermal plant", *unit, geothermal.get_plant, (_cf.CODE_FIELD,)),
             _cf.status_leaf(
                 "status",
                 "draft/active/suspended/retired",
@@ -216,7 +208,7 @@ def _well_group(sub: SubParsers) -> None:
                 *unit,
                 geothermal.add_well,
                 (
-                    _CODE,
+                    _cf.CODE_FIELD,
                     _PLANT_REQ,
                     _F("--kind", kw="well_kind", choices=geothermal.WELL_KINDS, **REQ),
                     _F("--depth-m", kw="depth_milli_m", conv=milli("depth_m"), **REQ),
@@ -232,7 +224,7 @@ def _well_group(sub: SubParsers) -> None:
                         conv=milli("design_temp_c"),
                         **REQ,
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -243,19 +235,19 @@ def _well_group(sub: SubParsers) -> None:
                 geothermal.list_wells,
                 (
                     _PLANT_FILTER,
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=geothermal.WELL_STATUSES),
                     _F("--kind", kw="well_kind", choices=geothermal.WELL_KINDS),
                 ),
             ),
-            _R("show", "show one well", *unit, geothermal.get_well, (_CODE,)),
+            _R("show", "show one well", *unit, geothermal.get_well, (_cf.CODE_FIELD,)),
             _cf.status_leaf(
                 "status",
                 "planned/drilling/completed (second person)/active/shut_in/abandoned",
                 "geo_well",
                 geothermal.set_well_status,
                 geothermal.WELL_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
         ),
     )
@@ -274,7 +266,7 @@ def _reading_group(sub: SubParsers) -> None:
                 *unit,
                 geo_monitoring.add_reading,
                 (
-                    _CODE,
+                    _cf.CODE_FIELD,
                     _WELL_REQ,
                     _F("--read-at", **REQ),
                     _F(
@@ -288,7 +280,7 @@ def _reading_group(sub: SubParsers) -> None:
                         conv=milli("enthalpy_kj_kg"),
                         **REQ,
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -303,7 +295,7 @@ def _reading_group(sub: SubParsers) -> None:
                     _F("--status", choices=geo_monitoring.READING_STATUSES),
                 ),
             ),
-            _R("show", "show one reading", *unit, geo_monitoring.get_reading, (_CODE,)),
+            _R("show", "show one reading", *unit, geo_monitoring.get_reading, (_cf.CODE_FIELD,)),
             _cf.status_leaf(
                 "status",
                 "verified (second person)/void",
@@ -329,7 +321,7 @@ def _brine_group(sub: SubParsers) -> None:
                 *unit,
                 geo_monitoring.add_sample,
                 (
-                    _CODE,
+                    _cf.CODE_FIELD,
                     _WELL_REQ,
                     _F("--sampled-on", **REQ),
                     _F("--ph", kw="ph_milli", conv=milli("ph"), **REQ),
@@ -347,7 +339,7 @@ def _brine_group(sub: SubParsers) -> None:
                         conv=milli("scaling_index"),
                         **REQ,
                     ),
-                    _NOTE,
+                    _cf.NOTE_FIELD,
                 ),
             ),
             _L(
@@ -362,14 +354,16 @@ def _brine_group(sub: SubParsers) -> None:
                     _F("--status", choices=geo_monitoring.SAMPLE_STATUSES),
                 ),
             ),
-            _R("show", "show one brine sample", *unit, geo_monitoring.get_sample, (_CODE,)),
+            _R(
+                "show", "show one brine sample", *unit, geo_monitoring.get_sample, (_cf.CODE_FIELD,)
+            ),
             _cf.status_leaf(
                 "status",
                 "verified (second person)/void",
                 "geo_brine_sample",
                 geo_monitoring.set_sample_status,
                 geo_monitoring.SAMPLE_STATUSES,
-                (_ON,),
+                (_cf.ON_FIELD,),
             ),
         ),
     )
@@ -387,7 +381,7 @@ def _report_group(sub: SubParsers) -> None:
                 "geo_decline",
                 geo_reports.decline_report,
                 (
-                    _SITE_FILTER,
+                    _cf.SITE_FILTER_FIELD,
                     _PLANT_FILTER,
                     _F(
                         "--decline-threshold-percent",
@@ -403,7 +397,7 @@ def _report_group(sub: SubParsers) -> None:
                 "reinjection and brine compliance; exit 1 on violation",
                 "geo_compliance",
                 geo_reports.compliance_report,
-                (_SITE_FILTER, _PLANT_FILTER),
+                (_cf.SITE_FILTER_FIELD, _PLANT_FILTER),
                 _compliance_lines,
                 negative="has_violations",
             ),
@@ -412,7 +406,7 @@ def _report_group(sub: SubParsers) -> None:
                 "fleet summary; exit 1 on overdue workovers",
                 "geo_summary",
                 geo_reports.summary_report,
-                (_SITE_FILTER, _F("--as-of")),
+                (_cf.SITE_FILTER_FIELD, _F("--as-of")),
                 _summary_lines,
                 negative="has_overdue_workovers",
             ),
