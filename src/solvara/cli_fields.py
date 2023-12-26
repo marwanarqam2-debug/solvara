@@ -298,7 +298,7 @@ def report_lines(
     def render(report: Payload) -> list[str]:
         lines = [headline.format_map(report)]
         for key, columns in tables:
-            lines += table(list(report[key]), columns)  # type: ignore[arg-type]
+            lines += table(list(report[key]), columns)
         if extra is not None:
             lines += extra(report)
         return lines
