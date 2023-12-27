@@ -20,32 +20,23 @@ here; only verified and locked surveys count as evidence.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from solvara import entity, errors, sites, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
-from solvara.units import format_milliunits, half_up_div, ratio_bp, require_positive
+from solvara.units import format_milliunits, ratio_bp, require_positive
 
 PARCEL_USES = ("array", "grazing", "habitat", "access", "other")
 LAND_GRADES = ("1", "2", "3a", "3b", "4", "5")
 PARCEL_STATUSES = ("acquired", "managed", "restoration", "returned")
-HABITAT_TYPES = ("grassland", "woodland", "wetland", "hedgerow", "other")
-HABITAT_CONDITIONS = ("poor", "moderate", "good")
-HABITAT_STATUSES = ("baseline", "managed", "achieved", "failed")
-
 PARCEL_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "acquired": ("managed", "restoration", "returned"),
     "managed": ("restoration", "returned"),
     "restoration": ("managed", "returned"),
     "returned": (),
 }
-HABITAT_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "baseline": ("managed", "failed"),
-    "managed": ("achieved", "failed"),
-    "achieved": ("managed", "failed"),
-    "failed": ("managed",),
-}
-
 _PARCEL_SELECT = (
     "SELECT land_parcels.*, sites.code AS site_code FROM land_parcels"
     " JOIN sites ON sites.id = land_parcels.site_id"
@@ -70,12 +61,11 @@ def net_gain_bp(current_milli: int, baseline_milli: int) -> int | None:
     return ratio_bp(current_milli - baseline_milli, baseline_milli)
 
 
-def require_live_parcel(store: Store, code: str) -> Row:
-    """Parcel row for new obligations; returned parcels take none."""
-    parcel = parcel_row(store, code)
-    if parcel["status"] == "returned":
-        raise errors.ConflictError(f"land parcel {code} has been returned", code="parcel_returned")
-    return parcel
+require_live_parcel = entity.status_guard(
+    parcel_row,
+    "land parcel",
+    forbidden={"returned": ("parcel_returned", "has been returned")},
+)
 
 
 def require_not_before_acquisition(parcel: Row, day: object, field: str, error_code: str) -> None:
@@ -203,9 +193,7 @@ def add_parcel(
         )
 
 
-def set_parcel_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    target = validate.require_choice(status, PARCEL_STATUSES, "status")
-
+def _set_parcel_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
         if target != "returned":
             return
@@ -233,222 +221,37 @@ def set_parcel_status(store: Store, actor: str, code: str, status: str) -> Paylo
                     code=error,
                 )
 
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="land_parcels",
-        label="land parcel",
-        lookup=parcel_row,
-        code=code,
-        target=target,
-        transitions=PARCEL_TRANSITIONS,
-        audit_action="parcel.status",
-        entity="land_parcel",
-        present_row=lambda s, c, _row: get_parcel(s, c),
-        guard=guard,
-    )
+    return guard
 
 
-_HABITAT_SELECT = (
-    "SELECT habitat_units.*, land_parcels.code AS parcel_code,"
-    " land_parcels.current_use AS parcel_use,"
-    " land_parcels.area_milli_ha AS parcel_area_milli_ha,"
-    " sites.code AS site_code FROM habitat_units"
-    " JOIN land_parcels ON land_parcels.id = habitat_units.parcel_id"
-    " JOIN sites ON sites.id = land_parcels.site_id"
+set_parcel_status = entity.status_setter(
+    PARCEL_STATUSES,
+    table="land_parcels",
+    label="land parcel",
+    lookup=parcel_row,
+    transitions=PARCEL_TRANSITIONS,
+    audit_action="parcel.status",
+    entity="land_parcel",
+    get_one=get_parcel,
+    guard_factory=_set_parcel_status_guard,
 )
-_HABITAT_SPEC: entity.Spec = (
-    "code",
-    ("parcel", "parcel_code"),
-    ("site", "site_code"),
-    "habitat_type",
-    "baseline_units_milli",
-    entity.milli_field("baseline_units", "baseline_units_milli"),
-    "current_units_milli",
-    entity.milli_field("current_units", "current_units_milli"),
-    "target_units_milli",
-    entity.milli_field("target_units", "target_units_milli"),
-    "condition",
-    "status",
-    "created_by",
-    *entity.SPEC_TAIL,
-)
-habitat_row = entity.row_lookup(_HABITAT_SELECT, "habitat_units", "habitat unit")
 
 
-def progress_bp(current_milli: int, baseline_milli: int, target_milli: int) -> int:
-    """Share of the baseline-to-target climb already made, in bp.
-
-    A flat target (target == baseline) is fully progressed once the
-    current score holds the baseline, and reports the shortfall as a
-    negative share of the baseline otherwise.
-    """
-    climb = target_milli - baseline_milli
-    if climb > 0:
-        return half_up_div((current_milli - baseline_milli) * 10_000, climb)
-    if current_milli >= target_milli:
-        return 10_000
-    return net_gain_bp(current_milli, baseline_milli) or 0
-
-
-def present_habitat(_store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _HABITAT_SPEC)
-    baseline = int(row["baseline_units_milli"])
-    current = int(row["current_units_milli"])
-    target = int(row["target_units_milli"])
-    presented["net_gain_bp"] = net_gain_bp(current, baseline)
-    presented["target_gain_bp"] = net_gain_bp(target, baseline)
-    presented["progress_bp"] = progress_bp(current, baseline, target)
-    presented["shortfall_units_milli"] = max(target - current, 0)
-    presented["units_per_ha_milli"] = half_up_div(
-        current * 1_000_000, int(row["parcel_area_milli_ha"])
-    )
-    return presented
-
-
-get_habitat = entity.derived_presenter(habitat_row, present_habitat)
-
-
-list_habitats = entity.presenting_lister(
-    "list_habitats",
-    _HABITAT_SELECT,
-    _HABITAT_SPEC,
-    "habitat_units.code",
-    (
-        ("parcel_code", "land_parcels.code", validate.optional_code),
-        ("site_code", "sites.code", validate.optional_code),
-        ("status", "habitat_units.status", validate.choice_filter(HABITAT_STATUSES, "status")),
-        (
-            "habitat_type",
-            "habitat_units.habitat_type",
-            validate.choice_filter(HABITAT_TYPES, "habitat_type"),
-        ),
-    ),
+# Habitat register, split into land_habitats.py; re-exported so
+# callers keep the single ``land`` import surface they already use.
+from solvara.land_habitats import (  # noqa: E402
+    HABITAT_CONDITIONS,
+    HABITAT_STATUSES,
+    HABITAT_TRANSITIONS,
+    HABITAT_TYPES,
+    add_habitat,
     get_habitat,
+    habitat_row,
+    list_habitats,
+    present_habitat,
+    progress_bp,
+    set_habitat_status,
 )
-
-
-def add_habitat(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    parcel_code: str,
-    habitat_type: str,
-    baseline_units_milli: int,
-    target_units_milli: int,
-    current_units_milli: int | None = None,
-    condition: str = "moderate",
-    note: str = "",
-) -> Payload:
-    code = validate.require_code(code)
-    habitat_type = validate.require_choice(habitat_type, HABITAT_TYPES, "habitat_type")
-    condition = validate.require_choice(condition, HABITAT_CONDITIONS, "condition")
-    if baseline_units_milli < 0 or target_units_milli < 0:
-        raise errors.ValidationError("habitat units must not be negative", code="negative_value")
-    if target_units_milli < baseline_units_milli:
-        raise errors.ValidationError(
-            f"target units {format_milliunits(target_units_milli)} sit below"
-            f" baseline {format_milliunits(baseline_units_milli)};"
-            " net gain cannot be planned backwards",
-            code="target_below_baseline",
-        )
-    current = baseline_units_milli if current_units_milli is None else current_units_milli
-    if current < 0:
-        raise errors.ValidationError("current units must not be negative", code="negative_value")
-    note = validate.optional_text(note, "note")
-    with store.transaction():
-        parcel = require_live_parcel(store, parcel_code)
-        return entity.create_row(
-            store,
-            actor,
-            table="habitat_units",
-            label="habitat unit",
-            values={
-                "code": code,
-                "parcel_id": parcel["id"],
-                "habitat_type": habitat_type,
-                "baseline_units_milli": baseline_units_milli,
-                "current_units_milli": current,
-                "target_units_milli": target_units_milli,
-                "condition": condition,
-                "status": "baseline",
-                "created_by": actor,
-                "note": note,
-            },
-            audit_action="habitat.add",
-            entity="habitat_unit",
-            detail=(
-                f"{habitat_type} baseline"
-                f" {format_milliunits(baseline_units_milli)} target"
-                f" {format_milliunits(target_units_milli)} on {parcel_code}"
-            ),
-            present_row=lambda s, c: get_habitat(s, c),
-        )
-
-
-def set_habitat_status(
-    store: Store,
-    actor: str,
-    code: str,
-    status: str,
-    *,
-    current_units_milli: int | None = None,
-    condition: str | None = None,
-) -> Payload:
-    """Move a habitat through its lifecycle, optionally rescoring it.
-
-    Rescoring rides along with the status move so a survey-driven
-    current score and the status it justifies land together; an
-    ``achieved`` move is refused while the (possibly just updated)
-    current score still sits below target.
-    """
-    target = validate.require_choice(status, HABITAT_STATUSES, "status")
-    new_condition = (
-        validate.require_choice(condition, HABITAT_CONDITIONS, "condition")
-        if condition is not None
-        else None
-    )
-    if current_units_milli is not None and current_units_milli < 0:
-        raise errors.ValidationError("current units must not be negative", code="negative_value")
-    with store.transaction():
-        row = habitat_row(store, code)
-        entity.check_transition(
-            "habitat unit", code, str(row["status"]), target, HABITAT_TRANSITIONS
-        )
-        current = (
-            int(row["current_units_milli"]) if current_units_milli is None else current_units_milli
-        )
-        if target == "achieved" and current < int(row["target_units_milli"]):
-            raise errors.ConflictError(
-                f"habitat unit {code} holds"
-                f" {format_milliunits(current)} units against a target of"
-                f" {format_milliunits(int(row['target_units_milli']))};"
-                " it cannot be achieved yet",
-                code="habitat_below_target",
-            )
-        extra: dict[str, object] = {}
-        if current_units_milli is not None:
-            extra["current_units_milli"] = current_units_milli
-        if new_condition is not None:
-            extra["condition"] = new_condition
-        entity.apply_status_change(
-            store,
-            actor,
-            table="habitat_units",
-            label="habitat unit",
-            row=row,
-            target=target,
-            transitions=HABITAT_TRANSITIONS,
-            audit_action="habitat.status",
-            entity="habitat_unit",
-            extra=extra,
-            audit_detail=(
-                f"{row['status']}->{target} current" f" {format_milliunits(current)} units"
-            ),
-        )
-        return get_habitat(store, code)
-
 
 # Survey register, split into land_surveys.py; re-exported so callers
 # keep the single ``land`` import surface they already use.
@@ -465,13 +268,24 @@ from solvara.land_surveys import (  # noqa: E402
 )
 
 __all__ = [
+    "HABITAT_CONDITIONS",
+    "HABITAT_STATUSES",
+    "HABITAT_TRANSITIONS",
+    "HABITAT_TYPES",
     "SURVEY_METHODS",
     "SURVEY_STATUSES",
     "SURVEY_TRANSITIONS",
+    "add_habitat",
     "add_survey",
+    "get_habitat",
     "get_survey",
+    "habitat_row",
+    "list_habitats",
     "list_surveys",
+    "present_habitat",
     "present_survey",
+    "progress_bp",
+    "set_habitat_status",
     "set_survey_status",
     "survey_row",
 ]
