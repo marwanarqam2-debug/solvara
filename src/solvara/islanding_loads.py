@@ -10,6 +10,8 @@ would breach the ceiling is refused, never clamped.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from solvara import entity, islanding, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -159,9 +161,7 @@ def add_load(
         )
 
 
-def set_load_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    target = validate.require_choice(status, LOAD_STATUSES, "status")
-
+def _set_load_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
         if target == "suspended" and int(row["tier"]) == 1:
             raise ConflictError(
@@ -177,17 +177,17 @@ def set_load_status(store: Store, actor: str, code: str, status: str) -> Payload
                 )
             _require_headroom(store, zone, int(row["demand_w"]), code)
 
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="critical_loads",
-        label="critical load",
-        lookup=load_row,
-        code=code,
-        target=target,
-        transitions=LOAD_TRANSITIONS,
-        audit_action="critload.status",
-        entity="critical_load",
-        present_row=lambda s, c, _row: get_load(s, c),
-        guard=guard,
-    )
+    return guard
+
+
+set_load_status = entity.status_setter(
+    LOAD_STATUSES,
+    table="critical_loads",
+    label="critical load",
+    lookup=load_row,
+    transitions=LOAD_TRANSITIONS,
+    audit_action="critload.status",
+    entity="critical_load",
+    get_one=get_load,
+    guard_factory=_set_load_status_guard,
+)

@@ -159,21 +159,16 @@ _DEVICE_TRANSITIONS: dict[str, tuple[str, ...]] = {
 }
 
 
-def set_device_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    target = validate.require_choice(status, DEVICE_STATUSES, "status")
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="ot_devices",
-        label="ot device",
-        lookup=device_row,
-        code=code,
-        target=target,
-        transitions=_DEVICE_TRANSITIONS,
-        audit_action="otdevice.status",
-        entity="ot_device",
-        present_row=lambda s, c, _row: present_device(device_row(s, c)),
-    )
+set_device_status = entity.status_setter(
+    DEVICE_STATUSES,
+    table="ot_devices",
+    label="ot device",
+    lookup=device_row,
+    transitions=_DEVICE_TRANSITIONS,
+    audit_action="otdevice.status",
+    entity="ot_device",
+    present_row=lambda s, c, _row: present_device(device_row(s, c)),
+)
 
 
 def list_devices(store: Store, **filters: str | None) -> list[Payload]:

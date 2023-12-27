@@ -208,14 +208,11 @@ def add_contract(
         )
 
 
-def require_active_contract(store: Store, code: str) -> Row:
-    contract = contract_row(store, code)
-    if contract["status"] != "active":
-        raise ConflictError(
-            f"flex contract {code} is {contract['status']}, not active",
-            code="contract_not_active",
-        )
-    return contract
+require_active_contract = entity.status_guard(
+    contract_row,
+    "flex contract",
+    required=("active", "contract_not_active", ", not active"),
+)
 
 
 def _check_activation(store: Store, actor: str, row: Row) -> None:

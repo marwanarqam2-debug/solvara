@@ -12,6 +12,8 @@ instructions live in grid_ops.py.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from solvara import entity, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -127,11 +129,10 @@ def _require_no_active_agreement_overlap(store: Store, row: Row) -> None:
         )
 
 
-def set_agreement_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    status = validate.require_choice(status, AGREEMENT_STATUSES, "status")
-    guard = entity.activation_guard(
+def _set_agreement_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
+    return entity.activation_guard(
         store,
-        target=status,
+        target=target,
         overlap_check=_require_no_active_agreement_overlap,
         blocker_sql=(
             "SELECT code FROM grid_instructions WHERE agreement_id = ?"
@@ -141,21 +142,19 @@ def set_agreement_status(store: Store, actor: str, code: str, status: str) -> Pa
         blocker_code="instruction_pending",
     )
 
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="grid_agreements",
-        label="grid agreement",
-        target=status,
-        transitions=entity.DRAFT_LIFECYCLE,
-        audit_action="grid.agreement_status",
-        entity="grid_agreement",
-        guard=guard,
-        expires_on="ends_on",
-        lookup=agreement_row,
-        code=code,
-        spec=_AGREEMENT_SPEC,
-    )
+
+set_agreement_status = entity.status_setter(
+    AGREEMENT_STATUSES,
+    table="grid_agreements",
+    label="grid agreement",
+    lookup=agreement_row,
+    transitions=entity.DRAFT_LIFECYCLE,
+    audit_action="grid.agreement_status",
+    entity="grid_agreement",
+    spec=_AGREEMENT_SPEC,
+    guard_factory=_set_agreement_status_guard,
+    expires_on="ends_on",
+)
 
 
 get_agreement = entity.presenter(agreement_row, _AGREEMENT_SPEC)

@@ -19,6 +19,8 @@ ledger rows in ``carbon_ops`` are the single source of truth.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from solvara import entity, validate
 from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
@@ -271,9 +273,7 @@ def add_project(
         )
 
 
-def set_project_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    target = validate.require_choice(status, PROJECT_STATUSES, "status")
-
+def _set_project_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
         if target == "closed":
             live = store.fetch_one(
@@ -293,20 +293,20 @@ def set_project_status(store: Store, actor: str, code: str, status: str) -> Payl
                 code="validator_required",
             )
 
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="carbon_projects",
-        label="carbon project",
-        lookup=project_row,
-        code=code,
-        target=target,
-        transitions=PROJECT_TRANSITIONS,
-        audit_action="carbon.project_status",
-        entity="carbon_project",
-        present_row=lambda s, c, _row: get_project(s, c),
-        guard=guard,
-    )
+    return guard
+
+
+set_project_status = entity.status_setter(
+    PROJECT_STATUSES,
+    table="carbon_projects",
+    label="carbon project",
+    lookup=project_row,
+    transitions=PROJECT_TRANSITIONS,
+    audit_action="carbon.project_status",
+    entity="carbon_project",
+    get_one=get_project,
+    guard_factory=_set_project_status_guard,
+)
 
 
 def issue_batch(

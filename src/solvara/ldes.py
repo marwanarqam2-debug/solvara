@@ -175,12 +175,9 @@ list_units = entity.presenting_lister(
 )
 
 
-def require_live_unit(store: Store, code: str) -> Row:
-    """Unit row for new obligations; retired plant takes none."""
-    unit = unit_row(store, code)
-    if unit["status"] == "retired":
-        raise ConflictError(f"ldes unit {code} is retired", code="unit_retired")
-    return unit
+require_live_unit = entity.status_guard(
+    unit_row, "ldes unit", forbidden={"retired": ("unit_retired", "is retired")}
+)
 
 
 def require_operating_unit(store: Store, code: str) -> Row:

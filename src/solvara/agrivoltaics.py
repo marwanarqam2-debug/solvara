@@ -19,6 +19,8 @@ reported performance can never drift from the recorded yields.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from solvara import entity, errors, land, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -80,23 +82,17 @@ _PLOT_SPEC: entity.Spec = (
 plot_row = entity.row_lookup(_PLOT_SELECT, "dual_use_plots", "dual use plot")
 
 
-def require_live_plot(store: Store, code: str) -> Row:
-    """Plot row for new obligations; retired plots take none."""
-    plot = plot_row(store, code)
-    if plot["status"] == "retired":
-        raise errors.ConflictError(f"dual-use plot {code} is retired", code="plot_retired")
-    return plot
+require_live_plot = entity.status_guard(
+    plot_row, "dual-use plot", forbidden={"retired": ("plot_retired", "is retired")}
+)
 
 
-def require_active_plot(store: Store, code: str) -> Row:
-    """Plot row for field activity; only active plots are worked."""
-    plot = require_live_plot(store, code)
-    if plot["status"] != "active":
-        raise errors.ConflictError(
-            f"dual-use plot {code} is {plot['status']}; field activity needs an active plot",
-            code="plot_not_active",
-        )
-    return plot
+require_active_plot = entity.status_guard(
+    plot_row,
+    "dual-use plot",
+    forbidden={"retired": ("plot_retired", "is retired")},
+    required=("active", "plot_not_active", "; field activity needs an active plot"),
+)
 
 
 def present_plot(store: Store, row: Row) -> Payload:
@@ -267,9 +263,7 @@ def add_plot(
         )
 
 
-def set_plot_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    target = validate.require_choice(status, PLOT_STATUSES, "status")
-
+def _set_plot_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
         if target == "active":
             if row["parcel_status"] == "returned":
@@ -317,17 +311,17 @@ def set_plot_status(store: Store, actor: str, code: str, status: str) -> Payload
                         code=error,
                     )
 
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="dual_use_plots",
-        label="dual use plot",
-        lookup=plot_row,
-        code=code,
-        target=target,
-        transitions=PLOT_TRANSITIONS,
-        audit_action="dualplot.status",
-        entity="dual_use_plot",
-        present_row=lambda s, c, _row: get_plot(s, c),
-        guard=guard,
-    )
+    return guard
+
+
+set_plot_status = entity.status_setter(
+    PLOT_STATUSES,
+    table="dual_use_plots",
+    label="dual use plot",
+    lookup=plot_row,
+    transitions=PLOT_TRANSITIONS,
+    audit_action="dualplot.status",
+    entity="dual_use_plot",
+    get_one=get_plot,
+    guard_factory=_set_plot_status_guard,
+)

@@ -10,6 +10,7 @@ Invoicing and payment live in ``billing.py``.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date, timedelta
 
 from solvara import entity, validate
@@ -121,11 +122,10 @@ def add_contract(
         )
 
 
-def set_contract_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    status = validate.require_choice(status, CONTRACT_STATUSES, "status")
-    guard = entity.activation_guard(
+def _set_contract_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
+    return entity.activation_guard(
         store,
-        target=status,
+        target=target,
         overlap_check=_require_no_active_overlap,
         blocker_sql=(
             "SELECT code FROM billing_periods WHERE contract_id = ?"
@@ -135,21 +135,19 @@ def set_contract_status(store: Store, actor: str, code: str, status: str) -> Pay
         blocker_code="unpaid_billing_period",
     )
 
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="contracts",
-        label="contract",
-        target=status,
-        transitions=entity.DRAFT_LIFECYCLE,
-        audit_action="contract.status",
-        entity="contract",
-        guard=guard,
-        expires_on="ends_on",
-        lookup=contract_row,
-        code=code,
-        spec=_SPEC,
-    )
+
+set_contract_status = entity.status_setter(
+    CONTRACT_STATUSES,
+    table="contracts",
+    label="contract",
+    lookup=contract_row,
+    transitions=entity.DRAFT_LIFECYCLE,
+    audit_action="contract.status",
+    entity="contract",
+    spec=_SPEC,
+    guard_factory=_set_contract_status_guard,
+    expires_on="ends_on",
+)
 
 
 get_contract = entity.presenter(contract_row, _SPEC)

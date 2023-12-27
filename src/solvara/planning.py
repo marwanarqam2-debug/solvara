@@ -127,22 +127,17 @@ def add_maintenance_plan(
         )
 
 
-def set_plan_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    status = validate.require_choice(status, PLAN_STATUSES, "status")
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="maintenance_plans",
-        label="maintenance plan",
-        lookup=plan_row,
-        code=code,
-        target=status,
-        transitions=PLAN_TRANSITIONS,
-        audit_action="plan.status",
-        entity="maintenance_plan",
-        spec=_PLAN_SPEC,
-        audit_detail=status,
-    )
+set_plan_status = entity.status_setter(
+    PLAN_STATUSES,
+    table="maintenance_plans",
+    label="maintenance plan",
+    lookup=plan_row,
+    transitions=PLAN_TRANSITIONS,
+    audit_action="plan.status",
+    entity="maintenance_plan",
+    spec=_PLAN_SPEC,
+    audit_detail=lambda target: target,
+)
 
 
 def get_plan(store: Store, code: str) -> Payload:

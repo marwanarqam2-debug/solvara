@@ -16,6 +16,8 @@ Charters live in ``marine_charters``.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from solvara import entity, errors, sites, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -70,23 +72,17 @@ _VESSEL_SPEC: entity.Spec = (
 vessel_row = entity.row_lookup(_VESSEL_SELECT, "marine_vessels", "vessel")
 
 
-def require_live_vessel(store: Store, code: str) -> Row:
-    """Vessel row for new obligations; retired vessels take none."""
-    vessel = vessel_row(store, code)
-    if vessel["status"] == "retired":
-        raise errors.ConflictError(f"vessel {code} is retired", code="vessel_retired")
-    return vessel
+require_live_vessel = entity.status_guard(
+    vessel_row, "vessel", forbidden={"retired": ("vessel_retired", "is retired")}
+)
 
 
-def require_active_vessel(store: Store, code: str) -> Row:
-    """Vessel row for work at sea; only active vessels sail."""
-    vessel = require_live_vessel(store, code)
-    if vessel["status"] != "active":
-        raise errors.ConflictError(
-            f"vessel {code} is {vessel['status']}; work at sea needs an active vessel",
-            code="vessel_not_active",
-        )
-    return vessel
+require_active_vessel = entity.status_guard(
+    vessel_row,
+    "vessel",
+    forbidden={"retired": ("vessel_retired", "is retired")},
+    required=("active", "vessel_not_active", "; work at sea needs an active vessel"),
+)
 
 
 def pob_count(store: Store, vessel_id: object) -> int:
@@ -245,9 +241,7 @@ def add_vessel(
         )
 
 
-def set_vessel_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    target = validate.require_choice(status, VESSEL_STATUSES, "status")
-
+def _set_vessel_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
         if target == "active" and row["site_status"] == "decommissioned":
             raise errors.ConflictError(
@@ -290,17 +284,17 @@ def set_vessel_status(store: Store, actor: str, code: str, status: str) -> Paylo
                         code=error,
                     )
 
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="marine_vessels",
-        label="vessel",
-        lookup=vessel_row,
-        code=code,
-        target=target,
-        transitions=VESSEL_TRANSITIONS,
-        audit_action="vessel.status",
-        entity="marine_vessel",
-        present_row=lambda s, c, _row: get_vessel(s, c),
-        guard=guard,
-    )
+    return guard
+
+
+set_vessel_status = entity.status_setter(
+    VESSEL_STATUSES,
+    table="marine_vessels",
+    label="vessel",
+    lookup=vessel_row,
+    transitions=VESSEL_TRANSITIONS,
+    audit_action="vessel.status",
+    entity="marine_vessel",
+    get_one=get_vessel,
+    guard_factory=_set_vessel_status_guard,
+)

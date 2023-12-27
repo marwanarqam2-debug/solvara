@@ -72,6 +72,17 @@ def check_site_filter(store: Store, site_code: str | None) -> Row | None:
     return get_site_row(store, site_code) if site_code is not None else None
 
 
+def site_filter_params(store: Store, site_code: str | None) -> list[object]:
+    """Validated optional site filter as doubled SQL parameters.
+
+    Report queries bind the site filter twice for the
+    ``(? IS NULL OR sites.code = ?)`` idiom; marine and soiling
+    reports each carried a private copy of this check-and-double.
+    """
+    check_site_filter(store, site_code)
+    return [site_code, site_code]
+
+
 def require_open_site(store: Store, code: str) -> Row:
     """Site row for new obligations; decommissioned sites take none."""
     site = get_site_row(store, code)

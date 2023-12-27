@@ -12,6 +12,7 @@ active assignments on the same work order.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import timedelta
 
 from solvara import entity, validate, validity
@@ -142,11 +143,9 @@ def list_contractors(
     return [get_contractor(store, str(row["code"])) for row in rows]
 
 
-def set_contractor_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    status = validate.require_choice(status, CONTRACTOR_STATUSES, "status")
-
+def _set_contractor_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
-        if status != "terminated":
+        if target != "terminated":
             return
         open_row = store.fetch_one(
             "SELECT code FROM work_assignments WHERE contractor_id = ?"
@@ -160,20 +159,20 @@ def set_contractor_status(store: Store, actor: str, code: str, status: str) -> P
                 code="open_assignments",
             )
 
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="contractors",
-        label="contractor",
-        target=status,
-        transitions=CONTRACTOR_TRANSITIONS,
-        audit_action="contractor.status",
-        entity="contractor",
-        guard=guard,
-        lookup=contractor_row,
-        code=code,
-        present_row=lambda s, c, before: _present(s, contractor_row(s, c)),
-    )
+    return guard
+
+
+set_contractor_status = entity.status_setter(
+    CONTRACTOR_STATUSES,
+    table="contractors",
+    label="contractor",
+    lookup=contractor_row,
+    transitions=CONTRACTOR_TRANSITIONS,
+    audit_action="contractor.status",
+    entity="contractor",
+    present_row=lambda s, c, before: _present(s, contractor_row(s, c)),
+    guard_factory=_set_contractor_status_guard,
+)
 
 
 def update_contractor(

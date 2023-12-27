@@ -22,6 +22,8 @@ open drills or readiness work still reference it as live plant.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from solvara import assets, entity, sites, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -269,17 +271,12 @@ def add_unit(
         )
 
 
-def require_live_unit(store: Store, code: str) -> Row:
-    """Unit row for new obligations; retired units take none."""
-    unit = unit_row(store, code)
-    if unit["status"] == "retired":
-        raise ConflictError(f"black-start unit {code} is retired", code="unit_retired")
-    return unit
+require_live_unit = entity.status_guard(
+    unit_row, "black-start unit", forbidden={"retired": ("unit_retired", "is retired")}
+)
 
 
-def set_unit_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    target = validate.require_choice(status, UNIT_STATUSES, "status")
-
+def _set_unit_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
         if target == "available":
             if row["asset_status"] == "decommissioned":
@@ -332,17 +329,17 @@ def set_unit_status(store: Store, actor: str, code: str, status: str) -> Payload
                         code=error,
                     )
 
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="blackstart_units",
-        label="black-start unit",
-        lookup=unit_row,
-        code=code,
-        target=target,
-        transitions=UNIT_TRANSITIONS,
-        audit_action="blackstart.status",
-        entity="blackstart_unit",
-        present_row=lambda s, c, _row: get_unit(s, c),
-        guard=guard,
-    )
+    return guard
+
+
+set_unit_status = entity.status_setter(
+    UNIT_STATUSES,
+    table="blackstart_units",
+    label="black-start unit",
+    lookup=unit_row,
+    transitions=UNIT_TRANSITIONS,
+    audit_action="blackstart.status",
+    entity="blackstart_unit",
+    get_one=get_unit,
+    guard_factory=_set_unit_status_guard,
+)

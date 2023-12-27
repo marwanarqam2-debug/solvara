@@ -267,6 +267,94 @@ def confirmed_lifecycle(
         return present_row(store, code)
 
 
+def status_setter(
+    statuses: tuple[str, ...],
+    *,
+    table: str,
+    label: str,
+    lookup: Callable[[Store, str], Row],
+    transitions: dict[str, tuple[str, ...]],
+    audit_action: str,
+    entity: str,
+    spec: Spec | None = None,
+    get_one: Callable[[Store, str], Payload] | None = None,
+    present_row: Callable[[Store, str, Row], Payload] | None = None,
+    guard_factory: Callable[[Store, str, str], Callable[[Row], None]] | None = None,
+    expires_on: str | Callable[[Row], str | None] | None = None,
+    audit_detail: Callable[[str], str] | None = None,
+) -> Callable[[Store, str, str, str], Payload]:
+    """Declare one register's lifecycle setter as data.
+
+    Every ``set_<entity>_status`` repeated the same body: validate
+    the target against the register's statuses, build its guard
+    (the one genuinely domain-specific part, supplied as
+    ``guard_factory(store, code, target)``), then run the shared
+    lifecycle transition and present the row. Declaring the setter
+    here keeps that body in exactly one place; registers supply
+    only their table, label, transitions, audit shape and guard.
+    Presentation is ``get_one`` (the register's show presenter),
+    a raw ``present_row`` for before/after shapes, or ``spec``.
+    """
+
+    def setter(store: Store, actor: str, code: str, status: str) -> Payload:
+        from solvara import validate
+
+        target = validate.require_choice(status, statuses, "status")
+        presenter = present_row
+        if presenter is None and get_one is not None:
+            presenter = lambda s, c, _row: get_one(s, c)  # noqa: E731
+        return lifecycle_status(
+            store,
+            actor,
+            table=table,
+            label=label,
+            lookup=lookup,
+            code=code,
+            target=target,
+            transitions=transitions,
+            audit_action=audit_action,
+            entity=entity,
+            spec=spec,
+            present_row=presenter,
+            guard=guard_factory(store, code, target) if guard_factory else None,
+            expires_on=expires_on,
+            audit_detail=audit_detail(target) if audit_detail else None,
+        )
+
+    return setter
+
+
+def status_guard(
+    lookup: Callable[[Store, str], Row],
+    label: str,
+    *,
+    forbidden: dict[str, tuple[str, str]] | None = None,
+    required: tuple[str, str, str] | None = None,
+) -> Callable[[Store, str], Row]:
+    """Declare a live/active row guard as data.
+
+    Every register repeated the same two guards: ``require_live_*``
+    refusing the terminal status and ``require_active_*`` refusing
+    anything but the working status, each with its own label and
+    stable error code. ``forbidden`` maps a refused status to
+    (error code, message suffix after the code); ``required`` is
+    (status, error code, suffix after the current status). The
+    lookup, messages and codes stay exactly the register's own.
+    """
+
+    def guard(store: Store, code: str) -> Row:
+        row = lookup(store, code)
+        status = str(row["status"])
+        if forbidden and status in forbidden:
+            error_code, suffix = forbidden[status]
+            raise ConflictError(f"{label} {code} {suffix}", code=error_code)
+        if required is not None and status != required[0]:
+            raise ConflictError(f"{label} {code} is {status}{required[2]}", code=required[1])
+        return row
+
+    return guard
+
+
 def grouped_rows(
     rows: list[Payload],
     key: str,

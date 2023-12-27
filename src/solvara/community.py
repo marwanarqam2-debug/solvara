@@ -15,6 +15,7 @@ or closed fund takes no new applications, approvals or payments.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 
 from solvara import entity, sites
 from solvara.errors import ConflictError, ValidationError
@@ -171,9 +172,7 @@ def add_fund(
         )
 
 
-def set_fund_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    target = require_choice(status, FUND_STATUSES, "status")
-
+def _set_fund_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(_row: Row) -> None:
         if target == "closed":
             open_grants = [
@@ -188,20 +187,20 @@ def set_fund_status(store: Store, actor: str, code: str, status: str) -> Payload
                     code="fund_grants_open",
                 )
 
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="community_funds",
-        label="community fund",
-        lookup=fund_row,
-        code=code,
-        target=target,
-        transitions=FUND_TRANSITIONS,
-        audit_action="community.fund_status",
-        entity="community_fund",
-        present_row=lambda s, c, _row: get_fund(s, c),
-        guard=guard,
-    )
+    return guard
+
+
+set_fund_status = entity.status_setter(
+    FUND_STATUSES,
+    table="community_funds",
+    label="community fund",
+    lookup=fund_row,
+    transitions=FUND_TRANSITIONS,
+    audit_action="community.fund_status",
+    entity="community_fund",
+    get_one=get_fund,
+    guard_factory=_set_fund_status_guard,
+)
 
 
 _GRANT_SELECT = (
