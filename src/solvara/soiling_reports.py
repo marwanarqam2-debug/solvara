@@ -31,11 +31,6 @@ from solvara.units import (
 )
 
 
-def _site_params(store: Store, site_code: str | None) -> list[object]:
-    sites.check_site_filter(store, site_code)
-    return [site_code, site_code]
-
-
 def loss_report(
     store: Store,
     *,
@@ -60,7 +55,7 @@ def loss_report(
         " AND (? IS NULL OR soiling_measurements.recorded_on >= ?)"
         " AND (? IS NULL OR soiling_measurements.recorded_on <= ?)"
         " ORDER BY soiling_measurements.recorded_on, soiling_measurements.code",
-        [*_site_params(store, site_code), station, station, start, start, end, end],
+        [*sites.site_filter_params(store, site_code), station, station, start, start, end, end],
     )
     measurements: list[Payload] = []
     for row in rows:
@@ -134,7 +129,7 @@ def cleaning_due_report(
         " AND (? IS NULL OR soiling_stations.code = ?)"
         " AND soiling_stations.status = 'active'"
         " ORDER BY soiling_stations.code",
-        [*_site_params(store, site_code), station, station],
+        [*sites.site_filter_params(store, site_code), station, station],
     )
     stations: list[Payload] = []
     due_count = 0
@@ -219,7 +214,7 @@ def cleaning_economics_report(
         " AND (? IS NULL OR cleaning_campaigns.completed_on >= ?)"
         " AND (? IS NULL OR cleaning_campaigns.completed_on <= ?)"
         " ORDER BY cleaning_campaigns.completed_on, cleaning_campaigns.code",
-        [*_site_params(store, site_code), checked, checked, start, start, end, end],
+        [*sites.site_filter_params(store, site_code), checked, checked, start, start, end, end],
     )
     campaigns: list[Payload] = []
     for row in rows:
@@ -305,7 +300,7 @@ def tracker_stow_report(
         " AND (? IS NULL OR tracker_stow_events.reason = ?)"
         " AND tracker_stow_events.status != 'cancelled'"
         " ORDER BY tracker_stow_events.starts_at, tracker_stow_events.code",
-        [*_site_params(store, site_code), fleet, fleet, checked, checked],
+        [*sites.site_filter_params(store, site_code), fleet, fleet, checked, checked],
     )
     events: list[Payload] = []
     for row in rows:
