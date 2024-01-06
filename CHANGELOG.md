@@ -5,6 +5,40 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.50.0] - 2023-12-24
+
+### Added
+
+- Concentrated solar thermal (schema v43): tower/trough/fresnel/
+  dish plants carrying rated and thermal capacity, aperture, design
+  DNI and loop temperatures; heliostat fields whose combined
+  aperture is capped by the plant; receivers capped by plant
+  thermal capacity and hot-loop temperature; molten-salt and other
+  thermal storage with exact stored watt-hours; heat-transfer
+  fluid stocks whose inventory moves only through second-person
+  verified movements; thermal charge/discharge dispatch approved
+  second-person and executed third-hand with rate/receiver/rating
+  caps and overlap refusal; mirror washing with exact completion
+  actuals and derived reflectivity gain; verified reflectivity
+  readings judged against each field target; daily output capped
+  by rating, thermal input and aperture at design DNI, confirmed
+  second-person; and output/storage/mirror/dispatch/summary
+  reporting that exits 1 on reserve, fluid, due-field or
+  open-dispatch concern.
+
+### Changed
+
+- Consolidated repeated register patterns: lifecycle setters and
+  live/active guards across existing domain modules are declared
+  through shared `entity.status_setter`/`entity.status_guard`
+  factories (guards, messages and error codes unchanged), report
+  site-filter parameters through `sites.site_filter_params`, and
+  split near-limit `geothermal.py`, `land.py`, `soiling.py`,
+  `hydrogen.py`, `marine_ops.py`, `marine_reports.py` and
+  `flex_events.py` at their well, habitat, measurement,
+  production, permit, compliance-report and event-dispatch seams,
+  re-exported from the originals.
+
 ## [0.46.0] - 2023-12-24
 
 ### Added
