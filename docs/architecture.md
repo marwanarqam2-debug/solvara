@@ -326,3 +326,27 @@ declarative `cli_fields.report_lines` renderers, shared field
 specs, shared lifecycle transition maps in `entity`, and shared
 report total/count and site-filter helpers, with no
 command-surface change.
+Concentrated solar thermal (`csp.py`, `csp_fields.py`,
+`csp_thermal.py`, `csp_fluid.py`, `csp_dispatch.py`,
+`csp_output.py`, `csp_mirrors.py`, `csp_reports.py`, schema v43)
+runs the thermal half of the fleet on the same ledger. The plant
+register carries aperture, design DNI and loop temperatures;
+combined heliostat aperture may not exceed the plant aperture, a
+receiver may not out-rate the plant thermal capacity or under-rate
+its hot loop, and daily thermal input is capped by aperture at
+design DNI. Stored heat and heat-transfer fluid inventory only
+move through verified/executed records in the same transaction as
+the status change — dispatch execution is third-hand, fluid
+verification second-person — and an overfill or underflow is
+refused whole, never clamped. Mirror washes record exact actuals
+with reflectivity gain derived, and only verified reflectivity
+readings and confirmed output records feed reporting. The same
+round consolidated the repeated register patterns behind that
+surface: lifecycle setters and live/active guards are now declared
+through `entity.status_setter`/`entity.status_guard`, report site
+filters through `sites.site_filter_params`, and the near-limit
+`geothermal`, `land`, `soiling`, `hydrogen`, `marine_ops`,
+`marine_reports` and `flex_events` modules split at their well,
+habitat, measurement, production, permit, compliance-report and
+event-dispatch seams, re-exported from the originals; `grid_ops.py` and `islanding.py` were already split in
+round 48.

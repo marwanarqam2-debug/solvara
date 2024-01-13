@@ -21,6 +21,8 @@ withdrawn loads are visible in the register but never sold.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from solvara import entity, sites, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -204,19 +206,14 @@ def add_portfolio(
         )
 
 
-def require_active_portfolio(store: Store, code: str) -> Row:
-    portfolio = portfolio_row(store, code)
-    if portfolio["status"] != "active":
-        raise ConflictError(
-            f"flex portfolio {code} is {portfolio['status']}, not active",
-            code="portfolio_not_active",
-        )
-    return portfolio
+require_active_portfolio = entity.status_guard(
+    portfolio_row,
+    "flex portfolio",
+    required=("active", "portfolio_not_active", ", not active"),
+)
 
 
-def set_portfolio_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    target = validate.require_choice(status, PORTFOLIO_STATUSES, "status")
-
+def _set_portfolio_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
         if target == "active" and active_capacity_w(store, row["id"]) <= 0:
             raise ConflictError(
@@ -251,17 +248,17 @@ def set_portfolio_status(store: Store, actor: str, code: str, status: str) -> Pa
                     code="portfolio_has_live_contract",
                 )
 
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="flex_portfolios",
-        label="flex portfolio",
-        lookup=portfolio_row,
-        code=code,
-        target=target,
-        transitions=PORTFOLIO_TRANSITIONS,
-        audit_action="flexportfolio.status",
-        entity="flex_portfolio",
-        present_row=lambda s, c, _row: get_portfolio(s, c),
-        guard=guard,
-    )
+    return guard
+
+
+set_portfolio_status = entity.status_setter(
+    PORTFOLIO_STATUSES,
+    table="flex_portfolios",
+    label="flex portfolio",
+    lookup=portfolio_row,
+    transitions=PORTFOLIO_TRANSITIONS,
+    audit_action="flexportfolio.status",
+    entity="flex_portfolio",
+    get_one=get_portfolio,
+    guard_factory=_set_portfolio_status_guard,
+)

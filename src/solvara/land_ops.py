@@ -17,6 +17,8 @@ terminated early from draft or active.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from solvara import entity, land, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -294,10 +296,7 @@ def add_grazing(
         )
 
 
-def set_grazing_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    """draft -> active (no parcel overlap) -> expired, or terminated."""
-    target = validate.require_choice(status, GRAZING_STATUSES, "status")
-
+def _set_grazing_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
         if target != "active":
             return
@@ -315,18 +314,19 @@ def set_grazing_status(store: Store, actor: str, code: str, status: str) -> Payl
                 code="grazing_overlap",
             )
 
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="grazing_agreements",
-        label="grazing agreement",
-        lookup=grazing_row,
-        code=code,
-        target=target,
-        transitions=GRAZING_TRANSITIONS,
-        audit_action="grazing.status",
-        entity="grazing_agreement",
-        present_row=lambda s, c, _row: get_grazing(s, c),
-        guard=guard,
-        expires_on="ends_on",
-    )
+    return guard
+
+
+# set_grazing_status: draft -> active (no parcel overlap) -> expired, or terminated.
+set_grazing_status = entity.status_setter(
+    GRAZING_STATUSES,
+    table="grazing_agreements",
+    label="grazing agreement",
+    lookup=grazing_row,
+    transitions=GRAZING_TRANSITIONS,
+    audit_action="grazing.status",
+    entity="grazing_agreement",
+    get_one=get_grazing,
+    guard_factory=_set_grazing_status_guard,
+    expires_on="ends_on",
+)

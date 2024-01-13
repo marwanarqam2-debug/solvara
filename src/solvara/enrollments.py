@@ -9,6 +9,8 @@ neighbouring enrollments may have moved since drafting.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from solvara import entity, market, validate, validity
 from solvara.ancillary import product_row
 from solvara.errors import ConflictError, ValidationError
@@ -208,15 +210,8 @@ def _activation_check(store: Store, row: Row) -> None:
         )
 
 
-def set_enrollment_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    """Move an enrollment through the draft lifecycle.
-
-    Activation re-checks product, capacity and overlap; termination
-    refuses while instructed or unverified events are outstanding;
-    expiry refuses before the enrollment window has ended.
-    """
-    target = validate.require_choice(status, ENROLLMENT_STATUSES, "status")
-    guard = entity.activation_guard(
+def _set_enrollment_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
+    return entity.activation_guard(
         store,
         target=target,
         overlap_check=_activation_check,
@@ -227,21 +222,22 @@ def set_enrollment_status(store: Store, actor: str, code: str, status: str) -> P
         blocker_message="enrollment {code} has unverified service event {blocker}",
         blocker_code="events_outstanding",
     )
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="service_enrollments",
-        label="service enrollment",
-        target=target,
-        transitions=entity.DRAFT_LIFECYCLE,
-        audit_action="enrollment.status",
-        entity="service_enrollment",
-        guard=guard,
-        expires_on="ends_on",
-        lookup=enrollment_row,
-        code=code,
-        spec=_ENROLLMENT_SPEC,
-    )
+
+
+# set_enrollment_status: draft lifecycle; activation re-checks
+# product, capacity and overlap, termination/expiry are guarded.
+set_enrollment_status = entity.status_setter(
+    ENROLLMENT_STATUSES,
+    table="service_enrollments",
+    label="service enrollment",
+    lookup=enrollment_row,
+    transitions=entity.DRAFT_LIFECYCLE,
+    audit_action="enrollment.status",
+    entity="service_enrollment",
+    spec=_ENROLLMENT_SPEC,
+    guard_factory=_set_enrollment_status_guard,
+    expires_on="ends_on",
+)
 
 
 def capacity_report(store: Store, *, site_code: str | None = None) -> Payload:

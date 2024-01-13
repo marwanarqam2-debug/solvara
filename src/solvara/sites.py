@@ -73,11 +73,12 @@ def check_site_filter(store: Store, site_code: str | None) -> Row | None:
 
 
 def site_filter_params(store: Store, site_code: str | None) -> list[object]:
-    """Validated ``--site`` filter as the nullable-parameter pair.
+    """Validated optional site filter as doubled SQL parameters.
 
-    Report queries bind ``(? IS NULL OR sites.code = ?)``; this is
-    the one place that validates the filter and builds that pair,
-    instead of a private ``_site_params`` copy per report module.
+    Report queries bind the site filter twice for the
+    ``(? IS NULL OR sites.code = ?)`` idiom; this is the one place
+    that validates the filter and builds that pair, instead of a
+    private copy per report module.
     """
     check_site_filter(store, site_code)
     return [site_code, site_code]

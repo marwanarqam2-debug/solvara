@@ -2464,6 +2464,116 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   completed cleaning economics and devices whose latest inspection
   growth is at/above trigger with no cleaning since; exits `1`
   while a device is due.
+## Concentrated solar thermal
+
+- `cspplant add CODE --site SITE --name NAME
+  --technology tower|trough|fresnel|dish --rated-kw KW
+  --thermal-capacity-kw KW --aperture-m2 M2 --design-dni-w-m2 W
+  --cold-temp-c C --hot-temp-c C --min-load-percent PCT` — thermal
+  capacity must exceed the electric rating and the hot loop the cold.
+- `cspplant list [--site SITE] [--status STATUS]
+  [--technology KIND]`, `cspplant show CODE` — field aperture share,
+  storage fill and open dispatches included.
+- `cspplant status CODE
+  planned|commissioning|operating|maintenance|decommissioned` —
+  operating needs an active field and receiver; decommissioning is
+  refused while children are live or a dispatch is open.
+- `heliofield add CODE --plant CODE --mirror-count N
+  --mirror-area-m2 M2 --reflectivity-target-percent PCT
+  --wash-interval-days DAYS` — combined field aperture may not
+  exceed the plant aperture.
+- `heliofield list [--plant CODE] [--site SITE] [--status STATUS]`,
+  `heliofield show CODE` — latest verified reflectivity and last
+  wash included.
+- `heliofield status CODE draft|active|maintenance|retired` —
+  retiring is refused while a wash is open or a reading unverified.
+- `heliofield mirror-report --as-of DATE [--site SITE]
+  [--plant CODE] [--field CODE]` — active fields vs reflectivity
+  target and wash interval; exits `1` while any field is due.
+- `cspreceiver add CODE --plant CODE
+  --kind external|tubular|volumetric --rated-thermal-kw KW
+  --max-temp-c C --efficiency-percent PCT` — rating capped by plant
+  thermal capacity, max temperature at/above the hot loop.
+- `cspreceiver list [--plant CODE] [--site SITE] [--status STATUS]
+  [--kind KIND]`, `cspreceiver show CODE`.
+- `cspreceiver status CODE draft|active|maintenance|retired`.
+- `thermalstorage add CODE --plant CODE
+  --medium molten_salt|thermal_oil|concrete|phase_change|
+  steam_accumulator --capacity-kwh KWH --charge-rate-kw KW
+  --discharge-rate-kw KW [--hot-tank-kg KG] [--cold-tank-kg KG]` —
+  molten salt records both tank capacities, other media neither.
+- `thermalstorage list [--plant CODE] [--site SITE]
+  [--status STATUS] [--medium MEDIUM]`,
+  `thermalstorage show CODE` — fill, headroom and charged/discharged
+  totals derived.
+- `thermalstorage status CODE draft|active|maintenance|retired` —
+  retirement needs the unit drained and dispatch-free.
+- `thermalstorage storage-report [--site SITE] [--plant CODE]
+  [--reserve-percent PCT]` — fill vs reserve and fluid below
+  minimum; exits `1` on concern.
+- `cspfluidstock add CODE --plant CODE
+  --fluid-kind nitrate_salt|synthetic_oil|silicone_oil|steam_water
+  --capacity-kg KG --min-level-kg KG --unit-cost-usd-per-kg USD
+  [--inventory-kg KG]` — one live stock per fluid kind per plant.
+- `cspfluidstock list [--plant CODE] [--site SITE]
+  [--status STATUS] [--fluid-kind KIND]`,
+  `cspfluidstock show CODE` — fill, value and losses included.
+- `cspfluidstock status CODE draft|active|suspended|retired` —
+  retirement needs an empty stock with no unverified movements.
+- `cspfluidmove add CODE --stock CODE
+  --kind receipt|issue|return|loss --quantity-kg KG
+  --occurred-on DATE`.
+- `cspfluidmove list [--stock CODE] [--plant CODE] [--site SITE]
+  [--status STATUS] [--kind KIND]`, `cspfluidmove show CODE`.
+- `cspfluidmove status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person and applies the signed quantity;
+  overfill/underflow is refused whole, never clamped.
+- `thermaldispatch add CODE --plant CODE --storage CODE
+  --mode charge|discharge --starts-at TIMESTAMP --ends-at TIMESTAMP
+  --thermal-kwh KWH [--electric-kwh KWH] [--receiver CODE]` —
+  rate, receiver and plant-rating caps checked exactly; a charge
+  names its receiver.
+- `thermaldispatch list [--plant CODE] [--storage CODE]
+  [--site SITE] [--status STATUS] [--mode MODE]`,
+  `thermaldispatch show CODE`.
+- `thermaldispatch status CODE
+  draft|approved|executed|cancelled [--on DATE]` — approval is
+  second-person with overlap refused; execution is third-hand and
+  moves stored energy in the same transaction.
+- `thermaldispatch dispatch-report [--site SITE] [--plant CODE]
+  [--from DATE] [--to DATE]` — executed charge/discharge and
+  round-trip conversion; exits `1` while a dispatch is open.
+- `mirrorwash add CODE --field CODE
+  --method wet|dry|robotic_wet|robotic_dry|manual
+  --planned-mirrors N --starts-on DATE --ends-on DATE`.
+- `mirrorwash list [--field CODE] [--plant CODE] [--site SITE]
+  [--status STATUS] [--method METHOD]`, `mirrorwash show CODE`.
+- `mirrorwash status CODE
+  draft|approved|in_progress|completed|cancelled [--on DATE]
+  [--washed-mirrors N] [--water-l L] [--cost-usd USD]
+  [--reflectivity-before-percent PCT]
+  [--reflectivity-after-percent PCT]` — approval is second-person
+  with field overlap refused; completion records exact actuals.
+- `reflectivity add CODE --field CODE --recorded-on DATE
+  --measured-percent PCT --sample-count N
+  --method portable_reflectometer|lab_sample|visual_estimate`.
+- `reflectivity list [--field CODE] [--plant CODE] [--site SITE]
+  [--status STATUS] [--method METHOD]`, `reflectivity show CODE`.
+- `reflectivity status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person and dated.
+- `cspoutput add CODE --plant CODE --period-on DATE
+  --solar-thermal-kwh KWH --electric-kwh KWH --auxiliary-kwh KWH
+  --operating-minutes MIN` — electric capped by rating and thermal
+  input, thermal by aperture at design DNI; one record per day.
+- `cspoutput list [--plant CODE] [--site SITE] [--status STATUS]`,
+  `cspoutput show CODE` — conversion and capacity factor derived.
+- `cspoutput status CODE draft|confirmed|locked|void [--on DATE]` —
+  confirmation is second-person and dated.
+- `cspoutput output-report [--site SITE] [--plant CODE]
+  [--from DATE] [--to DATE]` — confirmed/locked output by plant.
+- `cspoutput summary-report --as-of DATE [--site SITE]
+  [--plant CODE]` — composed output/storage/mirror/dispatch
+  position; exits `1` on concern.
 
 ## Reports, transfer, health, users
 

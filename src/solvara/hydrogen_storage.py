@@ -13,6 +13,8 @@ under the same bounds guards, so a cancellation that would overfill
 or overdraw the vessel is refused rather than forced.
 """
 
+from collections.abc import Callable
+
 from solvara import entity, sites, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -241,9 +243,7 @@ def add_storage(
         )
 
 
-def set_storage_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    target = validate.require_choice(status, STORAGE_STATUSES, "status")
-
+def _set_storage_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
         if target == "out_of_service" and int(row["inventory_kg_milli"]) > 0:
             raise ConflictError(
@@ -265,20 +265,20 @@ def set_storage_status(store: Store, actor: str, code: str, status: str) -> Payl
                     code="scheduled_delivery_open",
                 )
 
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="hydrogen_storage",
-        label="hydrogen storage",
-        lookup=storage_row,
-        code=code,
-        target=target,
-        transitions=STORAGE_TRANSITIONS,
-        audit_action="h2storage.status",
-        entity="hydrogen_storage",
-        present_row=lambda s, c, _row: get_storage(s, c),
-        guard=guard,
-    )
+    return guard
+
+
+set_storage_status = entity.status_setter(
+    STORAGE_STATUSES,
+    table="hydrogen_storage",
+    label="hydrogen storage",
+    lookup=storage_row,
+    transitions=STORAGE_TRANSITIONS,
+    audit_action="h2storage.status",
+    entity="hydrogen_storage",
+    get_one=get_storage,
+    guard_factory=_set_storage_status_guard,
+)
 
 
 def add_movement(

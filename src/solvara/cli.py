@@ -28,6 +28,7 @@ from solvara import (
     cli_core,
     cli_costing,
     cli_crew,
+    cli_csp,
     cli_cyber,
     cli_decommissioning,
     cli_documents,
@@ -138,6 +139,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_geothermal.register,
     cli_soiling.register,
     cli_tidal.register,
+    cli_csp.register,
 )
 
 
@@ -380,6 +382,16 @@ _MUTATING_BY_GROUP: dict[str, tuple[str, ...]] = {
     "tidaloutput": ("add", "status"),
     "subseainspect": ("add", "status"),
     "marineclean": ("add", "status"),
+    "cspplant": ("add", "status"),
+    "heliofield": ("add", "status"),
+    "cspreceiver": ("add", "status"),
+    "thermalstorage": ("add", "status"),
+    "cspfluidstock": ("add", "status"),
+    "cspfluidmove": ("add", "status"),
+    "thermaldispatch": ("add", "status"),
+    "mirrorwash": ("add", "status"),
+    "reflectivity": ("add", "status"),
+    "cspoutput": ("add", "status"),
     "user": ("add", "status"),
     "import": ("",),
     "restore": ("",),

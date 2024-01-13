@@ -18,6 +18,8 @@ limit they were judged against.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from solvara import assets, entity, errors, sites, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -183,12 +185,11 @@ list_receptors = entity.presenting_lister(
 )
 
 
-def require_live_receptor(store: Store, code: str) -> Row:
-    """Receptor row for new obligations; retired receptors take none."""
-    receptor = receptor_row(store, code)
-    if receptor["status"] == "retired":
-        raise errors.ConflictError(f"noise receptor {code} is retired", code="receptor_retired")
-    return receptor
+require_live_receptor = entity.status_guard(
+    receptor_row,
+    "noise receptor",
+    forbidden={"retired": ("receptor_retired", "is retired")},
+)
 
 
 def add_receptor(
@@ -249,9 +250,7 @@ def add_receptor(
         )
 
 
-def set_receptor_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    target = validate.require_choice(status, RECEPTOR_STATUSES, "status")
-
+def _set_receptor_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
         if target != "retired":
             return
@@ -286,17 +285,17 @@ def set_receptor_status(store: Store, actor: str, code: str, status: str) -> Pay
                     code=error,
                 )
 
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="noise_receptors",
-        label="noise receptor",
-        lookup=receptor_row,
-        code=code,
-        target=target,
-        transitions=RECEPTOR_TRANSITIONS,
-        audit_action="receptor.status",
-        entity="noise_receptor",
-        present_row=lambda s, c, _row: get_receptor(s, c),
-        guard=guard,
-    )
+    return guard
+
+
+set_receptor_status = entity.status_setter(
+    RECEPTOR_STATUSES,
+    table="noise_receptors",
+    label="noise receptor",
+    lookup=receptor_row,
+    transitions=RECEPTOR_TRANSITIONS,
+    audit_action="receptor.status",
+    entity="noise_receptor",
+    get_one=get_receptor,
+    guard_factory=_set_receptor_status_guard,
+)

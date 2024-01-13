@@ -15,6 +15,8 @@ from the child registers, never stored redundantly on the parent.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from solvara import entity
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -200,9 +202,7 @@ def add_charger(
         )
 
 
-def set_charger_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    target = require_choice(status, CHARGER_STATUSES, "status")
-
+def _set_charger_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
         if target == "available" and not row["installed_on"]:
             raise ConflictError(
@@ -229,20 +229,20 @@ def set_charger_status(store: Store, actor: str, code: str, status: str) -> Payl
                     code="charger_busy",
                 )
 
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="ev_chargers",
-        label="ev charger",
-        lookup=charger_row,
-        code=code,
-        target=target,
-        transitions=CHARGER_TRANSITIONS,
-        audit_action="evcharger.status",
-        entity="ev_charger",
-        present_row=lambda s, c, _row: get_charger(s, c),
-        guard=guard,
-    )
+    return guard
+
+
+set_charger_status = entity.status_setter(
+    CHARGER_STATUSES,
+    table="ev_chargers",
+    label="ev charger",
+    lookup=charger_row,
+    transitions=CHARGER_TRANSITIONS,
+    audit_action="evcharger.status",
+    entity="ev_charger",
+    get_one=get_charger,
+    guard_factory=_set_charger_status_guard,
+)
 
 
 _VEHICLE_SPEC: entity.Spec = (
@@ -367,9 +367,7 @@ def add_vehicle(
         )
 
 
-def set_vehicle_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    target = require_choice(status, VEHICLE_STATUSES, "status")
-
+def _set_vehicle_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
         if target in ("maintenance", "retired"):
             blocker = live_blocker(store, "vehicle_id", row["id"])
@@ -379,20 +377,20 @@ def set_vehicle_status(store: Store, actor: str, code: str, status: str) -> Payl
                     code="vehicle_busy",
                 )
 
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="ev_vehicles",
-        label="ev vehicle",
-        lookup=vehicle_row,
-        code=code,
-        target=target,
-        transitions=VEHICLE_TRANSITIONS,
-        audit_action="evvehicle.status",
-        entity="ev_vehicle",
-        present_row=lambda s, c, _row: get_vehicle(s, c),
-        guard=guard,
-    )
+    return guard
+
+
+set_vehicle_status = entity.status_setter(
+    VEHICLE_STATUSES,
+    table="ev_vehicles",
+    label="ev vehicle",
+    lookup=vehicle_row,
+    transitions=VEHICLE_TRANSITIONS,
+    audit_action="evvehicle.status",
+    entity="ev_vehicle",
+    get_one=get_vehicle,
+    guard_factory=_set_vehicle_status_guard,
+)
 
 
 def record_odometer(store: Store, actor: str, code: str, *, odometer_milli_km: int) -> Payload:

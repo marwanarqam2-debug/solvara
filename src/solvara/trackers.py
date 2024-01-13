@@ -21,6 +21,8 @@ instants, rating and lost watt-hours.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from solvara import entity, errors, sites, soiling, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -96,15 +98,11 @@ _STOW_SPEC: entity.Spec = (
 stow_row = entity.row_lookup(_STOW_SELECT, "tracker_stow_events", "tracker stow event")
 
 
-def require_active_fleet(store: Store, code: str) -> Row:
-    """Fleet row for stow activity; only active fleets stow."""
-    fleet = fleet_row(store, code)
-    if fleet["status"] != "active":
-        raise errors.ConflictError(
-            f"tracker fleet {code} is {fleet['status']}; stow events need an active fleet",
-            code="fleet_not_active",
-        )
-    return fleet
+require_active_fleet = entity.status_guard(
+    fleet_row,
+    "tracker fleet",
+    required=("active", "fleet_not_active", "; stow events need an active fleet"),
+)
 
 
 def present_fleet(store: Store, row: Row) -> Payload:
@@ -229,9 +227,7 @@ def add_fleet(
         )
 
 
-def set_fleet_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    target = validate.require_choice(status, FLEET_STATUSES, "status")
-
+def _set_fleet_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
         if target == "retired":
             found = store.fetch_one(
@@ -245,20 +241,20 @@ def set_fleet_status(store: Store, actor: str, code: str, status: str) -> Payloa
                     code="fleet_stow_open",
                 )
 
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="tracker_fleets",
-        label="tracker fleet",
-        lookup=fleet_row,
-        code=code,
-        target=target,
-        transitions=FLEET_TRANSITIONS,
-        audit_action="trackerfleet.status",
-        entity="tracker_fleet",
-        present_row=lambda s, c, _row: get_fleet(s, c),
-        guard=guard,
-    )
+    return guard
+
+
+set_fleet_status = entity.status_setter(
+    FLEET_STATUSES,
+    table="tracker_fleets",
+    label="tracker fleet",
+    lookup=fleet_row,
+    transitions=FLEET_TRANSITIONS,
+    audit_action="trackerfleet.status",
+    entity="tracker_fleet",
+    get_one=get_fleet,
+    guard_factory=_set_fleet_status_guard,
+)
 
 
 def stow_duration_seconds(row: Row) -> int | None:

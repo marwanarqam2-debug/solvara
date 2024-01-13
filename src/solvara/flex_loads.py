@@ -11,6 +11,8 @@ toward sellable capacity (see ``flexibility.active_capacity_w``).
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from solvara import entity, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.flexibility import DIRECTIONS, portfolio_row
@@ -208,9 +210,7 @@ def add_load(
         )
 
 
-def set_load_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    target = validate.require_choice(status, LOAD_STATUSES, "status")
-
+def _set_load_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
         if target == "active" and row["portfolio_status"] in ("suspended", "retired"):
             raise ConflictError(
@@ -235,17 +235,17 @@ def set_load_status(store: Store, actor: str, code: str, status: str) -> Payload
                     code="load_under_dispatch",
                 )
 
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="flex_loads",
-        label="flex load",
-        lookup=load_row,
-        code=code,
-        target=target,
-        transitions=LOAD_TRANSITIONS,
-        audit_action="flexload.status",
-        entity="flex_load",
-        present_row=lambda s, c, _row: get_load(s, c),
-        guard=guard,
-    )
+    return guard
+
+
+set_load_status = entity.status_setter(
+    LOAD_STATUSES,
+    table="flex_loads",
+    label="flex load",
+    lookup=load_row,
+    transitions=LOAD_TRANSITIONS,
+    audit_action="flexload.status",
+    entity="flex_load",
+    get_one=get_load,
+    guard_factory=_set_load_status_guard,
+)

@@ -14,6 +14,8 @@ active demand may never exceed a zone's maximum island load.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from solvara import entity, sites, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.islanding_loads import LOAD_STATUSES as LOAD_STATUSES
@@ -219,17 +221,12 @@ def add_zone(
         )
 
 
-def require_live_zone(store: Store, code: str) -> Row:
-    """Zone row for new obligations; retired zones take none."""
-    zone = zone_row(store, code)
-    if zone["status"] == "retired":
-        raise ConflictError(f"island zone {code} is retired", code="zone_retired")
-    return zone
+require_live_zone = entity.status_guard(
+    zone_row, "island zone", forbidden={"retired": ("zone_retired", "is retired")}
+)
 
 
-def set_zone_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    target = validate.require_choice(status, ZONE_STATUSES, "status")
-
+def _set_zone_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
         if target == "islandable":
             tier1 = tier_demand_w(store, row["id"], 1)
@@ -291,17 +288,17 @@ def set_zone_status(store: Store, actor: str, code: str, status: str) -> Payload
                         code=error,
                     )
 
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="island_zones",
-        label="island zone",
-        lookup=zone_row,
-        code=code,
-        target=target,
-        transitions=ZONE_TRANSITIONS,
-        audit_action="islandzone.status",
-        entity="island_zone",
-        present_row=lambda s, c, _row: get_zone(s, c),
-        guard=guard,
-    )
+    return guard
+
+
+set_zone_status = entity.status_setter(
+    ZONE_STATUSES,
+    table="island_zones",
+    label="island zone",
+    lookup=zone_row,
+    transitions=ZONE_TRANSITIONS,
+    audit_action="islandzone.status",
+    entity="island_zone",
+    get_one=get_zone,
+    guard_factory=_set_zone_status_guard,
+)

@@ -13,6 +13,8 @@ Campaigns and their settlement economics live in
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from solvara import entity, errors, sites, validate
 from solvara.cleaning_campaigns import CAMPAIGN_METHODS as CAMPAIGN_METHODS
 from solvara.cleaning_campaigns import CAMPAIGN_STATUSES as CAMPAIGN_STATUSES
@@ -154,9 +156,7 @@ def add_robot(
         )
 
 
-def set_robot_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    target = validate.require_choice(status, ROBOT_STATUSES, "status")
-
+def _set_robot_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
         if target == "retired":
             found = store.fetch_one(
@@ -171,17 +171,17 @@ def set_robot_status(store: Store, actor: str, code: str, status: str) -> Payloa
                     code="robot_campaigns_open",
                 )
 
-    return entity.lifecycle_status(
-        store,
-        actor,
-        table="cleaning_robots",
-        label="cleaning robot",
-        lookup=robot_row,
-        code=code,
-        target=target,
-        transitions=ROBOT_TRANSITIONS,
-        audit_action="cleanrobot.status",
-        entity="cleaning_robot",
-        present_row=lambda s, c, _row: get_robot(s, c),
-        guard=guard,
-    )
+    return guard
+
+
+set_robot_status = entity.status_setter(
+    ROBOT_STATUSES,
+    table="cleaning_robots",
+    label="cleaning robot",
+    lookup=robot_row,
+    transitions=ROBOT_TRANSITIONS,
+    audit_action="cleanrobot.status",
+    entity="cleaning_robot",
+    get_one=get_robot,
+    guard_factory=_set_robot_status_guard,
+)
