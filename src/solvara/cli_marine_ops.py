@@ -11,12 +11,13 @@ from solvara import cli_fields as _cf
 from solvara import marine_ops, marine_reports, marine_safety
 from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.cli_marine import _CODE_ONLY, _NOTE, _ON, _SITE_FILTER, _VESSEL_FILTER, _VESSEL_REQ
-from solvara.render import Payload, table
+from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
 milli, opt, or_empty = _cf.milli, _cf.opt, _cf.or_empty
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _PORT: Columns = [
     "code",
@@ -71,44 +72,48 @@ _FROM_TO = (
 
 
 def _permit_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['active_count']} active marine permits as of {report['as_of']};"
         f" {report['expiring_count']} expiring within {report['within_days']} days,"
-        f" {report['lapsed_count']} lapsed"
-    ]
-    lines += table(
-        list(report["permits"]),
-        ["code", "site", "vessel", "permit_kind", "valid_to", "days_remaining", "expiry_state"],
+        f" {report['lapsed_count']} lapsed",
+        (
+            list(report["permits"]),
+            ["code", "site", "vessel", "permit_kind", "valid_to", "days_remaining", "expiry_state"],
+        ),
     )
-    return lines
 
 
 def _incident_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['incident_count']} marine incidents"
         f" ({report['near_miss_count']} near misses,"
         f" {report['near_miss_share_bp']} bp); {report['open_count']} open,"
-        f" {report['open_critical_count']} open critical"
-    ]
-    lines += table(
-        list(report["incidents"]),
-        ["code", "vessel", "incident_kind", "severity", "occurred_at", "status"],
+        f" {report['open_critical_count']} open critical",
+        (
+            list(report["incidents"]),
+            ["code", "vessel", "incident_kind", "severity", "occurred_at", "status"],
+        ),
     )
-    return lines
 
 
 def _emissions_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['verified_logs']} verified fuel logs;"
         f" {report['quantity_milli_l']} milli-litres,"
         f" {report['co2_kg']} kg CO2 ({report['co2_grams_per_nm']} g/nm);"
-        f" {report['unverified_logs']} unverified"
-    ]
-    lines += table(
-        list(report["by_vessel"]),
-        ["vessel", "logs", "quantity_milli_l", "distance_milli_nm", "co2_kg", "co2_grams_per_nm"],
+        f" {report['unverified_logs']} unverified",
+        (
+            list(report["by_vessel"]),
+            [
+                "vessel",
+                "logs",
+                "quantity_milli_l",
+                "distance_milli_nm",
+                "co2_kg",
+                "co2_grams_per_nm",
+            ],
+        ),
     )
-    return lines
 
 
 def _ops_lines(report: Payload) -> list[str]:
