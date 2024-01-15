@@ -5,12 +5,13 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import geo_monitoring, geo_reports, geothermal
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
+from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
 milli, opt, or_empty, percent, power = _cf.milli, _cf.opt, _cf.or_empty, _cf.percent, _cf.power
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 _NOTE, _CODE, _ON = _cf.NOTE_FIELD, _cf.CODE_FIELD, _F("--on")
 _SITE_FILTER = _F("--site", kw="site_code")
 _PLANT_REQ = _F("--plant", kw="plant_code", **REQ)
@@ -68,45 +69,43 @@ _BRINE: Columns = [
 
 
 def _decline_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['well_count']} wells, {report['concern_count']} decline concerns,"
         f" {report['below_min_pressure_count']} below minimum pressure,"
-        f" {report['insufficient_count']} with insufficient readings"
-    ]
-    lines += table(
-        list(report["wells"]),
-        [
-            "well",
-            "plant",
-            "well_kind",
-            "verified_readings",
-            "span_days",
-            "pressure_change_bp",
-            "annualised_pressure_decline_bp",
-            "concern",
-        ],
+        f" {report['insufficient_count']} with insufficient readings",
+        (
+            list(report["wells"]),
+            [
+                "well",
+                "plant",
+                "well_kind",
+                "verified_readings",
+                "span_days",
+                "pressure_change_bp",
+                "annualised_pressure_decline_bp",
+                "concern",
+            ],
+        ),
     )
-    return lines
 
 
 def _compliance_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['compliant_count']} of {report['plant_count']} plants compliant;"
-        f" {report['violation_count']} violations"
-    ]
-    lines += table(
-        list(report["plants"]),
-        [
-            "plant",
-            "site",
-            "compliance_bp",
-            "target_bp",
-            "waived_records",
-            "high_scaling_risk_samples",
-            "compliant",
-        ],
+        f" {report['violation_count']} violations",
+        (
+            list(report["plants"]),
+            [
+                "plant",
+                "site",
+                "compliance_bp",
+                "target_bp",
+                "waived_records",
+                "high_scaling_risk_samples",
+                "compliant",
+            ],
+        ),
     )
-    return lines
 
 
 def _summary_lines(report: Payload) -> list[str]:

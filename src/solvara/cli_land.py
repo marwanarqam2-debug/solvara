@@ -5,12 +5,13 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import cli_land_community, land, land_ops, land_reports, land_surveys
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
+from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
 milli, money, opt, or_empty, percent = _cf.milli, _cf.money, _cf.opt, _cf.or_empty, _cf.percent
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _PARCEL: Columns = [
     "code",
@@ -73,51 +74,48 @@ _CONDITION = _F("--condition", choices=land.HABITAT_CONDITIONS)
 
 
 def _register_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['parcel_count']} parcels totalling {report['total_area_ha']} ha"
-        f" ({report['habitat_area_milli_ha']} milli-ha habitat/grazing)"
-    ]
-    lines += table(list(report["by_use"]), ["current_use", "parcel_count", "area_ha", "share_bp"])
-    lines += table(
-        list(report["parcels"]),
-        ["parcel", "site", "area_ha", "current_use", "land_grade", "status", "net_gain_bp"],
+        f" ({report['habitat_area_milli_ha']} milli-ha habitat/grazing)",
+        (list(report["by_use"]), ["current_use", "parcel_count", "area_ha", "share_bp"]),
+        (
+            list(report["parcels"]),
+            ["parcel", "site", "area_ha", "current_use", "land_grade", "status", "net_gain_bp"],
+        ),
     )
-    return lines
 
 
 def _net_gain_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"net gain {report['net_gain_bp']} bp against"
         f" {report['required_gain_bp']} bp required;"
-        f" {report['below_required_count']} of {report['site_count']} sites below"
-    ]
-    lines += table(
-        list(report["sites"]),
-        [
-            "site",
-            "baseline_units",
-            "current_units",
-            "target_units",
-            "net_gain_bp",
-            "target_gain_bp",
-            "meets_required",
-            "failed_count",
-        ],
+        f" {report['below_required_count']} of {report['site_count']} sites below",
+        (
+            list(report["sites"]),
+            [
+                "site",
+                "baseline_units",
+                "current_units",
+                "target_units",
+                "net_gain_bp",
+                "target_gain_bp",
+                "meets_required",
+                "failed_count",
+            ],
+        ),
     )
-    return lines
 
 
 def _recency_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['stale_count']} of {report['parcel_count']} parcels stale"
         f" at {report['months']} months as of {report['as_of']};"
-        f" {report['never_surveyed_count']} never surveyed"
-    ]
-    lines += table(
-        list(report["parcels"]),
-        ["parcel", "site", "latest_survey_on", "due_on", "months_since_evidence", "stale"],
+        f" {report['never_surveyed_count']} never surveyed",
+        (
+            list(report["parcels"]),
+            ["parcel", "site", "latest_survey_on", "due_on", "months_since_evidence", "stale"],
+        ),
     )
-    return lines
 
 
 def _parcel_group(sub: SubParsers) -> None:
@@ -321,15 +319,14 @@ def _survey_group(sub: SubParsers) -> None:
 
 
 def _ledger_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['count']} land works; completed {report['completed_cost']},"
-        f" open {report['open_cents']} cents"
-    ]
-    lines += table(
-        list(report["entries"]),
-        ["date", "code", "parcel", "work_type", "contractor", "cost", "status"],
+        f" open {report['open_cents']} cents",
+        (
+            list(report["entries"]),
+            ["date", "code", "parcel", "work_type", "contractor", "cost", "status"],
+        ),
     )
-    return lines
 
 
 def _landwork_group(sub: SubParsers) -> None:

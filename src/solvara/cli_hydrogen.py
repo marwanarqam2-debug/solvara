@@ -10,12 +10,13 @@ from solvara import cli_fields as _cf
 from solvara import hydrogen, hydrogen_reports, hydrogen_storage
 from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.cli_hydrogen_offtake import register_offtake
-from solvara.render import Payload, table
+from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
 milli, or_empty, percent, price = _cf.milli, _cf.or_empty, _cf.percent, _cf.price
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _ELECTROLYSER: Columns = [
     "code",
@@ -78,65 +79,68 @@ _PRESSURE = _F("--pressure-bar", kw="pressure_bar_milli", conv=milli("pressure_b
 
 
 def _summary_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"produced {report['hydrogen_kg']} kg from {report['electricity_kwh']} kWh"
         f" in {report['records']} confirmed records"
         f" ({report['draft_records']} draft); inventory"
         f" {report['inventory_kg_milli']} milli-kg of"
-        f" {report['capacity_kg_milli']} capacity"
-    ]
-    lines += table(
-        list(report["trend"]),
-        ["period", "records", "hydrogen_kg_milli", "electricity_kwh", "specific_milli_kwh_per_kg"],
+        f" {report['capacity_kg_milli']} capacity",
+        (
+            list(report["trend"]),
+            [
+                "period",
+                "records",
+                "hydrogen_kg_milli",
+                "electricity_kwh",
+                "specific_milli_kwh_per_kg",
+            ],
+        ),
+        (
+            list(report["sites"]),
+            ["site", "storage_count", "inventory_kg", "headroom_kg_milli", "fill_bp"],
+        ),
     )
-    lines += table(
-        list(report["sites"]),
-        ["site", "storage_count", "inventory_kg", "headroom_kg_milli", "fill_bp"],
-    )
-    return lines
 
 
 def _inventory_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['storage_count']} vessels holding {report['inventory_kg']} kg"
         f" as of {report['as_of']}; {report['stale_count']} stale,"
-        f" {report['nearly_full_count']} nearly full"
-    ]
-    lines += table(
-        list(report["vessels"]),
-        [
-            "storage",
-            "site",
-            "status",
-            "inventory_kg",
-            "headroom_kg_milli",
-            "fill_bp",
-            "stock_age_days",
-            "stale",
-        ],
+        f" {report['nearly_full_count']} nearly full",
+        (
+            list(report["vessels"]),
+            [
+                "storage",
+                "site",
+                "status",
+                "inventory_kg",
+                "headroom_kg_milli",
+                "fill_bp",
+                "stock_age_days",
+                "stale",
+            ],
+        ),
     )
-    return lines
 
 
 def _outlier_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['outlier_count']} of {report['examined']} production records"
-        f" deviate over {report['threshold_bp']} bp from nameplate"
-    ]
-    lines += table(
-        list(report["outliers"]),
-        [
-            "production",
-            "electrolyser",
-            "period_on",
-            "status",
-            "specific_milli_kwh_per_kg",
-            "expected_specific_milli_kwh_per_kg",
-            "deviation_bp",
-            "direction",
-        ],
+        f" deviate over {report['threshold_bp']} bp from nameplate",
+        (
+            list(report["outliers"]),
+            [
+                "production",
+                "electrolyser",
+                "period_on",
+                "status",
+                "specific_milli_kwh_per_kg",
+                "expected_specific_milli_kwh_per_kg",
+                "deviation_bp",
+                "direction",
+            ],
+        ),
     )
-    return lines
 
 
 def _electrolyser_group(sub: SubParsers) -> None:

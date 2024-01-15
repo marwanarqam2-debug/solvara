@@ -12,12 +12,13 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import community, land_ops, land_reports
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
+from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
 money, or_empty = _cf.money, _cf.or_empty
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _FUND: Columns = [
     "code",
@@ -66,37 +67,35 @@ _FUND_FILTER = _F("--fund", kw="fund_code")
 
 
 def _utilisation_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['fund_count']} funds in {report['year']}; committed"
         f" {report['committed_cents']} of {report['annual_amount_cents']} cents,"
-        f" {report['remaining_cents']} remaining"
-    ]
-    lines += table(
-        list(report["funds"]),
-        [
-            "fund",
-            "site",
-            "currency",
-            "annual_amount",
-            "committed_cents",
-            "paid_cents",
-            "remaining",
-            "utilisation_bp",
-        ],
+        f" {report['remaining_cents']} remaining",
+        (
+            list(report["funds"]),
+            [
+                "fund",
+                "site",
+                "currency",
+                "annual_amount",
+                "committed_cents",
+                "paid_cents",
+                "remaining",
+                "utilisation_bp",
+            ],
+        ),
     )
-    return lines
 
 
 def _grazing_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['active_count']} active grazing agreements,"
-        f" {report['head_count']} head, rent {report['rent']}"
-    ]
-    lines += table(
-        list(report["agreements"]),
-        ["code", "parcel", "grazier", "livestock_type", "head_count", "ends_on"],
+        f" {report['head_count']} head, rent {report['rent']}",
+        (
+            list(report["agreements"]),
+            ["code", "parcel", "grazier", "livestock_type", "head_count", "ends_on"],
+        ),
     )
-    return lines
 
 
 def _community_group(sub: SubParsers) -> None:
