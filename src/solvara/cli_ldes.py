@@ -11,13 +11,14 @@ from solvara import cli_fields as _cf
 from solvara import ldes, ldes_cycles, ldes_dispatch, ldes_reports
 from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.cli_ldes_contracts import register_contracts
-from solvara.render import Payload, table
+from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
 energy, money, opt, or_empty = _cf.energy, _cf.money, _cf.opt, _cf.or_empty
 percent, power = _cf.percent, _cf.power
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _UNIT: Columns = [
     "code",
@@ -68,47 +69,41 @@ _REALISED = _F("--realised-kwh", kw="realised_energy_wh", conv=opt(energy("reali
 
 
 def _fleet_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['unit_count']} units ({report['operating_count']} operating),"
         f" stored {report['stored_kwh']} of {report['current_capacity_kwh']} kWh"
-        f" ({report['soc_bp']} bp), degraded {report['fleet_degraded_bp']} bp"
-    ]
-    lines += table(
-        list(report["by_kind"]),
-        ["kind", "unit_count", "current_capacity_wh", "stored_wh", "soc_bp"],
+        f" ({report['soc_bp']} bp), degraded {report['fleet_degraded_bp']} bp",
+        (
+            list(report["by_kind"]),
+            ["kind", "unit_count", "current_capacity_wh", "stored_wh", "soc_bp"],
+        ),
+        (
+            list(report["units"]),
+            ["code", "site", "kind", "status", "stored_wh", "soc_bp", "degraded_bp"],
+        ),
     )
-    lines += table(
-        list(report["units"]),
-        ["code", "site", "kind", "status", "stored_wh", "soc_bp", "degraded_bp"],
-    )
-    return lines
 
 
 def _efficiency_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['completed_cycles']} completed cycles: charged"
         f" {report['charged_wh']} Wh, discharged {report['discharged_wh']} Wh,"
-        f" round-trip {report['round_trip_bp']} bp, losses {report['loss_wh']} Wh"
-    ]
-    lines += table(
-        list(report["by_unit"]),
-        ["unit", "completed_cycles", "charged_wh", "discharged_wh", "round_trip_bp"],
+        f" round-trip {report['round_trip_bp']} bp, losses {report['loss_wh']} Wh",
+        (
+            list(report["by_unit"]),
+            ["unit", "completed_cycles", "charged_wh", "discharged_wh", "round_trip_bp"],
+        ),
     )
-    return lines
 
 
 def _dispatch_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['completed_count']} completed dispatches: realised"
         f" {report['realised_wh']} of {report['scheduled_wh']} Wh"
         f" ({report['fulfilment_bp']} bp), settled {report['settled_usd']} USD,"
-        f" {report['failed_count']} failed"
-    ]
-    lines += table(
-        list(report["by_direction"]),
-        ["direction", "dispatches", "scheduled_wh", "realised_wh"],
+        f" {report['failed_count']} failed",
+        (list(report["by_direction"]), ["direction", "dispatches", "scheduled_wh", "realised_wh"]),
     )
-    return lines
 
 
 def _unit_group(sub: SubParsers) -> None:

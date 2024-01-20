@@ -12,13 +12,14 @@ from solvara import (
     cli_fields as _cf,
 )
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
+from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
 energy, milli, opt, or_empty = _cf.energy, _cf.milli, _cf.opt, _cf.or_empty
 percent, power = _cf.percent, _cf.power
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _UNIT: Columns = [
     "code",
@@ -83,38 +84,36 @@ _UNIT_FILTER = _F("--unit", kw="unit_code")
 
 
 def _readiness_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['ready_count']} of {report['available_count']} available"
         f" units ready as of {report['as_of']};"
-        f" {report['stale_count']} stale, {report['unchecked_count']} unchecked"
-    ]
-    lines += table(
-        list(report["units"]),
-        ["unit", "site", "status", "checked_on", "age_days", "level_bp", "ready"],
+        f" {report['stale_count']} stale, {report['unchecked_count']} unchecked",
+        (
+            list(report["units"]),
+            ["unit", "site", "status", "checked_on", "age_days", "level_bp", "ready"],
+        ),
     )
-    return lines
 
 
 def _balance_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['zone_count']} zones, {report['uncovered_count']} islandable"
         f" zones cannot cover tier-1 load; tier-1 total"
-        f" {report['total_tier1_kw']} kW"
-    ]
-    lines += table(
-        list(report["zones"]),
-        [
-            "zone",
-            "site",
-            "status",
-            "tier1_demand_w",
-            "active_demand_w",
-            "headroom_w",
-            "available_cranking_w",
-            "can_island",
-        ],
+        f" {report['total_tier1_kw']} kW",
+        (
+            list(report["zones"]),
+            [
+                "zone",
+                "site",
+                "status",
+                "tier1_demand_w",
+                "active_demand_w",
+                "headroom_w",
+                "available_cranking_w",
+                "can_island",
+            ],
+        ),
     )
-    return lines
 
 
 def _unit_group(sub: SubParsers) -> None:

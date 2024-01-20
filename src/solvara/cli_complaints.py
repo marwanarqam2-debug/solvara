@@ -9,12 +9,13 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import complaints, mitigations, noise_reports
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
+from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
 money, opt, or_empty = _cf.money, _cf.opt, _cf.or_empty
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _COMPLAINT: Columns = [
     "code",
@@ -48,27 +49,26 @@ _RECEPTOR_FILTER = _F("--receptor", kw="receptor_code")
 
 
 def _sla_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['open_count']} open complaints as of {report['as_of']},"
         f" {report['overdue_count']} overdue"
         f" ({report['ack_overdue_count']} acknowledgement,"
         f" {report['resolve_overdue_count']} resolution);"
-        f" {report['resolved_late_count']} resolved late"
-    ]
-    lines += table(
-        list(report["complaints"]),
-        [
-            "complaint",
-            "receptor",
-            "severity",
-            "status",
-            "received_on",
-            "age_days",
-            "resolve_due_on",
-            "days_overdue",
-        ],
+        f" {report['resolved_late_count']} resolved late",
+        (
+            list(report["complaints"]),
+            [
+                "complaint",
+                "receptor",
+                "severity",
+                "status",
+                "received_on",
+                "age_days",
+                "resolve_due_on",
+                "days_overdue",
+            ],
+        ),
     )
-    return lines
 
 
 def _complaint_group(sub: SubParsers) -> None:

@@ -10,12 +10,13 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import hydrogen_quality, hydrogen_reports, offtake, offtake_deliveries
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
+from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
 milli, or_empty, percent, price = _cf.milli, _cf.or_empty, _cf.percent, _cf.price
 lines_report_command, report_command = _cf.lines_report_command, _cf.report_command
+headline_lines = _cf.headline_lines
 
 _CONTRACT: Columns = [
     "code",
@@ -66,56 +67,53 @@ _KG = _F("--quantity-kg", kw="quantity_kg_milli", conv=milli("quantity_kg"), **R
 
 
 def _history_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['month_count']} months, {report['shortfall_months']} short,"
-        f" liability {report['shortfall_liability_usd']} USD"
-    ]
-    lines += table(
-        list(report["months"]),
-        [
-            "period",
-            "contracted_kg_milli",
-            "delivered_kg_milli",
-            "shortfall_kg_milli",
-            "shortfall_liability_cents",
-            "fulfilment_bp",
-        ],
+        f" liability {report['shortfall_liability_usd']} USD",
+        (
+            list(report["months"]),
+            [
+                "period",
+                "contracted_kg_milli",
+                "delivered_kg_milli",
+                "shortfall_kg_milli",
+                "shortfall_liability_cents",
+                "fulfilment_bp",
+            ],
+        ),
     )
-    return lines
 
 
 def _delivery_ledger_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['count']} deliveries; delivered"
         f" {report['delivered_kg_milli']} milli-kg, invoiced"
-        f" {report['invoiced_usd']} USD"
-    ]
-    lines += table(
-        list(report["entries"]),
-        [
-            "date",
-            "code",
-            "contract",
-            "counterparty",
-            "storage",
-            "quantity_kg",
-            "amount_cents",
-            "status",
-        ],
+        f" {report['invoiced_usd']} USD",
+        (
+            list(report["entries"]),
+            [
+                "date",
+                "code",
+                "contract",
+                "counterparty",
+                "storage",
+                "quantity_kg",
+                "amount_cents",
+                "status",
+            ],
+        ),
     )
-    return lines
 
 
 def _quality_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['test_count']} tests, {report['pass_count']} passed,"
-        f" {report['fuel_cell_count']} fuel-cell grade"
-    ]
-    lines += table(
-        list(report["latest"]),
-        ["source", "source_kind", "site", "test", "test_on", "purity_bp", "grade", "result"],
+        f" {report['fuel_cell_count']} fuel-cell grade",
+        (
+            list(report["latest"]),
+            ["source", "source_kind", "site", "test", "test_on", "purity_bp", "grade", "result"],
+        ),
     )
-    return lines
 
 
 def _offtake_group(sub: SubParsers) -> None:

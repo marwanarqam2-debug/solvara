@@ -10,12 +10,13 @@ from solvara import (
     noise_reports,
 )
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
+from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
 milli, money, opt, or_empty, tenths = _cf.milli, _cf.money, _cf.opt, _cf.or_empty, _cf.tenths
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _RECEPTOR: Columns = [
     "code",
@@ -65,68 +66,77 @@ _RECEPTOR_FILTER = _F("--receptor", kw="receptor_code")
 
 
 def _compliance_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['noncompliant_count']} of {report['receptor_count']} receptors"
         f" non-compliant as of {report['as_of']};"
         f" {report['open_exceedances']} open exceedances,"
-        f" {report['overdue_complaints']} overdue complaints"
-    ]
-    lines += table(
-        list(report["receptors"]),
-        [
-            "receptor",
-            "site",
-            "distance_m",
-            "validated_readings",
-            "open_exceedances",
-            "worst_margin_dba",
-            "flicker_effective_minutes",
-            "flicker_budget_minutes",
-            "open_complaints",
-            "compliant",
-        ],
+        f" {report['overdue_complaints']} overdue complaints",
+        (
+            list(report["receptors"]),
+            [
+                "receptor",
+                "site",
+                "distance_m",
+                "validated_readings",
+                "open_exceedances",
+                "worst_margin_dba",
+                "flicker_effective_minutes",
+                "flicker_budget_minutes",
+                "open_complaints",
+                "compliant",
+            ],
+        ),
     )
-    return lines
 
 
 def _summary_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['validated_count']} validated readings,"
         f" {report['exceedance_count']} exceedances"
         f" ({report['exceedance_rate_bp']} bp), worst margin"
         f" {report['worst_margin_dba']} dB(A), mean model bias"
-        f" {report['mean_model_bias_dba']} dB(A)"
-    ]
-    lines += table(
-        list(report["by_period"]),
-        ["group", "validated_count", "exceedance_count", "exceedance_rate_bp", "worst_margin_dba"],
+        f" {report['mean_model_bias_dba']} dB(A)",
+        (
+            list(report["by_period"]),
+            [
+                "group",
+                "validated_count",
+                "exceedance_count",
+                "exceedance_rate_bp",
+                "worst_margin_dba",
+            ],
+        ),
+        (
+            list(report["by_site"]),
+            [
+                "group",
+                "validated_count",
+                "exceedance_count",
+                "open_exceedances",
+                "worst_margin_dba",
+            ],
+        ),
     )
-    lines += table(
-        list(report["by_site"]),
-        ["group", "validated_count", "exceedance_count", "open_exceedances", "worst_margin_dba"],
-    )
-    return lines
 
 
 def _register_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['count']} exceedances, {report['open_count']} open,"
-        f" worst margin {report['worst_margin_dba']} dB(A)"
-    ]
-    lines += table(
-        list(report["entries"]),
-        [
-            "date",
-            "code",
-            "receptor",
-            "period",
-            "assessed_dba",
-            "limit_dba",
-            "margin_dba",
-            "exceedance_status",
-        ],
+        f" worst margin {report['worst_margin_dba']} dB(A)",
+        (
+            list(report["entries"]),
+            [
+                "date",
+                "code",
+                "receptor",
+                "period",
+                "assessed_dba",
+                "limit_dba",
+                "margin_dba",
+                "exceedance_status",
+            ],
+        ),
     )
-    return lines
 
 
 def _receptor_group(sub: SubParsers) -> None:

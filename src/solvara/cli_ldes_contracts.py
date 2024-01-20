@@ -9,13 +9,14 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import ldes_contracts, ldes_readings, ldes_reports
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
+from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
 energy, money, opt, or_empty, percent = _cf.energy, _cf.money, _cf.opt, _cf.or_empty, _cf.percent
 power = _cf.power
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _CONTRACT: Columns = [
     "code",
@@ -60,19 +61,16 @@ _UNIT_FILTER = _F("--unit", kw="unit_code")
 
 
 def _contract_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['active_contracts']} active contracts, monthly fees"
         f" {report['monthly_fee']} USD, {report['expiring_count']} expiring"
-        f" within {report['within_days']} days of {report['as_of']}"
-    ]
-    lines += table(
-        list(report["cover"]),
-        ["unit", "active_contracts", "power_cover_bp", "capacity_cover_bp", "overcommitted"],
+        f" within {report['within_days']} days of {report['as_of']}",
+        (
+            list(report["cover"]),
+            ["unit", "active_contracts", "power_cover_bp", "capacity_cover_bp", "overcommitted"],
+        ),
+        (list(report["expiring"]), ["contract", "unit", "counterparty", "ends_on", "days_left"]),
     )
-    lines += table(
-        list(report["expiring"]), ["contract", "unit", "counterparty", "ends_on", "days_left"]
-    )
-    return lines
 
 
 def _contract_group(sub: SubParsers) -> None:
