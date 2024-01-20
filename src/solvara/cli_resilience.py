@@ -13,7 +13,7 @@ from solvara import (
     resilience_reports,
 )
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
+from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
@@ -25,6 +25,7 @@ energy, opt, or_empty, percent, power = (
     _cf.power,
 )
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _DRILL: Columns = [
     "code",
@@ -86,63 +87,60 @@ _ZONE_FILTER = _F("--zone", kw="zone_code")
 
 
 def _summary_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['passed_count']} of {report['conducted_count']} conducted"
         f" drills passed as of {report['as_of']};"
         f" {report['overdue_remediation_count']} overdue remediations,"
-        f" {report['unremediated_count']} unremediated failures"
-    ]
-    lines += table(
-        list(report["by_kind"]),
-        ["drill_kind", "conducted_count", "passed_count", "failed_count", "pass_rate_bp"],
+        f" {report['unremediated_count']} unremediated failures",
+        (
+            list(report["by_kind"]),
+            ["drill_kind", "conducted_count", "passed_count", "failed_count", "pass_rate_bp"],
+        ),
+        (
+            list(report["overdue_remediations"]),
+            ["remediation", "drill", "severity", "owner", "due_on", "days_overdue"],
+        ),
     )
-    lines += table(
-        list(report["overdue_remediations"]),
-        ["remediation", "drill", "severity", "owner", "due_on", "days_overdue"],
-    )
-    return lines
 
 
 def _ledger_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['event_count']} islanding events; served"
         f" {report['served_kwh']} kWh, unserved {report['unserved_kwh']} kWh,"
-        f" {report['open_count']} open, {report['failed_count']} failed"
-    ]
-    lines += table(
-        list(report["events"]),
-        [
-            "event",
-            "zone",
-            "cause",
-            "started_at",
-            "duration_seconds",
-            "load_shed_kw",
-            "tiers_shed",
-            "served_share_bp",
-            "status",
-        ],
+        f" {report['open_count']} open, {report['failed_count']} failed",
+        (
+            list(report["events"]),
+            [
+                "event",
+                "zone",
+                "cause",
+                "started_at",
+                "duration_seconds",
+                "load_shed_kw",
+                "tiers_shed",
+                "served_share_bp",
+                "status",
+            ],
+        ),
     )
-    return lines
 
 
 def _coverage_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['covered_count']} of {report['site_count']} sites covered"
-        f" as of {report['as_of']} (unit, sequence, passed drill)"
-    ]
-    lines += table(
-        list(report["sites"]),
-        [
-            "site",
-            "available_unit_count",
-            "approved_sequence_count",
-            "recent_passed_drill_count",
-            "zone_count",
-            "covered",
-        ],
+        f" as of {report['as_of']} (unit, sequence, passed drill)",
+        (
+            list(report["sites"]),
+            [
+                "site",
+                "available_unit_count",
+                "approved_sequence_count",
+                "recent_passed_drill_count",
+                "zone_count",
+                "covered",
+            ],
+        ),
     )
-    return lines
 
 
 def _drill_group(sub: SubParsers) -> None:

@@ -18,12 +18,13 @@ from solvara import (
     flexibility,
 )
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
+from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
 opt, or_empty, percent, power = _cf.opt, _cf.or_empty, _cf.percent, _cf.power
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _EVENT: Columns = [
     "code",
@@ -89,27 +90,26 @@ _FROM_TO = _cf.FROM_TO_FIELDS
 
 
 def _summary_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['portfolio_count']} portfolios,"
         f" {report['event_count']} events,"
         f" performance {report['performance_bp']} bp,"
         f" net {report['net_usd']} USD,"
-        f" {report['underperforming_count']} underperforming settlements"
-    ]
-    lines += table(
-        list(report["portfolios"]),
-        [
-            "portfolio",
-            "site",
-            "status",
-            "active_capacity_kw",
-            "event_count",
-            "performance_bp",
-            "net_usd",
-            "underperforming_count",
-        ],
+        f" {report['underperforming_count']} underperforming settlements",
+        (
+            list(report["portfolios"]),
+            [
+                "portfolio",
+                "site",
+                "status",
+                "active_capacity_kw",
+                "event_count",
+                "performance_bp",
+                "net_usd",
+                "underperforming_count",
+            ],
+        ),
     )
-    return lines
 
 
 def _event_group(sub: SubParsers) -> None:

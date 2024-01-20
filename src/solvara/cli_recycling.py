@@ -5,12 +5,13 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import recycling, recycling_batches, recycling_composition, recycling_reports
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
+from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
 mass, money, opt, or_empty, percent = _cf.mass, _cf.money, _cf.opt, _cf.or_empty, _cf.percent
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _CONTRACT: Columns = [
     "code",
@@ -60,50 +61,48 @@ _CONTRACT_FILTER = _F("--contract", kw="contract_code")
 
 
 def _performance_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['contract_count']} recycler contracts;"
-        f" {report['below_target_count']} below their recovery target"
-    ]
-    lines += table(
-        list(report["contracts"]),
-        [
-            "contract",
-            "recycler",
-            "scope",
-            "status",
-            "target_recovery_bp",
-            "judged_recovery_rate_bp",
-            "input_kg",
-            "recovered_kg",
-            "gate_fees",
-            "net_cents",
-            "certificate_count",
-        ],
+        f" {report['below_target_count']} below their recovery target",
+        (
+            list(report["contracts"]),
+            [
+                "contract",
+                "recycler",
+                "scope",
+                "status",
+                "target_recovery_bp",
+                "judged_recovery_rate_bp",
+                "input_kg",
+                "recovered_kg",
+                "gate_fees",
+                "net_cents",
+                "certificate_count",
+            ],
+        ),
     )
-    return lines
 
 
 def _mass_balance_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['batch_count']} batches;"
         f" {report['incomplete_count']} processed with incomplete mass balance"
-        f" (tolerance {report['tolerance_bp']} bp)"
-    ]
-    lines += table(
-        list(report["batches"]),
-        [
-            "batch",
-            "site",
-            "contract",
-            "source_kind",
-            "status",
-            "input_kg",
-            "accounted_bp",
-            "recovery_rate_bp",
-            "complete",
-        ],
+        f" (tolerance {report['tolerance_bp']} bp)",
+        (
+            list(report["batches"]),
+            [
+                "batch",
+                "site",
+                "contract",
+                "source_kind",
+                "status",
+                "input_kg",
+                "accounted_bp",
+                "recovery_rate_bp",
+                "complete",
+            ],
+        ),
     )
-    return lines
 
 
 def _recycler_group(sub: SubParsers) -> None:
