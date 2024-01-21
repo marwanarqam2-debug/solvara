@@ -11,12 +11,13 @@ from solvara import (
     restoration_steps,
 )
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
+from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
 or_empty = _cf.or_empty
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _SEQUENCE: Columns = [
     "code",
@@ -53,27 +54,26 @@ _UNIT_FILTER = _F("--unit", kw="unit_code")
 
 
 def _plan_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"sequence {report['sequence']} ({report['status']}) estimates"
         f" {report['estimated_minutes']} min, critical path"
         f" {report['critical_path_minutes']} min against"
         f" {report['target_duration_minutes']} min target;"
-        f" {report['approved_path_count']} approved paths"
-    ]
-    lines += table(
-        list(report["steps"]),
-        [
-            "step_order",
-            "step",
-            "action_kind",
-            "unit",
-            "load_tier",
-            "estimated_minutes",
-            "depends_on_order",
-            "status",
-        ],
+        f" {report['approved_path_count']} approved paths",
+        (
+            list(report["steps"]),
+            [
+                "step_order",
+                "step",
+                "action_kind",
+                "unit",
+                "load_tier",
+                "estimated_minutes",
+                "depends_on_order",
+                "status",
+            ],
+        ),
     )
-    return lines
 
 
 def _sequence_group(sub: SubParsers) -> None:
