@@ -6,7 +6,8 @@ from typing import Any
 
 from solvara import cli_common as cc
 from solvara import performance, performance_checks
-from solvara.render import Payload, kv, table
+from solvara.cli_fields import headline_lines
+from solvara.render import Payload, kv
 from solvara.units import parse_percent_bp
 
 
@@ -54,23 +55,22 @@ _ratio = cc.window_lines_handler(
 
 
 def _yield_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['site']}: {report['generation_kwh']} kWh,"
         f" specific yield {report['specific_yield_wh_per_kwp']} Wh/kWp,"
-        f" capacity factor {report['capacity_factor_bp']} bp"
-    ]
-    lines += table(
-        list(report["assets"]),
-        [
-            "asset",
-            "rated_w",
-            "generation_kwh",
-            "specific_yield_wh_per_kwp",
-            "capacity_factor_bp",
-            "partial",
-        ],
+        f" capacity factor {report['capacity_factor_bp']} bp",
+        (
+            list(report["assets"]),
+            [
+                "asset",
+                "rated_w",
+                "generation_kwh",
+                "specific_yield_wh_per_kwp",
+                "capacity_factor_bp",
+                "partial",
+            ],
+        ),
     )
-    return lines
 
 
 _yield = cc.window_lines_handler(
@@ -82,16 +82,15 @@ _yield = cc.window_lines_handler(
 
 
 def _wind_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['asset']} at {report['station']}: actual {report['actual_kwh']} kWh"
         f" vs expected {report['expected_kwh']} kWh, ratio {report['ratio']}"
-        f" ({report['ratio_bp']} bp), underperforming {report['underperforming']}"
-    ]
-    lines += table(
-        list(report["bands"]),
-        ["band_ms_milli", "observations", "mean_wind_ms_milli", "expected_wh"],
+        f" ({report['ratio_bp']} bp), underperforming {report['underperforming']}",
+        (
+            list(report["bands"]),
+            ["band_ms_milli", "observations", "mean_wind_ms_milli", "expected_wh"],
+        ),
     )
-    return lines
 
 
 _wind_curve = cc.window_lines_handler(

@@ -24,6 +24,7 @@ from solvara.cli_common import (
     window_lines_handler,
     window_report_handler,
 )
+from solvara.cli_fields import headline_lines
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 from solvara.validate import require_actor
@@ -67,16 +68,12 @@ _fleet_report = window_lines_handler(
 
 
 def _outage_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['outages']} outages ({report['unplanned_outages']} unplanned),"
         f" downtime {report['downtime_seconds']}s,"
-        f" estimated lost {report['estimated_lost_wh']} Wh"
-    ]
-    lines += table(
-        list(report["by_cause"]),
-        ["cause", "outages", ("overlap_seconds", "seconds")],
+        f" estimated lost {report['estimated_lost_wh']} Wh",
+        (list(report["by_cause"]), ["cause", "outages", ("overlap_seconds", "seconds")]),
     )
-    return lines
 
 
 _outage_report = window_lines_handler(

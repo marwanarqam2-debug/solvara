@@ -22,7 +22,8 @@ from solvara.cli_common import (
     single_command,
     window_lines_handler,
 )
-from solvara.render import Payload, table
+from solvara.cli_fields import headline_lines
+from solvara.render import Payload
 from solvara.units import parse_energy_wh
 
 _METER_KEYS: Columns = [
@@ -83,13 +84,12 @@ _reading_list = list_handler(
 
 
 def _energy_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['site']} {report['kind']} {report['from']}..{report['to']}:"
         f" {report['energy_kwh']} kWh over {report['intervals']} intervals"
-        + (" (partial)" if report["partial"] else "")
-    ]
-    lines += table(list(report["meters"]), ["meter", ("energy_wh", "Wh"), ("partial", "partial")])
-    return lines
+        + (" (partial)" if report["partial"] else ""),
+        (list(report["meters"]), ["meter", ("energy_wh", "Wh"), ("partial", "partial")]),
+    )
 
 
 _energy = window_lines_handler(

@@ -7,7 +7,8 @@ from typing import Any
 
 from solvara import cli_common as cc
 from solvara import weather, weather_agg, weather_quality
-from solvara.render import Payload, table
+from solvara.cli_fields import headline_lines
+from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import parse_instant
 from solvara.units import parse_milliunits, parse_percent_bp
@@ -90,11 +91,11 @@ def _observe(args: argparse.Namespace, store: Store, actor: str) -> Payload:
 
 
 def _aggregate_lines(report: Payload) -> list[str]:
-    lines = [
+    lines = headline_lines(
         f"{report['station']} ({report['kind']}) {report['bucket']}"
-        f" {report['from']}..{report['to']}"
-    ]
-    lines += table(list(report["buckets"]), _BUCKET_COLUMNS)
+        f" {report['from']}..{report['to']}",
+        (list(report["buckets"]), _BUCKET_COLUMNS),
+    )
     totals = report["totals"]
     lines.append(
         f"totals: {totals['observations']}/{totals['expected_observations']} observations,"
@@ -117,24 +118,23 @@ def _daily(bucket: str) -> cc.HandlerFn:
 
 
 def _completeness_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"completeness {report['completeness_bp']} bp"
         f" ({report['observations']}/{report['expected_observations']}),"
-        f" {report['below_threshold_stations']} stations below {report['threshold_bp']} bp"
-    ]
-    lines += table(
-        list(report["stations"]),
-        [
-            "station",
-            "kind",
-            "observations",
-            "expected_observations",
-            "completeness_bp",
-            "longest_gap_seconds",
-            "below_threshold",
-        ],
+        f" {report['below_threshold_stations']} stations below {report['threshold_bp']} bp",
+        (
+            list(report["stations"]),
+            [
+                "station",
+                "kind",
+                "observations",
+                "expected_observations",
+                "completeness_bp",
+                "longest_gap_seconds",
+                "below_threshold",
+            ],
+        ),
     )
-    return lines
 
 
 _completeness = cc.window_lines_handler(
@@ -153,24 +153,23 @@ _completeness = cc.window_lines_handler(
 
 
 def _suspect_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['site']}: {report['flagged_observations']} flagged of"
         f" {report['assessed_observations']} assessed observations"
-        f" ({report['unassessed_observations']} unassessed)"
-    ]
-    lines += table(
-        list(report["flags"]),
-        [
-            "code",
-            "station",
-            "at",
-            "metric",
-            "value_milli",
-            "neighbour_median_milli",
-            "deviation_bp",
-        ],
+        f" ({report['unassessed_observations']} unassessed)",
+        (
+            list(report["flags"]),
+            [
+                "code",
+                "station",
+                "at",
+                "metric",
+                "value_milli",
+                "neighbour_median_milli",
+                "deviation_bp",
+            ],
+        ),
     )
-    return lines
 
 
 _suspects = cc.window_lines_handler(

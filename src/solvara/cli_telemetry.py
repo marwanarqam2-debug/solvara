@@ -7,7 +7,8 @@ from typing import Any
 
 from solvara import cli_common as cc
 from solvara import telemetry, telemetry_agg
-from solvara.render import Payload, kv, table
+from solvara.cli_fields import headline_lines
+from solvara.render import Payload, kv
 from solvara.store import Store
 from solvara.units import parse_milliunits
 
@@ -52,16 +53,15 @@ def _record(args: argparse.Namespace, store: Store, actor: str) -> Payload:
 
 
 def _summary_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['channel']} ({report['kind']} {report['unit']}):"
         f" {report['samples']}/{report['expected_samples']} samples,"
-        f" completeness {report['completeness_bp']} bp"
-    ]
-    lines += table(
-        list(report["buckets"]),
-        ["starts_at", "samples", "expected_samples", "average", "min_milli", "max_milli"],
+        f" completeness {report['completeness_bp']} bp",
+        (
+            list(report["buckets"]),
+            ["starts_at", "samples", "expected_samples", "average", "min_milli", "max_milli"],
+        ),
     )
-    return lines
 
 
 _summary = cc.window_lines_handler(
@@ -75,12 +75,11 @@ _summary = cc.window_lines_handler(
 
 
 def _gaps_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['channel']}: {report['missing_samples']} missing of"
-        f" {report['expected_samples']} expected samples"
-    ]
-    lines += table(list(report["gaps"]), ["starts_at", "ends_at", "missing_samples"])
-    return lines
+        f" {report['expected_samples']} expected samples",
+        (list(report["gaps"]), ["starts_at", "ends_at", "missing_samples"]),
+    )
 
 
 _gaps = cc.window_lines_handler(
@@ -132,15 +131,14 @@ _quality = cc.window_lines_handler(
 
 
 def _imbalance_lines(report: Payload) -> list[str]:
-    lines = [
+    return headline_lines(
         f"{report['asset']} {report['kind']}: {report['flagged_channels']} flagged"
-        f" of {report['assessed_channels']} assessed channels"
-    ]
-    lines += table(
-        list(report["channels"]),
-        ["channel", "group_label", "samples", "average_milli", "deviation_bp", "flagged"],
+        f" of {report['assessed_channels']} assessed channels",
+        (
+            list(report["channels"]),
+            ["channel", "group_label", "samples", "average_milli", "deviation_bp", "flagged"],
+        ),
     )
-    return lines
 
 
 _imbalance = cc.window_lines_handler(
