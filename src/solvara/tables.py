@@ -188,6 +188,12 @@ TABLE_ORDER = (
     "cleaning_campaigns",
     "tracker_fleets",
     "tracker_stow_events",
+    "cs_gardens",
+    "cs_subscribers",
+    "cs_subscriptions",
+    "cs_waitlist",
+    "cs_periods",
+    "cs_bill_credits",
     "users",
     "audit_log",
 )
@@ -211,6 +217,7 @@ UNCODED_TABLES = frozenset(
         "purchase_lines",
         "receipt_lines",
         "pack_lines",
+        "cs_bill_credits",
         "audit_log",
     }
 )
