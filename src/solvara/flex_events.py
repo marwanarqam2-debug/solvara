@@ -8,25 +8,21 @@ dates or longer than the portfolio accepts, and any overlap with
 another live event for the same portfolio — the same load cannot
 be promised to two events at once.
 
-Dispatch is where the promise becomes instructions. It must happen
-at least the portfolio's minimum notice before the event starts,
-and allocation is greedy by ramp time (fastest first, code as
-tiebreak) over loads that are active, match the direction, are
-inside their availability window for the whole event, can sustain
-the duration, can ramp within the notice given, and are not still
-recovering from a previous event. If eligible capacity cannot
-cover the target the whole dispatch rolls back: a partial
-instruction set is never left behind. Each instruction is a coded
-dispatch the load acknowledges, opts out of, or fails.
+Dispatch allocation lives in ``flex_dispatch`` with the instruction
+register; it runs inside the status transaction, so a partial
+instruction set is never left behind.
 """
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from solvara import entity, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.flex_contracts import contract_row
+from solvara.flex_dispatch import dispatch_event
+from solvara.flex_dispatch import duration_minutes as duration_minutes
+from solvara.flex_dispatch import whole_minutes as whole_minutes
 from solvara.flexibility import DIRECTIONS, active_capacity_w
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -79,12 +75,6 @@ _EVENT_SPEC: entity.Spec = (
     *entity.SPEC_TAIL,
 )
 event_row = entity.row_lookup(_EVENT_SELECT, "flex_events", "flex event")
-
-
-def duration_minutes(row: Row) -> int:
-    start = parse_instant(str(row["starts_at"]))
-    end = parse_instant(str(row["ends_at"]))
-    return int((end - start).total_seconds()) // 60
 
 
 def present_event(store: Store, row: Row) -> Payload:
@@ -147,15 +137,6 @@ list_events = entity.presenting_lister(
     ),
     get_event,
 )
-
-
-def whole_minutes(moment: datetime, field: str) -> datetime:
-    if moment.second or moment.microsecond:
-        raise ValidationError(
-            f"{field} must be a whole minute: {format_instant(moment)}",
-            code="not_whole_minute",
-        )
-    return moment
 
 
 def add_event(
@@ -280,106 +261,6 @@ def add_event(
         )
 
 
-def _eligible_loads(store: Store, event: Row, dispatched_at: datetime) -> list[Row]:
-    start = parse_instant(str(event["starts_at"]))
-    end = parse_instant(str(event["ends_at"]))
-    minutes = duration_minutes(event)
-    start_minute = start.hour * 60 + start.minute
-    loads = store.fetch_all(
-        "SELECT * FROM flex_loads WHERE portfolio_id = ? AND status = 'active'"
-        " AND direction = ? ORDER BY ramp_minutes, code",
-        (event["portfolio_id"], event["direction"]),
-    )
-    eligible: list[Row] = []
-    for load in loads:
-        if int(load["max_duration_minutes"]) < minutes:
-            continue
-        if start_minute < int(load["window_start_minute"]):
-            continue
-        if start_minute + minutes > int(load["window_end_minute"]):
-            continue
-        if dispatched_at + timedelta(minutes=int(load["ramp_minutes"])) > start:
-            continue
-        busy = store.fetch_one(
-            "SELECT flex_dispatches.code AS code FROM flex_dispatches"
-            " JOIN flex_events ON flex_events.id = flex_dispatches.event_id"
-            " WHERE flex_dispatches.load_id = ?"
-            " AND flex_dispatches.status IN ('instructed','acknowledged')"
-            " AND flex_events.status IN ('dispatched','completed','measured','settled')"
-            " AND flex_events.id != ?"
-            " AND flex_events.starts_at < ?"
-            " AND datetime(flex_events.ends_at, '+' || ? || ' minutes') > ?"
-            " ORDER BY flex_dispatches.code LIMIT 1",
-            (
-                load["id"],
-                event["id"],
-                format_instant(end),
-                int(load["recovery_minutes"]),
-                format_instant(start),
-            ),
-        )
-        if busy is not None:
-            continue
-        eligible.append(load)
-    return eligible
-
-
-def _dispatch_event(store: Store, actor: str, event: Row, at: str | None) -> None:
-    if not at:
-        raise ValidationError(
-            "dispatching an event requires --at (the dispatch instant)",
-            code="dispatch_time_required",
-        )
-    dispatched_at = whole_minutes(parse_instant(at, "at"), "at")
-    start = parse_instant(str(event["starts_at"]))
-    notice = int(event["min_notice_minutes"])
-    if dispatched_at > start - timedelta(minutes=notice):
-        raise ConflictError(
-            f"dispatch at {format_instant(dispatched_at)} gives less than"
-            f" the {notice} minutes' notice portfolio"
-            f" {event['portfolio_code']} requires before"
-            f" {format_instant(start)}",
-            code="insufficient_notice",
-        )
-    loads = _eligible_loads(store, event, dispatched_at)
-    capacity = sum(int(load["enrolled_w"]) for load in loads)
-    target = int(event["target_w"])
-    if capacity < target:
-        raise ConflictError(
-            f"only {format_kw(capacity)} kW of eligible {event['direction']}"
-            f" capacity can serve event {event['code']};"
-            f" target is {format_kw(target)} kW",
-            code="insufficient_flexible_capacity",
-        )
-    remaining = target
-    for index, load in enumerate(loads, start=1):
-        if remaining <= 0:
-            break
-        instructed = min(int(load["enrolled_w"]), remaining)
-        remaining -= instructed
-        entity.insert_coded_row(
-            store,
-            actor,
-            table="flex_dispatches",
-            values={
-                "code": f"{event['code']}-D{index:02d}",
-                "event_id": event["id"],
-                "load_id": load["id"],
-                "instructed_w": instructed,
-                "status": "instructed",
-                "acknowledged_at": None,
-                "created_by": actor,
-                "note": "",
-            },
-            audit_action="flexdispatch.add",
-            entity="flex_dispatch",
-            detail=(
-                f"{load['code']} instructed {format_kw(instructed)} kW"
-                f" for event {event['code']}"
-            ),
-        )
-
-
 def set_event_status(
     store: Store, actor: str, code: str, status: str, at: str | None = None
 ) -> Payload:
@@ -389,7 +270,7 @@ def set_event_status(
         entity.check_transition("flex event", code, str(event["status"]), target, EVENT_TRANSITIONS)
         extra: dict[str, object] = {}
         if target == "dispatched":
-            _dispatch_event(store, actor, event, at)
+            dispatch_event(store, actor, event, at)
             extra = {
                 "dispatched_by": actor,
                 "dispatched_at": format_instant(parse_instant(str(at), "at")),
