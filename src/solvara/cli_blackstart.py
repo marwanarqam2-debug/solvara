@@ -18,6 +18,7 @@ REQ = _cf.REQ
 energy, milli, opt, or_empty = _cf.energy, _cf.milli, _cf.opt, _cf.or_empty
 percent, power = _cf.percent, _cf.power
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _UNIT: Columns = [
     "code",

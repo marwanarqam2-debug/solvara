@@ -5,6 +5,10 @@ production and injection wells flow, completion is a second-person
 decision, and the active flow capacity of either kind may not
 exceed the plant design flow. Workover is entered and left only
 through a workover record.
+Split from ``geothermal`` (plants and their design promises) at the
+well seam: a well flows only within its plant's design flow, workover
+is entered and left only through a workover record, and completion is
+signed off second-person. Re-exported from ``geothermal``.
 """
 
 from __future__ import annotations

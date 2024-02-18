@@ -14,6 +14,7 @@ _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.fie
 REQ = _cf.REQ
 money, opt, or_empty = _cf.money, _cf.opt, _cf.or_empty
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _COMPLAINT: Columns = [
     "code",

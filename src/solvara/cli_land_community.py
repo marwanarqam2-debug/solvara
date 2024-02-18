@@ -17,6 +17,7 @@ _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.fie
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
 money, or_empty = _cf.money, _cf.or_empty
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _FUND: Columns = [
     "code",

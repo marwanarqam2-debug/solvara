@@ -9,7 +9,8 @@ Activation needs a completed production and injection pair, and
 the active flow capacity of either kind may not exceed the plant
 design flow, so the register can never promise more brine than
 the plant was built to handle. All quantities are exact integers
-(milli-kg/s, milli-bar, milli-degrees, milli-mg/L).
+(milli-kg/s, milli-bar, milli-degrees, milli-mg/L). Wells live in
+``geo_wells`` and are re-exported here.
 """
 
 from __future__ import annotations
@@ -17,6 +18,16 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
+from solvara.geo_wells import READY_WELL_STATUSES as READY_WELL_STATUSES
+from solvara.geo_wells import WELL_KINDS as WELL_KINDS
+from solvara.geo_wells import WELL_STATUSES as WELL_STATUSES
+from solvara.geo_wells import WELL_TRANSITIONS as WELL_TRANSITIONS
+from solvara.geo_wells import add_well as add_well
+from solvara.geo_wells import get_well as get_well
+from solvara.geo_wells import list_wells as list_wells
+from solvara.geo_wells import present_well as present_well
+from solvara.geo_wells import set_well_status as set_well_status
+from solvara.geo_wells import well_row as well_row
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.units import ratio_bp, require_bp, require_positive
@@ -254,28 +265,3 @@ set_plant_status = entity.status_setter(
 
 # Well register, split into geo_wells.py; re-exported so callers
 # keep the single ``geothermal`` import surface they already use.
-from solvara.geo_wells import (  # noqa: E402
-    READY_WELL_STATUSES,
-    WELL_KINDS,
-    WELL_STATUSES,
-    WELL_TRANSITIONS,
-    add_well,
-    get_well,
-    list_wells,
-    present_well,
-    set_well_status,
-    well_row,
-)
-
-__all__ = [
-    "READY_WELL_STATUSES",
-    "WELL_KINDS",
-    "WELL_STATUSES",
-    "WELL_TRANSITIONS",
-    "add_well",
-    "get_well",
-    "list_wells",
-    "present_well",
-    "set_well_status",
-    "well_row",
-]

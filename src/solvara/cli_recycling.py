@@ -10,6 +10,7 @@ _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.fie
 REQ = _cf.REQ
 mass, money, opt, or_empty, percent = _cf.mass, _cf.money, _cf.opt, _cf.or_empty, _cf.percent
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _CONTRACT: Columns = [
     "code",

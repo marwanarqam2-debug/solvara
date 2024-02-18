@@ -14,8 +14,8 @@ from current versus baseline in basis points, never stored, so the
 reported percentage can never drift from the unit scores. A habitat
 is only ``achieved`` once its current score reaches its target.
 
-Biodiversity surveys live in land_surveys.py and are re-exported
-here; only verified and locked surveys count as evidence.
+Habitat units live in ``land_habitat`` and biodiversity surveys in
+``land_surveys``; both are re-exported here; only verified and locked surveys count as evidence.
 """
 
 from __future__ import annotations
@@ -23,6 +23,17 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
+from solvara.land_habitat import HABITAT_CONDITIONS as HABITAT_CONDITIONS
+from solvara.land_habitat import HABITAT_STATUSES as HABITAT_STATUSES
+from solvara.land_habitat import HABITAT_TRANSITIONS as HABITAT_TRANSITIONS
+from solvara.land_habitat import HABITAT_TYPES as HABITAT_TYPES
+from solvara.land_habitat import add_habitat as add_habitat
+from solvara.land_habitat import get_habitat as get_habitat
+from solvara.land_habitat import habitat_row as habitat_row
+from solvara.land_habitat import list_habitats as list_habitats
+from solvara.land_habitat import present_habitat as present_habitat
+from solvara.land_habitat import progress_bp as progress_bp
+from solvara.land_habitat import set_habitat_status as set_habitat_status
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -236,22 +247,6 @@ set_parcel_status = entity.status_setter(
     guard_factory=_set_parcel_status_guard,
 )
 
-
-# Habitat register, split into land_habitats.py; re-exported so
-# callers keep the single ``land`` import surface they already use.
-from solvara.land_habitats import (  # noqa: E402
-    HABITAT_CONDITIONS,
-    HABITAT_STATUSES,
-    HABITAT_TRANSITIONS,
-    HABITAT_TYPES,
-    add_habitat,
-    get_habitat,
-    habitat_row,
-    list_habitats,
-    present_habitat,
-    progress_bp,
-    set_habitat_status,
-)
 
 # Survey register, split into land_surveys.py; re-exported so callers
 # keep the single ``land`` import surface they already use.

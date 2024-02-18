@@ -38,6 +38,33 @@ Keep a Changelog; versions follow semantic versioning.
   `flex_events.py` at their well, habitat, measurement,
   production, permit, compliance-report and event-dispatch seams,
   re-exported from the originals.
+## [0.51.0] - 2023-12-24
+
+### Added
+
+- Community solar subscriptions (schema v44): gardens selling
+  whole shares with a low-income carve-out (rounded up), a
+  per-subscriber concentration cap and snapshotted credit-rate/fee
+  terms; subscribers verified second-person with income
+  verification gating low-income enrolment; subscriptions that
+  reserve shares from pending, activate second-person, churn with
+  a dated reason and transfer between subscribers transactionally;
+  a low-income-first waitlist whose offers cannot jump an earlier
+  fitting entry; generation periods confirmed, allocated and
+  settled by segregated hands, allocating exact watt-hours by
+  share-day weight with largest-remainder splitting; bill credits
+  applied to utility bills in part or in full once settled, with
+  negative net credit reported unclamped; and carve-out,
+  subscription/churn and credit-ledger reporting.
+
+### Changed
+
+- Split geothermal wells out of `geothermal.py`, habitat units out
+  of `land.py` and flexibility dispatch allocation into
+  `flex_dispatch.py`, all re-exported from the originals, and put
+  the remaining CLI report renderers on the shared
+  `cli_fields.headline_lines` helper instead of repeating the
+  headline-plus-table scaffolding per report.
 
 ## [0.46.0] - 2023-12-24
 

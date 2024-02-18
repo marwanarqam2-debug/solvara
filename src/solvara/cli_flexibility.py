@@ -16,6 +16,7 @@ REQ = _cf.REQ
 opt_money, or_empty = _cf.opt_money, _cf.or_empty
 percent, power, price = _cf.percent, _cf.power, _cf.price
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _PORTFOLIO: Columns = [
     "code",

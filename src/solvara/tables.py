@@ -204,6 +204,12 @@ TABLE_ORDER = (
     "mirror_washes",
     "reflectivity_readings",
     "csp_output_records",
+    "cs_gardens",
+    "cs_subscribers",
+    "cs_subscriptions",
+    "cs_waitlist",
+    "cs_periods",
+    "cs_bill_credits",
     "users",
     "audit_log",
 )
@@ -227,6 +233,7 @@ UNCODED_TABLES = frozenset(
         "purchase_lines",
         "receipt_lines",
         "pack_lines",
+        "cs_bill_credits",
         "audit_log",
     }
 )

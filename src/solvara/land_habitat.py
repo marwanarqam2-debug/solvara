@@ -1,10 +1,11 @@
 """Habitat units: the biodiversity ledger on a land parcel.
 
 Split from ``land`` (parcels) at the habitat seam: a baseline unit
-score, a target never below that baseline, and the current score
-as management progresses; net gain and progress are derived in
-basis points, never stored, and a habitat is only ``achieved``
-once its current score reaches its target.
+score, a target that may never sit below that baseline, and the
+current score as management progresses. Net gain and progress are
+always derived in basis points, never stored, and a habitat is only
+``achieved`` once its current score reaches its target. Re-exported
+from ``land``.
 """
 
 from __future__ import annotations
@@ -18,12 +19,14 @@ HABITAT_TYPES = ("grassland", "woodland", "wetland", "hedgerow", "other")
 HABITAT_CONDITIONS = ("poor", "moderate", "good")
 HABITAT_STATUSES = ("baseline", "managed", "achieved", "failed")
 
+
 HABITAT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "baseline": ("managed", "failed"),
     "managed": ("achieved", "failed"),
     "achieved": ("managed", "failed"),
     "failed": ("managed",),
 }
+
 
 _HABITAT_SELECT = (
     "SELECT habitat_units.*, land_parcels.code AS parcel_code,"

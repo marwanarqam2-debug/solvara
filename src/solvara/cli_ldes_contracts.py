@@ -15,6 +15,7 @@ REQ = _cf.REQ
 energy, money, opt, or_empty, percent = _cf.energy, _cf.money, _cf.opt, _cf.or_empty, _cf.percent
 power = _cf.power
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _CONTRACT: Columns = [
     "code",

@@ -468,3 +468,81 @@ def assert_cli_surface(mutating: set[str], reads: set[str]) -> None:
     docs = Path("docs/commands.md").read_text()
     for leaf in mutating | reads:
         assert f"`{leaf}" in docs, leaf
+
+
+# Community solar factories shared by the subscription and billing tests:
+# a 100-share garden (40% low-income carve-out, 50% concentration cap,
+# $0.10/kWh credit, $1/share/month fee) at the seeded site.
+cs_add_garden = entity_factory(
+    ("csgarden", "add"),
+    {
+        "--site": "SITE-01",
+        "--name": "NorthGarden",
+        "--capacity-kw": "100",
+        "--share-unit-kw": "1",
+        "--low-income-carveout-percent": "40",
+        "--max-subscriber-percent": "50",
+        "--credit-rate-usd-per-kwh": "0.10",
+        "--fee-usd-per-share-month": "1",
+    },
+    "cs_garden",
+    "GD-01",
+)
+cs_add_subscription = entity_factory(
+    ("cssubscription", "add"),
+    {"--garden": "GD-01", "--subscriber": "SUB-01", "--shares": "10", "--starts-on": "2026-01-01"},
+    "cs_subscription",
+    "SS-01",
+)
+cs_add_period = entity_factory(
+    ("csperiod", "add"),
+    {
+        "--garden": "GD-01",
+        "--period-start": "2026-01-01",
+        "--period-end": "2026-02-01",
+        "--generated-kwh": "10000",
+    },
+    "cs_period",
+    "PD-01",
+)
+
+
+def cs_open_garden(run: Runner, code: str = "GD-01", **over: str) -> dict:  # type: ignore[type-arg]
+    garden = cs_add_garden(run, code, **over)
+    assert garden["status"] == "draft" and garden["total_shares"] > 0
+    return ok(run, f"csgarden status {code} open --on 2026-01-01")["cs_garden"]
+
+
+def cs_add_subscriber(
+    run: Runner, code: str = "SUB-01", kind: str = "residential", **over: str | None
+) -> dict:  # type: ignore[type-arg]
+    defaults: dict[str, str | None] = {
+        "--name": f"Subscriber{code}",
+        "--kind": kind,
+        "--utility-account": f"ACCT-{code}",
+        "--email": f"{code.lower()}@example.com",
+        "--service-address": "1 Main St",
+    }
+    if kind == "low_income":
+        defaults["--income-verified"] = None  # bare boolean flag
+    status, payload, _ = command(run, ("cssubscriber", "add"), defaults, code, **over)
+    assert status == 0, code
+    return payload["cs_subscriber"]  # type: ignore[index,return-value]
+
+
+def cs_verified_subscriber(
+    run: Runner, code: str = "SUB-01", kind: str = "residential", **over: str | None
+) -> dict:  # type: ignore[type-arg]
+    cs_add_subscriber(run, code, kind, **over)
+    return ok(run, f"cssubscriber status {code} verified --on 2026-01-01", actor="qa.lead")[
+        "cs_subscriber"
+    ]
+
+
+def cs_active_subscription(
+    run: Runner, code: str = "SS-01", on: str = "2026-01-01", **over: str
+) -> dict:  # type: ignore[type-arg]
+    cs_add_subscription(run, code, **over)
+    return ok(run, f"cssubscription status {code} active --on {on}", actor="qa.lead")[
+        "cs_subscription"
+    ]

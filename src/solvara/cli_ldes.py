@@ -17,6 +17,7 @@ REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
 energy, money, opt, or_empty = _cf.energy, _cf.money, _cf.opt, _cf.or_empty
 percent, power = _cf.percent, _cf.power
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _UNIT: Columns = [
     "code",

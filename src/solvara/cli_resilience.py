@@ -24,6 +24,7 @@ energy, opt, or_empty, percent, power = (
     _cf.power,
 )
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _DRILL: Columns = [
     "code",

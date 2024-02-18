@@ -343,6 +343,7 @@ def test_composition_caps_and_verification(seeded: Runner) -> None:
 
 def test_recycling_tables_export_and_cli_surface(seeded: Runner, tmp_path) -> None:  # type: ignore[no-untyped-def]
     assert SCHEMA_VERSION >= 43
+    assert SCHEMA_VERSION >= 41
     assert set(TABLE_ORDER) >= _RECYCLING_TABLES
     ordered = [name for name in TABLE_ORDER if name in _RECYCLING_TABLES]
     assert ordered.index("recycling_contracts") < ordered.index("eol_batches")

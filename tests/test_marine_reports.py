@@ -309,6 +309,7 @@ def test_marine_reports_empty(seeded: Runner) -> None:
 def test_marine_tables_export_at_current_schema(seeded: Runner, tmp_path: Path) -> None:
     full_marine_fixture(seeded)
     assert SCHEMA_VERSION >= 43
+    assert SCHEMA_VERSION >= 41
     status, payload, _ = seeded("status")
     assert status == 0 and payload["schema_version"] == SCHEMA_VERSION  # type: ignore[index]
     counts = payload["counts"]  # type: ignore[index]

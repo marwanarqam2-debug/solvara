@@ -10,6 +10,7 @@ _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.fie
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
 milli, money, opt, or_empty, percent = _cf.milli, _cf.money, _cf.opt, _cf.or_empty, _cf.percent
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
 
 _PARCEL: Columns = [
     "code",

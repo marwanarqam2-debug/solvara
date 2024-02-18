@@ -11,6 +11,9 @@ _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.fie
 REQ = _cf.REQ
 milli, opt, or_empty, percent, power = _cf.milli, _cf.opt, _cf.or_empty, _cf.percent, _cf.power
 lines_report_command = _cf.lines_report_command
+headline_lines = _cf.headline_lines
+_NOTE, _CODE, _ON = _cf.NOTE_FIELD, _cf.CODE_FIELD, _F("--on")
+_SITE_FILTER = _F("--site", kw="site_code")
 _PLANT_REQ = _F("--plant", kw="plant_code", **REQ)
 _PLANT_FILTER = _F("--plant", kw="plant_code")
 _WELL_REQ = _F("--well", kw="well_code", **REQ)

@@ -8,25 +8,20 @@ dates or longer than the portfolio accepts, and any overlap with
 another live event for the same portfolio — the same load cannot
 be promised to two events at once.
 
-Dispatch is where the promise becomes instructions. It must happen
-at least the portfolio's minimum notice before the event starts,
-and allocation is greedy by ramp time (fastest first, code as
-tiebreak) over loads that are active, match the direction, are
-inside their availability window for the whole event, can sustain
-the duration, can ramp within the notice given, and are not still
-recovering from a previous event. If eligible capacity cannot
-cover the target the whole dispatch rolls back: a partial
-instruction set is never left behind. Each instruction is a coded
-dispatch the load acknowledges, opts out of, or fails.
+Dispatch allocation lives in ``flex_dispatch`` with the instruction
+register; it runs inside the status transaction, so a partial
+instruction set is never left behind.
 """
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from solvara import entity, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.flex_contracts import contract_row
+from solvara.flex_dispatch import duration_minutes as duration_minutes
+from solvara.flex_dispatch import whole_minutes as whole_minutes
 from solvara.flexibility import DIRECTIONS, active_capacity_w
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -79,12 +74,6 @@ _EVENT_SPEC: entity.Spec = (
     *entity.SPEC_TAIL,
 )
 event_row = entity.row_lookup(_EVENT_SELECT, "flex_events", "flex event")
-
-
-def duration_minutes(row: Row) -> int:
-    start = parse_instant(str(row["starts_at"]))
-    end = parse_instant(str(row["ends_at"]))
-    return int((end - start).total_seconds()) // 60
 
 
 def present_event(store: Store, row: Row) -> Payload:
@@ -147,15 +136,6 @@ list_events = entity.presenting_lister(
     ),
     get_event,
 )
-
-
-def whole_minutes(moment: datetime, field: str) -> datetime:
-    if moment.second or moment.microsecond:
-        raise ValidationError(
-            f"{field} must be a whole minute: {format_instant(moment)}",
-            code="not_whole_minute",
-        )
-    return moment
 
 
 def add_event(
