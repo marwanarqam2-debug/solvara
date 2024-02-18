@@ -2368,6 +2368,81 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   [--reason REASON]` — stow duration and lost energy by fleet and
   reason; exits `1` while any stow is still open.
 
+## Community solar subscriptions
+
+- `csgarden add CODE --site SITE --name NAME --capacity-kw KW
+  --share-unit-kw KW --low-income-carveout-percent PCT
+  --max-subscriber-percent PCT --credit-rate-usd-per-kwh PRICE
+  --fee-usd-per-share-month AMOUNT` — capacity must divide into
+  whole shares; the carve-out reserves that share of shares
+  (rounded up) for low-income subscribers. Starts as a draft.
+- `csgarden list [--site SITE] [--status STATUS]`,
+  `csgarden show CODE` — reserved/available shares, carve-out
+  position and outstanding credit included.
+- `csgarden status CODE draft|open|suspended|closed|retired
+  [--on DATE]` — retiring is refused while subscriptions, waitlist
+  entries or unsettled periods are live.
+- `csgarden report [--site SITE] [--as-of DATE]` — carve-out
+  position by garden; exits `1` while a garden's carve-out is unmet
+  with its general pool full or low-income subscribers waiting.
+- `cssubscriber add CODE --name NAME --kind
+  residential|commercial|low_income|nonprofit|municipal
+  --utility-account ACCT --email EMAIL --service-address TEXT
+  [--income-verified]` — one subscriber per utility account.
+- `cssubscriber list [--status STATUS] [--kind KIND]`,
+  `cssubscriber show CODE`.
+- `cssubscriber status CODE pending|verified|suspended|closed
+  [--on DATE] [--income-verified]` — verification is second-person.
+- `cssubscription add CODE --garden CODE --subscriber CODE
+  --shares N --starts-on DATE [--ends-on DATE]` — verified
+  subscribers only (low-income needs verified income); pending
+  shares already reserve against capacity and the carve-out, and
+  the per-subscriber cap is enforced. Terms are snapshotted.
+- `cssubscription list [--garden CODE] [--subscriber CODE]
+  [--status STATUS]`, `cssubscription show CODE`.
+- `cssubscription status CODE
+  pending|active|suspended|churned|cancelled [--on DATE]
+  [--reason TEXT]` — activation is second-person; churn and
+  cancellation need a dated reason inside the term.
+- `cssubscription transfer CODE --new-code CODE
+  --to-subscriber CODE [--on DATE] [--reason TEXT]` — moves an
+  active subscription to another verified subscriber on the same
+  terms, second-person, in one transaction.
+- `cssubscription report [--garden CODE] [--as-of DATE]` — mix,
+  churn rate and waitlist ageing; exits `1` on expired offers.
+- `cswaitlist add CODE --garden CODE --subscriber CODE
+  --requested-shares N --joined-on DATE`.
+- `cswaitlist list [--garden CODE] [--subscriber CODE]
+  [--status STATUS]`, `cswaitlist show CODE` — service order is
+  low-income first, then joining date.
+- `cswaitlist status CODE waiting|offered|declined|expired|withdrawn
+  [--on DATE] [--offer-expires-on DATE]` — an offer may not jump an
+  earlier entry that fits the shares available to its class.
+- `cswaitlist accept CODE --subscription CODE --starts-on DATE
+  [--on DATE]` — accepts an unexpired offer, creating the pending
+  subscription.
+- `csperiod add CODE --garden CODE --period-start DATE
+  --period-end DATE --generated-kwh KWH` — generation is capped by
+  nameplate over the period; live periods may not overlap.
+- `csperiod list [--garden CODE] [--status STATUS]`,
+  `csperiod show CODE` — allocated/unallocated watt-hours and
+  credit totals included.
+- `csperiod status CODE draft|confirmed|allocated|settled|void
+  [--on DATE]` — confirmation, allocation and settlement are
+  segregated hands; allocation splits the subscriber pool by
+  share-day weight with largest-remainder exactness.
+- `cscredit list [--garden CODE] [--subscriber CODE] [--period CODE]
+  [--subscription CODE] [--status STATUS]`,
+  `cscredit show PERIOD SUBSCRIPTION`.
+- `cscredit apply PERIOD SUBSCRIPTION --amount-usd AMOUNT
+  [--on DATE]` — settled credit only, never beyond the remaining
+  net credit; partial application is tracked.
+- `cscredit void PERIOD SUBSCRIPTION` — voids a pending credit
+  before settlement, second-person.
+- `cscredit ledger [--garden CODE] [--from DATE] [--to DATE]` —
+  credit money by status and garden; exits `1` while any net
+  credit is negative (fee above credit value).
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,

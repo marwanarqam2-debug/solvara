@@ -306,3 +306,23 @@ their reporting/occurrence/delivery/load/operations seams,
 re-exported from the originals, and shared the headline-plus-table
 report renderer (`cli_fields.headline_lines`) across the carbon,
 agrivoltaic and soiling report commands.
+
+Community solar (`community_solar.py`, `cs_subscriptions.py`,
+`cs_waitlist.py`, `cs_billing.py`, `cs_credits.py`,
+`cs_reports.py`, schema v44) sells a garden's capacity in whole
+shares. The garden carries the promises — low-income carve-out
+(rounded up so the reserve never falls short), concentration cap,
+credit rate and fee — and subscriptions snapshot the terms and
+reserve shares from pending, so capacity and the carve-out are
+never promised twice. The waitlist is served low-income first and
+an offer may not jump an earlier entry that fits its class pool.
+Generation periods are confirmed, allocated and settled by
+segregated hands; allocation weights shares by active days inside
+the period and splits the subscriber pool by largest remainder, so
+allocated watt-hours sum exactly and the unsubscribed remainder is
+reported. Bill credits apply to utility bills only once settled,
+in part or in full, and a negative net credit is reported as an
+amount due, never clamped. The same round moved geothermal wells,
+land habitat units and flexibility dispatch allocation into their
+own modules (re-exported) and put the remaining CLI report
+renderers on the shared `headline_lines` helper.
