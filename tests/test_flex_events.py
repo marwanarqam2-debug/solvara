@@ -467,3 +467,183 @@ def test_reports_happy_path(seeded: Runner) -> None:
     assert status == 0
     assert payload["flex_portfolio_report"]["event_count"] == 0  # type: ignore[index]
     assert err(seeded, "flexreport summary --site SITE-99") == "site_not_found"
+
+
+def test_event_code_period_and_duration_guards(seeded: Runner) -> None:
+    active_contract(seeded)
+    base = "flexevent add {code} --contract FC-01 --direction reduce"
+    assert (
+        err(
+            seeded,
+            base.format(code="EV-" + "X" * 27)
+            + " --starts-at 2026-02-10T18:00:00Z --ends-at 2026-02-10T20:00:00Z"
+            " --target-kw 10",
+        )
+        == "event_code_too_long"
+    )
+    assert (
+        err(
+            seeded,
+            base.format(code="EV-01")
+            + " --starts-at 2026-02-10T20:00:00Z --ends-at 2026-02-10T18:00:00Z"
+            " --target-kw 10",
+        )
+        == "bad_period"
+    )
+    assert (
+        err(
+            seeded,
+            base.format(code="EV-01")
+            + " --starts-at 2026-02-10T18:00:00Z --ends-at 2026-02-10T18:10:00Z"
+            " --target-kw 10",
+        )
+        == "event_too_short"
+    )
+    # Suspending the portfolio (no dispatched event) blocks new events
+    # even though the contract itself is still active.
+    ok(seeded, "flexportfolio status FP-01 suspended")
+    assert (
+        err(
+            seeded,
+            base.format(code="EV-01")
+            + " --starts-at 2026-02-10T18:00:00Z --ends-at 2026-02-10T20:00:00Z"
+            " --target-kw 10",
+        )
+        == "portfolio_not_active"
+    )
+
+
+def _contract_with_loads(run: Runner, loads: list[tuple[str, dict[str, str]]]) -> None:
+    """Portfolio with the given loads active and FC-01 active on top."""
+    add_portfolio(run)
+    for code, over in loads:
+        add_load(run, code, **over)
+        ok(run, f"flexload status {code} active")
+    ok(run, "flexportfolio status FP-01 active")
+    add_contract(run)
+    ok(run, "flexcontract status FC-01 active --on 2026-01-15", actor="second.lead")
+
+
+def test_dispatch_skips_ineligible_loads(seeded: Runner) -> None:
+    # FL-01 is the only load that can serve 18:00-20:00: FL-02's
+    # maximum duration is too short, FL-03's window opens after the
+    # event starts, FL-04's ramp exceeds the dispatch notice.
+    _contract_with_loads(
+        seeded,
+        [
+            ("FL-01", {}),
+            (
+                "FL-02",
+                {"--load-name": "Short", "--enrolled-kw": "50", "--max-duration-minutes": "60"},
+            ),
+            (
+                "FL-03",
+                {"--load-name": "Late", "--enrolled-kw": "50", "--window-start-minute": "1140"},
+            ),
+            ("FL-04", {"--load-name": "Slow", "--enrolled-kw": "50", "--ramp-minutes": "240"}),
+        ],
+    )
+    add_event(seeded, target="100")
+    event = show(
+        seeded,
+        "flexevent status EV-01 dispatched --at 2026-02-10T16:00:00Z",
+        "flex_event",
+    )
+    assert event["dispatch_count"] == 1 and event["instructed_w"] == 100_000
+    dispatches = ok(seeded, "flexdispatch list --event EV-01")["flex_dispatches"]
+    assert [d["load"] for d in dispatches] == ["FL-01"]
+
+
+def test_dispatch_skips_load_in_recovery(seeded: Runner) -> None:
+    # FL-01 keeps the default 60-minute recovery; FL-02 has none.
+    _contract_with_loads(
+        seeded,
+        [
+            ("FL-01", {}),
+            (
+                "FL-02",
+                {
+                    "--load-name": "ColdStore",
+                    "--load-kind": "refrigeration",
+                    "--enrolled-kw": "80",
+                    "--baseline-kw": "120",
+                    "--ramp-minutes": "30",
+                    "--recovery-minutes": "0",
+                },
+            ),
+        ],
+    )
+    add_event(seeded, target="150")
+    ok(seeded, "flexevent status EV-01 dispatched --at 2026-02-10T16:00:00Z")
+    ok(seeded, "flexevent status EV-01 completed --at 2026-02-10T20:00:00Z")
+    # EV-02 starts inside FL-01's recovery hour; only FL-02 can serve it.
+    add_event(
+        seeded,
+        "EV-02",
+        "50",
+        **{"--starts-at": "2026-02-10T20:30:00Z", "--ends-at": "2026-02-10T21:30:00Z"},
+    )
+    event = show(
+        seeded,
+        "flexevent status EV-02 dispatched --at 2026-02-10T19:00:00Z",
+        "flex_event",
+    )
+    assert event["dispatch_count"] == 1
+    dispatches = ok(seeded, "flexdispatch list --event EV-02")["flex_dispatches"]
+    assert [(d["load"], d["instructed_w"]) for d in dispatches] == [("FL-02", 50_000)]
+
+
+def test_event_complete_without_time_and_cancel_scheduled(seeded: Runner) -> None:
+    dispatched_event(seeded)
+    event = show(seeded, "flexevent status EV-01 completed", "flex_event")
+    assert event["status"] == "completed"
+    add_event(
+        seeded,
+        "EV-02",
+        "10",
+        **{"--starts-at": "2026-02-11T18:00:00Z", "--ends-at": "2026-02-11T20:00:00Z"},
+    )
+    cancelled = show(seeded, "flexevent status EV-02 cancelled", "flex_event")
+    assert cancelled["status"] == "cancelled" and cancelled["dispatch_count"] == 0
+
+
+def test_event_measured_without_measurements_and_direct_settle(
+    seeded: Runner,
+) -> None:
+    dispatched_event(seeded)
+    ok(seeded, "flexdispatch status EV-01-D01 opted_out")
+    ok(seeded, "flexdispatch status EV-01-D02 opted_out")
+    ok(seeded, "flexevent status EV-01 completed --at 2026-02-10T20:00:00Z")
+    # Every dispatch opted out, so none is pending — but there is also
+    # no measurement at all, so the event cannot be measured.
+    assert err(seeded, "flexevent status EV-01 measured") == "measurement_missing"
+
+
+def test_event_direct_settle_refused(seeded: Runner) -> None:
+    measured_event(seeded)
+    assert err(seeded, "flexevent status EV-01 settled") == "settlement_required"
+    assert show(seeded, "flexevent show EV-01", "flex_event")["status"] == "measured"
+
+
+def test_measurement_input_guards(seeded: Runner) -> None:
+    dispatched_event(seeded)
+    ok(seeded, "flexevent baseline EV-01")
+    ok(seeded, "flexdispatch status EV-01-D01 acknowledged --at 2026-02-10T16:30:00Z")
+    ok(seeded, "flexdispatch status EV-01-D02 acknowledged --at 2026-02-10T16:30:00Z")
+    ok(seeded, "flexevent status EV-01 completed --at 2026-02-10T20:00:00Z")
+    base = "flexmeasure add M-01 --event EV-01 --load FL-01"
+    assert err(seeded, f"{base} --actual-kw -5") == "negative_value"
+    assert err(seeded, f"{base} --actual-kw 60 --before-kw -1") == "negative_value"
+    assert err(seeded, f"{base} --actual-kw 60 --before-kw 150 --after-kw 140") == (
+        "before_after_not_applicable"
+    )
+    # A load that was never dispatched for this event cannot be measured.
+    add_load(seeded, "FL-03", **{"--load-name": "Extra", "--enrolled-kw": "10"})
+    assert (
+        err(seeded, "flexmeasure add M-09 --event EV-01 --load FL-03 --actual-kw 5")
+        == "load_not_dispatched"
+    )
+    ok(seeded, f"{base} --actual-kw 60")
+    assert err(seeded, "flexmeasure add M-02 --event EV-01 --load FL-01 --actual-kw 55") == (
+        "duplicate_measurement"
+    )
