@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
-from tests.conftest import Runner, entity_factory, err, err_status, ok
+from tests.conftest import (
+    Runner,
+    add_second_site,
+    entity_factory,
+    err,
+    err_status,
+    ok,
+)
 
 add_station = entity_factory(
     ("soilstation", "add"),
@@ -346,3 +353,74 @@ def test_campaign_validation_and_actuals(seeded: Runner) -> None:
         )
         == "dry_campaign_water"
     )
+
+
+def test_campaign_robot_and_station_resolution(seeded: Runner) -> None:
+    verified_measurement(seeded)
+    active_robot(seeded)
+    base = (
+        "cleancampaign add CP-09 --site SITE-01 --planned-area-ha 5"
+        " --starts-on 2026-03-05 --ends-on 2026-03-06"
+        " --energy-price-usd-per-kwh 0.10"
+    )
+    # A robot method without a robot is refused.
+    assert err(seeded, f"{base} --method robot_wet") == "robot_required"
+    add_second_site(seeded)
+    active_robot(seeded, "RB-02", **{"--site": "SITE-02"})
+    assert err(seeded, f"{base} --method robot_wet --robot RB-02") == ("robot_site_mismatch")
+    # Station at another site likewise.
+    add_station(seeded, "ST-02", **{"--site": "SITE-02", "--asset": ""})
+    ok(seeded, "soilstation status ST-02 active")
+    assert err(seeded, f"{base} --method robot_wet --robot RB-01 --station ST-02") == (
+        "station_site_mismatch"
+    )
+    # A campaign need not name a station.
+    campaign = add_campaign(seeded, "CP-01", **{"--station": ""})
+    assert campaign["station"] is None
+    # Retired robot cannot be booked; a robot retired after drafting
+    # blocks approval.
+    add_robot(seeded, "RB-03")
+    ok(seeded, "cleanrobot status RB-03 retired")
+    assert err(seeded, f"{base} --method robot_wet --robot RB-03") == "robot_retired"
+    ok(seeded, "cleanrobot status RB-01 maintenance")
+    assert (
+        err(seeded, "cleancampaign status CP-01 approved", actor="ops.manager")
+        == "robot_not_active"
+    )
+
+
+def test_campaign_completion_and_settlement_timing(seeded: Runner) -> None:
+    verified_measurement(seeded)
+    active_robot(seeded)
+    add_campaign(seeded)
+    ok(seeded, "cleancampaign status CP-01 approved", actor="ops.manager")
+    ok(seeded, "cleancampaign status CP-01 in_progress")
+    assert (
+        err(
+            seeded,
+            "cleancampaign status CP-01 completed --on 2026-03-01"
+            " --cleaned-area-ha 9.5 --water-used-l 1200 --cost-usd 80"
+            " --recovered-energy-kwh 2000",
+            actor="field.tech",
+        )
+        == "completed_before_start"
+    )
+    ok(
+        seeded,
+        "cleancampaign status CP-01 completed --on 2026-03-08"
+        " --cleaned-area-ha 9.5 --water-used-l 1200 --cost-usd 80"
+        " --recovered-energy-kwh 2000",
+        actor="field.tech",
+    )
+    assert (
+        err(
+            seeded,
+            "cleancampaign status CP-01 settled --on 2026-03-07",
+            actor="finance.lead",
+        )
+        == "settled_before_completed"
+    )
+    settled = ok(
+        seeded, "cleancampaign status CP-01 settled --on 2026-03-08", actor="finance.lead"
+    )["cleaning_campaign"]
+    assert settled["status"] == "settled" and settled["settled_on"] == "2026-03-08"

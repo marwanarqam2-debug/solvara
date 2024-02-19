@@ -239,3 +239,76 @@ def test_plant_retire_guards(seeded: Runner) -> None:
         " --max-flow-kg-s 10 --design-temp-c 200",
     )
     assert (status, code) == (1, "plant_retired")
+
+
+def test_monitoring_input_ranges(seeded: Runner) -> None:
+    active_plant(seeded)
+    assert (
+        err(
+            seeded,
+            "georeading add RD-01 --well PW-01 --read-at 2026-03-01T00:00:00Z"
+            " --pressure-bar 40 --temp-c 401 --flow-kg-s 55 --enthalpy-kj-kg 1000",
+        )
+        == "temp_out_of_range"
+    )
+    base = "geobrine add BR-01 --well PW-01 --sampled-on 2026-03-02"
+    assert (
+        err(
+            seeded,
+            f"{base} --ph 15 --silica-mg-l 300 --chloride-mg-l 1000"
+            " --tds-mg-l 5000 --scaling-index 0.2",
+        )
+        == "ph_out_of_range"
+    )
+    assert (
+        err(
+            seeded,
+            f"{base} --ph 6.5 --silica-mg-l 300 --chloride-mg-l 1000"
+            " --tds-mg-l 1000 --scaling-index 0.2",
+        )
+        == "tds_below_components"
+    )
+    assert (
+        err(
+            seeded,
+            f"{base} --ph 6.5 --silica-mg-l 300 --chloride-mg-l 1000"
+            " --tds-mg-l 5000 --scaling-index 6",
+        )
+        == "scaling_out_of_range"
+    )
+    assert ok(seeded, "geobrine list")["count"] == 0
+
+
+def test_monitoring_needs_completed_well(seeded: Runner) -> None:
+    add_plant(seeded)
+    add_well(seeded)  # planned, not completed
+    assert (
+        err(
+            seeded,
+            "georeading add RD-01 --well PW-01 --read-at 2026-03-01T00:00:00Z"
+            " --pressure-bar 40 --temp-c 245 --flow-kg-s 55 --enthalpy-kj-kg 1000",
+        )
+        == "well_not_completed"
+    )
+
+
+def test_monitoring_verify_timing_and_void(seeded: Runner) -> None:
+    active_plant(seeded)
+    add_reading(seeded)
+    assert (
+        err(
+            seeded,
+            "georeading status RD-01 verified --at 2026-02-01T00:00:00Z",
+            actor="geo.lead",
+        )
+        == "verified_before_read"
+    )
+    voided = ok(seeded, "georeading status RD-01 void")["geo_reservoir_reading"]
+    assert voided["status"] == "void" and voided["verified_by"] is None
+    add_brine(seeded)
+    assert (
+        err(seeded, "geobrine status BR-01 verified --on 2026-03-01", actor="geo.lead")
+        == "verified_before_sampled"
+    )
+    voided = ok(seeded, "geobrine status BR-01 void")["geo_brine_sample"]
+    assert voided["status"] == "void" and voided["verified_by"] is None

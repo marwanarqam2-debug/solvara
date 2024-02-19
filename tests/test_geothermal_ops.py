@@ -279,3 +279,84 @@ def test_cli_surface_and_schema(seeded: Runner) -> None:
     active_plant(seeded)
     status, _, text = seeded("geoplant", "list", as_json=False)
     assert status == 0 and "GP-01" in text
+
+
+def test_output_period_zero_heat_and_overlap_guards(seeded: Runner) -> None:
+    active_plant(seeded)
+    base = "geooutput add OUT-GEO-01 --plant GP-01"
+    assert (
+        err(
+            seeded,
+            f"{base} --period-start 2026-04-01 --period-end 2026-03-01"
+            " --electric-kwh 1 --heat-kwh 1",
+        )
+        == "bad_period"
+    )
+    assert (
+        err(
+            seeded,
+            f"{base} --period-start 2026-03-01 --period-end 2026-04-01"
+            " --electric-kwh 0 --heat-kwh 0",
+        )
+        == "zero_output"
+    )
+    # 80 MW thermal over 31 days caps heat at 59,520,000 kWh.
+    assert (
+        err(
+            seeded,
+            f"{base} --period-start 2026-03-01 --period-end 2026-04-01"
+            " --electric-kwh 1 --heat-kwh 59520001",
+        )
+        == "heat_exceeds_capacity"
+    )
+    add_output(seeded)
+    assert (
+        err(
+            seeded,
+            "geooutput add OUT-GEO-02 --plant GP-01 --period-start 2026-03-15"
+            " --period-end 2026-04-15 --electric-kwh 1 --heat-kwh 1",
+        )
+        == "output_overlap"
+    )
+    assert (
+        err(
+            seeded,
+            "geooutput status OUT-GEO-01 confirmed --on 2026-03-15",
+            actor="finance.lead",
+        )
+        == "confirmed_before_period_end"
+    )
+
+
+def test_output_void_draft_only(seeded: Runner) -> None:
+    active_plant(seeded)
+    add_output(seeded)
+    voided = ok(seeded, "geooutput status OUT-GEO-01 void")["geo_output_record"]
+    assert voided["status"] == "void"
+    # Once confirmed (and therefore saleable) an output cannot void.
+    add_output(
+        seeded,
+        "OUT-GEO-02",
+        **{"--period-start": "2026-04-01", "--period-end": "2026-05-01"},
+    )
+    ok(seeded, "geooutput status OUT-GEO-02 confirmed", actor="finance.lead")
+    assert err(seeded, "geooutput status OUT-GEO-02 void") == "bad_transition"
+
+
+def test_heat_sale_settled_before_confirmed(seeded: Runner) -> None:
+    active_plant(seeded)
+    confirmed_output(seeded)
+    add_sale(seeded)
+    ok(seeded, "geoheatsale status HS-01 confirmed --on 2026-04-05", actor="finance.lead")
+    assert (
+        err(
+            seeded,
+            "geoheatsale status HS-01 settled --on 2026-04-01",
+            actor="treasury",
+        )
+        == "settled_before_confirmed"
+    )
+    settled = ok(seeded, "geoheatsale status HS-01 settled --on 2026-04-05", actor="treasury")[
+        "geo_heat_sale"
+    ]
+    assert settled["status"] == "settled" and settled["settled_on"] == "2026-04-05"
