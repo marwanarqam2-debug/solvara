@@ -257,3 +257,83 @@ def test_cli_surface_export_and_text(seeded: Runner, tmp_path) -> None:  # type:
     assert status == 0 and "completed campaigns" in text and "robot_wet" in text
     status, _payload, text = seeded("soilstation", "list", as_json=False)
     assert status == 0 and "ST-01" in text
+
+
+def test_fleet_angle_guards_and_no_asset(seeded: Runner) -> None:
+    base = (
+        "trackerfleet add TF-01 --site SITE-01 --axis-kind single_axis"
+        " --tracker-count 100 --rated-kw 400 --stow-wind-ms 15"
+    )
+    assert err(seeded, f"{base} --stow-angle-deg 0 --min-angle-deg -95 --max-angle-deg 60") == (
+        "angle_out_of_range"
+    )
+    assert err(seeded, f"{base} --stow-angle-deg 0 --min-angle-deg 60 --max-angle-deg -60") == (
+        "angle_range_inverted"
+    )
+    # A fleet need not be tied to a specific array asset.
+    fleet = ok(seeded, f"{base} --stow-angle-deg -30 --min-angle-deg -60 --max-angle-deg 60")[
+        "tracker_fleet"
+    ]
+    assert fleet["asset"] is None and fleet["status"] == "planned"
+    # Stow events need an active fleet.
+    assert (
+        err(
+            seeded,
+            "stowevent add SW-01 --fleet TF-01 --reason wind"
+            " --starts-at 2026-03-10T10:00:00Z --peak-wind-ms 18.5 --angle-deg -30",
+        )
+        == "fleet_not_active"
+    )
+    # Retiring a fleet with no open stow succeeds.
+    retired = ok(seeded, "trackerfleet status TF-01 retired")["tracker_fleet"]
+    assert retired["status"] == "retired"
+
+
+def test_stow_angle_actuals_and_overlap_guards(seeded: Runner) -> None:
+    active_fleet(seeded)
+    # Stow angle outside the fleet travel limits.
+    assert (
+        err(
+            seeded,
+            "stowevent add SW-01 --fleet TF-01 --reason hail"
+            " --starts-at 2026-03-10T10:00:00Z --peak-wind-ms 5 --angle-deg 70",
+        )
+        == "stow_angle_outside_limits"
+    )
+    add_stow(seeded)
+    # Completion needs both actuals, ending after the start.
+    assert (
+        err(seeded, "stowevent status SW-01 completed", actor="control.room") == "actuals_required"
+    )
+    assert (
+        err(
+            seeded,
+            "stowevent status SW-01 completed --ends-at 2026-03-10T09:00:00Z"
+            " --lost-energy-kwh 10",
+            actor="control.room",
+        )
+        == "bad_period"
+    )
+    ok(
+        seeded,
+        "stowevent status SW-01 completed --ends-at 2026-03-10T12:00:00Z" " --lost-energy-kwh 300",
+        actor="control.room",
+    )
+    # A stow recorded late for an earlier start may be added, but it
+    # cannot complete over the already-completed event.
+    add_stow(
+        seeded,
+        "SW-02",
+        **{"--starts-at": "2026-03-10T09:00:00Z", "--reason": "hail", "--peak-wind-ms": "5"},
+    )
+    assert (
+        err(
+            seeded,
+            "stowevent status SW-02 completed --ends-at 2026-03-10T11:00:00Z"
+            " --lost-energy-kwh 10",
+            actor="control.room",
+        )
+        == "stow_overlap"
+    )
+    cancelled = ok(seeded, "stowevent status SW-02 cancelled")["tracker_stow_event"]
+    assert cancelled["status"] == "cancelled" and cancelled["lost_energy_wh"] is None

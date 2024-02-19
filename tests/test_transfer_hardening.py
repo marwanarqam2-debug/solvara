@@ -103,3 +103,75 @@ def test_import_row_type_failure_is_partial(seeded: Runner, tmp_path: Path) -> N
     assert any("unknown fields: surprise" in error for error in errors)
     status, payload, _ = seeded("site", "list")
     assert payload["count"] == 1  # nothing was imported
+
+
+def _write(tmp_path: Path, name: str, document: object) -> Path:
+    path = tmp_path / name
+    path.write_text(json.dumps(document))
+    return path
+
+
+def test_malformed_export_documents(seeded: Runner, tmp_path: Path) -> None:
+    # Top level is not a JSON object.
+    path = _write(tmp_path, "list.json", [1, 2, 3])
+    status, payload, _ = seeded("verify", str(path))
+    assert status == 2 and payload["error"] == "bad_export"  # type: ignore[index]
+    # Tables is not an object.
+    path = _write(tmp_path, "tables.json", {"schema_version": SCHEMA_VERSION, "tables": []})
+    status, payload, _ = seeded("verify", str(path))
+    assert status == 2 and payload["error"] == "bad_export"  # type: ignore[index]
+    # A table value is not a list, for both verify and import.
+    path = _write(
+        tmp_path,
+        "notlist.json",
+        {"schema_version": SCHEMA_VERSION, "tables": {"sites": {"code": "SITE-01"}}},
+    )
+    for verb in ("verify", "import"):
+        status, payload, _ = seeded(verb, str(path))
+        assert status == 2 and payload["error"] == "bad_export", verb  # type: ignore[index]
+    # A row that is not an object is a per-row failure, not a crash:
+    # verify reports it invalid and import imports nothing for it.
+    path = _write(
+        tmp_path,
+        "row.json",
+        {"schema_version": SCHEMA_VERSION, "tables": {"sites": ["SITE-01"]}},
+    )
+    status, payload, _ = seeded("verify", str(path))
+    result = payload["verify"]  # type: ignore[index]
+    assert status == 1 and result["valid"] is False
+    assert result["failures"] == [{"table": "sites", "row": 0, "error": "not_an_object"}]
+    status, payload, _ = seeded("import", str(path))
+    result = payload["import"]  # type: ignore[index]
+    assert status == 1 and result["partial"] is True
+    assert result["failures"] == [{"table": "sites", "row": 0, "error": "not_an_object"}]
+    assert result["imported"]["sites"] == 0
+
+
+def test_unwritable_export_backup_and_restore_paths(seeded: Runner, tmp_path: Path) -> None:
+    blocker = tmp_path / "blocker"
+    blocker.write_text("a file, not a directory")
+    for argv in (
+        ("export", str(blocker / "export.json")),
+        ("backup", str(blocker / "backup.db")),
+    ):
+        status, payload, _ = seeded(*argv)
+        assert status == 2 and payload["error"] == "environment_error", argv  # type: ignore[index]
+    backup_path = tmp_path / "backup.db"
+    assert seeded("backup", str(backup_path))[0] == 0
+    status, payload, _ = seeded("restore", str(backup_path), "--to", str(blocker / "restored.db"))
+    assert status == 2 and payload["error"] == "environment_error"  # type: ignore[index]
+
+
+def test_restore_refuses_newer_schema_backup(seeded: Runner, tmp_path: Path) -> None:
+    import sqlite3
+
+    future = tmp_path / "future.db"
+    conn = sqlite3.connect(str(future))
+    conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION + 100}")
+    conn.execute("CREATE TABLE t (id INTEGER)")
+    conn.commit()
+    conn.close()
+    status, payload, _ = seeded("restore", str(future), "--to", str(tmp_path / "out.db"))
+    assert status == 2 and payload["error"] == "environment_error"  # type: ignore[index]
+    assert "newer than this tool" in payload["message"]  # type: ignore[index]
+    assert not (tmp_path / "out.db").exists()

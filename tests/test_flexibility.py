@@ -492,3 +492,109 @@ def test_audit_trail(seeded: Runner) -> None:
         "flexcontract.status",
     ):
         assert expected in actions
+
+
+def test_portfolio_parameter_ranges(seeded: Runner) -> None:
+    base = (
+        "flexportfolio add FP-01 --site SITE-01 --name CityFlex"
+        " --aggregator AggCo --baseline-method rolling_average"
+    )
+    assert err(seeded, f"{base} --baseline-days 61") == "baseline_days_out_of_range"
+    assert err(seeded, f"{base} --baseline-days 0") == "baseline_days_out_of_range"
+    assert err(seeded, f"{base} --min-notice-minutes 10081") == "notice_out_of_range"
+    assert err(seeded, f"{base} --max-event-minutes 10") == "max_event_out_of_range"
+    assert ok(seeded, "flexportfolio list")["count"] == 0
+
+
+def test_portfolio_retire_blocked_by_live_contract(seeded: Runner) -> None:
+    active_contract(seeded)
+    assert err(seeded, "flexportfolio status FP-01 retired") == ("portfolio_has_live_contract")
+    ok(seeded, "flexcontract status FC-01 terminated")
+    retired = show(seeded, "flexportfolio status FP-01 retired", "flex_portfolio")
+    assert retired["status"] == "retired"
+    # A retired portfolio takes no new loads or contracts.
+    assert (
+        err(
+            seeded,
+            "flexload add FL-09 --portfolio FP-01 --load-name Late"
+            " --load-kind hvac --direction reduce --enrolled-kw 10"
+            " --baseline-kw 20 --enrolled-on 2026-01-01",
+        )
+        == "portfolio_retired"
+    )
+    assert (
+        err(
+            seeded,
+            "flexcontract add FC-09 --portfolio FP-01 --counterparty GridOp"
+            " --market capacity --starts-on 2026-02-01 --ends-on 2026-12-31"
+            " --committed-kw 10 --availability-usd-per-kw-hour 0.02"
+            " --utilisation-usd-per-kwh 0.50",
+        )
+        == "portfolio_retired"
+    )
+
+
+def test_contract_price_and_cap_guards(seeded: Runner) -> None:
+    active_portfolio(seeded)
+    base = (
+        "flexcontract add FC-01 --portfolio FP-01 --counterparty GridOp"
+        " --market balancing --starts-on 2026-02-01 --ends-on 2026-12-31"
+        " --committed-kw 150"
+    )
+    assert (
+        err(
+            seeded,
+            f"{base} --availability-usd-per-kw-hour -0.02" " --utilisation-usd-per-kwh 0.50",
+        )
+        == "negative_value"
+    )
+    assert (
+        err(
+            seeded,
+            f"{base} --availability-usd-per-kw-hour 0.02" " --utilisation-usd-per-kwh -0.50",
+        )
+        == "negative_value"
+    )
+    assert (
+        err(
+            seeded,
+            f"{base} --availability-usd-per-kw-hour 0.02"
+            " --utilisation-usd-per-kwh 0.50 --penalty-cap-usd -100",
+        )
+        == "negative_value"
+    )
+    assert ok(seeded, "flexcontract list")["count"] == 0
+
+
+def test_contract_suspend_blocked_by_open_event(seeded: Runner) -> None:
+    from tests.test_flex_events import add_event
+
+    active_contract(seeded)
+    add_event(seeded)
+    assert err(seeded, "flexcontract status FC-01 suspended") == ("contract_has_open_event")
+    ok(seeded, "flexevent status EV-01 cancelled")
+    suspended = show(seeded, "flexcontract status FC-01 suspended", "flex_contract")
+    assert suspended["status"] == "suspended"
+    # Reactivation keeps the original approver stamp.
+    again = ok(seeded, "flexcontract status FC-01 active", actor="third.lead")["flex_contract"]
+    assert again["status"] == "active" and again["approved_by"] == "second.lead"
+
+
+def test_load_parameter_guards(seeded: Runner) -> None:
+    add_portfolio(seeded)
+    base = (
+        "flexload add FL-01 --portfolio FP-01 --load-name HVAC1"
+        " --load-kind hvac --direction reduce --enrolled-on 2026-01-01"
+    )
+    assert err(seeded, f"{base} --enrolled-kw 100 --baseline-kw -5") == "negative_value"
+    assert (
+        err(seeded, f"{base} --enrolled-kw 100 --baseline-kw 150 --ramp-minutes 241")
+        == "ramp_minutes_out_of_range"
+    )
+    assert (
+        err(
+            seeded,
+            f"{base} --enrolled-kw 100 --baseline-kw 150 --max-duration-minutes 10",
+        )
+        == "max_duration_minutes_out_of_range"
+    )

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from tests.conftest import Runner, entity_factory, err, err_status, ok
-from tests.test_marine import active_vessel
+from tests.test_marine import active_vessel, add_vessel
 
 add_transfer = entity_factory(
     ("marinetransfer", "add"),
@@ -352,3 +352,63 @@ def test_marine_permit_validation(seeded: Runner) -> None:
     )
     ok(seeded, "marinepermit status MP-01 active", actor="marine.lead")
     assert ok(seeded, "marinepermit status MP-01 expired")["marine_permit"]["status"] == "expired"
+
+
+def test_transfer_asset_resolution(seeded: Runner) -> None:
+    active_vessel(seeded)
+    base = (
+        "marinetransfer add TR-01 --vessel CTV-01 --person TechOne"
+        " --role technician --direction embark --method boat_landing"
+        " --scheduled-at 2026-06-10T07:00:00Z"
+    )
+    assert err(seeded, f"{base} --asset WT-99") == "asset_not_found"
+    ok(
+        seeded,
+        "site add SITE-02 --name SouthField --kind hybrid --grid-limit-kw 500",
+    )
+    ok(
+        seeded,
+        "asset add WT-02 --site SITE-02 --kind wind_turbine --name Turbine2" " --rated-kw 8000",
+    )
+    assert err(seeded, f"{base} --asset WT-02") == "asset_site_mismatch"
+    ok(
+        seeded,
+        "asset add WT-01 --site SITE-01 --kind wind_turbine --name Turbine1" " --rated-kw 8000",
+    )
+    for status in ("installed", "operating", "decommissioned"):
+        ok(seeded, f"asset status WT-01 {status}")
+    assert err(seeded, f"{base} --asset WT-01") == "asset_decommissioned"
+    assert ok(seeded, "marinetransfer list")["count"] == 0
+
+
+def test_transfer_window_vessel_and_site_mismatch(seeded: Runner) -> None:
+    active_vessel(seeded)
+    add_vessel(seeded, "CTV-02")
+    ok(seeded, "vessel status CTV-02 active")
+    ok(
+        seeded,
+        "wxwindow add WX-01 --site SITE-01 --vessel CTV-02"
+        " --starts-at 2026-06-10T06:00:00Z --ends-at 2026-06-10T18:00:00Z"
+        " --forecast-wave-m 1.0 --forecast-wind-ms 10 --forecast-visibility-km 5",
+    )
+    ok(seeded, "wxwindow status WX-01 go", actor="marine.lead")
+    base = (
+        "marinetransfer add TR-01 --vessel CTV-01 --person TechOne"
+        " --role technician --direction embark --method boat_landing"
+        " --scheduled-at 2026-06-10T07:00:00Z"
+    )
+    assert err(seeded, f"{base} --window WX-01") == "window_vessel_mismatch"
+    # A window decided for another site (no vessel named) is refused too.
+    ok(
+        seeded,
+        "site add SITE-02 --name SouthField --kind hybrid --grid-limit-kw 500",
+    )
+    ok(
+        seeded,
+        "wxwindow add WX-02 --site SITE-02"
+        " --starts-at 2026-06-10T06:00:00Z --ends-at 2026-06-10T18:00:00Z"
+        " --forecast-wave-m 1.0 --forecast-wind-ms 10 --forecast-visibility-km 5"
+        " --limit-wave-m 2.0 --limit-wind-ms 15 --limit-visibility-km 2",
+    )
+    ok(seeded, "wxwindow status WX-02 go", actor="marine.lead")
+    assert err(seeded, f"{base} --window WX-02") == "window_site_mismatch"

@@ -2,8 +2,23 @@
 
 from __future__ import annotations
 
-from tests.conftest import Runner, entity_factory, err, ok, report_payload
-from tests.test_blackstart import approved_sequence, available_unit, islandable_zone
+from tests.conftest import (
+    Runner,
+    add_second_site,
+    entity_factory,
+    err,
+    err_status,
+    ok,
+    report_payload,
+)
+from tests.test_blackstart import (
+    add_load,
+    add_sequence,
+    add_zone,
+    approved_sequence,
+    available_unit,
+    islandable_zone,
+)
 
 add_drill = entity_factory(
     ("drill", "add"),
@@ -470,3 +485,235 @@ def test_text_reports(seeded: Runner) -> None:
     ):
         status, _payload, text = seeded(*argv, as_json=False)
         assert status in (0, 1) and text.strip(), argv
+
+
+def test_drill_zone_and_sequence_linkage(seeded: Runner) -> None:
+    islandable_zone(seeded)
+    add_second_site(seeded)
+    add_zone(seeded, "ZONE-02", **{"--site": "SITE-02", "--name": "South"})
+    # Zone at another site cannot be drilled from SITE-01.
+    assert (
+        err(
+            seeded,
+            "drill add DR-01 --site SITE-01 --zone ZONE-02"
+            " --drill-kind islanding --scheduled-on 2026-02-01",
+        )
+        == "zone_site_mismatch"
+    )
+    drill = ok(
+        seeded,
+        "drill add DR-01 --site SITE-01 --zone ZONE-01"
+        " --drill-kind load_shed --scheduled-on 2026-02-01",
+    )["resilience_drill"]
+    assert drill["zone"] == "ZONE-01" and drill["sequence"] is None
+    # Sequence at another site, then a superseded sequence, are refused;
+    # a live sequence at the drill's site links successfully.
+    add_sequence(seeded, "SEQ-02", **{"--site": "SITE-02", "--zone": "ZONE-02"})
+    assert (
+        err(
+            seeded,
+            "drill add DR-02 --site SITE-01 --sequence SEQ-02"
+            " --drill-kind restoration --scheduled-on 2026-02-01",
+        )
+        == "sequence_site_mismatch"
+    )
+    add_sequence(seeded, "SEQ-01")
+    ok(seeded, "sequence status SEQ-01 superseded")
+    assert (
+        err(
+            seeded,
+            "drill add DR-02 --site SITE-01 --sequence SEQ-01"
+            " --drill-kind restoration --scheduled-on 2026-02-01",
+        )
+        == "sequence_not_drillable"
+    )
+    add_sequence(seeded, "SEQ-03")
+    drill = ok(
+        seeded,
+        "drill add DR-02 --site SITE-01 --sequence SEQ-03"
+        " --drill-kind restoration --scheduled-on 2026-02-01",
+    )["resilience_drill"]
+    assert drill["sequence"] == "SEQ-03" and drill["zone"] is None
+
+
+def test_drill_signoff_and_cancel_field_guards(seeded: Runner) -> None:
+    available_unit(seeded)
+    conducted_drill(seeded, "pass")
+    assert (
+        err(
+            seeded,
+            "drill status DR-01 signed_off --result pass",
+            actor="second.lead",
+        )
+        == "drill_signoff_fields"
+    )
+    assert (
+        err(
+            seeded,
+            "drill status DR-01 signed_off --on 2026-02-01",
+            actor="second.lead",
+        )
+        == "signed_off_before_conducted"
+    )
+    add_drill(seeded, "DR-02")
+    assert err(seeded, "drill status DR-02 cancelled --result pass") == "drill_conduct_fields"
+    cancelled = ok(seeded, "drill status DR-02 cancelled")["resilience_drill"]
+    assert cancelled["status"] == "cancelled" and cancelled["result"] == "pending"
+
+
+def _extra_unit(run: Runner, code: str, asset: str, fuel: str) -> None:
+    ok(run, f"asset add {asset} --site SITE-01 --kind solar_array --name {asset} --rated-kw 500")
+    ok(
+        run,
+        f"blackstart add {code} --site SITE-01 --asset {asset}"
+        f" --source-kind other --cranking-kw 50 --cranking-kwh 100"
+        f" --start-seconds 30 --fuel-kind {fuel} --min-reserve-percent 20",
+    )
+
+
+def test_readiness_fuel_and_none_units(seeded: Runner) -> None:
+    _extra_unit(seeded, "BS-D", "PV-D", "diesel")
+    base = "readiness add RC-D --unit BS-D --checked-on 2026-02-01 --checker tech.a"
+    assert err(seeded, f"{base} --stored-kwh 500 --charge-percent 80") == (
+        "charge_level_not_applicable"
+    )
+    assert err(seeded, f"{base} --stored-kwh 500") == "fuel_level_required"
+    # Fuel level alone drives the derived reserve; zero runtime on a
+    # fuel-burning unit means not ready despite level and energy passing.
+    check = ok(seeded, f"{base} --stored-kwh 500 --fuel-percent 80")["readiness_check"]
+    assert check["level_bp"] == 8000 and check["meets_reserve"] is True
+    assert check["ready"] is False  # runtime_minutes defaults to 0
+    check = ok(
+        seeded,
+        "readiness add RC-D2 --unit BS-D --checked-on 2026-02-01"
+        " --checker tech.a --stored-kwh 500 --fuel-percent 80"
+        " --runtime-minutes 240",
+    )["readiness_check"]
+    assert check["ready"] is True and check["runtime_minutes"] == 240
+    _extra_unit(seeded, "BS-N", "PV-N", "none")
+    base = "readiness add RC-N --unit BS-N --checked-on 2026-02-01 --checker tech.a"
+    assert err(seeded, f"{base} --stored-kwh 500 --fuel-percent 80") == "level_not_applicable"
+    assert err(seeded, f"{base} --stored-kwh 500 --runtime-minutes 60") == (
+        "runtime_not_applicable"
+    )
+    check = ok(seeded, f"{base} --stored-kwh 500")["readiness_check"]
+    assert check["level_bp"] is None and check["reserve_margin_bp"] is None
+    assert check["meets_reserve"] is True and check["ready"] is True
+
+
+def test_readiness_energy_shortfall_and_guards(seeded: Runner) -> None:
+    available_unit(seeded)
+    # Charge passes its floor but stored energy is under cranking energy.
+    low = add_check(seeded, **{"--charge-percent": "80", "--stored-kwh": "100"})
+    assert low["meets_reserve"] is True and low["covers_cranking_energy"] is False
+    assert low["ready"] is False and low["energy_margin_wh"] == -100_000
+    assert (
+        err(
+            seeded,
+            "readiness add RC-02 --unit BS-01 --checked-on 2026-02-01"
+            " --checker tech.a --stored-kwh 500 --charge-percent 80"
+            " --runtime-minutes -5",
+        )
+        == "negative_value"
+    )
+    assert (
+        err(
+            seeded,
+            "readiness status RC-01 verified --on 2026-01-01",
+            actor="second.lead",
+        )
+        == "verified_before_checked"
+    )
+    # Voiding straight from recorded leaves no verification stamps.
+    voided = ok(seeded, "readiness status RC-01 void")["readiness_check"]
+    assert voided["status"] == "void" and voided["verified_by"] is None
+
+
+def test_readiness_verify_retired_unit_and_report_skip(seeded: Runner) -> None:
+    available_unit(seeded)
+    add_check(seeded)
+    ok(seeded, "crankpath status CP-01 retired")
+    ok(seeded, "blackstart status BS-01 retired")
+    status, code = err_status(
+        seeded, "readiness status RC-01 verified --on 2026-02-02", actor="second.lead"
+    )
+    assert (status, code) == (1, "unit_retired")
+    report = report_payload(seeded, "readiness_report", "blackstart report --as-of 2026-02-10")
+    assert report["unit_count"] == 0 and report["not_ready"] is False
+
+
+def test_zone_retire_guards_and_retired_zone_use(seeded: Runner) -> None:
+    approved_sequence(seeded)
+    # Approved sequence referencing the zone blocks retirement.
+    assert err(seeded, "islandzone status ZONE-01 retired") == "zone_in_sequence"
+    ok(seeded, "sequence status SEQ-01 superseded")
+    add_event(seeded)
+    # Open islanding event blocks retirement (zone is islanded, so go
+    # via grid_connected is not allowed either; check the event guard
+    # through a second zone below instead).
+    zone = show(seeded, "islandzone show ZONE-01", "island_zone")
+    assert zone["status"] == "islanded"
+    ok(
+        seeded,
+        "islandevent status EV-01 resynchronised --at 2026-02-01T04:00:00Z" " --served-kwh 500",
+    )
+    retired = ok(seeded, "islandzone status ZONE-01 retired")["island_zone"]
+    assert retired["status"] == "retired"
+    assert (
+        err(
+            seeded,
+            "drill add DR-01 --site SITE-01 --zone ZONE-01"
+            " --drill-kind islanding --scheduled-on 2026-02-01",
+        )
+        == "zone_retired"
+    )
+    balance = report_payload(seeded, "zone_balance", "islandzone balance")
+    assert balance["zone_count"] == 0  # retired zones are skipped
+
+
+def test_zone_islanded_without_event_and_min_generation(seeded: Runner) -> None:
+    available_unit(seeded)
+    # Cranking 100 kW covers tier-1 60 kW but not a 150 kW minimum.
+    add_zone(seeded, **{"--min-generation-kw": "150"})
+    add_load(seeded)
+    assert err(seeded, "islandzone status ZONE-01 islandable") == ("zone_below_min_generation")
+    add_zone(
+        seeded,
+        "ZONE-02",
+        **{"--name": "Annex", "--max-load-kw": "400", "--min-generation-kw": "50"},
+    )
+    add_load(seeded, "CL-02", **{"--zone": "ZONE-02", "--load-name": "AnnexLoad"})
+    ok(seeded, "islandzone status ZONE-02 islandable")
+    assert err(seeded, "islandzone status ZONE-02 islanded") == "zone_without_event"
+    assert (
+        err(
+            seeded,
+            "islandzone add ZONE-03 --site SITE-01 --name Bad"
+            " --zone-kind campus --voltage-kv 11 --max-load-kw 400"
+            " --min-generation-kw -5",
+        )
+        == "negative_value"
+    )
+
+
+def test_resilience_report_guards(seeded: Runner) -> None:
+    islandable_zone(seeded)
+    assert err(seeded, "blackstart report --as-of 2026-02-10 --within-days 0") == (
+        "non_positive_value"
+    )
+    assert err(seeded, "resilience coverage --as-of 2026-02-10 --within-days 0") == (
+        "non_positive_value"
+    )
+    assert (
+        err(
+            seeded,
+            "drill summary --as-of 2026-03-01 --from 2026-02-10 --to 2026-02-01",
+        )
+        == "bad_period"
+    )
+    assert (
+        err(seeded, "islandevent ledger --zone ZONE-01 --from 2026-02-10 --to 2026-02-01")
+        == "bad_period"
+    )
+    ledger = report_payload(seeded, "event_ledger", "islandevent ledger --zone ZONE-01")
+    assert ledger["zone"] == "ZONE-01" and ledger["event_count"] == 0

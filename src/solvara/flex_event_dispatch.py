@@ -46,7 +46,12 @@ def _eligible_loads(store: Store, event: Row, dispatched_at: datetime) -> list[R
             " AND flex_events.status IN ('dispatched','completed','measured','settled')"
             " AND flex_events.id != ?"
             " AND flex_events.starts_at < ?"
-            " AND datetime(flex_events.ends_at, '+' || ? || ' minutes') > ?"
+            # strftime, not datetime(): stored instants use a T
+            # separator and Z suffix; a space-separated rendering
+            # compares below every stored instant and would
+            # silently disable this recovery check.
+            " AND strftime('%Y-%m-%dT%H:%M:%SZ', flex_events.ends_at,"
+            " '+' || ? || ' minutes') > ?"
             " ORDER BY flex_dispatches.code LIMIT 1",
             (
                 load["id"],
