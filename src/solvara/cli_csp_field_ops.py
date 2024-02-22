@@ -23,7 +23,6 @@ energy, milli, money, opt, percent = (
     _cf.opt,
     _cf.percent,
 )
-headline_lines = _cf.headline_lines
 lines_report_command = _cf.lines_report_command
 
 _WASH: Columns = [
@@ -66,16 +65,14 @@ _OUTPUT: Columns = [
 ]
 
 
-def _output_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"{report['record_count']} confirmed records, electric"
-        f" {report['electric_kwh']} kWh, conversion"
-        f" {report['conversion_bp']} bp",
-        (
-            list(report["by_plant"]),
-            ["plant", "site", "records", "electric_kwh", "conversion_bp", "capacity_factor_bp"],
-        ),
-    )
+_output_lines = _cf.report_lines(
+    "{record_count} confirmed records, electric {electric_kwh} kWh, "
+    "conversion {conversion_bp} bp",
+    (
+        "by_plant",
+        ["plant", "site", "records", "electric_kwh", "conversion_bp", "capacity_factor_bp"],
+    ),
+)
 
 
 def _summary_lines(report: Payload) -> list[str]:

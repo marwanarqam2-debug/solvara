@@ -6,12 +6,10 @@ from solvara import cli_fields as _cf
 from solvara import community_solar as cs
 from solvara import cs_reports, cs_subscriptions, cs_waitlist
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
 money, or_empty, percent, power, price = _cf.money, _cf.or_empty, _cf.percent, _cf.power, _cf.price
-headline_lines = _cf.headline_lines
 lines_report_command = _cf.lines_report_command
 
 _GARDEN: Columns = [
@@ -69,38 +67,35 @@ _SUBSCRIBER_REQ = _F("--subscriber", kw="subscriber_code", **REQ)
 _SUBSCRIBER_FILTER = _F("--subscriber", kw="subscriber_code")
 
 
-def _garden_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"{report['garden_count']} gardens as of {report['as_of']}:"
-        f" {report['reserved_shares']}/{report['total_shares']} shares reserved,"
-        f" low-income {report['low_income_reserved_shares']}/{report['carveout_shares']}"
-        " carve-out shares",
-        (
-            list(report["gardens"]),
-            [
-                "garden",
-                "site",
-                "status",
-                "reserved_shares",
-                "total_shares",
-                "subscribed_bp",
-                "carveout_shares",
-                "low_income_reserved_shares",
-                "carveout_concern",
-            ],
-        ),
-    )
+_garden_lines = _cf.report_lines(
+    "{garden_count} gardens as of {as_of}: {reserved_shares}/{total_shares} "
+    "shares reserved, low-income "
+    "{low_income_reserved_shares}/{carveout_shares} carve-out shares",
+    (
+        "gardens",
+        [
+            "garden",
+            "site",
+            "status",
+            "reserved_shares",
+            "total_shares",
+            "subscribed_bp",
+            "carveout_shares",
+            "low_income_reserved_shares",
+            "carveout_concern",
+        ],
+    ),
+)
 
 
-def _subscription_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"{report['active_count']} active subscriptions, {report['active_shares']} shares"
-        f" ({report['low_income_share_bp']} bp low-income); churn"
-        f" {report['churned_count']} ({report['churn_rate_bp']} bp),"
-        f" {report['waitlisted_count']} waiting, {report['offered_count']} offered",
-        (list(report["by_status"]), ["status", "subscriptions", "shares"]),
-        (list(report["by_kind"]), ["kind", "subscriptions", "shares"]),
-    )
+_subscription_lines = _cf.report_lines(
+    "{active_count} active subscriptions, {active_shares} shares "
+    "({low_income_share_bp} bp low-income); churn {churned_count} "
+    "({churn_rate_bp} bp), {waitlisted_count} waiting, {offered_count} "
+    "offered",
+    ("by_status", ["status", "subscriptions", "shares"]),
+    ("by_kind", ["kind", "subscriptions", "shares"]),
+)
 
 
 def _garden_group(sub: SubParsers) -> None:
