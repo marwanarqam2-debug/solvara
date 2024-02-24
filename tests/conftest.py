@@ -546,3 +546,99 @@ def cs_active_subscription(
     return ok(run, f"cssubscription status {code} active --on {on}", actor="qa.lead")[
         "cs_subscription"
     ]
+
+
+# District heating factories: a 10 MW 4g network at the seeded site
+# (90/50 C design, 10% loss target, $0.08/kWh heat) with a 2 MW
+# customer substation.
+dh_add_network = entity_factory(
+    ("dhnetwork", "add"),
+    {
+        "--site": "SITE-01",
+        "--name": "NorthHeat",
+        "--generation": "4g",
+        "--capacity-kw": "10000",
+        "--design-supply-c": "90",
+        "--design-return-c": "50",
+        "--max-pressure-bar": "16",
+        "--loss-target-percent": "10",
+        "--heat-price-usd-per-kwh": "0.08",
+    },
+    "dh_network",
+    "DH-01",
+)
+dh_add_substation = entity_factory(
+    ("dhsubstation", "add"),
+    {
+        "--network": "DH-01",
+        "--name": "BlockA",
+        "--kind": "customer",
+        "--contracted-kw": "2000",
+        "--design-supply-c": "85",
+        "--design-return-c": "55",
+    },
+    "dh_substation",
+    "SS-01",
+)
+dh_add_source = entity_factory(
+    ("dhsource", "add"),
+    {
+        "--network": "DH-01",
+        "--name": "WasteHeat",
+        "--kind": "waste_heat",
+        "--capacity-kw": "3000",
+        "--supply-c": "90",
+        "--min-output-percent": "20",
+    },
+    "dh_heat_source",
+    "SRC-01",
+)
+dh_add_tank = entity_factory(
+    ("dhtank", "add"),
+    {
+        "--network": "DH-01",
+        "--name": "TankA",
+        "--volume-m3": "500",
+        "--capacity-kwh": "20000",
+        "--max-charge-kw": "1000",
+        "--max-discharge-kw": "1000",
+    },
+    "dh_storage_tank",
+    "TNK-01",
+)
+
+
+def dh_active_network(run: Runner, code: str = "DH-01", **over: str) -> dict:  # type: ignore[type-arg]
+    network = dh_add_network(run, code, **over)
+    assert network["status"] == "draft" and network["capacity_w"] > 0
+    return ok(run, f"dhnetwork status {code} active --on 2026-01-01")["dh_network"]
+
+
+def dh_active_substation(run: Runner, code: str = "SS-01", **over: str) -> dict:  # type: ignore[type-arg]
+    dh_add_substation(run, code, **over)
+    return ok(run, f"dhsubstation status {code} active")["dh_substation"]
+
+
+def dh_active_tank(run: Runner, code: str = "TNK-01", **over: str) -> dict:  # type: ignore[type-arg]
+    dh_add_tank(run, code, **over)
+    return ok(run, f"dhtank status {code} active")["dh_storage_tank"]
+
+
+def dh_charge_tank(run: Runner, code: str = "MV-01", energy_kwh: str = "10000") -> dict:  # type: ignore[type-arg]
+    """Charge TNK-01 by a confirmed move; returns the tank payload."""
+    status, payload, _ = run(
+        "dhtankmove",
+        "add",
+        code,
+        "--tank",
+        "TNK-01",
+        "--kind",
+        "charge",
+        "--energy-kwh",
+        energy_kwh,
+        "--occurred-on",
+        "2026-01-02",
+    )
+    assert status == 0, payload
+    ok(run, f"dhtankmove status {code} confirmed --on 2026-01-03", actor="qa.lead")
+    return ok(run, "dhtank show TNK-01")["dh_storage_tank"]
