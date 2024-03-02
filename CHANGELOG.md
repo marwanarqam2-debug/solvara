@@ -5,6 +5,42 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.52.0] - 2023-12-24
+
+### Added
+
+- District heating and thermal networks (schema v45): networks
+  carrying generation, capacity, design supply/return regime,
+  pressure limit, loss target and heat price; substations whose
+  active contracts may not sum beyond network capacity and whose
+  temperatures sit inside the design regime; heat exchangers capped
+  in aggregate by the substation contract; waste-heat, geothermal,
+  biomass, heat-pump, boiler and solar-thermal sources flagged when
+  below design supply; thermal storage tanks whose stored heat
+  moves only through second-person confirmed charge/discharge moves
+  or third-hand peak-shave execution, overfill and underflow
+  refused whole; customer heat meters with unique serials and
+  monotonic, isolation-aware readings valued at the network heat
+  price once verified second-person; non-overlapping seasonal
+  supply/return temperature regimes; daily supplied/delivered
+  records deriving exact network losses against target, confirmed
+  second-person; scope-aware maintenance isolations blocking
+  substation activation and readings; seasonal demand plans
+  approved second-person only when the forecast peak is servable;
+  and network-cover, loss, metering and supply reporting that
+  exits 1 on cover shortfall, above-target losses, faulty meters
+  or unverified readings, and unservable plans.
+
+### Changed
+
+- Split the mutating-command registry into `cli_mutating.py`,
+  community-solar subscribers into `cs_subscribers.py`, CSP
+  reflectivity readings into `csp_reflectivity.py` and tidal
+  marine cleaning into `tidal_cleaning.py`, all re-exported from
+  the originals, and put the remaining community-solar and CSP
+  CLI report renderers on the shared declarative
+  `cli_fields.report_lines` helper.
+
 ## [0.50.0] - 2023-12-24
 
 ### Added
