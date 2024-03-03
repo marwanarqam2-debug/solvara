@@ -5,7 +5,6 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import csp, csp_fields, csp_reports, csp_thermal
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
@@ -77,28 +76,18 @@ _PLANT_REQ = _F("--plant", kw="plant_code", **REQ)
 _PLANT_FILTER = _F("--plant", kw="plant_code")
 
 
-def _storage_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"{report['storage_count']} storage units, fill {report['fill_bp']} bp,"
-        f" {report['below_reserve_count']} below reserve;"
-        f" {report['below_min_level_count']} fluid stocks below minimum",
-        (
-            list(report["storage_units"]),
-            [
-                "storage",
-                "plant",
-                "medium",
-                "status",
-                "stored_thermal_kwh",
-                "fill_bp",
-                "below_reserve",
-            ],
-        ),
-        (
-            list(report["fluid_stocks"]),
-            ["stock", "plant", "fluid_kind", "inventory_kg", "min_level_kg", "below_min_level"],
-        ),
-    )
+_storage_lines = _cf.report_lines(
+    "{storage_count} storage units, fill {fill_bp} bp, {below_reserve_count} below reserve;"
+    " {below_min_level_count} fluid stocks below minimum",
+    (
+        "storage_units",
+        ["storage", "plant", "medium", "status", "stored_thermal_kwh", "fill_bp", "below_reserve"],
+    ),
+    (
+        "fluid_stocks",
+        ["stock", "plant", "fluid_kind", "inventory_kg", "min_level_kg", "below_min_level"],
+    ),
+)
 
 
 def _plant_group(sub: SubParsers) -> None:

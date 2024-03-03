@@ -11,7 +11,6 @@ from solvara import cli_fields as _cf
 from solvara import csp_dispatch, csp_fluid, csp_reports
 from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.cli_csp import _CODE_ONLY, _NOTE, _ON, _PLANT_FILTER, _SITE_FILTER
-from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
@@ -22,7 +21,6 @@ energy, milli, money, opt, percent = (
     _cf.opt,
     _cf.percent,
 )
-headline_lines = _cf.headline_lines
 lines_report_command = _cf.lines_report_command
 
 _STOCK: Columns = [
@@ -68,17 +66,11 @@ _FROM_TO = (
 )
 
 
-def _dispatch_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"{report['executed_count']} executed dispatches, charged"
-        f" {report['charged_thermal_kwh']} kWh, discharged"
-        f" {report['discharged_thermal_kwh']} kWh, round-trip"
-        f" {report['round_trip_bp']} bp; {report['open_count']} open",
-        (
-            list(report["by_storage"]),
-            ["storage", "plant", "executed", "charged_wh", "discharged_wh", "electric_wh"],
-        ),
-    )
+_dispatch_lines = _cf.report_lines(
+    "{executed_count} executed dispatches, charged {charged_thermal_kwh} kWh, discharged"
+    " {discharged_thermal_kwh} kWh, round-trip {round_trip_bp} bp; {open_count} open",
+    ("by_storage", ["storage", "plant", "executed", "charged_wh", "discharged_wh", "electric_wh"]),
+)
 
 
 def _stock_group(sub: SubParsers) -> None:

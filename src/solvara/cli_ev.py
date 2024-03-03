@@ -6,7 +6,6 @@ from solvara import cli_ev_v2g, ev_charging, ev_fleet, ev_reports
 from solvara import cli_fields as _cf
 from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.cli_fields import FieldSpec
-from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
@@ -287,25 +286,19 @@ def _vehicle_group(sub: SubParsers) -> None:
     )
 
 
-def _summary_lines(report: Payload) -> list[str]:
-    head = (
-        f"{report['sessions']} counted sessions delivered"
-        f" {report['energy_delivered_kwh']} kWh, exported"
-        f" {report['energy_exported_wh']} Wh, cost {report['cost_usd']} USD"
-    )
-    vehicles = table(
-        list(report["vehicles"]),
+_summary_lines = _cf.report_lines(
+    "{sessions} counted sessions delivered {energy_delivered_kwh} kWh, exported"
+    " {energy_exported_wh} Wh, cost {cost_usd} USD",
+    (
+        "vehicles",
         ["vehicle", "sessions", "energy_delivered_wh", "energy_exported_wh", "cost_cents"],
-    )
-    chargers = table(
-        list(report["chargers"]),
+    ),
+    (
+        "chargers",
         ["charger", "sessions", "energy_delivered_wh", "energy_exported_wh", "cost_cents"],
-    )
-    periods = table(
-        list(report["periods"]),
-        ["period", "sessions", "energy_delivered_wh", "cost_milli_cents"],
-    )
-    return [head, *vehicles, *chargers, *periods]
+    ),
+    ("periods", ["period", "sessions", "energy_delivered_wh", "cost_milli_cents"]),
+)
 
 
 _ledger_lines = _cf.report_lines(

@@ -12,7 +12,6 @@ from solvara import csp_mirrors, csp_output, csp_reports
 from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.cli_csp import _CODE_ONLY, _NOTE, _ON, _PLANT_FILTER, _SITE_FILTER
 from solvara.cli_csp_ops import _FROM_TO
-from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
@@ -23,7 +22,6 @@ energy, milli, money, opt, percent = (
     _cf.opt,
     _cf.percent,
 )
-headline_lines = _cf.headline_lines
 lines_report_command = _cf.lines_report_command
 
 _WASH: Columns = [
@@ -66,25 +64,18 @@ _OUTPUT: Columns = [
 ]
 
 
-def _output_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"{report['record_count']} confirmed records, electric"
-        f" {report['electric_kwh']} kWh, conversion"
-        f" {report['conversion_bp']} bp",
-        (
-            list(report["by_plant"]),
-            ["plant", "site", "records", "electric_kwh", "conversion_bp", "capacity_factor_bp"],
-        ),
-    )
-
-
-def _summary_lines(report: Payload) -> list[str]:
-    return [
-        f"csp summary as of {report['as_of']}: {report['plant_count']} plants,"
-        f" electric {report['electric_kwh']} kWh, storage fill"
-        f" {report['storage_fill_bp']} bp, {report['due_count']} fields due,"
-        f" {report['open_dispatch_count']} open dispatches"
-    ]
+_output_lines = _cf.report_lines(
+    "{record_count} confirmed records, electric {electric_kwh} kWh, conversion"
+    " {conversion_bp} bp",
+    (
+        "by_plant",
+        ["plant", "site", "records", "electric_kwh", "conversion_bp", "capacity_factor_bp"],
+    ),
+)
+_summary_lines = _cf.report_lines(
+    "csp summary as of {as_of}: {plant_count} plants, electric {electric_kwh} kWh, storage fill"
+    " {storage_fill_bp} bp, {due_count} fields due, {open_dispatch_count} open dispatches"
+)
 
 
 def _wash_group(sub: SubParsers) -> None:
