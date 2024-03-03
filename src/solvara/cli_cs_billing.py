@@ -10,12 +10,10 @@ from solvara import cli_fields as _cf
 from solvara import cs_billing, cs_credits, cs_reports
 from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.cli_community_solar import _CODE_ONLY, _GARDEN_FILTER, _GARDEN_REQ, _NOTE, _ON
-from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
 energy, money = _cf.energy, _cf.money
-headline_lines = _cf.headline_lines
 lines_report_command = _cf.lines_report_command
 
 _PERIOD: Columns = [
@@ -45,21 +43,13 @@ _CREDIT: Columns = [
 _CREDIT_ID = (_F("period_code"), _F("subscription_code"))
 
 
-def _ledger_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"{report['credit_count']} bill credits, {report['allocated_wh']} Wh allocated;"
-        f" credit {report['credit_cents']} cents, fees {report['fee_cents']} cents,"
-        f" net {report['net_cents']} cents, outstanding {report['outstanding_cents']} cents;"
-        f" {report['negative_count']} negative",
-        (
-            list(report["by_status"]),
-            ["status", "credits", "allocated_wh", "net_cents", "applied_cents"],
-        ),
-        (
-            list(report["by_garden"]),
-            ["garden", "credits", "allocated_wh", "net_cents", "applied_cents"],
-        ),
-    )
+_ledger_lines = _cf.report_lines(
+    "{credit_count} bill credits, {allocated_wh} Wh allocated; credit "
+    "{credit_cents} cents, fees {fee_cents} cents, net {net_cents} cents, "
+    "outstanding {outstanding_cents} cents; {negative_count} negative",
+    ("by_status", ["status", "credits", "allocated_wh", "net_cents", "applied_cents"]),
+    ("by_garden", ["garden", "credits", "allocated_wh", "net_cents", "applied_cents"]),
+)
 
 
 def _period_group(sub: SubParsers) -> None:

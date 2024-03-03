@@ -369,3 +369,23 @@ amount due, never clamped. The same round moved geothermal wells,
 land habitat units and flexibility dispatch allocation into their
 own modules (re-exported) and put the remaining CLI report
 renderers on the shared `headline_lines` helper.
+
+District heating (`district_heat.py`, `dh_supply.py`, `dh_meters.py`,
+`dh_ops.py`, `dh_reports.py`, schema v45) runs thermal networks on
+the same ledger. A network carries its design supply/return regime,
+loss target and heat price; substation contracts and exchanger
+ratings are capped in aggregate by network capacity and the
+substation contract, and every temperature recorded against the
+network must sit inside the design regime. Stored heat only moves
+through second-person confirmed tank moves or third-hand peak-shave
+execution, with overfill and underflow refused whole. Customer
+readings are monotonic, isolation-aware and valued at the network
+heat price once verified; daily supplied/delivered records derive
+exact network losses against target, active seasonal regimes may
+not overlap, and a seasonal plan is approved only when its forecast
+peak is servable from capacity plus active storage discharge. The
+same round split the mutating-command registry, community-solar
+subscribers, CSP reflectivity readings and tidal cleaning into
+their own modules (re-exported), and put the remaining community
+solar and CSP report renderers on the shared declarative
+`report_lines` helper.

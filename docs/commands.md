@@ -2649,6 +2649,135 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   credit money by status and garden; exits `1` while any net
   credit is negative (fee above credit value).
 
+## District heating and thermal networks
+
+- `dhnetwork add CODE --site SITE --name NAME --generation 2g|3g|4g|5g
+  --capacity-kw KW --design-supply-c C --design-return-c C
+  --max-pressure-bar BAR --loss-target-percent PCT
+  --heat-price-usd-per-kwh PRICE` — design supply must clear return
+  by at least 10 C; the loss target and heat price are the promises
+  daily losses and meter readings are judged against.
+- `dhnetwork list [--site SITE] [--status STATUS]
+  [--generation GEN]`, `dhnetwork show CODE` — contracted load,
+  active source cover, waste-heat share and storage fill included.
+- `dhnetwork status CODE draft|active|suspended|retired [--on DATE]`
+  — retirement is refused while substations, sources, tanks, active
+  regimes, isolations or peak shaves are live.
+- `dhnetwork report [--site SITE] [--as-of DATE]` — contracted load
+  and source cover by network; exits `1` while an active network's
+  sources cannot cover its contracted substations.
+- `dhsubstation add CODE --network CODE --name NAME
+  --kind customer|booster|pumping --contracted-kw KW
+  --design-supply-c C --design-return-c C` — temperatures must sit
+  inside the network design regime.
+- `dhsubstation list [--network CODE] [--status STATUS]
+  [--kind KIND]`, `dhsubstation show CODE` — exchanger cover and
+  isolation state included.
+- `dhsubstation status CODE planned|active|maintenance|retired` —
+  activation refuses active contracts summing beyond network
+  capacity and substations under active isolation.
+- `dhexchanger add CODE --substation CODE
+  --kind plate|shell_tube|brazed_plate --rated-kw KW --approach-c C
+  --efficiency-percent PCT`.
+- `dhexchanger list [--substation CODE] [--network CODE]
+  [--status STATUS] [--kind KIND]`, `dhexchanger show CODE`.
+- `dhexchanger status CODE planned|active|maintenance|retired` —
+  active ratings may not sum beyond the substation contract.
+- `dhsource add CODE --network CODE --name NAME
+  --kind waste_heat|geothermal|biomass|heat_pump|boiler|solar_thermal|electric_boiler
+  --capacity-kw KW --supply-c C --min-output-percent PCT` — supply
+  may not exceed the network design supply; below-design sources
+  (low-temperature waste heat) are flagged, not refused.
+- `dhsource list [--network CODE] [--status STATUS] [--kind KIND]`,
+  `dhsource show CODE`.
+- `dhsource status CODE planned|active|maintenance|retired`.
+- `dhtank add CODE --network CODE --name NAME --volume-m3 M3
+  --capacity-kwh KWH --max-charge-kw KW --max-discharge-kw KW`.
+- `dhtank list [--network CODE] [--status STATUS]`,
+  `dhtank show CODE` — fill, headroom and confirmed charge/discharge
+  totals included.
+- `dhtank status CODE planned|active|maintenance|retired` — a tank
+  holding heat, with draft moves or open peak shaves, cannot retire.
+- `dhtankmove add CODE --tank CODE --kind charge|discharge
+  --energy-kwh KWH --occurred-on DATE` — one dated move may not
+  exceed a day at the tank rate cap.
+- `dhtankmove list [--tank CODE] [--network CODE] [--status STATUS]
+  [--kind KIND]`, `dhtankmove show CODE`.
+- `dhtankmove status CODE draft|confirmed|void [--on DATE]` —
+  confirmation is second-person and moves stored heat exactly;
+  overfill and underflow are refused whole.
+- `dhmeter add CODE --substation CODE --serial SERIAL
+  --kind ultrasonic|electromagnetic|mechanical --multiplier N
+  --installed-on DATE` — a serial belongs to one meter only.
+- `dhmeter list [--substation CODE] [--network CODE]
+  [--status STATUS] [--kind KIND]`, `dhmeter show CODE`.
+- `dhmeter status CODE active|faulty|retired [--on DATE]` —
+  retirement is refused while readings are unverified.
+- `dhmeter report [--network CODE]` — meter health and verified
+  delivered heat valued at the network heat price; exits `1` on
+  faulty meters or unverified readings.
+- `dhreading add CODE --meter CODE --read-on DATE
+  --cumulative-kwh KWH --supply-c C --return-c C --flow-m3 M3` —
+  cumulative readings may not go backwards, duplicate a live day,
+  sit outside the design regime, or fall inside an active isolation.
+- `dhreading list [--meter CODE] [--substation CODE]
+  [--network CODE] [--status STATUS]`, `dhreading show CODE` —
+  delta against the previous live reading and its value derived.
+- `dhreading status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `dhregime add CODE --network CODE --name NAME
+  --season heating|shoulder|summer --supply-c C --return-c C
+  --effective-from DATE --effective-to DATE`.
+- `dhregime list [--network CODE] [--status STATUS]
+  [--season SEASON]`, `dhregime show CODE`.
+- `dhregime status CODE draft|active|retired` — active regimes for
+  one network and season may not overlap.
+- `dhdaily add CODE --network CODE --period-on DATE
+  --supplied-kwh KWH --delivered-kwh KWH --peak-kw KW
+  --avg-supply-c C --avg-return-c C` — delivered may not exceed
+  supplied and the peak may not exceed network capacity, so the
+  derived loss is exact.
+- `dhdaily list [--network CODE] [--status STATUS]`,
+  `dhdaily show CODE` — loss, loss share against target and load
+  factor derived.
+- `dhdaily status CODE draft|confirmed|locked [--on DATE]` —
+  confirmation is second-person.
+- `dhdaily report [--network CODE] [--from DATE] [--to DATE]` —
+  confirmed losses against target by network; exits `1` while a
+  network's blended loss is above its target.
+- `dhpeakshave add CODE --network CODE --tank CODE --starts-on DATE
+  --ends-on DATE --target-reduction-kw KW --planned-kwh KWH` — the
+  reduction may not exceed the tank discharge rate or network
+  capacity, and open peak shaves on one tank may not overlap.
+- `dhpeakshave list [--network CODE] [--tank CODE]
+  [--status STATUS]`, `dhpeakshave show CODE`.
+- `dhpeakshave status CODE planned|approved|executed|cancelled
+  [--on DATE] [--actual-kwh KWH]` — approval is second-person,
+  execution is a third hand recording actual discharged heat, which
+  leaves the tank exactly.
+- `dhpeakshave report [--network CODE]` — source mix, waste-heat
+  share, storage fill and peak-shave position; exits `1` on
+  unservable seasonal plans.
+- `dhisolation add CODE --network CODE [--substation CODE]
+  --reason TEXT --starts-on DATE --ends-on DATE` — without a
+  substation the whole network is isolated; overlapping open
+  isolations on one scope are refused.
+- `dhisolation list [--network CODE] [--substation CODE]
+  [--status STATUS]`, `dhisolation show CODE`.
+- `dhisolation status CODE planned|active|completed|cancelled` — an
+  active isolation blocks substation activation and meter readings
+  inside its window.
+- `dhseasonplan add CODE --network CODE
+  --season heating|shoulder|summer --year YYYY
+  --forecast-demand-kwh KWH --forecast-peak-kw KW
+  --planned-supply-c C` — one plan per network, season and year.
+- `dhseasonplan list [--network CODE] [--status STATUS]
+  [--season SEASON]`, `dhseasonplan show CODE` — servable peak
+  (capacity plus active storage discharge) derived.
+- `dhseasonplan status CODE draft|approved|locked [--on DATE]` —
+  approval is second-person and refuses a forecast peak beyond the
+  servable peak.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,
