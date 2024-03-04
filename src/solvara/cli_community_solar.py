@@ -61,10 +61,8 @@ _WAITLIST: Columns = [
 _NOTE = _F("--note", conv=or_empty)
 _ON = _F("--on")
 _CODE_ONLY = (_F("code"),)
-_GARDEN_REQ = _F("--garden", kw="garden_code", **REQ)
-_GARDEN_FILTER = _F("--garden", kw="garden_code")
-_SUBSCRIBER_REQ = _F("--subscriber", kw="subscriber_code", **REQ)
-_SUBSCRIBER_FILTER = _F("--subscriber", kw="subscriber_code")
+_GARDEN_REQ, _GARDEN_FILTER = _cf.ref_fields("garden")
+_SUBSCRIBER_REQ, _SUBSCRIBER_FILTER = _cf.ref_fields("subscriber")
 
 
 _garden_lines = _cf.report_lines(

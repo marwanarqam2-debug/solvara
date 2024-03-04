@@ -14,10 +14,8 @@ lines_report_command = _cf.lines_report_command
 headline_lines = _cf.headline_lines
 _NOTE, _CODE, _ON = _cf.NOTE_FIELD, _cf.CODE_FIELD, _F("--on")
 _SITE_FILTER = _F("--site", kw="site_code")
-_PLANT_REQ = _F("--plant", kw="plant_code", **REQ)
-_PLANT_FILTER = _F("--plant", kw="plant_code")
-_WELL_REQ = _F("--well", kw="well_code", **REQ)
-_WELL_FILTER = _F("--well", kw="well_code")
+_PLANT_REQ, _PLANT_FILTER = _cf.ref_fields("plant")
+_WELL_REQ, _WELL_FILTER = _cf.ref_fields("well")
 
 _PLANT: Columns = [
     "code",

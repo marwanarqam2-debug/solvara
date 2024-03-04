@@ -51,8 +51,7 @@ _CONTRACT: Columns = [
     "status",
     "open_event_count",
 ]
-_PORTFOLIO_REQ = _F("--portfolio", kw="portfolio_code", **REQ)
-_PORTFOLIO_FILTER = _F("--portfolio", kw="portfolio_code")
+_PORTFOLIO_REQ, _PORTFOLIO_FILTER = _cf.ref_fields("portfolio")
 
 
 _portfolio_lines = _cf.report_lines(

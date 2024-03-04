@@ -63,10 +63,8 @@ _SESSION: Columns = [
     "status",
 ]
 
-_CHARGER_REQ = _F("--charger", kw="charger_code", **REQ)
-_CHARGER_FILTER = _F("--charger", kw="charger_code")
-_VEHICLE_REQ = _F("--vehicle", kw="vehicle_code", **REQ)
-_VEHICLE_FILTER = _F("--vehicle", kw="vehicle_code")
+_CHARGER_REQ, _CHARGER_FILTER = _cf.ref_fields("charger")
+_VEHICLE_REQ, _VEHICLE_FILTER = _cf.ref_fields("vehicle")
 
 
 _lifecycle = _cf.status_leaf

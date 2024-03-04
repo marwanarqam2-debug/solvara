@@ -9,8 +9,7 @@ from solvara.cli_common import Columns, SubParsers, command_group
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
 energy, money, or_empty, price = _cf.energy, _cf.money, _cf.or_empty, _cf.price
-_PLANT_REQ = _F("--plant", kw="plant_code", **REQ)
-_PLANT_FILTER = _F("--plant", kw="plant_code")
+_PLANT_REQ, _PLANT_FILTER = _cf.ref_fields("plant")
 
 _REINJECT: Columns = [
     "code",

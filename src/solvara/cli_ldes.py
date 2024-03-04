@@ -57,8 +57,7 @@ _DISPATCH: Columns = [
     "fulfilment_bp",
     "settled_usd",
 ]
-_UNIT_REQ = _F("--unit", kw="unit_code", **REQ)
-_UNIT_FILTER = _F("--unit", kw="unit_code")
+_UNIT_REQ, _UNIT_FILTER = _cf.ref_fields("unit")
 _REALISED = _F("--realised-kwh", kw="realised_energy_wh", conv=opt(energy("realised_energy"), None))
 
 

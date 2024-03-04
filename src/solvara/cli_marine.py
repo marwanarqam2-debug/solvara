@@ -61,8 +61,7 @@ _TRANSFER: Columns = [
     "status",
     "vessel_pob",
 ]
-_VESSEL_REQ = _F("--vessel", kw="vessel_code", **REQ)
-_VESSEL_FILTER = _F("--vessel", kw="vessel_code")
+_VESSEL_REQ, _VESSEL_FILTER = _cf.ref_fields("vessel")
 
 
 _ledger_lines = _cf.report_lines(

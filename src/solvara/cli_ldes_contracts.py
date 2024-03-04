@@ -51,8 +51,7 @@ _READING: Columns = [
     "verified_by",
 ]
 
-_UNIT_REQ = _F("--unit", kw="unit_code", **REQ)
-_UNIT_FILTER = _F("--unit", kw="unit_code")
+_UNIT_REQ, _UNIT_FILTER = _cf.ref_fields("unit")
 
 
 _contract_lines = _cf.report_lines(

@@ -67,8 +67,7 @@ _OUTPUT: Columns = [
     "status",
     "verified_by",
 ]
-_DEVICE_REQ = _F("--device", kw="device_code", **REQ)
-_DEVICE_FILTER = _F("--device", kw="device_code")
+_DEVICE_REQ, _DEVICE_FILTER = _cf.ref_fields("device")
 
 _availability_lines = _cf.report_lines(
     "{verified_records} verified records, net {net_energy_kwh} kWh, availability "

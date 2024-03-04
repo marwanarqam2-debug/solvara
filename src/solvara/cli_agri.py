@@ -84,8 +84,7 @@ _SHARE: Columns = [
     ("landowner_due", "due"),
     "status",
 ]
-_PLOT_REQ = _F("--plot", kw="plot_code", **REQ)
-_PLOT_FILTER = _F("--plot", kw="plot_code")
+_PLOT_REQ, _PLOT_FILTER = _cf.ref_fields("plot")
 
 
 _compliance_lines = _cf.report_lines(

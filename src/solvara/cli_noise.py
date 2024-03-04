@@ -55,8 +55,7 @@ _READING: Columns = [
     "status",
     "exceedance_status",
 ]
-_RECEPTOR_REQ = _F("--receptor", kw="receptor_code", **REQ)
-_RECEPTOR_FILTER = _F("--receptor", kw="receptor_code")
+_RECEPTOR_REQ, _RECEPTOR_FILTER = _cf.ref_fields("receptor")
 
 
 _compliance_lines = _cf.report_lines(
