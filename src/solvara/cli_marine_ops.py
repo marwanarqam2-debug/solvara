@@ -11,13 +11,11 @@ from solvara import cli_fields as _cf
 from solvara import marine_ops, marine_reports, marine_safety
 from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.cli_marine import _VESSEL_FILTER, _VESSEL_REQ
-from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
 milli, opt, or_empty = _cf.milli, _cf.opt, _cf.or_empty
 lines_report_command = _cf.lines_report_command
-headline_lines = _cf.headline_lines
 
 _PORT: Columns = [
     "code",
@@ -94,18 +92,12 @@ _emissions_lines = _cf.report_lines(
 )
 
 
-def _ops_lines(report: Payload) -> list[str]:
-    lines = [
-        f"marine ops as of {report['as_of']}: {report['vessel_count']} vessels,"
-        f" {report['total_pob']} POB, {report['go_count']} go /"
-        f" {report['no_go_count']} no-go windows,"
-        f" {report['open_incidents']} open incidents"
-        f" ({report['open_critical_incidents']} critical),"
-        f" {report['co2_kg']} kg CO2 verified"
-    ]
-    if report["issues"]:
-        lines.append(f"issues: {', '.join(report['issues'])}")
-    return lines
+_ops_lines = _cf.report_lines(
+    "marine ops as of {as_of}: {vessel_count} vessels, {total_pob} POB, {go_count} go /"
+    " {no_go_count} no-go windows, {open_incidents} open incidents"
+    " ({open_critical_incidents} critical), {co2_kg} kg CO2 verified",
+    extra=lambda report: [f"issues: {', '.join(report['issues'])}"] if report["issues"] else [],
+)
 
 
 def _port_group(sub: SubParsers) -> None:

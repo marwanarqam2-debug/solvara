@@ -5,13 +5,11 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import marine, marine_charters, marine_reports, marine_transfers, marine_weather
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
 milli, money, opt, or_empty, tenths = _cf.milli, _cf.money, _cf.opt, _cf.or_empty, _cf.tenths
 lines_report_command = _cf.lines_report_command
-headline_lines = _cf.headline_lines
 
 _VESSEL: Columns = [
     "code",
@@ -86,34 +84,28 @@ _ledger_lines = _cf.report_lines(
 )
 
 
-def _window_lines(report: Payload) -> list[str]:
-    lines = headline_lines(
-        f"{report['window_count']} windows as of {report['as_of']}:"
-        f" {report['go_count']} go, {report['no_go_count']} no-go"
-        f" ({report['go_rate_bp']} bp go), {report['proposed_count']} proposed",
-        (
-            list(report["windows"]),
-            ["code", "site", "vessel", "starts_at", "ends_at", "status", "decision_reason"],
-        ),
-    )
-    if report["overdue_proposed"]:
-        lines.append(f"undecided past windows: {', '.join(report['overdue_proposed'])}")
-    return lines
-
-
-def _pob_lines(report: Payload) -> list[str]:
-    lines = headline_lines(
-        f"{report['total_pob']} persons on board {report['vessel_count']} vessels"
-        f" (capacity {report['total_capacity']})",
-        (
-            list(report["vessels"]),
-            ["vessel", "site", "vessel_kind", "status", "pob", "pob_capacity", "utilisation_bp"],
-        ),
-    )
-    for vessel in report["vessels"]:
-        if vessel["onboard"]:
-            lines.append(f"{vessel['vessel']} muster: {', '.join(vessel['onboard'])}")
-    return lines
+_window_lines = _cf.report_lines(
+    "{window_count} windows as of {as_of}: {go_count} go, {no_go_count} no-go"
+    " ({go_rate_bp} bp go), {proposed_count} proposed",
+    ("windows", ["code", "site", "vessel", "starts_at", "ends_at", "status", "decision_reason"]),
+    extra=lambda report: (
+        [f"undecided past windows: {', '.join(report['overdue_proposed'])}"]
+        if report["overdue_proposed"]
+        else []
+    ),
+)
+_pob_lines = _cf.report_lines(
+    "{total_pob} persons on board {vessel_count} vessels (capacity {total_capacity})",
+    (
+        "vessels",
+        ["vessel", "site", "vessel_kind", "status", "pob", "pob_capacity", "utilisation_bp"],
+    ),
+    extra=lambda report: [
+        f"{vessel['vessel']} muster: {', '.join(vessel['onboard'])}"
+        for vessel in report["vessels"]
+        if vessel["onboard"]
+    ],
+)
 
 
 def _vessel_group(sub: SubParsers) -> None:
