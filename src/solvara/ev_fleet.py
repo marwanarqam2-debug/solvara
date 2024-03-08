@@ -44,12 +44,15 @@ CHARGER_TRANSITIONS: dict[str, tuple[str, ...]] = {
 }
 
 _CHARGER_SELECT = (
-    "SELECT ev_chargers.*, sites.code AS site_code FROM ev_chargers"
+    "SELECT ev_chargers.*, sites.code AS site_code,"
+    " ev_hubs.code AS hub_code FROM ev_chargers"
     " JOIN sites ON sites.id = ev_chargers.site_id"
+    " LEFT JOIN ev_hubs ON ev_hubs.id = ev_chargers.hub_id"
 )
 _CHARGER_SPEC: entity.Spec = (
     "code",
     ("site", "site_code"),
+    ("hub", "hub_code"),
     "connector_type",
     "max_power_w",
     entity.kw_field("max_power_kw", "max_power_w"),
@@ -139,6 +142,7 @@ list_chargers = entity.presenting_lister(
     "ev_chargers.code",
     (
         ("site_code", "sites.code", optional_code),
+        ("hub_code", "ev_hubs.code", optional_code),
         ("status", "ev_chargers.status", choice_filter(CHARGER_STATUSES, "status")),
         (
             "connector_type",
@@ -160,6 +164,7 @@ def add_charger(
     max_power_w: int,
     bidirectional: bool = False,
     installed_on: str | None = None,
+    hub_code: str | None = None,
     note: str = "",
 ) -> Payload:
     code = require_code(code)
@@ -168,6 +173,24 @@ def add_charger(
     installed = parse_day(installed_on, "installed_on").isoformat() if installed_on else None
     with store.transaction():
         site = require_open_site(store, site_code)
+        hub_id = None
+        if hub_code is not None:
+            from solvara.ev_hubs import assigned_rating_w, hub_row
+
+            hub = hub_row(store, hub_code)
+            if hub["status"] == "closed":
+                raise ConflictError(f"ev hub {hub_code} is closed", code="hub_closed")
+            if int(hub["site_id"]) != int(site["id"]):
+                raise ValidationError(
+                    f"ev hub {hub_code} is at {hub['site_code']}, not {site_code}",
+                    code="hub_wrong_site",
+                )
+            if assigned_rating_w(store, hub["id"]) + max_power_w > int(hub["grid_connection_w"]):
+                raise ConflictError(
+                    f"charger rating would exceed ev hub {hub_code} connection",
+                    code="hub_capacity_exceeded",
+                )
+            hub_id = hub["id"]
         return entity.create_row(
             store,
             actor,
@@ -176,6 +199,7 @@ def add_charger(
             values={
                 "code": code,
                 "site_id": site["id"],
+                "hub_id": hub_id,
                 "connector_type": connector,
                 "max_power_w": max_power_w,
                 "bidirectional": 1 if bidirectional else 0,
