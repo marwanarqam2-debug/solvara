@@ -20,6 +20,8 @@ lines_report_command = _cf.lines_report_command
 _SESSION: Columns = [
     "code",
     "charger",
+    "connector",
+    "hub",
     "vehicle",
     "site",
     "starts_at",
@@ -103,6 +105,9 @@ def register_charge(sub: SubParsers) -> None:
                     _F("--starts-at", **REQ),
                     _F("--soc-start-percent", kw="soc_start_bp", conv=percent("soc_start"), **REQ),
                     _F("--tariff", kw="tariff_code"),
+                    _F("--ev-tariff", kw="ev_tariff_code"),
+                    _F("--connector", kw="connector_code"),
+                    _F("--reservation", kw="reservation_code"),
                     _F(
                         "--price-usd-per-kwh",
                         kw="price_micro_cents_per_kwh",
@@ -124,6 +129,8 @@ def register_charge(sub: SubParsers) -> None:
                 ev_charging.list_sessions,
                 (
                     _CHARGER_FILTER,
+                    _F("--connector", kw="connector_code"),
+                    _F("--hub", kw="hub_code"),
                     _VEHICLE_FILTER,
                     _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=ev_charging.SESSION_STATUSES),

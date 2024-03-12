@@ -211,7 +211,6 @@ def battery_health_report(
     min_soh_bp: int = 8_000,
 ) -> Payload:
     """Latest verified state of health per vehicle; exit 1 below floor."""
-    from solvara.errors import ValidationError
     from solvara.units import require_bp
 
     require_bp(min_soh_bp, "min_soh")

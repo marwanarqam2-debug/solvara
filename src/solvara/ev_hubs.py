@@ -298,12 +298,12 @@ set_hub_status = entity.status_setter(
 
 
 def assign_charger(
-    store: Store, actor: str, code: str, *, charger_code: str | None = None
+    store: Store, actor: str, code: str, *, hub_code: str | None = None
 ) -> Payload:
     """Assign a charger to a hub, or unassign it with no charger hub.
 
-    ``code`` is the charger; ``charger_code`` carries the hub code
-    (the CLI names it ``--hub``) or None to unassign. Assignment
+    ``code`` is the charger; ``hub_code`` is the hub to assign to,
+    or None to unassign. Assignment
     requires the same site and rating headroom under the grid
     connection, and refuses while the charger has a live session.
     """
@@ -322,13 +322,13 @@ def assign_charger(
             )
         hub_id: object = None
         detail = "unassigned from hub"
-        if charger_code is not None:
-            hub = hub_row(store, charger_code)
+        if hub_code is not None:
+            hub = hub_row(store, hub_code)
             if hub["status"] == "closed":
-                raise ConflictError(f"ev hub {charger_code} is closed", code="hub_closed")
+                raise ConflictError(f"ev hub {hub_code} is closed", code="hub_closed")
             if int(hub["site_id"]) != int(charger["site_id"]):
                 raise ValidationError(
-                    f"ev hub {charger_code} is at {hub['site_code']},"
+                    f"ev hub {hub_code} is at {hub['site_code']},"
                     f" not the charger site {charger['site_code']}",
                     code="hub_wrong_site",
                 )
@@ -338,13 +338,13 @@ def assign_charger(
             )
             if rating > int(hub["grid_connection_w"]):
                 raise ConflictError(
-                    f"assigning {code} would rate ev hub {charger_code} at"
+                    f"assigning {code} would rate ev hub {hub_code} at"
                     f" {format_kw(rating)} kW over its"
                     f" {format_kw(int(hub['grid_connection_w']))} kW connection",
                     code="hub_capacity_exceeded",
                 )
             hub_id = hub["id"]
-            detail = f"assigned to hub {charger_code}"
+            detail = f"assigned to hub {hub_code}"
         entity.update_row(store, "ev_chargers", charger["id"], {"hub_id": hub_id})
         store.audit(actor, "evcharger.hub", "ev_charger", code, detail)
         from solvara.ev_fleet import get_charger
