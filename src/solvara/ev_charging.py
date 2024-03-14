@@ -10,7 +10,15 @@ bidirectional, energy is capped by the weaker of the charger and
 vehicle power ratings over the elapsed window, and the state-of-
 charge movement must broadly agree with the net energy, allowing
 charging losses. Cost is exact integer milli-cents: delivered energy
-at the charge price minus exported energy at the export price.
+at the charge price minus exported energy at the export price, plus
+any session fee snapshotted from an EV tariff.
+
+A session may name its connector (rating-capped, inlet-matched), an
+EV tariff (energy/export prices and session fee snapshotted, with
+time-of-use bands resolved at start) and a reservation (checked in
+as the session starts, inside its booked window). On a hub charger
+the committed load of active sessions may not breach the hub grid
+connection or an approved load cap covering the start.
 
 """
 
@@ -20,7 +28,19 @@ from collections.abc import Callable
 
 from solvara import entity
 from solvara.errors import ConflictError, ValidationError
-from solvara.ev_fleet import charger_row, live_blocker, vehicle_row
+from solvara.ev_admission import (
+    energy_value_milli_cents,
+    require_pair_ready,
+    resolve_connector,
+    resolve_price,
+    resolve_reservation,
+)
+from solvara.ev_connectors import connector_row
+from solvara.ev_fleet import charger_row, vehicle_row
+from solvara.ev_hubs import hub_row, require_hub_headroom
+from solvara.ev_tariffs import resolve_tariff
+
+__all__ = ["energy_value_milli_cents"]
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, parse_instant
@@ -40,11 +60,14 @@ SOC_TOLERANCE_BP = 2_000
 _SESSION_SELECT = (
     "SELECT charging_sessions.*, ev_chargers.code AS charger_code,"
     " ev_chargers.site_id AS charger_site_id, sites.code AS site_code,"
-    " ev_vehicles.code AS vehicle_code, ev_vehicles.fleet_name AS fleet_name"
+    " ev_vehicles.code AS vehicle_code, ev_vehicles.fleet_name AS fleet_name,"
+    " ev_connectors.code AS connector_code, ev_hubs.code AS hub_code"
     " FROM charging_sessions"
     " JOIN ev_chargers ON ev_chargers.id = charging_sessions.charger_id"
     " JOIN sites ON sites.id = ev_chargers.site_id"
     " JOIN ev_vehicles ON ev_vehicles.id = charging_sessions.vehicle_id"
+    " LEFT JOIN ev_connectors ON ev_connectors.id = charging_sessions.connector_id"
+    " LEFT JOIN ev_hubs ON ev_hubs.id = ev_chargers.hub_id"
 )
 
 
@@ -63,6 +86,8 @@ def _cost_cents(row: Row) -> int:
 _SESSION_SPEC: entity.Spec = (
     "code",
     ("charger", "charger_code"),
+    ("connector", "connector_code"),
+    ("hub", "hub_code"),
     ("vehicle", "vehicle_code"),
     ("site", "site_code"),
     "fleet_name",
@@ -79,6 +104,8 @@ _SESSION_SPEC: entity.Spec = (
     entity.price_field("price_usd_per_kwh", "price_micro_cents_per_kwh"),
     "export_price_micro_cents_per_kwh",
     entity.price_field("export_price_usd_per_kwh", "export_price_micro_cents_per_kwh"),
+    "session_fee_cents",
+    entity.cents_field("session_fee_usd", "session_fee_cents"),
     "cost_milli_cents",
     ("cost_cents", _cost_cents),
     ("cost_usd", lambda row: format_cents(_cost_cents(row))),
@@ -108,6 +135,8 @@ list_sessions = entity.lister(
     "charging_sessions.starts_at, charging_sessions.code",
     (
         ("charger_code", "ev_chargers.code", optional_code),
+        ("connector_code", "ev_connectors.code", optional_code),
+        ("hub_code", "ev_hubs.code", optional_code),
         ("vehicle_code", "ev_vehicles.code", optional_code),
         ("site_code", "sites.code", optional_code),
         ("status", "charging_sessions.status", choice_filter(SESSION_STATUSES, "status")),
@@ -124,84 +153,6 @@ _session_move = entity.transition_binder(
 )
 
 
-def energy_value_milli_cents(wh: int, micro_cents_per_kwh: int) -> int:
-    """Exact milli-cents for ``wh`` at a micro-cent price, half-up."""
-    return half_up_div(wh * micro_cents_per_kwh, 1_000_000)
-
-
-def _resolve_price(
-    store: Store,
-    charger: Row,
-    starts_stamp: str,
-    tariff_code: str | None,
-    price_micro: int | None,
-) -> tuple[int | None, str, int]:
-    """Tariff snapshot or explicit price; exactly one source."""
-    if tariff_code and price_micro is not None:
-        raise ValidationError(
-            "give either a tariff reference or an explicit price, not both",
-            code="price_ambiguous",
-        )
-    if tariff_code:
-        tariff = store.fetch_one(
-            "SELECT tariffs.*, sites.code AS site_code FROM tariffs"
-            " JOIN sites ON sites.id = tariffs.site_id WHERE tariffs.code = ?",
-            (require_code(tariff_code, "tariff"),),
-        )
-        if tariff is None:
-            raise ValidationError(f"tariff {tariff_code} not found", code="tariff_not_found")
-        if tariff["kind"] != "import":
-            raise ValidationError(
-                f"tariff {tariff_code} is an {tariff['kind']} tariff; charging buys import",
-                code="tariff_wrong_kind",
-            )
-        if int(tariff["site_id"]) != int(charger["site_id"]):
-            raise ValidationError(
-                f"tariff {tariff_code} belongs to {tariff['site_code']},"
-                f" not the charger site {charger['site_code']}",
-                code="tariff_wrong_site",
-            )
-        if starts_stamp < str(tariff["valid_from"]) or (
-            tariff["valid_to"] and starts_stamp >= str(tariff["valid_to"])
-        ):
-            raise ValidationError(
-                f"tariff {tariff_code} is not valid at {starts_stamp}",
-                code="tariff_not_valid",
-            )
-        return int(tariff["id"]), tariff_code, int(tariff["price_micro_cents_per_kwh"])
-    if price_micro is None:
-        raise ValidationError(
-            "a charging price is required (--tariff or --price-usd-per-kwh)",
-            code="price_required",
-        )
-    require_non_negative(price_micro, "price")
-    return None, "", price_micro
-
-
-def _require_pair_ready(store: Store, charger: Row, vehicle: Row) -> None:
-    if charger["status"] != "available":
-        raise ConflictError(
-            f"ev charger {charger['code']} is {charger['status']};"
-            " only available chargers start sessions",
-            code="charger_not_available",
-        )
-    if vehicle["status"] != "active":
-        raise ConflictError(
-            f"ev vehicle {vehicle['code']} is {vehicle['status']};" " only active vehicles charge",
-            code="vehicle_not_active",
-        )
-    for column, row, label in (
-        ("charger_id", charger, "ev charger"),
-        ("vehicle_id", vehicle, "ev vehicle"),
-    ):
-        blocker = live_blocker(store, column, row["id"])
-        if blocker is not None:
-            raise ConflictError(
-                f"{label} {row['code']} already has live commitment {blocker}",
-                code="already_committed",
-            )
-
-
 def start_session(
     store: Store,
     actor: str,
@@ -212,8 +163,11 @@ def start_session(
     starts_at: str,
     soc_start_bp: int,
     tariff_code: str | None = None,
+    ev_tariff_code: str | None = None,
     price_micro_cents_per_kwh: int | None = None,
     export_price_micro_cents_per_kwh: int | None = None,
+    connector_code: str | None = None,
+    reservation_code: str | None = None,
     note: str = "",
 ) -> Payload:
     code = require_code(code)
@@ -221,10 +175,16 @@ def start_session(
     starts = format_instant(parse_instant(starts_at, "starts_at"))
     if export_price_micro_cents_per_kwh is not None:
         require_non_negative(export_price_micro_cents_per_kwh, "export_price")
+    sources = [bool(tariff_code), bool(ev_tariff_code), price_micro_cents_per_kwh is not None]
+    if sum(sources) > 1:
+        raise ValidationError(
+            "give one price source: --tariff, --ev-tariff or --price-usd-per-kwh",
+            code="price_ambiguous",
+        )
     with store.transaction():
         charger = charger_row(store, charger_code)
         vehicle = vehicle_row(store, vehicle_code)
-        _require_pair_ready(store, charger, vehicle)
+        require_pair_ready(store, charger, vehicle)
         clash = store.fetch_one(
             "SELECT code FROM charging_sessions WHERE ends_at IS NOT NULL"
             " AND starts_at <= ? AND ? < ends_at"
@@ -236,15 +196,39 @@ def start_session(
                 f"start {starts} falls inside recorded session {clash['code']}",
                 code="session_overlap",
             )
-        tariff_id, reference, price = _resolve_price(
-            store, charger, starts, tariff_code, price_micro_cents_per_kwh
-        )
+        reservation = resolve_reservation(store, vehicle, reservation_code, starts)
+        connector = resolve_connector(store, charger, vehicle, connector_code, reservation)
+        if charger["hub_id"] is not None:
+            hub = hub_row(store, str(charger["hub_code"]))
+            committed = min(
+                int(charger["max_power_w"]),
+                int(connector["max_power_w"]) if connector else int(charger["max_power_w"]),
+                int(vehicle["max_charge_w"]),
+            )
+            require_hub_headroom(store, hub, at_stamp=starts, additional_w=committed)
+        session_fee = 0
+        tariff_export: int | None = None
+        if ev_tariff_code:
+            price, tariff_export, session_fee = resolve_tariff(
+                store,
+                tariff_code=ev_tariff_code,
+                site_id=charger["site_id"],
+                site_code=str(charger["site_code"]),
+                starts_stamp=starts,
+            )
+            tariff_id, reference = None, ev_tariff_code
+        else:
+            tariff_id, reference, price = resolve_price(
+                store, charger, starts, tariff_code, price_micro_cents_per_kwh
+            )
         export_price = (
-            price
-            if export_price_micro_cents_per_kwh is None
-            else (export_price_micro_cents_per_kwh)
+            export_price_micro_cents_per_kwh
+            if export_price_micro_cents_per_kwh is not None
+            else tariff_export
+            if tariff_export is not None
+            else price
         )
-        return entity.create_row(
+        created = entity.create_row(
             store,
             actor,
             table="charging_sessions",
@@ -253,11 +237,13 @@ def start_session(
                 "code": code,
                 "charger_id": charger["id"],
                 "vehicle_id": vehicle["id"],
+                "connector_id": connector["id"] if connector else None,
                 "starts_at": starts,
                 "tariff_id": tariff_id,
                 "tariff_reference": reference,
                 "price_micro_cents_per_kwh": price,
                 "export_price_micro_cents_per_kwh": export_price,
+                "session_fee_cents": session_fee,
                 "soc_start_bp": soc_start_bp,
                 "status": "active",
                 "created_by": actor,
@@ -268,6 +254,16 @@ def start_session(
             detail=f"{vehicle_code} on {charger_code} at {starts}",
             present_row=lambda s, c: get_session(s, c),
         )
+        if reservation is not None and reservation["status"] == "reserved":
+            entity.update_row(store, "ev_reservations", reservation["id"], {"status": "checked_in"})
+            store.audit(
+                actor,
+                "evreservation.status",
+                "ev_reservation",
+                str(reservation["code"]),
+                f"checked in by session {code}",
+            )
+        return created
 
 
 def _check_energy_window(
@@ -309,6 +305,10 @@ def _close_session(
             )
         charger = charger_row(store, str(row["charger_code"]))
         vehicle = vehicle_row(store, str(row["vehicle_code"]))
+        connector = (
+            connector_row(store, str(row["connector_code"])) if row["connector_id"] else None
+        )
+        connector_w = int(connector["max_power_w"]) if connector else int(charger["max_power_w"])
         starts = parse_instant(str(row["starts_at"]), "starts_at")
         if ends <= starts:
             raise ValidationError(
@@ -321,6 +321,12 @@ def _close_session(
                 "a completed session moved no energy; interrupt or cancel it instead",
                 code="session_no_energy",
             )
+        if exported_wh > 0 and connector is not None and not connector["bidirectional"]:
+            raise ConflictError(
+                f"ev connector {connector['code']} is not bidirectional;"
+                " exported energy needs a bidirectional connector",
+                code="export_not_bidirectional",
+            )
         if exported_wh > 0 and not (charger["bidirectional"] and vehicle["v2g_capable"]):
             raise ConflictError(
                 "export needs a bidirectional charger and a v2g-capable vehicle;"
@@ -331,13 +337,13 @@ def _close_session(
         _check_energy_window(
             label="delivered energy",
             wh=delivered_wh,
-            limit_w=min(int(charger["max_power_w"]), int(vehicle["max_charge_w"])),
+            limit_w=min(int(charger["max_power_w"]), connector_w, int(vehicle["max_charge_w"])),
             seconds=seconds,
         )
         _check_energy_window(
             label="exported energy",
             wh=exported_wh,
-            limit_w=min(int(charger["max_power_w"]), int(vehicle["max_discharge_w"])),
+            limit_w=min(int(charger["max_power_w"]), connector_w, int(vehicle["max_discharge_w"])),
             seconds=seconds,
         )
         net_wh = delivered_wh - exported_wh
@@ -361,9 +367,11 @@ def _close_session(
                 f" implying {implied_wh} Wh of a {capacity} Wh pack",
                 code="soc_energy_mismatch",
             )
-        cost = energy_value_milli_cents(
-            delivered_wh, int(row["price_micro_cents_per_kwh"])
-        ) - energy_value_milli_cents(exported_wh, int(row["export_price_micro_cents_per_kwh"]))
+        cost = (
+            energy_value_milli_cents(delivered_wh, int(row["price_micro_cents_per_kwh"]))
+            - energy_value_milli_cents(exported_wh, int(row["export_price_micro_cents_per_kwh"]))
+            + int(row["session_fee_cents"]) * 1_000
+        )
         return _session_move(
             store,
             actor,

@@ -7,7 +7,7 @@ from typing import cast
 
 from solvara import cli_common as cc
 from solvara import guarantee_measurement, guarantee_reports, guarantees
-from solvara.cli_fields import headline_lines
+from solvara.cli_fields import report_lines
 from solvara.render import Payload, table
 from solvara.store import Store
 from solvara.units import parse_money_cents, parse_optional_money_cents, parse_percent_bp
@@ -59,26 +59,23 @@ def _measure(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str]
     return {"guarantee": result}, lines, 0
 
 
-def _report_lines(report: Payload) -> list[str]:
-    return headline_lines(
-        f"guarantees as of {report['as_of']}: {report['active_count']} active,"
-        f" {report['at_risk_count']} at risk,"
-        f" LD exposure {report['total_ld_exposure_cents']} cents,"
-        f" settled LD {report['settled_ld_cents']} cents",
-        (
-            cast("list[Payload]", report["guarantees"]),
-            [
-                "code",
-                "site",
-                "contractor",
-                "guaranteed_percent",
-                "measured_to_date_percent",
-                "shortfall_to_date_bp",
-                "ld_exposure_usd",
-                "at_risk",
-            ],
-        ),
-    )
+_report_lines = report_lines(
+    "guarantees as of {as_of}: {active_count} active, {at_risk_count} at risk,"
+    " LD exposure {total_ld_exposure_cents} cents, settled LD {settled_ld_cents} cents",
+    (
+        "guarantees",
+        [
+            "code",
+            "site",
+            "contractor",
+            "guaranteed_percent",
+            "measured_to_date_percent",
+            "shortfall_to_date_bp",
+            "ld_exposure_usd",
+            "at_risk",
+        ],
+    ),
+)
 
 
 _report = cc.lines_handler(

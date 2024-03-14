@@ -5,13 +5,11 @@ from __future__ import annotations
 from solvara import agri_cycles, agri_ops, agri_reports, agrivoltaics
 from solvara import cli_fields as _cf
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ = _cf.REQ
 milli, money, opt, or_empty, percent = _cf.milli, _cf.money, _cf.opt, _cf.or_empty, _cf.percent
 lines_report_command = _cf.lines_report_command
-headline_lines = _cf.headline_lines
 
 _PLOT: Columns = [
     "code",
@@ -86,33 +84,30 @@ _SHARE: Columns = [
     ("landowner_due", "due"),
     "status",
 ]
-_PLOT_REQ = _F("--plot", kw="plot_code", **REQ)
-_PLOT_FILTER = _F("--plot", kw="plot_code")
+_PLOT_REQ, _PLOT_FILTER = _cf.ref_fields("plot")
 
 
-def _compliance_lines(report: Payload) -> list[str]:
-    lines = headline_lines(
-        f"{report['compliant_count']} of {report['plot_count']} active plots compliant"
-        f" as of {report['as_of']}; {report['violation_count']} violations",
-        (
-            list(report["plots"]),
-            [
-                "plot",
-                "site",
-                "plot_kind",
-                "light_share_bp",
-                "moisture_bp",
-                "yield_ratio_bp",
-                "compliant",
-            ],
-        ),
-    )
-    lines += [
+_compliance_lines = _cf.report_lines(
+    "{compliant_count} of {plot_count} active plots compliant as of {as_of};"
+    " {violation_count} violations",
+    (
+        "plots",
+        [
+            "plot",
+            "site",
+            "plot_kind",
+            "light_share_bp",
+            "moisture_bp",
+            "yield_ratio_bp",
+            "compliant",
+        ],
+    ),
+    extra=lambda report: [
         f"{plot['plot']}: {', '.join(plot['violations'])}"
         for plot in report["plots"]
         if plot["violations"]
-    ]
-    return lines
+    ],
+)
 
 
 _yield_lines = _cf.report_lines(

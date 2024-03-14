@@ -71,10 +71,8 @@ _LOAD: Columns = [
     "status",
 ]
 _AT = _F("--at")
-_ZONE_REQ = _F("--zone", kw="zone_code", **REQ)
-_ZONE_FILTER = _F("--zone", kw="zone_code")
-_UNIT_REQ = _F("--unit", kw="unit_code", **REQ)
-_UNIT_FILTER = _F("--unit", kw="unit_code")
+_ZONE_REQ, _ZONE_FILTER = _cf.ref_fields("zone")
+_UNIT_REQ, _UNIT_FILTER = _cf.ref_fields("unit")
 
 
 _readiness_lines = _cf.report_lines(

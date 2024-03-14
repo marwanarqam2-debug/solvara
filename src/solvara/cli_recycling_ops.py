@@ -71,8 +71,7 @@ _CERT: Columns = [
     "meets_target",
     "status",
 ]
-_BATCH_REQ = _F("--batch", kw="batch_code", **REQ)
-_BATCH_FILTER = _F("--batch", kw="batch_code")
+_BATCH_REQ, _BATCH_FILTER = _cf.ref_fields("batch")
 _CONTRACT_FILTER = _F("--contract", kw="contract_code")
 
 

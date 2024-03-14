@@ -59,8 +59,7 @@ _WORK: Columns = [
     "cost",
     "status",
 ]
-_PARCEL_REQ = _F("--parcel", kw="parcel_code", **REQ)
-_PARCEL_FILTER = _F("--parcel", kw="parcel_code")
+_PARCEL_REQ, _PARCEL_FILTER = _cf.ref_fields("parcel")
 _CURRENT_UNITS = _F(
     "--current-units", kw="current_units_milli", conv=opt(milli("current_units"), None)
 )

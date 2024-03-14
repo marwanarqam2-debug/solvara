@@ -7,7 +7,7 @@ from typing import Any
 
 from solvara import cli_common as cc
 from solvara import weather, weather_agg, weather_quality
-from solvara.cli_fields import headline_lines, report_lines
+from solvara.cli_fields import report_lines
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import parse_instant
@@ -90,20 +90,21 @@ def _observe(args: argparse.Namespace, store: Store, actor: str) -> Payload:
     )
 
 
-def _aggregate_lines(report: Payload) -> list[str]:
-    lines = headline_lines(
-        f"{report['station']} ({report['kind']}) {report['bucket']}"
-        f" {report['from']}..{report['to']}",
-        (list(report["buckets"]), _BUCKET_COLUMNS),
-    )
+def _aggregate_totals(report: Payload) -> list[str]:
     totals = report["totals"]
-    lines.append(
+    return [
         f"totals: {totals['observations']}/{totals['expected_observations']} observations,"
         f" completeness {totals['completeness_bp']} bp,"
         f" heating degree-days milli {totals['heating_degree_days_milli']},"
         f" cooling degree-days milli {totals['cooling_degree_days_milli']}"
-    )
-    return lines
+    ]
+
+
+_aggregate_lines = report_lines(
+    "{station} ({kind}) {bucket} {from}..{to}",
+    ("buckets", _BUCKET_COLUMNS),
+    extra=_aggregate_totals,
+)
 
 
 def _daily(bucket: str) -> cc.HandlerFn:

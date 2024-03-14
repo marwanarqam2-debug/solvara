@@ -1462,6 +1462,127 @@ critical 7 days, high 30, medium 90, low 180, none 365.
   self-sufficiency (solar share of supply) over confirmed/locked
   days, per site and month.
 
+### EV charging network: hubs, connectors, tariffs, roaming, drivers
+
+- `evhub add CODE --site SITE --name NAME --grid-connection-kw KW
+  [--opened-on DATE]` — starts planned. `evhub list [--site SITE]
+  [--status STATUS]`, `evhub show CODE` — assigned rating, live load
+  and headroom included.
+- `evhub status CODE planned|active|suspended|closed` — activation
+  needs an opening date; suspension/closing refuse live sessions,
+  closing also refuses assigned chargers.
+- `evcharger add ... [--hub CODE]`, `evcharger assign-hub CODE
+  [--hub CODE]` — assignment needs the same site and rating
+  headroom under the hub connection; omit `--hub` to unassign.
+  `evcharger list [--hub CODE]` filters by hub.
+- `evconnector add CODE --charger CODE
+  --type ccs|chademo|type2|type1|nacs --max-power-kw KW
+  [--bidirectional]` — rating capped by the charger, bidirectional
+  only on a bidirectional charger. Starts planned.
+  `evconnector list [--charger CODE] [--site SITE] [--hub CODE]
+  [--status STATUS] [--type TYPE]`, `evconnector show CODE`.
+- `evconnector status CODE
+  planned|available|faulted|maintenance|retired` — leaving service
+  refuses a live session on the connector.
+- `evtariff add CODE --site SITE --kind retail|fleet|roaming
+  --price-usd-per-kwh USD [--export-price-usd-per-kwh USD]
+  [--session-fee AMOUNT] --valid-from DATE [--valid-to DATE]` —
+  starts draft. `evtariff list [--site SITE] [--kind KIND]
+  [--status STATUS]`, `evtariff show CODE`.
+- `evtariff status CODE draft|active|suspended|retired` — two
+  active tariffs of one kind at one site may not overlap.
+- `evtariff band-add CODE --tariff CODE --from-time HH:MM
+  --to-time HH:MM --price-usd-per-kwh USD` — time-of-use band
+  (UTC); active bands on one tariff may not overlap.
+  `evtariff band-list [--tariff CODE] [--site SITE]
+  [--status STATUS]`, `evtariff band-show CODE`,
+  `evtariff band-status CODE active|retired`.
+- `evloadcap add CODE --hub CODE --cap-kw KW --starts-at TS
+  --ends-at TS --reason TEXT` — starts draft; a cap above the hub
+  connection is refused. `evloadcap list [--hub CODE]
+  [--site SITE] [--status STATUS]`, `evloadcap show CODE`.
+- `evloadcap status CODE draft|active|cancelled [--at TS]` —
+  activation is second-person approval.
+- `charge start CODE ... [--connector CODE] [--ev-tariff CODE]
+  [--reservation CODE]` — exactly one price source (`--tariff`,
+  `--ev-tariff` or `--price-usd-per-kwh`); an EV tariff snapshots
+  energy/export prices (band-resolved) and the session fee, which
+  lands in the closing cost. A named connector must be available
+  and inlet-matched and caps session energy; on a hub charger the
+  committed live load may not breach the connection or an active
+  load cap. A reservation checks in inside its booked window.
+  `charge list [--connector CODE] [--hub CODE]` filters likewise.
+- `evreservation add CODE --connector CODE --vehicle CODE
+  --starts-at TS --ends-at TS [--driver CODE]` — overlapping live
+  bookings on one connector or vehicle are refused.
+  `evreservation list [--connector CODE] [--vehicle CODE]
+  [--driver CODE] [--site SITE] [--status STATUS]`,
+  `evreservation show CODE`.
+- `evreservation status CODE
+  reserved|checked_in|completed|cancelled|no_show [--at TS]` —
+  check-in only inside the booked window.
+- `roaming partner-add CODE --name NAME --country CC
+  --commission-percent PCT --starts-on DATE [--ends-on DATE]` —
+  starts draft. `roaming partner-list [--status STATUS]
+  [--country CC]`, `roaming partner-show CODE`,
+  `roaming partner-status CODE draft|active|suspended|terminated`
+  — termination refuses unsettled usage.
+- `roaming usage-add CODE --partner CODE --external-ref REF
+  --starts-at TS --ends-at TS --energy-kwh KWH --amount AMOUNT
+  [--vehicle CODE]` — commission snapshotted exact half-up; the
+  external reference is unique per partner while live.
+  `roaming usage-list [--partner CODE] [--vehicle CODE]
+  [--status STATUS]`, `roaming usage-show CODE`.
+- `roaming usage-status CODE recorded|verified|settled|void
+  [--on DATE]` — verification is second-person.
+- `roaming settlement-add CODE --partner CODE --period-start DATE
+  --period-end DATE` — gathers verified unsettled usage starting in
+  the period, snapshots gross/commission/net, moves records to
+  settled. `roaming settlement-list [--partner CODE]
+  [--status STATUS]`, `roaming settlement-show CODE`.
+- `roaming settlement-status CODE draft|confirmed|paid|void
+  [--on DATE]` — confirmation second-person and not before period
+  end; voiding a draft returns its records to verified.
+- `roaming report [--partner CODE] [--from DATE] [--to DATE]` —
+  usage and settlement money per partner; exits `1` while any
+  usage is unverified.
+- `evhub report [--site SITE] [--hub CODE] [--from DATE]
+  [--to DATE]` — counted energy, cost and live load per hub;
+  exits `1` on faulted connectors.
+- `evdriver add CODE --name NAME --licence-ref REF
+  --licence-expires-on DATE --fleet NAME`.
+  `evdriver list [--fleet NAME] [--status STATUS]`,
+  `evdriver show CODE`,
+  `evdriver status CODE active|suspended|retired` — leaving active
+  refuses a live assignment.
+- `evdriver assign CODE --driver CODE --vehicle CODE
+  --starts-on DATE [--ends-on DATE]` — licence must cover the
+  window; overlapping live assignments on either side are refused.
+  `evdriver assignment-list [--driver CODE] [--vehicle CODE]
+  [--status STATUS]`, `evdriver assignment-show CODE`,
+  `evdriver assignment-status CODE assigned|completed|cancelled
+  [--on DATE]`.
+- `evdriver card-add CODE --driver CODE --token-ref REF
+  --issued-on DATE [--expires-on DATE]` — token unique while live.
+  `evdriver card-list [--driver CODE] [--status STATUS]`,
+  `evdriver card-show CODE`,
+  `evdriver card-status CODE active|suspended|revoked|expired`.
+- `evdriver report [--fleet NAME] --as-of DATE [--within-days N]`
+  — licence expiry and assignments; exits `1` on licence risk.
+- `evvehicle add ... [--connector ccs|chademo|type2|type1|nacs]` —
+  the vehicle inlet standard, matched against connectors.
+  `evvehicle list [--connector TYPE]` filters by inlet.
+- `evvehicle health-add CODE --vehicle CODE --measured-on DATE
+  --capacity-kwh KWH [--cycles N]` — measured capacity may not
+  exceed nameplate; cycles never run backwards.
+  `evvehicle health-list [--vehicle CODE] [--status STATUS]`,
+  `evvehicle health-show CODE`,
+  `evvehicle health-status CODE recorded|verified|void [--on DATE]`
+  — verification second-person.
+- `evvehicle health-report [--fleet NAME] [--vehicle CODE]
+  [--min-soh-percent PCT]` — latest verified state of health per
+  vehicle; exits `1` below the floor (default 80%).
+
 ## Panel and turbine circularity and recycling
 
 Mass is exact integer grams everywhere; `--*-kg` inputs parse

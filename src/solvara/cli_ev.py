@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
-from solvara import cli_ev_v2g, ev_charging, ev_fleet, ev_reports
+from solvara import (
+    cli_ev_charge,
+    cli_ev_v2g,
+    ev_fleet,
+    ev_hubs,
+    ev_network_reports,
+    ev_reports,
+    ev_vehicles,
+)
 from solvara import cli_fields as _cf
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.cli_fields import FieldSpec
-from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
@@ -17,6 +23,7 @@ lines_report_command = _cf.lines_report_command
 _CHARGER: Columns = [
     "code",
     "site",
+    "hub",
     "connector_type",
     ("max_power_kw", "max kW"),
     "bidirectional",
@@ -33,6 +40,7 @@ _VEHICLE: Columns = [
     ("max_charge_kw", "charge kW"),
     ("max_discharge_kw", "discharge kW"),
     "v2g_capable",
+    "connector_type",
     "status",
     ("odometer_km", "odometer km"),
     ("session_count", "sessions"),
@@ -49,28 +57,26 @@ _FAULT: Columns = [
     ("downtime_hours", "downtime h"),
     "description",
 ]
-_SESSION: Columns = [
-    "code",
-    "charger",
-    "vehicle",
-    "site",
-    "starts_at",
-    "ends_at",
-    ("energy_delivered_kwh", "delivered kWh"),
-    ("energy_exported_kwh", "exported kWh"),
-    ("cost_usd", "cost USD"),
-    ("soc_start_percent", "soc start"),
-    ("soc_end_percent", "soc end"),
-    "status",
-]
-
-_CHARGER_REQ = _F("--charger", kw="charger_code", **REQ)
-_CHARGER_FILTER = _F("--charger", kw="charger_code")
-_VEHICLE_REQ = _F("--vehicle", kw="vehicle_code", **REQ)
-_VEHICLE_FILTER = _F("--vehicle", kw="vehicle_code")
+_CHARGER_REQ, _CHARGER_FILTER = _cf.ref_fields("charger")
+_VEHICLE_REQ, _VEHICLE_FILTER = _cf.ref_fields("vehicle")
 
 
 _lifecycle = _cf.status_leaf
+_HEALTH: Columns = [
+    "code",
+    "vehicle",
+    "measured_on",
+    ("capacity_kwh", "capacity kWh"),
+    "soh_bp",
+    "cycle_count",
+    "status",
+    "verified_by",
+]
+_health_lines = _cf.report_lines(
+    "{measured_count}/{vehicle_count} vehicles measured, {below_floor_count} below"
+    " {min_soh_bp} bp SoH, {unmeasured_count} unmeasured",
+    ("vehicles", ["vehicle", "fleet", "measured_on", "capacity_wh", "soh_bp", "below_floor"]),
+)
 
 
 _aging_lines = _cf.report_lines(
@@ -119,6 +125,7 @@ def _charger_group(sub: SubParsers) -> None:
                     _F("--max-power-kw", kw="max_power_w", conv=power("max_power"), **REQ),
                     _F("--bidirectional", action="store_true"),
                     _F("--installed-on"),
+                    _F("--hub", kw="hub_code"),
                     _cf.NOTE_FIELD,
                 ),
             ),
@@ -130,6 +137,7 @@ def _charger_group(sub: SubParsers) -> None:
                 ev_fleet.list_chargers,
                 (
                     _cf.SITE_FILTER_FIELD,
+                    _F("--hub", kw="hub_code"),
                     _F("--status", choices=ev_fleet.CHARGER_STATUSES),
                     _F("--connector", kw="connector_type", choices=ev_fleet.CONNECTOR_TYPES),
                 ),
@@ -141,6 +149,13 @@ def _charger_group(sub: SubParsers) -> None:
                 "ev_charger",
                 ev_fleet.set_charger_status,
                 ev_fleet.CHARGER_STATUSES,
+            ),
+            _E(
+                "assign-hub",
+                "assign charger to a hub (omit --hub to unassign)",
+                *charger,
+                ev_hubs.assign_charger,
+                (_cf.CODE_FIELD, _F("--hub", kw="hub_code")),
             ),
             _E(
                 "fault-add",
@@ -242,6 +257,11 @@ def _vehicle_group(sub: SubParsers) -> None:
                     ),
                     _F("--v2g", kw="v2g_capable", action="store_true"),
                     _F(
+                        "--connector",
+                        kw="connector_type",
+                        choices=ev_hubs.CONNECTOR_TYPES,
+                    ),
+                    _F(
                         "--odometer-km",
                         kw="odometer_milli_km",
                         conv=_cf.opt(milli("odometer"), 0),
@@ -258,6 +278,7 @@ def _vehicle_group(sub: SubParsers) -> None:
                 (
                     _F("--fleet", kw="fleet_name"),
                     _F("--status", choices=ev_fleet.VEHICLE_STATUSES),
+                    _F("--connector", kw="connector_type", choices=ev_hubs.CONNECTOR_TYPES),
                 ),
             ),
             _R("show", "show one vehicle", *vehicle, ev_fleet.get_vehicle, (_cf.CODE_FIELD,)),
@@ -267,6 +288,69 @@ def _vehicle_group(sub: SubParsers) -> None:
                 "ev_vehicle",
                 ev_fleet.set_vehicle_status,
                 ev_fleet.VEHICLE_STATUSES,
+            ),
+            _E(
+                "health-add",
+                "record a battery-health capacity reading",
+                "battery_health",
+                _HEALTH,
+                ev_vehicles.add_health,
+                (
+                    _cf.CODE_FIELD,
+                    _VEHICLE_REQ,
+                    _F("--measured-on", **REQ),
+                    _F("--capacity-kwh", kw="capacity_wh", conv=energy("capacity"), **REQ),
+                    _F("--cycles", kw="cycle_count", type=int, default=0),
+                    _cf.NOTE_FIELD,
+                ),
+            ),
+            _L(
+                "health-list",
+                "list battery-health readings with state of health",
+                "battery_health",
+                _HEALTH,
+                ev_vehicles.list_health,
+                (
+                    _VEHICLE_FILTER,
+                    _F("--status", choices=ev_vehicles.HEALTH_STATUSES),
+                ),
+            ),
+            _R(
+                "health-show",
+                "show one battery-health reading",
+                "battery_health",
+                _HEALTH,
+                ev_vehicles.get_health,
+                (_cf.CODE_FIELD,),
+            ),
+            _E(
+                "health-status",
+                "recorded/verified/void (verification second-person)",
+                "battery_health",
+                _HEALTH,
+                ev_vehicles.set_health_status,
+                (
+                    _cf.CODE_FIELD,
+                    _F("status", choices=ev_vehicles.HEALTH_STATUSES),
+                    _cf.ON_FIELD,
+                ),
+            ),
+            lines_report_command(
+                "health-report",
+                "latest verified SoH per vehicle; exit 1 below the floor",
+                "battery_health_report",
+                ev_network_reports.battery_health_report,
+                (
+                    _F("--fleet", kw="fleet_name"),
+                    _VEHICLE_FILTER,
+                    _F(
+                        "--min-soh-percent",
+                        kw="min_soh_bp",
+                        conv=_cf.opt(percent("min_soh"), 8_000),
+                    ),
+                ),
+                _health_lines,
+                negative="attention",
             ),
             _E(
                 "odometer",
@@ -287,154 +371,8 @@ def _vehicle_group(sub: SubParsers) -> None:
     )
 
 
-def _summary_lines(report: Payload) -> list[str]:
-    head = (
-        f"{report['sessions']} counted sessions delivered"
-        f" {report['energy_delivered_kwh']} kWh, exported"
-        f" {report['energy_exported_wh']} Wh, cost {report['cost_usd']} USD"
-    )
-    vehicles = table(
-        list(report["vehicles"]),
-        ["vehicle", "sessions", "energy_delivered_wh", "energy_exported_wh", "cost_cents"],
-    )
-    chargers = table(
-        list(report["chargers"]),
-        ["charger", "sessions", "energy_delivered_wh", "energy_exported_wh", "cost_cents"],
-    )
-    periods = table(
-        list(report["periods"]),
-        ["period", "sessions", "energy_delivered_wh", "cost_milli_cents"],
-    )
-    return [head, *vehicles, *chargers, *periods]
-
-
-_ledger_lines = _cf.report_lines(
-    "{count} sessions; delivered {energy_delivered_wh} Wh, cost {cost_milli_cents} " "milli-cents",
-    (
-        "entries",
-        [
-            "date",
-            "code",
-            "charger",
-            "vehicle",
-            "energy_delivered_wh",
-            "energy_exported_wh",
-            "cost_cents",
-            "status",
-        ],
-    ),
-)
-
-
-def _close_fields() -> tuple[FieldSpec, ...]:
-    return (
-        _cf.CODE_FIELD,
-        _F("--ends-at", **REQ),
-        _F("--delivered-kwh", kw="delivered_wh", conv=energy("energy_delivered"), **REQ),
-        _F(
-            "--exported-kwh",
-            kw="exported_wh",
-            conv=_cf.opt(energy("energy_exported"), 0),
-        ),
-        _F("--soc-end-percent", kw="soc_end_bp", conv=percent("soc_end"), **REQ),
-    )
-
-
-def _charge_group(sub: SubParsers) -> None:
-    session = ("charging_session", _SESSION)
-    command_group(
-        sub,
-        "charge",
-        "charging sessions, summary and ledger",
-        (
-            _E(
-                "start",
-                "start a session on an available charger",
-                *session,
-                ev_charging.start_session,
-                (
-                    _cf.CODE_FIELD,
-                    _CHARGER_REQ,
-                    _VEHICLE_REQ,
-                    _F("--starts-at", **REQ),
-                    _F("--soc-start-percent", kw="soc_start_bp", conv=percent("soc_start"), **REQ),
-                    _F("--tariff", kw="tariff_code"),
-                    _F(
-                        "--price-usd-per-kwh",
-                        kw="price_micro_cents_per_kwh",
-                        conv=_cf.opt(price("price"), None),
-                    ),
-                    _cf.NOTE_FIELD,
-                    _F(
-                        "--export-price-usd-per-kwh",
-                        kw="export_price_micro_cents_per_kwh",
-                        conv=_cf.opt(price("export_price"), None),
-                    ),
-                ),
-            ),
-            _L(
-                "list",
-                "list charging sessions with energy and cost",
-                "charging_sessions",
-                _SESSION,
-                ev_charging.list_sessions,
-                (
-                    _CHARGER_FILTER,
-                    _VEHICLE_FILTER,
-                    _cf.SITE_FILTER_FIELD,
-                    _F("--status", choices=ev_charging.SESSION_STATUSES),
-                ),
-            ),
-            _R(
-                "show",
-                "show one charging session",
-                *session,
-                ev_charging.get_session,
-                (_cf.CODE_FIELD,),
-            ),
-            _E(
-                "complete",
-                "complete a session with delivered/exported energy and end SoC",
-                *session,
-                ev_charging.complete_session,
-                _close_fields(),
-            ),
-            _E(
-                "interrupt",
-                "interrupt a session, recording partial energy and end SoC",
-                *session,
-                ev_charging.interrupt_session,
-                _close_fields(),
-            ),
-            _E(
-                "cancel",
-                "cancel an active session with no recorded energy",
-                *session,
-                ev_charging.cancel_session,
-                (_cf.CODE_FIELD, _F("--at")),
-            ),
-            lines_report_command(
-                "summary",
-                "sessions, energy and cost per vehicle/charger/period",
-                "charging_summary",
-                ev_reports.charging_summary,
-                (_cf.SITE_FILTER_FIELD, _CHARGER_FILTER, _VEHICLE_FILTER, *FROM_TO_FIELDS),
-                _summary_lines,
-            ),
-            lines_report_command(
-                "ledger",
-                "chronological session ledger export with totals",
-                "session_ledger",
-                ev_reports.session_ledger,
-                (_cf.SITE_FILTER_FIELD, _CHARGER_FILTER, _VEHICLE_FILTER, *FROM_TO_FIELDS),
-                _ledger_lines,
-            ),
-        ),
-    )
-
-
 def register(sub: SubParsers) -> None:
     _charger_group(sub)
     _vehicle_group(sub)
-    _charge_group(sub)
+    cli_ev_charge.register_charge(sub)
     cli_ev_v2g.register_v2g(sub)

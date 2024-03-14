@@ -39,8 +39,7 @@ _MITIGATION: Columns = [
     "status",
 ]
 
-_RECEPTOR_REQ = _F("--receptor", kw="receptor_code", **REQ)
-_RECEPTOR_FILTER = _F("--receptor", kw="receptor_code")
+_RECEPTOR_REQ, _RECEPTOR_FILTER = _cf.ref_fields("receptor")
 
 
 _sla_lines = _cf.report_lines(

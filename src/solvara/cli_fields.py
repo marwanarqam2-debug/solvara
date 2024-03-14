@@ -233,6 +233,18 @@ FROM_TO_FIELDS: tuple[FieldSpec, ...] = (
 )
 
 
+def ref_fields(name: str) -> tuple[FieldSpec, FieldSpec]:
+    """Required + optional reference field pair for one entity code.
+
+    ``ref_fields("charger")`` is ``--charger`` bound to
+    ``charger_code``, once required (for add commands) and once
+    optional (for list filters): the pair every cli module restated
+    as two ``field()`` declarations per referenced entity.
+    """
+    kw = f"{name.replace('-', '_')}_code"
+    return field(f"--{name}", kw=kw, required=True), field(f"--{name}", kw=kw)
+
+
 def status_leaf(
     name: str,
     help_text: str,

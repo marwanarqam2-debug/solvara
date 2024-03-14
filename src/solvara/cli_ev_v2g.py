@@ -10,7 +10,6 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import ev_depot, ev_reports, ev_v2g
 from solvara.cli_common import Columns, SubParsers, command_group
-from solvara.render import Payload, table
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
 REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
@@ -44,10 +43,8 @@ _DEPOT: Columns = [
     "confirmed_by",
 ]
 
-_CHARGER_REQ = _F("--charger", kw="charger_code", **REQ)
-_CHARGER_FILTER = _F("--charger", kw="charger_code")
-_VEHICLE_REQ = _F("--vehicle", kw="vehicle_code", **REQ)
-_VEHICLE_FILTER = _F("--vehicle", kw="vehicle_code")
+_CHARGER_REQ, _CHARGER_FILTER = _cf.ref_fields("charger")
+_VEHICLE_REQ, _VEHICLE_FILTER = _cf.ref_fields("vehicle")
 _lifecycle = _cf.status_leaf
 
 
@@ -61,21 +58,12 @@ _v2g_lines = _cf.report_lines(
 )
 
 
-def _depot_lines(report: Payload) -> list[str]:
-    head = (
-        f"{report['days']} confirmed days, fleet"
-        f" {report['fleet_consumption_kwh']} kWh, self-sufficiency"
-        f" {report['self_sufficiency_bp']} bp, {report['draft_days']} draft"
-    )
-    sites = table(
-        list(report["sites"]),
-        ["site", "days", "solar_self_consumed_wh", "grid_import_wh", "self_sufficiency_bp"],
-    )
-    periods = table(
-        list(report["periods"]),
-        ["period", "days", "fleet_consumption_wh", "self_sufficiency_bp"],
-    )
-    return [head, *sites, *periods]
+_depot_lines = _cf.report_lines(
+    "{days} confirmed days, fleet {fleet_consumption_kwh} kWh, self-sufficiency"
+    " {self_sufficiency_bp} bp, {draft_days} draft",
+    ("sites", ["site", "days", "solar_self_consumed_wh", "grid_import_wh", "self_sufficiency_bp"]),
+    ("periods", ["period", "days", "fleet_consumption_wh", "self_sufficiency_bp"]),
+)
 
 
 def _v2g_group(sub: SubParsers) -> None:

@@ -54,10 +54,8 @@ _GRAZING: Columns = [
     "status",
 ]
 
-_PARCEL_REQ = _F("--parcel", kw="parcel_code", **REQ)
-_PARCEL_FILTER = _F("--parcel", kw="parcel_code")
-_FUND_REQ = _F("--fund", kw="fund_code", **REQ)
-_FUND_FILTER = _F("--fund", kw="fund_code")
+_PARCEL_REQ, _PARCEL_FILTER = _cf.ref_fields("parcel")
+_FUND_REQ, _FUND_FILTER = _cf.ref_fields("fund")
 
 
 _utilisation_lines = _cf.report_lines(
