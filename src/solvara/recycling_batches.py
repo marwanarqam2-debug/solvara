@@ -32,7 +32,7 @@ from solvara.recycling import (
 )
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, parse_day
 from solvara.units import format_kg, ratio_bp, require_positive
 
 _BATCH_SELECT = (
@@ -215,7 +215,7 @@ def assign_batch(
     store: Store, actor: str, code: str, *, contract_code: str, on: str | None = None
 ) -> Payload:
     """Assign (or reassign before dispatch) an active recycler contract."""
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     with store.transaction():
         row = batch_row(store, code)
         if row["status"] not in ("collected", "stored", "quarantined"):
@@ -307,7 +307,7 @@ def set_batch_status(
 ) -> Payload:
     """Move a batch; dispatch/receipt belong to custody, close is gated."""
     target = validate.require_choice(status, BATCH_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     with store.transaction():
         row = batch_row(store, code)
         entity.check_transition("eol batch", code, str(row["status"]), target, BATCH_TRANSITIONS)

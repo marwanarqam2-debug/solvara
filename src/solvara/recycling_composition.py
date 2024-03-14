@@ -20,7 +20,7 @@ from solvara.recycling import (
 from solvara.recycling_batches import batch_row
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today
 from solvara.units import format_kg, ratio_bp, require_positive
 
 _COMPOSITION_SELECT = (
@@ -161,7 +161,7 @@ def set_composition_status(
 ) -> Payload:
     """declared -> verified, by a second person."""
     target = validate.require_choice(status, COMPOSITION_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     with store.transaction():
         row = composition_row(store, code)
         entity.check_transition(

@@ -16,7 +16,7 @@ from datetime import date
 from solvara import entity, errors, geothermal, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import optional_day, parse_day, today_iso
 from solvara.units import energy_value_cents, ratio_bp, require_non_negative, require_positive
 
 OUTPUT_STATUSES = ("draft", "confirmed", "void")
@@ -179,7 +179,7 @@ def set_output_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, OUTPUT_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else None
+    day = optional_day(on, "on")
     with store.transaction():
         row = output_row(store, code)
         entity.check_transition(
@@ -350,7 +350,7 @@ def set_sale_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, SALE_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else None
+    day = optional_day(on, "on")
     with store.transaction():
         row = sale_row(store, code)
         entity.check_transition("heat sale", code, str(row["status"]), target, _SALE_TRANSITIONS)
@@ -361,7 +361,7 @@ def set_sale_status(
                 actor,
                 f"heat sale {code} was recorded by {actor}; a second person must confirm it",
             )
-            extra = {"confirmed_by": actor, "confirmed_on": day or now_utc().date().isoformat()}
+            extra = {"confirmed_by": actor, "confirmed_on": day or today_iso()}
         if target == "settled":
             entity.require_second_person(
                 row["created_by"],

@@ -12,7 +12,7 @@ from solvara import entity, errors, validate
 from solvara.noise import PERIODS, require_live_receptor
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, parse_day
 from solvara.units import format_tenths
 
 LIMIT_STATUSES = ("draft", "active", "superseded", "expired")
@@ -172,7 +172,7 @@ def set_limit_status(
 ) -> Payload:
     """draft -> active (second person, no overlap) -> superseded/expired."""
     target = validate.require_choice(status, LIMIT_STATUSES, "status")
-    day = parse_day(on, "approved_on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "approved_on")
     with store.transaction():
         row = limit_row(store, code)
         entity.check_transition("noise limit", code, str(row["status"]), target, LIMIT_TRANSITIONS)

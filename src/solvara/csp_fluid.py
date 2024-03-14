@@ -26,7 +26,7 @@ from collections.abc import Callable
 from solvara import csp, entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import parse_day
+from solvara.timeutil import optional_day, parse_day
 from solvara.units import format_cents, ratio_bp, require_non_negative, require_positive
 
 FLUID_KINDS = ("nitrate_salt", "synthetic_oil", "silicone_oil", "steam_water")
@@ -353,7 +353,7 @@ def set_movement_status(
 ) -> Payload:
     """recorded -> verified (second person; applies inventory) or void."""
     target = validate.require_choice(status, MOVEMENT_STATUSES, "status")
-    day = parse_day(on, "verified_on").isoformat() if on else None
+    day = optional_day(on, "verified_on")
     with store.transaction():
         row = movement_row(store, code)
         entity.check_transition(

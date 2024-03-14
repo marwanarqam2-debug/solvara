@@ -22,7 +22,7 @@ from __future__ import annotations
 from solvara import entity, errors, sites, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today
 from solvara.units import ceil_div, ratio_bp, require_bp, require_non_negative, require_positive
 
 GARDEN_STATUSES = ("draft", "open", "suspended", "closed", "retired")
@@ -264,7 +264,7 @@ def set_garden_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, GARDEN_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     with store.transaction():
         row = garden_row(store, code)
         entity.check_transition(
@@ -435,7 +435,7 @@ def set_subscriber_status(
 ) -> Payload:
     """pending -> verified (second person) / suspended / closed."""
     target = validate.require_choice(status, SUBSCRIBER_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     with store.transaction():
         row = subscriber_row(store, code)
         entity.check_transition(

@@ -17,7 +17,7 @@ from __future__ import annotations
 from solvara import entity, errors, flicker, flicker_events, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_day, parse_instant
+from solvara.timeutil import day_or_today, format_instant, parse_instant
 
 CURTAILMENT_STATUSES = ("scheduled", "approved", "executed", "cancelled")
 CURTAILMENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -171,7 +171,7 @@ def set_curtailment_status(
 ) -> Payload:
     """scheduled -> approved (second person) -> executed/cancelled."""
     target = validate.require_choice(status, CURTAILMENT_STATUSES, "status")
-    day = parse_day(on, "approved_on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "approved_on")
     with store.transaction():
         row = curtailment_row(store, code)
         entity.check_transition(

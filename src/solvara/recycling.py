@@ -31,7 +31,7 @@ from __future__ import annotations
 from solvara import assets, entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, parse_day
 from solvara.units import (
     format_cents,
     format_kg,
@@ -313,7 +313,7 @@ def set_contract_status(
 ) -> Payload:
     """draft -> active (second-person approval) -> suspended/expired/terminated."""
     target = validate.require_choice(status, CONTRACT_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     with store.transaction():
         row = contract_row(store, code)
         entity.check_transition(

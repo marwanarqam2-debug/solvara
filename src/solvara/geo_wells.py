@@ -16,7 +16,7 @@ from __future__ import annotations
 from solvara import entity, errors, geothermal, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today
 from solvara.units import format_milliunits, ratio_bp, require_positive
 
 WELL_KINDS = ("production", "injection", "monitoring")
@@ -186,7 +186,7 @@ def set_well_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, WELL_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     with store.transaction():
         row = well_row(store, code)
         entity.check_transition(

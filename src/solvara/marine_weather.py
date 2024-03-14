@@ -22,7 +22,7 @@ from __future__ import annotations
 from solvara import entity, errors, marine, sites, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, parse_day, parse_instant, period_seconds
+from solvara.timeutil import format_instant, optional_day, parse_instant, period_seconds
 from solvara.units import require_non_negative, require_positive
 
 WINDOW_STATUSES = ("proposed", "go", "no_go", "cancelled")
@@ -267,7 +267,7 @@ def set_window_status(
     needs its reason recorded.
     """
     target = validate.require_choice(status, WINDOW_STATUSES, "status")
-    day = parse_day(on, "decided_on").isoformat() if on else None
+    day = optional_day(on, "decided_on")
     reason = validate.optional_text(reason, "reason")
     with store.transaction():
         row = window_row(store, code)

@@ -22,7 +22,7 @@ from datetime import timedelta
 from solvara import entity, errors, noise, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, parse_day
 
 CHANNELS = ("phone", "email", "letter", "portal", "in_person")
 CATEGORIES = ("noise", "flicker", "both", "other")
@@ -202,7 +202,7 @@ def set_complaint_status(
 ) -> Payload:
     """received -> acknowledged -> investigating -> resolved -> closed."""
     target = validate.require_choice(status, COMPLAINT_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     findings = validate.optional_text(findings, "findings")
     with store.transaction():
         row = complaint_row(store, code)

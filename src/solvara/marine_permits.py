@@ -11,7 +11,7 @@ from __future__ import annotations
 from solvara import entity, errors, marine, sites, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import parse_day
+from solvara.timeutil import optional_day, parse_day
 
 PERMIT_KINDS = (
     "marine_operations",
@@ -160,7 +160,7 @@ def set_permit_status(
     expired/revoked. Reactivation from suspended re-checks overlap
     but keeps the original approval on record."""
     target = validate.require_choice(status, PERMIT_STATUSES, "status")
-    day = parse_day(on, "approved_on").isoformat() if on else None
+    day = optional_day(on, "approved_on")
     with store.transaction():
         row = permit_row(store, code)
         entity.check_transition(

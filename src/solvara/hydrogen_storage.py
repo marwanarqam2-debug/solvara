@@ -19,7 +19,7 @@ from solvara import entity, sites, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, parse_day
 from solvara.units import format_milliunits, ratio_bp, require_positive
 
 STORAGE_TYPES = ("compressed", "liquid", "metal_hydride")
@@ -333,7 +333,7 @@ def add_movement(
 
 def cancel_movement(store: Store, actor: str, code: str, *, on: str | None = None) -> Payload:
     """Cancel a recorded movement (second person); inventory reverses."""
-    day = parse_day(on, "cancelled_on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "cancelled_on")
     with store.transaction():
         row = movement_row(store, code)
         entity.require_second_person(

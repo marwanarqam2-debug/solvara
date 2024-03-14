@@ -18,7 +18,7 @@ from __future__ import annotations
 from solvara import entity, errors, geothermal, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, optional_day, parse_day
 from solvara.units import ratio_bp, require_non_negative, require_positive
 
 REINJECTION_STATUSES = ("draft", "confirmed", "void")
@@ -178,7 +178,7 @@ def set_reinjection_status(
     waiver_reason: str = "",
 ) -> Payload:
     target = validate.require_choice(status, REINJECTION_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else None
+    day = optional_day(on, "on")
     waiver = validate.optional_text(waiver_reason, "waiver_reason")
     with store.transaction():
         row = reinjection_row(store, code)
@@ -346,7 +346,7 @@ def set_workover_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, WORKOVER_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     with store.transaction():
         row = workover_row(store, code)
         entity.check_transition(

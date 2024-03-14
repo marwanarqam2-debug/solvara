@@ -28,7 +28,7 @@ from solvara import entity, sites
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import parse_day
+from solvara.timeutil import optional_day
 from solvara.units import (
     format_milliunits,
     half_up_div,
@@ -183,9 +183,7 @@ def add_electrolyser(
             code="efficiency_out_of_range",
         )
     note = optional_text(note, "note")
-    commissioned = (
-        parse_day(commissioned_on, "commissioned_on").isoformat() if commissioned_on else None
-    )
+    commissioned = optional_day(commissioned_on, "commissioned_on")
     with store.transaction():
         site = sites.require_open_site(store, site_code)
         return entity.create_row(

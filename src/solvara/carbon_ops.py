@@ -18,7 +18,7 @@ from solvara import carbon, entity, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, parse_day
 from solvara.units import require_positive
 
 TRANSFER_STATUSES = ("pending", "approved", "completed", "rejected")
@@ -234,7 +234,7 @@ def _set_transfer_status(
 def _decide_transfer(
     store: Store, actor: str, code: str, *, approve: bool, on: str | None
 ) -> Payload:
-    day = parse_day(on, "decided_on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "decided_on")
     with store.transaction():
         row = transfer_row(store, code)
         entity.require_second_person(
@@ -268,7 +268,7 @@ def reject_transfer(store: Store, actor: str, code: str, *, on: str | None = Non
 
 
 def complete_transfer(store: Store, actor: str, code: str, *, on: str | None = None) -> Payload:
-    day = parse_day(on, "completed_on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "completed_on")
     with store.transaction():
         row = transfer_row(store, code)
         batch = carbon.batch_row(store, str(row["batch_code"]))
@@ -350,7 +350,7 @@ def record_retirement(
 
 def cancel_retirement(store: Store, actor: str, code: str, *, on: str | None = None) -> Payload:
     """Cancel a recorded retirement; credits return to the batch."""
-    day = parse_day(on, "cancelled_on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "cancelled_on")
     with store.transaction():
         row = retirement_row(store, code)
         entity.require_second_person(

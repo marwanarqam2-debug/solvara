@@ -20,7 +20,7 @@ from __future__ import annotations
 from solvara import cleaning, entity, errors, sites, soiling, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import parse_day
+from solvara.timeutil import optional_day, parse_day
 from solvara.units import (
     energy_value_cents,
     format_cents,
@@ -303,7 +303,7 @@ def set_campaign_status(
     """draft -> approved (2nd person) -> in_progress -> completed
     (actuals recorded) -> settled (2nd-person confirmation)."""
     target = validate.require_choice(status, CAMPAIGN_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else None
+    day = optional_day(on, "on")
     with store.transaction():
         row = campaign_row(store, code)
         entity.check_transition(

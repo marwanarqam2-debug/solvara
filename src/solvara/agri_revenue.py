@@ -17,7 +17,7 @@ from __future__ import annotations
 from solvara import agrivoltaics, entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import parse_day
+from solvara.timeutil import optional_day, parse_day
 from solvara.units import half_up_div, require_non_negative
 
 SHARE_STATUSES = ("draft", "confirmed", "settled", "void")
@@ -166,7 +166,7 @@ def set_share_status(
 ) -> Payload:
     """draft -> confirmed (second person) -> settled (third hand)."""
     target = validate.require_choice(status, SHARE_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else None
+    day = optional_day(on, "on")
     with store.transaction():
         row = share_row(store, code)
         entity.check_transition(

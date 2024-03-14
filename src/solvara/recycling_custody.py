@@ -19,7 +19,7 @@ from solvara.recycling import batch_input_grams
 from solvara.recycling_batches import batch_row, get_batch
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, parse_day
 from solvara.units import format_kg, ratio_bp, require_positive
 
 CUSTODY_STATUSES = ("prepared", "dispatched", "received", "rejected", "cancelled")
@@ -226,7 +226,7 @@ def set_custody_status(
     an out-of-tolerance discrepancy unless explicitly accepted.
     """
     target = validate.require_choice(status, CUSTODY_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     if received_mass_grams is not None:
         require_positive(received_mass_grams, "received_mass_kg")
     with store.transaction():

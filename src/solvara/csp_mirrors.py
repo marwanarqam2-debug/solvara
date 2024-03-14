@@ -24,7 +24,7 @@ from __future__ import annotations
 from solvara import csp_fields, entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import parse_day
+from solvara.timeutil import optional_day, parse_day
 from solvara.units import (
     format_cents,
     format_milliunits,
@@ -315,7 +315,7 @@ def set_wash_status(
     """draft -> approved (2nd person) -> in_progress -> completed
     (actuals recorded), or cancelled."""
     target = validate.require_choice(status, WASH_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else None
+    day = optional_day(on, "on")
     with store.transaction():
         row = wash_row(store, code)
         entity.check_transition("mirror wash", code, str(row["status"]), target, WASH_TRANSITIONS)

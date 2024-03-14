@@ -19,7 +19,7 @@ from __future__ import annotations
 from solvara import agrivoltaics, entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import parse_day
+from solvara.timeutil import optional_day, parse_day
 from solvara.units import require_bp, require_non_negative
 
 TRACKER_MODES = ("fixed", "single_axis", "dual_axis", "stow")
@@ -199,7 +199,7 @@ def set_light_status(
 ) -> Payload:
     """draft -> active (second-person approval, light promise, overlap)."""
     target = validate.require_choice(status, LIGHT_STATUSES, "status")
-    day = parse_day(on, "approved_on").isoformat() if on else None
+    day = optional_day(on, "approved_on")
     with store.transaction():
         row = light_row(store, code)
         entity.check_transition(

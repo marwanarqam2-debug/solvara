@@ -22,7 +22,7 @@ from solvara import community_solar as cs
 from solvara import entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, parse_day
 from solvara.units import ratio_bp, require_positive
 
 SUBSCRIPTION_STATUSES = ("pending", "active", "suspended", "churned", "transferred", "cancelled")
@@ -242,7 +242,7 @@ def set_subscription_status(
 ) -> Payload:
     """pending -> active (second person) / cancelled; churn is dated."""
     target = validate.require_choice(status, SUBSCRIPTION_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     reason = validate.optional_text(reason, "reason")
     with store.transaction():
         row = subscription_row(store, code)
@@ -310,7 +310,7 @@ def transfer_subscription(
 ) -> Payload:
     """Move an active subscription to another verified subscriber."""
     new_code = validate.require_code(new_code, "new_code")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     reason = validate.optional_text(reason, "reason") or f"transferred to {to_subscriber_code}"
     with store.transaction():
         row = subscription_row(store, code)

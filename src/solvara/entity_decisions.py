@@ -19,7 +19,7 @@ from solvara.entity_present import Spec, present
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today
 
 
 def two_state_status(
@@ -178,7 +178,7 @@ def second_person_dated_status(
     ``decision.message`` may use ``{code}`` and ``{actor}``. The
     decision date defaults to today (UTC) when ``on`` is not given.
     """
-    day = parse_day(on, decision.date_label).isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, decision.date_label)
     with store.transaction():
         row = lookup(store, code)
         check_transition(decision.label, code, str(row["status"]), target, decision.transitions)
@@ -235,7 +235,7 @@ def confirmed_lifecycle(
     predate the period it covers, and ``confirmed_by``/``confirmed_on``
     land with the status change and its audit entry.
     """
-    day = parse_day(on, "confirmed_on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "confirmed_on")
     with store.transaction():
         row = lookup(store, code)
         check_transition(label, code, str(row["status"]), target, transitions)

@@ -87,6 +87,26 @@ def now_utc() -> datetime:
     return datetime.now(UTC).replace(microsecond=0)
 
 
+def date_or_today(text: str | None, field: str = "on") -> date:
+    """The named day, or today (UTC) when the operator gave none."""
+    return parse_day(text, field) if text else now_utc().date()
+
+
+def day_or_today(text: str | None, field: str = "on") -> str:
+    """``date_or_today`` as the stored ISO day string."""
+    return date_or_today(text, field).isoformat()
+
+
+def optional_day(text: str | None, field: str = "on") -> str | None:
+    """The named day as ISO, or None when the operator gave none."""
+    return parse_day(text, field).isoformat() if text else None
+
+
+def today_iso() -> str:
+    """Today (UTC) as the stored ISO day string."""
+    return now_utc().date().isoformat()
+
+
 def now_stamp() -> str:
     """Current UTC instant in the stored ISO-Z format."""
     return format_instant(now_utc())

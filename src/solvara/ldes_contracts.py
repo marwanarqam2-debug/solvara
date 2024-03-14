@@ -24,7 +24,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.ldes import check_inventory_bounds, require_live_unit, unit_row
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, parse_day
 from solvara.units import require_bp, require_non_negative, require_positive
 
 CONTRACT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
@@ -173,7 +173,7 @@ def set_contract_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, CONTRACT_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     with store.transaction():
         row = contract_row(store, code)
         entity.check_transition(
@@ -335,7 +335,7 @@ def set_augmentation_status(
     capacity_after_wh: int | None = None,
 ) -> Payload:
     target = validate.require_choice(status, AUGMENTATION_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     with store.transaction():
         row = augmentation_row(store, code)
         entity.check_transition(

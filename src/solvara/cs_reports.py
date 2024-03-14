@@ -13,7 +13,7 @@ from solvara import community_solar as cs
 from solvara import entity, sites, validate
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import day_window, now_utc, parse_day
+from solvara.timeutil import date_or_today, day_or_today, day_window, parse_day
 from solvara.units import mean_int, ratio_bp
 
 
@@ -22,7 +22,7 @@ def garden_report(
 ) -> Payload:
     """Per-garden subscription and low-income carve-out position."""
     sites.require_site_filter(store, site_code)
-    day = parse_day(as_of, "as_of").isoformat() if as_of else now_utc().date().isoformat()
+    day = day_or_today(as_of, "as_of")
     gardens = cs.list_gardens(store, site_code=site_code)
     rows: list[Payload] = []
     shortfall: list[str] = []
@@ -79,7 +79,7 @@ def subscription_report(
     """Subscription mix, churn and waitlist ageing, optionally per garden."""
     if garden_code is not None:
         cs.garden_row(store, garden_code)
-    day = parse_day(as_of, "as_of") if as_of else now_utc().date()
+    day = date_or_today(as_of, "as_of")
     garden_filter = validate.optional_code(garden_code, "garden")
     rows = store.fetch_all(
         "SELECT cs_subscriptions.status AS status, cs_subscriptions.shares AS shares,"

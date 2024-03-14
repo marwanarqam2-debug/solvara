@@ -22,8 +22,8 @@ from solvara.store import Row, Store
 from solvara.timeutil import (
     format_instant,
     now_stamp,
+    optional_day,
     optional_stamp,
-    parse_day,
     parse_instant,
     window_stamps,
 )
@@ -71,7 +71,7 @@ def add_meter(
     code = validate.require_code(code)
     kind = validate.require_choice(kind, METER_KINDS, "kind")
     require_positive(multiplier, "multiplier")
-    installed = parse_day(installed_on, "installed_on").isoformat() if installed_on else None
+    installed = optional_day(installed_on, "installed_on")
     with store.transaction():
         site = get_site_row(store, site_code)
         asset_id: int | None = None

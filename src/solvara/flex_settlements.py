@@ -32,7 +32,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.flex_events import duration_minutes, event_row
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today
 from solvara.units import energy_value_cents, format_cents, format_kw, half_up_div, ratio_bp
 
 SETTLEMENT_STATUSES = ("draft", "confirmed", "paid", "void")
@@ -258,7 +258,7 @@ def set_settlement_status(
     reason: str = "",
 ) -> Payload:
     target = validate.require_choice(status, SETTLEMENT_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     reason = validate.optional_text(reason, "reason")
     with store.transaction():
         row = settlement_row(store, code)

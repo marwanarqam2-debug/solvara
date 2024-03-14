@@ -31,7 +31,7 @@ from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.sites import check_site_filter, list_sites
 from solvara.store import Store
-from solvara.timeutil import parse_day
+from solvara.timeutil import optional_day, parse_day
 from solvara.units import format_kw, format_kwh, ratio_bp
 
 
@@ -156,8 +156,8 @@ def drill_summary(
     """Pass rate, unremediated failures and overdue remediations."""
     day = parse_day(as_of, "as_of")
     check_site_filter(store, site_code)
-    start = parse_day(from_on, "from").isoformat() if from_on else None
-    end = parse_day(to_on, "to").isoformat() if to_on else None
+    start = optional_day(from_on, "from")
+    end = optional_day(to_on, "to")
     if start and end and end < start:
         raise ValidationError(f"to {end} precedes from {start}", code="bad_period")
     counted = [
@@ -241,8 +241,8 @@ def event_ledger(
     check_site_filter(store, site_code)
     if zone_code is not None:
         islanding.zone_row(store, zone_code)
-    start = parse_day(from_on, "from").isoformat() if from_on else None
-    end = parse_day(to_on, "to").isoformat() if to_on else None
+    start = optional_day(from_on, "from")
+    end = optional_day(to_on, "to")
     if start and end and end < start:
         raise ValidationError(f"to {end} precedes from {start}", code="bad_period")
     events = [

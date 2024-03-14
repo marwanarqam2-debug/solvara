@@ -16,7 +16,7 @@ from solvara import complaints, entity, flicker, mitigations, noise, noise_readi
 from solvara.render import Payload
 from solvara.sites import check_site_filter
 from solvara.store import Store
-from solvara.timeutil import day_window, now_utc, parse_day
+from solvara.timeutil import day_or_today, day_window, parse_day
 from solvara.units import format_tenths, mean_int, ratio_bp
 from solvara.validate import require_choice
 
@@ -49,7 +49,7 @@ def compliance_report(
     """
     check_site_filter(store, site_code)
     _check_receptor(store, receptor_code)
-    as_of_day = parse_day(as_of, "as_of").isoformat() if as_of else now_utc().date().isoformat()
+    as_of_day = day_or_today(as_of, "as_of")
     receptors = noise.list_receptors(store, site_code=site_code)
     if receptor_code is not None:
         receptors = [r for r in receptors if r["code"] == receptor_code]

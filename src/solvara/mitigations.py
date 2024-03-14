@@ -18,7 +18,7 @@ from __future__ import annotations
 from solvara import complaints, entity, errors, noise, noise_readings, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, parse_day
 from solvara.units import format_cents
 
 ACTION_TYPES = (
@@ -212,7 +212,7 @@ def set_mitigation_status(
 ) -> Payload:
     """planned -> in_progress -> completed -> verified (second person)."""
     target = validate.require_choice(status, MITIGATION_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     with store.transaction():
         row = mitigation_row(store, code)
         entity.check_transition(

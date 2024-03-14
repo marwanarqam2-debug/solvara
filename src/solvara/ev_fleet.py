@@ -22,7 +22,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import require_open_site
 from solvara.store import Row, Store
-from solvara.timeutil import parse_day
+from solvara.timeutil import optional_day
 from solvara.units import format_kwh, format_milliunits, require_non_negative, require_positive
 from solvara.validate import (
     choice_filter,
@@ -173,7 +173,7 @@ def add_charger(
     code = require_code(code)
     connector = require_choice(connector_type, CONNECTOR_TYPES, "connector_type")
     require_positive(max_power_w, "max_power")
-    installed = parse_day(installed_on, "installed_on").isoformat() if installed_on else None
+    installed = optional_day(installed_on, "installed_on")
     with store.transaction():
         site = require_open_site(store, site_code)
         return entity.create_row(
