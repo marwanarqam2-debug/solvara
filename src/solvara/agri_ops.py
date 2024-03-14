@@ -207,11 +207,8 @@ def set_light_status(
         )
         extra: dict[str, object] = {}
         if target == "active":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"light schedule {code} was recorded by {actor};"
-                " a second person must approve it",
+            entity.second_person(
+                row, "created_by", actor, "light schedule", code, "recorded", "approve it"
             )
             if int(row["light_share_bp"]) < int(row["min_light_bp"]):
                 raise errors.ConflictError(

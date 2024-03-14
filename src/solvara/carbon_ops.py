@@ -237,10 +237,8 @@ def _decide_transfer(
     day = day_or_today(on, "decided_on")
     with store.transaction():
         row = transfer_row(store, code)
-        entity.require_second_person(
-            row["requested_by"],
-            actor,
-            f"credit transfer {code} was requested by {actor};" " a second person must decide it",
+        entity.second_person(
+            row, "requested_by", actor, "credit transfer", code, "requested", "decide it"
         )
         if approve:
             # Reserving here is what makes completion safe: approved
@@ -353,10 +351,8 @@ def cancel_retirement(store: Store, actor: str, code: str, *, on: str | None = N
     day = day_or_today(on, "cancelled_on")
     with store.transaction():
         row = retirement_row(store, code)
-        entity.require_second_person(
-            row["recorded_by"],
-            actor,
-            f"credit retirement {code} was recorded by {actor};" " a second person must cancel it",
+        entity.second_person(
+            row, "recorded_by", actor, "credit retirement", code, "recorded", "cancel it"
         )
         if day < str(row["retired_on"]):
             raise ValidationError(

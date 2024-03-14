@@ -276,11 +276,14 @@ def set_window_status(
         )
         extra: dict[str, object] = {}
         if target in ("go", "no_go"):
-            entity.require_second_person(
-                row["created_by"],
+            entity.second_person(
+                row,
+                "created_by",
                 actor,
-                f"weather window {code} was proposed by {actor};"
-                " a second person must confirm the go/no-go decision",
+                "weather window",
+                code,
+                "proposed",
+                "confirm the go/no-go decision",
             )
             decided_on = day or str(row["starts_at"])[:10]
             if decided_on > str(row["starts_at"])[:10]:

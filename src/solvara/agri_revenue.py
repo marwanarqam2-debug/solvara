@@ -174,11 +174,14 @@ def set_share_status(
         )
         extra: dict[str, object] = {}
         if target == "confirmed":
-            entity.require_second_person(
-                row["created_by"],
+            entity.second_person(
+                row,
+                "created_by",
                 actor,
-                f"revenue share {code} was recorded by {actor};"
-                " a second person must confirm the settlement",
+                "revenue share",
+                code,
+                "recorded",
+                "confirm the settlement",
             )
             confirmed_on = day or str(row["period_end"])
             if confirmed_on < str(row["period_end"]):
@@ -188,10 +191,8 @@ def set_share_status(
                 )
             extra = {"confirmed_by": actor, "confirmed_on": confirmed_on}
         if target == "settled":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"revenue share {code} was recorded by {actor};" " a second person must settle it",
+            entity.second_person(
+                row, "created_by", actor, "revenue share", code, "recorded", "settle it"
             )
             entity.require_second_person(
                 row["confirmed_by"],

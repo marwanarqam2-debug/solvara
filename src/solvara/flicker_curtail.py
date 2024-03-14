@@ -179,11 +179,14 @@ def set_curtailment_status(
         )
         extra: dict[str, object] = {}
         if target == "approved":
-            entity.require_second_person(
-                row["created_by"],
+            entity.second_person(
+                row,
+                "created_by",
                 actor,
-                f"flicker curtailment {code} was scheduled by {actor};"
-                " a second person must approve the stop",
+                "flicker curtailment",
+                code,
+                "scheduled",
+                "approve the stop",
             )
             overlap = store.fetch_one(
                 "SELECT code FROM flicker_curtailments WHERE event_id = ?"

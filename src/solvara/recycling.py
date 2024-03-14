@@ -321,11 +321,8 @@ def set_contract_status(
         )
         extra: dict[str, object] = {}
         if target == "active" and row["status"] == "draft":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"recycling contract {code} was drafted by {actor};"
-                " a second person must approve it",
+            entity.second_person(
+                row, "created_by", actor, "recycling contract", code, "drafted", "approve it"
             )
             if day < str(row["starts_on"]):
                 raise errors.ValidationError(

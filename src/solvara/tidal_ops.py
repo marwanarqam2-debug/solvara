@@ -242,11 +242,8 @@ def set_inspection_status(
         )
         extra: dict[str, object] = {}
         if target == "completed":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"subsea inspection {code} was scheduled by {actor};"
-                " a second person must complete it",
+            entity.second_person(
+                row, "created_by", actor, "subsea inspection", code, "scheduled", "complete it"
             )
             if result is None or marine_growth_bp is None or exposure_milli_m is None:
                 raise errors.ValidationError(
@@ -405,10 +402,8 @@ def set_cleaning_status(
         )
         extra: dict[str, object] = {}
         if target == "approved":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"marine cleaning {code} was planned by {actor}; a second person must approve it",
+            entity.second_person(
+                row, "created_by", actor, "marine cleaning", code, "planned", "approve it"
             )
             day = parse_day(on, "approved_on") if on else parse_day(str(row["planned_on"]))
             extra = {"approved_by": actor, "approved_on": day.isoformat()}

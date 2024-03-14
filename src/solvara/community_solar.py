@@ -443,10 +443,8 @@ def set_subscriber_status(
         )
         extra: dict[str, object] = {}
         if target == "verified":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"subscriber {code} was registered by {actor}; a second person must verify them",
+            entity.second_person(
+                row, "created_by", actor, "subscriber", code, "registered", "verify them"
             )
             if income_verified and row["kind"] != "low_income":
                 raise errors.ValidationError(

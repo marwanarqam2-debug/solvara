@@ -211,10 +211,8 @@ def set_incident_status(
                 )
             extra = {"root_cause": root_cause}
         if target == "closed":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"marine incident {code} was reported by {actor};" " a second person must close it",
+            entity.second_person(
+                row, "created_by", actor, "marine incident", code, "reported", "close it"
             )
             if row["status"] == "reported" and row["severity"] == "critical":
                 raise errors.ConflictError(

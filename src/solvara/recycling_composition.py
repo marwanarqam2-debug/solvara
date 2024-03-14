@@ -167,10 +167,8 @@ def set_composition_status(
         entity.check_transition(
             "batch composition", code, str(row["status"]), target, COMPOSITION_TRANSITIONS
         )
-        entity.require_second_person(
-            row["created_by"],
-            actor,
-            f"batch composition {code} was declared by {actor};" " a second person must verify it",
+        entity.second_person(
+            row, "created_by", actor, "batch composition", code, "declared", "verify it"
         )
         batch = batch_row(store, str(row["batch_code"]))
         if day < str(batch["retired_on"]):

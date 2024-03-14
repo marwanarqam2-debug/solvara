@@ -258,11 +258,14 @@ def set_calendar_status(
         )
         extra: dict[str, object] = {}
         if target == "active":
-            entity.require_second_person(
-                row["created_by"],
+            entity.second_person(
+                row,
+                "created_by",
                 actor,
-                f"flicker calendar {code} was drafted by {actor};"
-                " a second person must approve it into force",
+                "flicker calendar",
+                code,
+                "drafted",
+                "approve it into force",
             )
             other = store.fetch_one(
                 "SELECT code FROM flicker_calendars WHERE receptor_id = ?"

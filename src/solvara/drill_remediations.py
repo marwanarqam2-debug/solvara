@@ -168,10 +168,8 @@ def set_remediation_status(
         )
         extra: dict[str, object] = {}
         if target in ("completed", "waived"):
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"drill remediation {code} was raised by {actor};" " a second person must close it",
+            entity.second_person(
+                row, "created_by", actor, "drill remediation", code, "raised", "close it"
             )
             if target == "waived" and row["severity"] == "critical":
                 raise ConflictError(

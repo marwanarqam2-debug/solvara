@@ -361,11 +361,8 @@ def set_movement_status(
         )
         extra: dict[str, object] = {}
         if target == "verified":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"csp fluid movement {code} was recorded by {actor};"
-                " a second person must verify it",
+            entity.second_person(
+                row, "created_by", actor, "csp fluid movement", code, "recorded", "verify it"
             )
             verified_on = day or str(row["occurred_on"])
             if verified_on < str(row["occurred_on"]):

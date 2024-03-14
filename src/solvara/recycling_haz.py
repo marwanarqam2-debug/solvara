@@ -231,11 +231,8 @@ def set_hazard_status(
                     code="contract_not_hazardous_licensed",
                 )
         if target in ("treated", "disposed"):
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"hazardous lot {code} was identified by {actor};"
-                f" a second person must mark it {target}",
+            entity.second_person(
+                row, "created_by", actor, "hazardous lot", code, "identified", "mark it {target}"
             )
             if day < str(row["identified_on"]):
                 raise errors.ValidationError(

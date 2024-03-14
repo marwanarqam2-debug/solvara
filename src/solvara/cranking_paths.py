@@ -198,11 +198,8 @@ def set_path_status(
                     code="unit_retired",
                 )
             if row["status"] == "draft":
-                entity.require_second_person(
-                    row["created_by"],
-                    actor,
-                    f"cranking path {code} was drafted by {actor};"
-                    " a second person must approve it",
+                entity.second_person(
+                    row, "created_by", actor, "cranking path", code, "drafted", "approve it"
                 )
                 extra = {
                     "approved_by": actor,

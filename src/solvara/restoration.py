@@ -299,11 +299,8 @@ def set_sequence_status(
         )
         extra: dict[str, object] = {}
         if target == "approved":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"restoration sequence {code} was drafted by {actor};"
-                " a second person must approve it",
+            entity.second_person(
+                row, "created_by", actor, "restoration sequence", code, "drafted", "approve it"
             )
             _require_approvable(store, row)
             extra = {

@@ -349,11 +349,8 @@ def set_grant_status(
         )
         extra: dict[str, object] = {}
         if target in ("approved", "rejected"):
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"community grant {code} was applied for by {actor};"
-                " a second person must decide it",
+            entity.second_person(
+                row, "created_by", actor, "community grant", code, "applied for", "decide it"
             )
             if day < str(row["application_on"]):
                 raise ValidationError(

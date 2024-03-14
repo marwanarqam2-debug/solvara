@@ -196,11 +196,8 @@ def set_well_status(
         if target == "drilling":
             extra = {"drilled_on": day}
         elif target == "completed":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"well {code} was registered by {actor};"
-                " a second person must sign off completion",
+            entity.second_person(
+                row, "created_by", actor, "well", code, "registered", "sign off completion"
             )
             if row["drilled_on"] and day < str(row["drilled_on"]):
                 raise errors.ValidationError(

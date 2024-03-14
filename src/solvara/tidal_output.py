@@ -232,10 +232,8 @@ def set_output_status(
         )
         extra: dict[str, object] = {}
         if target == "verified":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"tidal output {code} was recorded by {actor}; a second person must verify it",
+            entity.second_person(
+                row, "created_by", actor, "tidal output", code, "recorded", "verify it"
             )
             day = (
                 parse_day(on, "verified_on") if on else parse_instant(str(row["period_end"])).date()

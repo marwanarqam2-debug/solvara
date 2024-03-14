@@ -126,10 +126,8 @@ def set_reading_status(store: Store, actor: str, code: str, status: str) -> Payl
         )
         extra: dict[str, object] = {}
         if target == "verified":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"ldes reading {code} was recorded by {actor};" " a second person must verify it",
+            entity.second_person(
+                row, "created_by", actor, "ldes reading", code, "recorded", "verify it"
             )
             unit = unit_row(store, str(row["unit_code"]))
             active = store.fetch_one(

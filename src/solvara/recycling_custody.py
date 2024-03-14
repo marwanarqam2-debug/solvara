@@ -251,11 +251,8 @@ def set_custody_status(
             recycling.require_active_contract(store, str(row["contract_code"]), day)
             extra = {"dispatched_on": day}
         elif target in ("received", "rejected"):
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"custody transfer {code} was prepared by {actor};"
-                f" a second person must mark it {target}",
+            entity.second_person(
+                row, "created_by", actor, "custody transfer", code, "prepared", "mark it {target}"
             )
             if day < str(row["dispatched_on"]):
                 raise errors.ValidationError(

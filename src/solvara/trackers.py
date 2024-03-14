@@ -390,10 +390,8 @@ def set_stow_status(
         )
         extra: dict[str, object] = {}
         if target == "completed":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"stow event {code} was recorded by {actor};" " a second person must complete it",
+            entity.second_person(
+                row, "created_by", actor, "stow event", code, "recorded", "complete it"
             )
             if ends_at is None or lost_energy_wh is None:
                 raise errors.ValidationError(

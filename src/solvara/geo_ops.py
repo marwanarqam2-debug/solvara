@@ -187,11 +187,14 @@ def set_reinjection_status(
         )
         extra: dict[str, object] = {}
         if target == "confirmed":
-            entity.require_second_person(
-                row["created_by"],
+            entity.second_person(
+                row,
+                "created_by",
                 actor,
-                f"reinjection record {code} was recorded by {actor};"
-                " a second person must confirm compliance",
+                "reinjection record",
+                code,
+                "recorded",
+                "confirm compliance",
             )
             confirmed_on = day or str(row["period_end"])
             if confirmed_on < str(row["period_end"]):
@@ -354,10 +357,8 @@ def set_workover_status(
         )
         extra: dict[str, object] = {}
         if target == "approved":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"workover {code} was planned by {actor}; a second person must approve it",
+            entity.second_person(
+                row, "created_by", actor, "workover", code, "planned", "approve it"
             )
             extra = {"approved_by": actor, "approved_on": day}
         elif target == "in_progress":
@@ -368,10 +369,8 @@ def set_workover_status(
                     code="well_not_shut_in",
                 )
         elif target == "completed":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"workover {code} was planned by {actor};" " a second person must sign it off",
+            entity.second_person(
+                row, "created_by", actor, "workover", code, "planned", "sign it off"
             )
             entity.require_second_person(
                 row["approved_by"],

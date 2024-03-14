@@ -336,10 +336,8 @@ def cancel_movement(store: Store, actor: str, code: str, *, on: str | None = Non
     day = day_or_today(on, "cancelled_on")
     with store.transaction():
         row = movement_row(store, code)
-        entity.require_second_person(
-            row["recorded_by"],
-            actor,
-            f"storage movement {code} was recorded by {actor};" " a second person must cancel it",
+        entity.second_person(
+            row, "recorded_by", actor, "storage movement", code, "recorded", "cancel it"
         )
         if day < str(row["movement_on"]):
             raise ValidationError(

@@ -178,11 +178,8 @@ def set_limit_status(
         entity.check_transition("noise limit", code, str(row["status"]), target, LIMIT_TRANSITIONS)
         extra: dict[str, object] = {}
         if target == "active":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"noise limit {code} was drafted by {actor};"
-                " a second person must approve it into force",
+            entity.second_person(
+                row, "created_by", actor, "noise limit", code, "drafted", "approve it into force"
             )
             overlap = _active_overlap(store, row)
             if overlap is not None:

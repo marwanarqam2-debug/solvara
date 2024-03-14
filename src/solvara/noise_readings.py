@@ -240,10 +240,8 @@ def set_reading_status(
         entity.check_transition(
             "noise reading", code, str(row["status"]), target, READING_TRANSITIONS
         )
-        entity.require_second_person(
-            row["created_by"],
-            actor,
-            f"noise reading {code} was recorded by {actor};" " a second person must validate it",
+        entity.second_person(
+            row, "created_by", actor, "noise reading", code, "recorded", "validate it"
         )
         if day < str(row["measured_at"])[:10]:
             raise errors.ValidationError(
@@ -332,17 +330,12 @@ def set_exceedance(
                     code="mitigation_incomplete",
                 )
         if action == "close":
-            entity.require_second_person(
-                row["exceedance_by"],
-                actor,
-                f"exceedance on {code} was mitigated by {actor};" " a second person must close it",
+            entity.second_person(
+                row, "exceedance_by", actor, "exceedance on", code, "mitigated", "close it"
             )
         if action == "waive":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"noise reading {code} was recorded by {actor};"
-                " a second person must waive its exceedance",
+            entity.second_person(
+                row, "created_by", actor, "noise reading", code, "recorded", "waive its exceedance"
             )
         entity.update_row(
             store,

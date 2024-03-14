@@ -321,10 +321,8 @@ def set_wash_status(
         entity.check_transition("mirror wash", code, str(row["status"]), target, WASH_TRANSITIONS)
         extra: dict[str, object] = {}
         if target == "approved":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"mirror wash {code} was drafted by {actor};" " a second person must approve it",
+            entity.second_person(
+                row, "created_by", actor, "mirror wash", code, "drafted", "approve it"
             )
             csp_fields.require_active_field(store, str(row["field_code"]))
             _require_field_free(store, row)

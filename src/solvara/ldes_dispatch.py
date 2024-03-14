@@ -226,11 +226,8 @@ def set_dispatch_status(
         unit = unit_row(store, str(row["unit_code"]))
         extra: dict[str, object] = {}
         if target == "dispatched":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"ldes dispatch {code} was scheduled by {actor};"
-                " a second person must dispatch it",
+            entity.second_person(
+                row, "created_by", actor, "ldes dispatch", code, "scheduled", "dispatch it"
             )
             require_operating_unit(store, str(row["unit_code"]))
             extra.update(dispatched_by=actor, dispatched_at=now_stamp())

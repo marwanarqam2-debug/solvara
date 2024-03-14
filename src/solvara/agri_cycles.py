@@ -200,11 +200,8 @@ def set_cycle_status(
         entity.check_transition("crop cycle", code, str(row["status"]), target, CYCLE_TRANSITIONS)
         extra: dict[str, object] = {}
         if target == "harvested":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"crop cycle {code} was recorded by {actor};"
-                " a second person must record the harvest",
+            entity.second_person(
+                row, "created_by", actor, "crop cycle", code, "recorded", "record the harvest"
             )
             harvested_on = day or parse_day(str(row["expected_harvest_on"])).isoformat()
             if harvested_on < str(row["sown_on"]):

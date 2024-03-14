@@ -258,17 +258,11 @@ def set_drill_status(
                     "result and duration are recorded when conducting," " not at sign-off",
                     code="drill_signoff_fields",
                 )
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"resilience drill {code} was created by {actor};"
-                " a second person must sign it off",
+            entity.second_person(
+                row, "created_by", actor, "resilience drill", code, "created", "sign it off"
             )
-            entity.require_second_person(
-                row["conducted_by"],
-                actor,
-                f"resilience drill {code} was conducted by {actor};"
-                " a second person must sign it off",
+            entity.second_person(
+                row, "conducted_by", actor, "resilience drill", code, "conducted", "sign it off"
             )
             signed = day or today_iso()
             if signed < str(row["conducted_on"]):

@@ -311,11 +311,8 @@ def set_campaign_status(
         )
         extra: dict[str, object] = {}
         if target == "approved":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"cleaning campaign {code} was drafted by {actor};"
-                " a second person must approve it",
+            entity.second_person(
+                row, "created_by", actor, "cleaning campaign", code, "drafted", "approve it"
             )
             if row["robot_id"] is not None:
                 robot = cleaning.robot_row(store, str(row["robot_code"]))
@@ -419,11 +416,8 @@ def _completion_extra(
 
 def _settlement_extra(row: Row, actor: str, day: str | None, code: str) -> dict[str, object]:
     """Second-person settlement confirmation, third hand overall."""
-    entity.require_second_person(
-        row["created_by"],
-        actor,
-        f"cleaning campaign {code} was drafted by {actor};"
-        " a second person must confirm its settlement",
+    entity.second_person(
+        row, "created_by", actor, "cleaning campaign", code, "drafted", "confirm its settlement"
     )
     entity.require_second_person(
         row["completed_by"],

@@ -333,10 +333,8 @@ def set_batch_status(
             )
         extra: dict[str, object] = {}
         if target == "closed":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"eol batch {code} was collected by {actor};" " a second person must close it",
+            entity.second_person(
+                row, "created_by", actor, "eol batch", code, "collected", "close it"
             )
             if day < str(row["retired_on"]):
                 raise errors.ValidationError(

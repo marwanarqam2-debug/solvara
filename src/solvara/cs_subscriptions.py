@@ -251,10 +251,8 @@ def set_subscription_status(
         )
         extra: dict[str, object] = {}
         if target == "active" and row["status"] == "pending":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"subscription {code} was enrolled by {actor}; a second person must activate it",
+            entity.second_person(
+                row, "created_by", actor, "subscription", code, "enrolled", "activate it"
             )
             cs.require_open_garden(store, str(row["garden_code"]))
             _require_verified_subscriber(store, str(row["subscriber_code"]))
@@ -319,10 +317,8 @@ def transfer_subscription(
                 f"subscription {code} is {row['status']}; only an active subscription transfers",
                 code="subscription_not_active",
             )
-        entity.require_second_person(
-            row["created_by"],
-            actor,
-            f"subscription {code} was enrolled by {actor}; a second person must transfer it",
+        entity.second_person(
+            row, "created_by", actor, "subscription", code, "enrolled", "transfer it"
         )
         if day < str(row["starts_on"]) or (row["ends_on"] and day >= str(row["ends_on"])):
             raise errors.ValidationError(

@@ -232,10 +232,8 @@ def set_mitigation_status(
                     f"verified_on {day} precedes completion on {row['completed_on']}",
                     code="verified_before_completed",
                 )
-            entity.require_second_person(
-                row["completed_by"],
-                actor,
-                f"mitigation {code} was completed by {actor};" " a second person must verify it",
+            entity.second_person(
+                row, "completed_by", actor, "mitigation", code, "completed", "verify it"
             )
             extra = {"verified_by": actor, "verified_on": day}
         entity.apply_status_change(

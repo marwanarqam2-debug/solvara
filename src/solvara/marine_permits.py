@@ -191,11 +191,8 @@ def set_permit_status(
                     code="permit_overlap",
                 )
             if row["status"] == "draft":
-                entity.require_second_person(
-                    row["created_by"],
-                    actor,
-                    f"marine permit {code} was recorded by {actor};"
-                    " a second person must approve it",
+                entity.second_person(
+                    row, "created_by", actor, "marine permit", code, "recorded", "approve it"
                 )
                 approved_on = day or str(row["valid_from"])
                 if approved_on > str(row["valid_to"]):

@@ -210,10 +210,8 @@ def set_window_status(
         )
         extra: dict[str, object] = {}
         if target == "closed":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"tidal window {code} was opened by {actor}; a second person must close it",
+            entity.second_person(
+                row, "created_by", actor, "tidal window", code, "opened", "close it"
             )
             if actual_resource_milli is None or actual_energy_wh is None:
                 raise errors.ValidationError(

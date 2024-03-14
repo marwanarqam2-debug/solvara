@@ -184,11 +184,8 @@ def set_contract_status(
             require_live_unit(store, str(row["unit_code"]))
             _check_not_overcommitted(store, row)
             if row["status"] == "draft":
-                entity.require_second_person(
-                    row["created_by"],
-                    actor,
-                    f"ldes contract {code} was drafted by {actor};"
-                    " a second person must approve it",
+                entity.second_person(
+                    row, "created_by", actor, "ldes contract", code, "drafted", "approve it"
                 )
                 if day < str(row["starts_on"]):
                     raise ValidationError(
@@ -344,11 +341,8 @@ def set_augmentation_status(
         unit = unit_row(store, str(row["unit_code"]))
         extra: dict[str, object] = {}
         if target == "approved":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"ldes augmentation {code} was planned by {actor};"
-                " a second person must approve the spend",
+            entity.second_person(
+                row, "created_by", actor, "ldes augmentation", code, "planned", "approve the spend"
             )
             extra = {"approved_by": actor, "approved_on": day}
         if (

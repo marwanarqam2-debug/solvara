@@ -248,11 +248,8 @@ def set_check_status(
         )
         extra: dict[str, object] = {}
         if target == "verified":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"readiness check {code} was recorded by {actor};"
-                " a second person must verify it",
+            entity.second_person(
+                row, "created_by", actor, "readiness check", code, "recorded", "verify it"
             )
             verified = day or today_iso()
             if verified < str(row["checked_on"]):

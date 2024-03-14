@@ -256,11 +256,8 @@ def set_recovery_status(
         entity.check_transition(
             "material recovery", code, str(row["status"]), target, RECOVERY_TRANSITIONS
         )
-        entity.require_second_person(
-            row["created_by"],
-            actor,
-            f"material recovery {code} was recorded by {actor};"
-            f" a second person must mark it {target}",
+        entity.second_person(
+            row, "created_by", actor, "material recovery", code, "recorded", "mark it {target}"
         )
         if day < str(row["recovered_on"]):
             raise errors.ValidationError(

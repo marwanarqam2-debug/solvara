@@ -217,11 +217,8 @@ def set_cert_status(
         entity.check_transition(
             "recycled certificate", code, str(row["status"]), target, CERT_TRANSITIONS
         )
-        entity.require_second_person(
-            row["created_by"],
-            actor,
-            f"recycled certificate {code} was issued by {actor};"
-            f" a second person must mark it {target}",
+        entity.second_person(
+            row, "created_by", actor, "recycled certificate", code, "issued", "mark it {target}"
         )
         if day < str(row["issued_on"]):
             raise errors.ValidationError(

@@ -188,11 +188,14 @@ def set_event_status(
         )
         extra: dict[str, object] = {}
         if target == "occurred":
-            entity.require_second_person(
-                row["created_by"],
+            entity.second_person(
+                row,
+                "created_by",
                 actor,
-                f"flicker event {code} was predicted by {actor};"
-                " a second person must sign off what actually occurred",
+                "flicker event",
+                code,
+                "predicted",
+                "sign off what actually occurred",
             )
             extra = {"actual_minutes": actual_minutes}
         if target == "cancelled":

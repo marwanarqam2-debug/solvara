@@ -250,11 +250,8 @@ def set_dispatch_status(
         )
         extra: dict[str, object] = {}
         if target == "approved":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"thermal dispatch {code} was drafted by {actor};"
-                " a second person must approve it",
+            entity.second_person(
+                row, "created_by", actor, "thermal dispatch", code, "drafted", "approve it"
             )
             _require_no_overlap(store, row)
             extra = {

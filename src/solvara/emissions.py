@@ -157,10 +157,8 @@ def set_entry_status(
     with store.transaction():
         row = entry_row(store, code)
         if target == "verified":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"emissions entry {code} was created by {actor};" " a second person must verify it",
+            entity.second_person(
+                row, "created_by", actor, "emissions entry", code, "created", "verify it"
             )
         entity.apply_status_change(
             store,
