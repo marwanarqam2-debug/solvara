@@ -369,3 +369,22 @@ amount due, never clamped. The same round moved geothermal wells,
 land habitat units and flexibility dispatch allocation into their
 own modules (re-exported) and put the remaining CLI report
 renderers on the shared `headline_lines` helper.
+EV charging network (`ev_hubs.py`, `ev_connectors.py`,
+`ev_tariffs.py`, `ev_roaming.py`, `ev_roaming_settlements.py`,
+`ev_drivers.py`, `ev_reservations.py`, `ev_admission.py`,
+`ev_network_reports.py`, schema v46) layers hubs, connectors,
+tariffs, load management, roaming and drivers over the charger and
+vehicle registers. A hub's assigned charger rating and committed
+live-session load are both judged against its grid connection, and
+an approved load cap tightens that bound over its window; sessions
+are refused rather than throttled on paper. Connectors cap session
+energy and must match the vehicle inlet; EV tariffs snapshot
+band-resolved prices and the session fee at start. Roaming usage is
+keyed by the partner's external reference, verified second-person,
+and gathered into period settlements whose void returns records to
+verified. Driver assignments cannot overlap on either side and the
+licence must cover the window. The same round split vehicles out of
+`ev_fleet.py`, charging sessions out of `cli_ev.py` and session
+admission out of `ev_charging.py`, and put the remaining hand-rolled
+CLI report renderers on the shared `report_lines` helper with a
+shared `ref_fields` pair for entity reference flags.

@@ -5,6 +5,41 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.53.0] - 2023-12-24
+
+### Added
+
+- EV charging and vehicle-to-grid fleet operations (schema v46):
+  charging hubs grouping chargers behind one grid connection with
+  assigned-rating and live-load headroom; charge-point connectors
+  with their own standard, rating and lifecycle, inlet-matched to
+  vehicles and capping session energy; EV tariffs (retail, fleet,
+  roaming) with session fees, export prices and time-of-use bands
+  snapshotted onto sessions; load-management caps approved
+  second-person bounding hub load over their window; connector
+  reservations checked in by the session that uses them; roaming
+  partners with commission, external-reference usage records
+  verified second-person, and period settlements confirmed
+  second-person and paid, whose void returns records to verified;
+  fleet drivers with licence-checked, non-overlapping vehicle
+  assignments and charge cards; battery-health readings with
+  derived state of health verified second-person; and hub, roaming,
+  driver-licence and battery-health reporting that exits 1 on
+  faulted connectors, unverified usage, licence risk or low SoH.
+
+### Changed
+
+- Consolidated duplicated CLI boilerplate: hand-rolled report-line
+  renderers across the EV, community-solar, CSP, agrivoltaics,
+  guarantee, marine and weather command modules now declare through
+  the shared `report_lines` helper, and entity reference flag pairs
+  through a shared `ref_fields` declaration. Split vehicles out of
+  `ev_fleet.py` into `ev_vehicles.py`, charging sessions out of
+  `cli_ev.py` into `cli_ev_charge.py`, session admission out of
+  `ev_charging.py` into `ev_admission.py`, and roaming/driver/
+  reservation commands out of `cli_ev_network.py` into
+  `cli_ev_roaming.py`, all re-exported or registered as before.
+
 ## [0.50.0] - 2023-12-24
 
 ### Added
