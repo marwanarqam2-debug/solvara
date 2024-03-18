@@ -243,15 +243,6 @@ UNCODED_TABLES = frozenset(
         "receipt_lines",
         "pack_lines",
         "cs_bill_credits",
-        "pvm_lines",
-        "pvm_stations",
-        "pvm_batches",
-        "pvm_flash_tests",
-        "pvm_defects",
-        "pvm_certifications",
-        "pvm_shipments",
-        "pvm_claims",
-        "pvm_scorecards",
         "audit_log",
     }
 )
