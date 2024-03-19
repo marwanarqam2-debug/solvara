@@ -56,6 +56,7 @@ from solvara import (
     cli_planning,
     cli_portfolio,
     cli_procurement,
+    cli_pvm,
     cli_recycling,
     cli_recycling_ops,
     cli_reporting,
@@ -142,6 +143,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_tidal.register,
     cli_csp.register,
     cli_community_solar.register,
+    cli_pvm.register,
 )
 
 
@@ -400,6 +402,15 @@ _MUTATING_BY_GROUP: dict[str, tuple[str, ...]] = {
     "cswaitlist": ("add", "status", "accept"),
     "csperiod": ("add", "status"),
     "cscredit": ("apply", "void"),
+    "pvline": ("add", "status"),
+    "pvstation": ("add", "status"),
+    "pvbatch": ("add", "status"),
+    "pvflash": ("add", "status"),
+    "pvdefect": ("add", "status"),
+    "pvcert": ("add", "status"),
+    "pvshipment": ("add", "status"),
+    "pvclaim": ("add", "status"),
+    "pvscorecard": ("add", "status"),
     "user": ("add", "status"),
     "import": ("",),
     "restore": ("",),
