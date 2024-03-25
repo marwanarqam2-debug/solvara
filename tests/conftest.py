@@ -546,3 +546,121 @@ def cs_active_subscription(
     return ok(run, f"cssubscription status {code} active --on {on}", actor="qa.lead")[
         "cs_subscription"
     ]
+
+
+# PV manufacturing factories: a TOPCon line at the seeded site making
+# 100-module batches of 550 W modules, 25-year warranty, 0.5%/yr
+# warranted degradation, flash-tested at ST-FLASH.
+pvm_add_line = entity_factory(
+    ("pvline", "add"),
+    {
+        "--site": "SITE-01",
+        "--name": "LineOne",
+        "--technology": "topcon",
+        "--capacity-modules-per-day": "1000",
+        "--target-yield-percent": "98",
+    },
+    "pvm_line",
+    "LINE-01",
+)
+pvm_add_station = entity_factory(
+    ("pvstation", "add"),
+    {
+        "--line": "LINE-01",
+        "--name": "FlashTester",
+        "--kind": "flash_test",
+        "--sequence": "7",
+        "--throughput-per-hour": "40",
+    },
+    "pvm_station",
+    "ST-FLASH",
+)
+pvm_add_batch = entity_factory(
+    ("pvbatch", "add"),
+    {
+        "--line": "LINE-01",
+        "--model": "SolMax550",
+        "--module-power-w": "550",
+        "--planned-modules": "100",
+        "--warranty-years": "25",
+        "--degradation-percent-per-year": "0.5",
+    },
+    "pvm_batch",
+    "BATCH-01",
+)
+pvm_add_flash = entity_factory(
+    ("pvflash", "add"),
+    {
+        "--batch": "BATCH-01",
+        "--station": "ST-FLASH",
+        "--tested-on": "2026-01-10",
+        "--sample-modules": "100",
+        "--passed-modules": "99",
+        "--failed-modules": "1",
+        "--mean-power-w": "552",
+        "--min-power-w": "545",
+        "--max-power-w": "560",
+    },
+    "pvm_flash_test",
+    "FLASH-01",
+)
+pvm_add_cert = entity_factory(
+    ("pvcert", "add"),
+    {
+        "--batch": "BATCH-01",
+        "--standard": "iec_61215",
+        "--cert-body": "TUV",
+        "--certificate-no": "CERT-2026-01",
+        "--issued-on": "2026-01-01",
+        "--expires-on": "2031-01-01",
+    },
+    "pvm_certification",
+    "CERT-01",
+)
+pvm_add_shipment = entity_factory(
+    ("pvshipment", "add"),
+    {
+        "--batch": "BATCH-01",
+        "--site": "SITE-01",
+        "--modules": "50",
+        "--carrier": "RoadHaul",
+        "--on": "2026-02-01",
+    },
+    "pvm_shipment",
+    "SHIP-01",
+)
+
+
+def pvm_active_line(run: Runner, code: str = "LINE-01", **over: str) -> dict:  # type: ignore[type-arg]
+    pvm_add_line(run, code, **over)
+    return ok(run, f"pvline status {code} active --on 2026-01-01")["pvm_line"]
+
+
+def pvm_active_station(run: Runner, code: str = "ST-FLASH", **over: str) -> dict:  # type: ignore[type-arg]
+    pvm_add_station(run, code, **over)
+    return ok(run, f"pvstation status {code} active")["pvm_station"]
+
+
+def pvm_producing_batch(run: Runner, code: str = "BATCH-01", **over: str) -> dict:  # type: ignore[type-arg]
+    pvm_add_batch(run, code, **over)
+    return ok(run, f"pvbatch status {code} in_production --on 2026-01-05")["pvm_batch"]
+
+
+def pvm_completed_batch(run: Runner, code: str = "BATCH-01") -> dict:  # type: ignore[type-arg]
+    """Active line/station and a batch completed 2026-01-15, 99 passed."""
+    pvm_active_line(run)
+    pvm_active_station(run)
+    pvm_producing_batch(run, code)
+    pvm_add_flash(run, **{"--batch": code})
+    ok(run, "pvflash status FLASH-01 verified --on 2026-01-11", actor="qa.lead")
+    return ok(run, f"pvbatch status {code} completed --on 2026-01-15")["pvm_batch"]
+
+
+def pvm_shipped_batch(run: Runner, code: str = "BATCH-01") -> dict:  # type: ignore[type-arg]
+    """Completed batch, certified, 50 modules delivered to SITE-01."""
+    pvm_completed_batch(run, code)
+    pvm_add_cert(run, **{"--batch": code})
+    ok(run, "pvcert status CERT-01 active --on 2026-01-20", actor="qa.lead")
+    pvm_add_shipment(run, **{"--batch": code})
+    ok(run, "pvshipment status SHIP-01 dispatched --on 2026-02-02")
+    return ok(run, "pvshipment status SHIP-01 delivered --on 2026-02-05")["pvm_shipment"]
