@@ -116,18 +116,23 @@ def test_warranty_claim_and_rma(seeded: Runner) -> None:
     assert claim["warranty_expires_on"] == "2051-01-15"
     # Approval is second-person, amount-capped and needs a remedy.
     assert err_status(
-        seeded, "pvclaim status CLM-01 approved --on 2027-01-10" " --approved-amount-usd 800 --remedy replace"
+        seeded,
+        "pvclaim status CLM-01 approved --on 2027-01-10"
+        " --approved-amount-usd 800 --remedy replace",
     )[1] == ("segregation_of_duties")
     assert (
         err_status(
             seeded,
-            "pvclaim status CLM-01 approved --on 2027-01-10" " --approved-amount-usd 1200 --remedy replace",
+            "pvclaim status CLM-01 approved --on 2027-01-10"
+            " --approved-amount-usd 1200 --remedy replace",
             actor="qa.lead",
         )[1]
         == "approved_over_claimed"
     )
     assert err_status(
-        seeded, "pvclaim status CLM-01 approved --on 2027-01-10" " --approved-amount-usd 800", actor="qa.lead"
+        seeded,
+        "pvclaim status CLM-01 approved --on 2027-01-10" " --approved-amount-usd 800",
+        actor="qa.lead",
     )[1] == ("remedy_required")
     ok(seeded, "pvclaim status CLM-01 under_review")
     approved = ok(
@@ -172,7 +177,8 @@ def test_degradation_claim(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "pvclaim status CLM-01 approved --on 2031-01-25" " --approved-amount-usd 400 --remedy credit",
+            "pvclaim status CLM-01 approved --on 2031-01-25"
+            " --approved-amount-usd 400 --remedy credit",
             actor="qa.lead",
         )
         == "degradation_within_warranty"
@@ -189,7 +195,8 @@ def test_degradation_claim(seeded: Runner) -> None:
     assert breach["excess_loss_bp"] == 150 and breach["degradation_breach"] is True
     ok(
         seeded,
-        "pvclaim status CLM-02 approved --on 2031-01-25 --approved-amount-usd 400" " --remedy credit",
+        "pvclaim status CLM-02 approved --on 2031-01-25 --approved-amount-usd 400"
+        " --remedy credit",
         actor="qa.lead",
     )
     # Credit remedy cannot take an RMA.
