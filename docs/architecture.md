@@ -369,3 +369,29 @@ amount due, never clamped. The same round moved geothermal wells,
 land habitat units and flexibility dispatch allocation into their
 own modules (re-exported) and put the remaining CLI report
 renderers on the shared `headline_lines` helper.
+PV module manufacturing (`pvm_lines.py`, `pvm_batches.py`,
+`pvm_quality.py`, `pvm_shipments.py`, `pvm_claims.py`,
+`pvm_scorecards.py`, `pvm_reports.py`, schema v47) runs the factory
+side of the fleet on the same ledger. A production line carries its
+yield target and its stations hold unique sequence positions, so
+process order is unambiguous and no station promises more than the
+line's daily capacity. A batch completes only on verified flash-test
+coverage of the full plan with no open critical defect — recording
+and verification are segregated, and only verified passes count
+toward yield or shipment availability, so untested or unverified
+modules can never ship. Critical defects force a running batch onto
+QC hold in the same transaction that records them; rework and scrap
+derive from resolved defects. Shipments need a completed batch with
+an active, unexpired certification and promise against the
+verified-passed pool, rejected modules returning to availability.
+Warranty claims are capped by modules shipped to the site, refused
+after the warranty term counted from batch completion, and
+degradation claims are judged against the warranted rate times
+whole years of age, approval second-person and amount-capped, with
+RMA issuance tied to a replace or repair remedy. Supplier
+scorecards grade A-D from exact reject, ppm and on-time inputs.
+The same round consolidated the day-or-today and optional-day idiom
+into `timeutil` helpers, the standard second-person decision guard
+into `entity.second_person`, and split community-solar subscribers
+and CSP reflectivity readings into their own modules, re-exported
+from the originals.

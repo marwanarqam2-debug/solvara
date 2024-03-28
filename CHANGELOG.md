@@ -5,6 +5,39 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.54.0] - 2023-12-24
+
+### Added
+
+- PV module manufacturing quality and warranty (schema v47):
+  production lines with yield targets and ordered process stations
+  (cell sorting, stringer, layup, laminator, framing, junction box,
+  flash test, EL inspection, packing) whose throughput is capped by
+  line capacity; module batches that complete only on verified
+  flash-test coverage of the full plan with no open critical
+  defect; flash-test samples with exact pass/fail arithmetic
+  verified second-person; defect classes with rework/scrap/use-as-is
+  disposition, critical defects forcing QC hold; product
+  certifications (IEC 61215/61730, UL 61730, salt-mist, ammonia,
+  PID) approved second-person; shipments to sites promised against
+  the verified-passed pool of a certified batch; warranty claims
+  and RMA capped by shipped modules and the warranty term, with
+  degradation claims judged against the warranted rate by age and
+  approval second-person and amount-capped; supplier quality
+  scorecards graded A-D from reject rate, defect ppm and on-time
+  delivery; and quality, certification-expiry, warranty and
+  supplier reporting that exits 1 on concern.
+
+### Changed
+
+- Consolidated the day-or-today/optional-day idiom into
+  `timeutil.day_or_today`/`optional_day`/`date_or_today` and the
+  standard second-person decision message into
+  `entity.second_person` (messages and error codes unchanged), and
+  split community-solar subscribers into `cs_subscribers.py` and
+  CSP reflectivity readings into `csp_reflectivity.py`, re-exported
+  from the originals.
+
 ## [0.50.0] - 2023-12-24
 
 ### Added
