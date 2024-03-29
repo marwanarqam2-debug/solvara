@@ -40,6 +40,22 @@ def require_second_person(owner: object, actor: str, message: str) -> None:
         raise ConflictError(message, code="segregation_of_duties")
 
 
+def second_person(
+    row: Row, column: str, actor: str, label: str, code: str, verb: str, action: str
+) -> None:
+    """Second-person guard with the standard decision message.
+
+    ``{label} {code} was {verb} by {actor}; a second person must
+    {action}`` against ``row[column]``: the shape most dated
+    decisions repeated verbatim over six lines.
+    """
+    require_second_person(
+        row[column],
+        actor,
+        f"{label} {code} was {verb} by {actor}; a second person must {action}",
+    )
+
+
 # Join tail from a work order to its asset and site, shared by every
 # select that presents work with its asset/site codes.
 

@@ -22,7 +22,7 @@ from datetime import timedelta
 from solvara import entity, errors, noise, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, parse_day
 
 CHANNELS = ("phone", "email", "letter", "portal", "in_person")
 CATEGORIES = ("noise", "flicker", "both", "other")
@@ -202,7 +202,7 @@ def set_complaint_status(
 ) -> Payload:
     """received -> acknowledged -> investigating -> resolved -> closed."""
     target = validate.require_choice(status, COMPLAINT_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     findings = validate.optional_text(findings, "findings")
     with store.transaction():
         row = complaint_row(store, code)
@@ -231,11 +231,14 @@ def set_complaint_status(
                     "resolving a complaint needs recorded findings",
                     code="findings_required",
                 )
-            entity.require_second_person(
-                row["investigated_by"],
+            entity.second_person(
+                row,
+                "investigated_by",
                 actor,
-                f"complaint {code} was investigated by {actor};"
-                " a second person must sign off its resolution",
+                "complaint",
+                code,
+                "investigated",
+                "sign off its resolution",
             )
             extra = {"findings": findings, "resolved_by": actor, "resolved_on": day}
         elif target == "closed":
@@ -244,10 +247,8 @@ def set_complaint_status(
                     f"closure on {day} precedes resolution on {row['resolved_on']}",
                     code="complaint_out_of_order",
                 )
-            entity.require_second_person(
-                row["resolved_by"],
-                actor,
-                f"complaint {code} was resolved by {actor};" " a second person must close it",
+            entity.second_person(
+                row, "resolved_by", actor, "complaint", code, "resolved", "close it"
             )
             open_mitigation = store.fetch_one(
                 "SELECT code FROM mitigation_actions WHERE complaint_id = ?"
@@ -268,11 +269,7 @@ def set_complaint_status(
                     "rejecting a complaint needs findings stating why",
                     code="findings_required",
                 )
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"complaint {code} was logged by {actor};" " a second person must reject it",
-            )
+            entity.second_person(row, "created_by", actor, "complaint", code, "logged", "reject it")
             extra = {"findings": findings}
         entity.apply_status_change(
             store,

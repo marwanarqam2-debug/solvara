@@ -15,7 +15,7 @@ from __future__ import annotations
 from solvara import entity, errors, marine, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import parse_day
+from solvara.timeutil import optional_day, parse_day
 from solvara.units import format_cents, ratio_bp, require_non_negative, require_positive
 
 CHARTER_KINDS = ("time", "voyage", "bareboat")
@@ -197,16 +197,14 @@ def set_charter_status(
     ``settled`` is a third hand freezing the derived hire amount.
     """
     target = validate.require_choice(status, CHARTER_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else None
+    day = optional_day(on, "on")
     with store.transaction():
         row = charter_row(store, code)
         entity.check_transition("charter", code, str(row["status"]), target, CHARTER_TRANSITIONS)
         extra: dict[str, object] = {}
         if target == "active" and row["status"] == "draft":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"charter {code} was recorded by {actor};" " a second person must approve it",
+            entity.second_person(
+                row, "created_by", actor, "charter", code, "recorded", "approve it"
             )
             if row["vessel_status"] != "active":
                 raise errors.ConflictError(
@@ -251,11 +249,7 @@ def set_charter_status(
                 )
             extra = {"completed_on": completed_on, "offhire_days": offhire}
         elif target == "settled":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"charter {code} was recorded by {actor};" " a second person must settle it",
-            )
+            entity.second_person(row, "created_by", actor, "charter", code, "recorded", "settle it")
             entity.require_second_person(
                 row["approved_by"],
                 actor,

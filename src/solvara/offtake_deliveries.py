@@ -229,11 +229,8 @@ def cancel_delivery(store: Store, actor: str, code: str) -> Payload:
     with store.transaction():
         row = delivery_row(store, code)
         if row["status"] == "delivered":
-            entity.require_second_person(
-                row["delivered_by"],
-                actor,
-                f"offtake delivery {code} was delivered by {actor};"
-                " a second person must cancel it",
+            entity.second_person(
+                row, "delivered_by", actor, "offtake delivery", code, "delivered", "cancel it"
             )
             storage = hydrogen_storage.storage_row(store, str(row["storage_code"]))
             hydrogen_storage.adjust_inventory(

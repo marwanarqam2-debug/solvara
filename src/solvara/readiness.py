@@ -22,7 +22,7 @@ from solvara import blackstart, entity, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import optional_day, parse_day, today_iso
 from solvara.units import format_kwh, require_bp, require_non_negative
 
 CHECK_STATUSES = ("recorded", "verified", "void")
@@ -240,7 +240,7 @@ def set_check_status(
 ) -> Payload:
     """recorded -> verified (second person) -> void."""
     target = validate.require_choice(status, CHECK_STATUSES, "status")
-    day = parse_day(on, "verified_on").isoformat() if on else None
+    day = optional_day(on, "verified_on")
     with store.transaction():
         row = check_row(store, code)
         entity.check_transition(
@@ -248,13 +248,10 @@ def set_check_status(
         )
         extra: dict[str, object] = {}
         if target == "verified":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"readiness check {code} was recorded by {actor};"
-                " a second person must verify it",
+            entity.second_person(
+                row, "created_by", actor, "readiness check", code, "recorded", "verify it"
             )
-            verified = day or now_utc().date().isoformat()
+            verified = day or today_iso()
             if verified < str(row["checked_on"]):
                 raise ValidationError(
                     f"verified_on {verified} precedes checked_on" f" {row['checked_on']}",

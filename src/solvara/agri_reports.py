@@ -16,7 +16,7 @@ from solvara import agri_cycles, agri_revenue, entity, sites, validate
 from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import parse_day
+from solvara.timeutil import optional_day, parse_day
 from solvara.units import format_cents, format_milliunits, half_up_div, mean_int, ratio_bp
 
 _PLOT_WHERE = " WHERE (? IS NULL OR sites.code = ?)" " AND (? IS NULL OR dual_use_plots.code = ?)"
@@ -218,8 +218,8 @@ def water_report(
     to_on: str | None = None,
 ) -> Payload:
     """Verified soil moisture and irrigation/rainfall totals per plot."""
-    start = parse_day(from_on, "from").isoformat() if from_on else None
-    end = parse_day(to_on, "to").isoformat() if to_on else None
+    start = optional_day(from_on, "from")
+    end = optional_day(to_on, "to")
     if start and end and end < start:
         raise ValidationError(f"to {end} precedes from {start}", code="bad_period")
     params = _plot_params(store, site_code, plot_code)

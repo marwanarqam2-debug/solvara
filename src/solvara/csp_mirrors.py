@@ -33,7 +33,7 @@ from solvara.csp_reflectivity import reading_row as reading_row
 from solvara.csp_reflectivity import set_reading_status as set_reading_status
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import parse_day
+from solvara.timeutil import optional_day, parse_day
 from solvara.units import (
     format_cents,
     format_milliunits,
@@ -287,16 +287,14 @@ def set_wash_status(
     """draft -> approved (2nd person) -> in_progress -> completed
     (actuals recorded), or cancelled."""
     target = validate.require_choice(status, WASH_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else None
+    day = optional_day(on, "on")
     with store.transaction():
         row = wash_row(store, code)
         entity.check_transition("mirror wash", code, str(row["status"]), target, WASH_TRANSITIONS)
         extra: dict[str, object] = {}
         if target == "approved":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"mirror wash {code} was drafted by {actor};" " a second person must approve it",
+            entity.second_person(
+                row, "created_by", actor, "mirror wash", code, "drafted", "approve it"
             )
             csp_fields.require_active_field(store, str(row["field_code"]))
             _require_field_free(store, row)

@@ -24,7 +24,13 @@ from solvara import entity, islanding, sites, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_day, parse_instant
+from solvara.timeutil import (
+    format_instant,
+    now_utc,
+    optional_day,
+    parse_instant,
+    today_iso,
+)
 
 TRIGGER_KINDS = (
     "total_blackout",
@@ -284,7 +290,7 @@ def set_sequence_status(
 ) -> Payload:
     """draft -> approved (second person) -> active -> completed/aborted."""
     target = validate.require_choice(status, SEQUENCE_STATUSES, "status")
-    day = parse_day(on, "approved_on").isoformat() if on else None
+    day = optional_day(on, "approved_on")
     moment = format_instant(parse_instant(at, "at")) if at else format_instant(now_utc())
     with store.transaction():
         row = sequence_row(store, code)
@@ -293,16 +299,13 @@ def set_sequence_status(
         )
         extra: dict[str, object] = {}
         if target == "approved":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"restoration sequence {code} was drafted by {actor};"
-                " a second person must approve it",
+            entity.second_person(
+                row, "created_by", actor, "restoration sequence", code, "drafted", "approve it"
             )
             _require_approvable(store, row)
             extra = {
                 "approved_by": actor,
-                "approved_on": day or now_utc().date().isoformat(),
+                "approved_on": day or today_iso(),
             }
         elif target == "active":
             _require_approvable(store, row)

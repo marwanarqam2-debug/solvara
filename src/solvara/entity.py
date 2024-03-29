@@ -70,6 +70,9 @@ from solvara.entity_lifecycle import (
     require_status_change as require_status_change,
 )
 from solvara.entity_lifecycle import (
+    second_person as second_person,
+)
+from solvara.entity_lifecycle import (
     set_status as set_status,
 )
 from solvara.entity_lifecycle import (

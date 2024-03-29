@@ -2898,6 +2898,109 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
 - `dhseasonplan status CODE draft|approved|locked [--on DATE]` —
   approval is second-person and refuses a forecast peak beyond the
   servable peak.
+## PV module manufacturing quality and warranty
+
+- `pvline add CODE --site SITE --name NAME --technology TECH
+  --capacity-modules-per-day N --target-yield-percent PCT` — TECH is
+  mono_perc, topcon, hjt, backcontact or thin_film.
+- `pvline list [--site SITE] [--status STATUS] [--technology TECH]`,
+  `pvline show CODE` — verified yield against target included.
+- `pvline status CODE draft|active|suspended|retired [--on DATE]` —
+  retirement is refused while a batch is in production or on QC hold.
+- `pvline report [--site SITE] [--as-of DATE]` — line yield, batch
+  quality and open defects by class; exits `1` on a line below its
+  yield target, open critical defects or scrap above 5% of plan.
+- `pvstation add CODE --line CODE --name NAME --kind KIND
+  --sequence N --throughput-per-hour N` — KIND is cell_sorting,
+  stringer, layup, laminator, framing, junction_box, flash_test,
+  el_inspection or packing; sequence is unique among live stations
+  and hourly throughput may not exceed line capacity over 24 hours.
+- `pvstation list [--line CODE] [--kind KIND] [--status STATUS]`,
+  `pvstation show CODE`.
+- `pvstation status CODE planned|active|maintenance|retired` —
+  retirement is refused with open defects at the station.
+- `pvbatch add CODE --line CODE --model MODEL --module-power-w W
+  --planned-modules N --warranty-years N
+  --degradation-percent-per-year PCT`.
+- `pvbatch list [--line CODE] [--status STATUS] [--model MODEL]`,
+  `pvbatch show CODE` — tested/passed, yield, rework, scrap,
+  shipped and available modules included.
+- `pvbatch status CODE
+  planned|in_production|qc_hold|completed|shipped|closed|cancelled
+  [--on DATE]` — starting needs an active line; completing needs
+  verified flash coverage of the full plan and no open critical
+  defect.
+- `pvflash add CODE --batch CODE --station CODE --tested-on DATE
+  --sample-modules N --passed-modules N --failed-modules N
+  --mean-power-w W --min-power-w W --max-power-w W` — passed plus
+  failed equals the sample exactly and mean power sits inside the
+  measured range.
+- `pvflash list [--batch CODE] [--station CODE] [--status STATUS]`,
+  `pvflash show CODE`.
+- `pvflash status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person; only verified tests count toward
+  yield, completion and shipment availability.
+- `pvdefect add CODE --batch CODE [--station CODE]
+  --defect-class CLASS --severity minor|major|critical
+  --quantity N --disposition rework|scrap|use_as_is|return_to_supplier
+  --detected-on DATE` — a critical defect places a running batch on
+  QC hold.
+- `pvdefect list [--batch CODE] [--station CODE]
+  [--defect-class CLASS] [--severity SEVERITY] [--status STATUS]`,
+  `pvdefect show CODE`.
+- `pvdefect status CODE open|contained|resolved|closed [--on DATE]`
+  — resolution is second-person; rework and scrap totals derive
+  from resolved defects.
+- `pvcert add CODE --batch CODE --standard STANDARD --cert-body NAME
+  --certificate-no NO --issued-on DATE --expires-on DATE` —
+  STANDARD is iec_61215, iec_61730, ul_61730, iec_61701, iec_62716,
+  iec_62804 or iec_61215_2.
+- `pvcert list [--batch CODE] [--standard STANDARD]
+  [--status STATUS]`, `pvcert show CODE`.
+- `pvcert status CODE draft|active|suspended|expired|withdrawn
+  [--on DATE]` — approval is second-person and refused after expiry.
+- `pvcert report [--as-of DATE] [--within-days N]` — live
+  certifications expired or expiring within the horizon; exits `1`
+  when any are.
+- `pvshipment add CODE --batch CODE --site SITE --modules N
+  --carrier NAME [--on DATE]` — needs a completed batch with an
+  active certification and enough verified-passed modules not
+  already promised.
+- `pvshipment list [--batch CODE] [--site SITE] [--status STATUS]`,
+  `pvshipment show CODE`.
+- `pvshipment status CODE
+  planned|dispatched|in_transit|delivered|rejected|cancelled
+  [--on DATE]` — dispatch marks the batch shipped; rejected modules
+  return to the available pool.
+- `pvclaim add CODE --batch CODE --site SITE [--shipment CODE]
+  --claim-type TYPE --modules-affected N --reported-on DATE
+  [--measured-loss-percent PCT] --claim-amount-usd AMOUNT` — TYPE is
+  product_warranty, performance_degradation, shipping_damage,
+  connector, fire_safety or other; affected modules may not exceed
+  those shipped to the site and the warranty term is enforced.
+- `pvclaim list [--batch CODE] [--site SITE] [--claim-type TYPE]
+  [--status STATUS]`, `pvclaim show CODE` — warranty expiry,
+  warranted degradation and excess loss included.
+- `pvclaim status CODE
+  submitted|under_review|approved|rejected|rma_issued|replaced|closed
+  [--on DATE] [--approved-amount-usd AMOUNT] [--remedy REMEDY]
+  [--rma-code CODE]` — approval is second-person, amount-capped and
+  fixes the remedy; degradation inside the warranted rate cannot be
+  approved; RMA needs a replace or repair remedy.
+- `pvclaim report [--site SITE] [--as-of DATE]` — claim ageing,
+  approval money and degradation breaches; exits `1` on undecided
+  claims older than 30 days or open breaches.
+- `pvscorecard add CODE --supplier CODE --period YYYY-MM
+  --lots-received N --lots-rejected N --defect-ppm N
+  --on-time-percent PCT` — one card per supplier per month, grade
+  A-D derived from reject rate, ppm and on-time delivery.
+- `pvscorecard list [--supplier CODE] [--period YYYY-MM]
+  [--status STATUS]`, `pvscorecard show CODE`.
+- `pvscorecard status CODE draft|confirmed|locked [--on DATE]` —
+  confirmation is second-person.
+- `pvscorecard report [--supplier CODE] [--as-of DATE]` — latest
+  confirmed grade per supplier; exits `1` while any supplier is
+  graded C or D.
 
 ## Reports, transfer, health, users
 

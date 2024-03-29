@@ -16,7 +16,7 @@ from datetime import date
 from solvara import entity, geo_monitoring, geothermal, sites
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today
 from solvara.units import format_cents, format_kwh, half_up_div, ratio_bp, require_bp
 
 DEFAULT_DECLINE_THRESHOLD_BP = 500
@@ -194,7 +194,7 @@ def summary_report(
     store: Store, *, site_code: str | None = None, as_of: str | None = None
 ) -> Payload:
     sites.require_site_filter(store, site_code)
-    day = parse_day(as_of, "as_of").isoformat() if as_of else now_utc().date().isoformat()
+    day = day_or_today(as_of, "as_of")
     params = (site_code, site_code)
     plants = store.fetch_all(
         "SELECT geo_plants.status, COUNT(*) AS n FROM geo_plants"

@@ -23,7 +23,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, optional_stamp, parse_day, parse_instant
+from solvara.timeutil import format_instant, optional_day, optional_stamp, parse_instant
 from solvara.units import format_milliunits, require_positive
 from solvara.validate import choice_filter, optional_code
 
@@ -110,7 +110,7 @@ def add_station(
             "sample interval exceeds one day; weather is sub-daily data",
             code="interval_too_long",
         )
-    installed = parse_day(installed_on, "installed_on").isoformat() if installed_on else None
+    installed = optional_day(installed_on, "installed_on")
     note = validate.optional_text(note, "note")
     with store.transaction():
         site = get_site_row(store, site_code)

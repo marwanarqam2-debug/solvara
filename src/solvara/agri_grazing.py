@@ -11,7 +11,7 @@ from solvara import agri_ops, agrivoltaics, entity, errors, land_ops, validate
 from solvara.agri_ops import ROTATION_STATUSES, ROTATION_TRANSITIONS, STOCKING_CAPS_MILLI
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import parse_day
+from solvara.timeutil import optional_day, parse_day
 from solvara.units import half_up_div, require_positive
 
 _ROTATION_SPEC: entity.Spec = (
@@ -157,7 +157,7 @@ def set_rotation_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, ROTATION_STATUSES, "status")
-    day = parse_day(on, "completed_on").isoformat() if on else None
+    day = optional_day(on, "completed_on")
     with store.transaction():
         row = rotation_row(store, code)
         entity.check_transition(

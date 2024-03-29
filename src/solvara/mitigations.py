@@ -18,7 +18,7 @@ from __future__ import annotations
 from solvara import complaints, entity, errors, noise, noise_readings, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, parse_day
 from solvara.units import format_cents
 
 ACTION_TYPES = (
@@ -212,7 +212,7 @@ def set_mitigation_status(
 ) -> Payload:
     """planned -> in_progress -> completed -> verified (second person)."""
     target = validate.require_choice(status, MITIGATION_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     with store.transaction():
         row = mitigation_row(store, code)
         entity.check_transition(
@@ -232,10 +232,8 @@ def set_mitigation_status(
                     f"verified_on {day} precedes completion on {row['completed_on']}",
                     code="verified_before_completed",
                 )
-            entity.require_second_person(
-                row["completed_by"],
-                actor,
-                f"mitigation {code} was completed by {actor};" " a second person must verify it",
+            entity.second_person(
+                row, "completed_by", actor, "mitigation", code, "completed", "verify it"
             )
             extra = {"verified_by": actor, "verified_on": day}
         entity.apply_status_change(

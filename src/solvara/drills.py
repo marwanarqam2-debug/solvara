@@ -19,7 +19,7 @@ from solvara import entity, islanding, restoration, sites, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import optional_day, parse_day, today_iso
 
 DRILL_KINDS = ("black_start", "islanding", "load_shed", "restoration", "tabletop")
 DRILL_RESULTS = ("pending", "pass", "fail", "partial")
@@ -219,7 +219,7 @@ def set_drill_status(
 ) -> Payload:
     """scheduled -> conducted (result) -> signed_off (second person)."""
     target = validate.require_choice(status, DRILL_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else None
+    day = optional_day(on, "on")
     outcome = (
         validate.require_choice(result, DRILL_RESULTS, "result") if result is not None else None
     )
@@ -240,7 +240,7 @@ def set_drill_status(
                     "duration_minutes must be 1..10080",
                     code="duration_out_of_range",
                 )
-            conducted = day or now_utc().date().isoformat()
+            conducted = day or today_iso()
             if conducted < str(row["scheduled_on"]):
                 raise ValidationError(
                     f"conducted_on {conducted} precedes scheduled_on" f" {row['scheduled_on']}",
@@ -258,19 +258,13 @@ def set_drill_status(
                     "result and duration are recorded when conducting," " not at sign-off",
                     code="drill_signoff_fields",
                 )
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"resilience drill {code} was created by {actor};"
-                " a second person must sign it off",
+            entity.second_person(
+                row, "created_by", actor, "resilience drill", code, "created", "sign it off"
             )
-            entity.require_second_person(
-                row["conducted_by"],
-                actor,
-                f"resilience drill {code} was conducted by {actor};"
-                " a second person must sign it off",
+            entity.second_person(
+                row, "conducted_by", actor, "resilience drill", code, "conducted", "sign it off"
             )
-            signed = day or now_utc().date().isoformat()
+            signed = day or today_iso()
             if signed < str(row["conducted_on"]):
                 raise ValidationError(
                     f"signed_off_on {signed} precedes conducted_on" f" {row['conducted_on']}",

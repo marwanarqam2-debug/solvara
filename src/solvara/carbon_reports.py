@@ -17,7 +17,7 @@ from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.sites import check_site_filter, require_site_filter
 from solvara.store import Store
-from solvara.timeutil import parse_day, parse_month
+from solvara.timeutil import optional_day, parse_day, parse_month
 from solvara.units import format_milliunits, ratio_bp
 
 
@@ -201,8 +201,8 @@ def ledger_export(
     """Chronological transfer/retirement ledger for export/audit."""
     if project_code is not None:
         carbon.project_row(store, project_code)
-    start = parse_day(from_on, "from").isoformat() if from_on else None
-    end = parse_day(to_on, "to").isoformat() if to_on else None
+    start = optional_day(from_on, "from")
+    end = optional_day(to_on, "to")
     if start and end and end < start:
         raise ValidationError("to must not precede from", code="bad_period")
     entries: list[Payload] = []

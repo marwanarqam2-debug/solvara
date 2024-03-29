@@ -19,7 +19,7 @@ from solvara.recycling import CLOSE_TOLERANCE_BP, batch_input_grams, mass_balanc
 from solvara.recycling_batches import batch_row
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, parse_day
 from solvara.units import format_kg, ratio_bp
 
 CERT_STATUSES = ("issued", "verified", "revoked")
@@ -210,18 +210,15 @@ def set_cert_status(
 ) -> Payload:
     """issued -> verified -> revoked; both moves second-person."""
     target = validate.require_choice(status, CERT_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     reason = validate.optional_text(reason, "reason")
     with store.transaction():
         row = cert_row(store, code)
         entity.check_transition(
             "recycled certificate", code, str(row["status"]), target, CERT_TRANSITIONS
         )
-        entity.require_second_person(
-            row["created_by"],
-            actor,
-            f"recycled certificate {code} was issued by {actor};"
-            f" a second person must mark it {target}",
+        entity.second_person(
+            row, "created_by", actor, "recycled certificate", code, "issued", "mark it {target}"
         )
         if day < str(row["issued_on"]):
             raise errors.ValidationError(

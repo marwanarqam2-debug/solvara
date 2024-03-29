@@ -16,7 +16,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.insurance import net_committed_cents, policy_row
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_stamp, parse_day
+from solvara.timeutil import now_stamp, optional_day, parse_day
 from solvara.units import require_positive
 
 CLAIM_STATUSES = ("draft", "submitted", "approved", "rejected", "settled", "withdrawn")
@@ -251,7 +251,7 @@ def _close_claim(
 
 
 def settle_claim(store: Store, actor: str, code: str, *, on: str | None = None) -> Payload:
-    settled_on = parse_day(on, "on").isoformat() if on else None
+    settled_on = optional_day(on, "on")
     return _close_claim(
         store, actor, code, target="settled", allowed_from=("approved",), settled_on=settled_on
     )

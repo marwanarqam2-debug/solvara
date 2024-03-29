@@ -21,7 +21,7 @@ from solvara import entity, sites
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, parse_day
 from solvara.units import format_cents, ratio_bp, require_positive
 from solvara.validate import (
     choice_filter,
@@ -341,7 +341,7 @@ def set_grant_status(
     cap because the money was committed at approval.
     """
     target = require_choice(status, GRANT_STATUSES, "status")
-    day = parse_day(on, "decided_on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "decided_on")
     with store.transaction():
         row = grant_row(store, code)
         entity.check_transition(
@@ -349,11 +349,8 @@ def set_grant_status(
         )
         extra: dict[str, object] = {}
         if target in ("approved", "rejected"):
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"community grant {code} was applied for by {actor};"
-                " a second person must decide it",
+            entity.second_person(
+                row, "created_by", actor, "community grant", code, "applied for", "decide it"
             )
             if day < str(row["application_on"]):
                 raise ValidationError(

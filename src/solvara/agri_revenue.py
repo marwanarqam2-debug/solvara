@@ -17,7 +17,7 @@ from __future__ import annotations
 from solvara import agrivoltaics, entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import parse_day
+from solvara.timeutil import optional_day, parse_day
 from solvara.units import half_up_div, require_non_negative
 
 SHARE_STATUSES = ("draft", "confirmed", "settled", "void")
@@ -166,7 +166,7 @@ def set_share_status(
 ) -> Payload:
     """draft -> confirmed (second person) -> settled (third hand)."""
     target = validate.require_choice(status, SHARE_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else None
+    day = optional_day(on, "on")
     with store.transaction():
         row = share_row(store, code)
         entity.check_transition(
@@ -174,11 +174,14 @@ def set_share_status(
         )
         extra: dict[str, object] = {}
         if target == "confirmed":
-            entity.require_second_person(
-                row["created_by"],
+            entity.second_person(
+                row,
+                "created_by",
                 actor,
-                f"revenue share {code} was recorded by {actor};"
-                " a second person must confirm the settlement",
+                "revenue share",
+                code,
+                "recorded",
+                "confirm the settlement",
             )
             confirmed_on = day or str(row["period_end"])
             if confirmed_on < str(row["period_end"]):
@@ -188,10 +191,8 @@ def set_share_status(
                 )
             extra = {"confirmed_by": actor, "confirmed_on": confirmed_on}
         if target == "settled":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"revenue share {code} was recorded by {actor};" " a second person must settle it",
+            entity.second_person(
+                row, "created_by", actor, "revenue share", code, "recorded", "settle it"
             )
             entity.require_second_person(
                 row["confirmed_by"],

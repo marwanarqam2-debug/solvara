@@ -23,7 +23,7 @@ from solvara import entity, sites, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import parse_day
+from solvara.timeutil import optional_day
 from solvara.units import half_up_div, require_bp, require_positive
 
 KINDS = ("thermal", "compressed_air", "gravity", "liquid_air", "pumped_hydro", "other")
@@ -268,9 +268,7 @@ def add_unit(
             )
     if stored_wh < 0:
         raise ValidationError("stored energy must not be negative", code="negative_value")
-    commissioned = (
-        parse_day(commissioned_on, "commissioned_on").isoformat() if commissioned_on else None
-    )
+    commissioned = optional_day(commissioned_on, "commissioned_on")
     note = validate.optional_text(note, "note")
     probe = {
         "code": code,
@@ -317,9 +315,7 @@ def set_unit_status(
     store: Store, actor: str, code: str, status: str, *, commissioned_on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, STATUSES, "status")
-    commissioned = (
-        parse_day(commissioned_on, "commissioned_on").isoformat() if commissioned_on else None
-    )
+    commissioned = optional_day(commissioned_on, "commissioned_on")
 
     def guard(row: Row) -> None:
         if target == "operating" and not (commissioned or row["commissioned_on"]):

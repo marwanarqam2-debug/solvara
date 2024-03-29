@@ -15,7 +15,7 @@ from solvara import community_solar as cs
 from solvara import cs_subscriptions, entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, parse_day
 from solvara.units import require_positive
 
 WAITLIST_STATUSES = ("waiting", "offered", "accepted", "declined", "expired", "withdrawn")
@@ -168,7 +168,7 @@ def set_waitlist_status(
             "accept an offer with the accept command so a subscription is created",
             code="use_accept_command",
         )
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     with store.transaction():
         row = waitlist_row(store, code)
         entity.check_transition(
@@ -258,7 +258,7 @@ def accept_waitlist(
     on: str | None = None,
 ) -> Payload:
     """Accept an unexpired offer, creating the pending subscription."""
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     with store.transaction():
         row = waitlist_row(store, code)
         if row["status"] != "offered":

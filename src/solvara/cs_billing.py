@@ -22,7 +22,7 @@ from solvara import community_solar as cs
 from solvara import entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_stamp, now_utc, parse_day
+from solvara.timeutil import day_or_today, now_stamp, parse_day
 from solvara.units import (
     energy_value_cents,
     half_up_div,
@@ -278,7 +278,7 @@ def set_period_status(
 ) -> Payload:
     """draft -> confirmed (2nd) -> allocated (3rd) -> settled (4th hand)."""
     target = validate.require_choice(status, PERIOD_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     with store.transaction():
         row = period_row(store, code)
         entity.check_transition(
@@ -286,11 +286,7 @@ def set_period_status(
         )
         extra: dict[str, object] = {}
         if target == "confirmed":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"period {code} was recorded by {actor}; a second person must confirm it",
-            )
+            entity.second_person(row, "created_by", actor, "period", code, "recorded", "confirm it")
             if day < str(row["period_end"]):
                 raise errors.ValidationError(
                     f"confirmed_on {day} precedes period_end {row['period_end']}",

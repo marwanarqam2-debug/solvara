@@ -17,7 +17,7 @@ from solvara.recycling import batch_input_grams
 from solvara.recycling_batches import batch_row
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, parse_day, today_iso
 from solvara.units import format_kg, ratio_bp, require_positive
 
 HAZARD_CLASSES = (
@@ -88,7 +88,7 @@ def present_hazard(store: Store, row: Row) -> Payload:
     presented["contract_licensed"] = (
         bool(row["contract_licensed"]) if row["contract_licensed"] is not None else None
     )
-    end = row["closed_on"] or now_utc().date().isoformat()
+    end = row["closed_on"] or today_iso()
     presented["storage_days"] = (parse_day(str(end)) - parse_day(str(row["identified_on"]))).days
     return presented
 
@@ -209,7 +209,7 @@ def set_hazard_status(
     certificate reference.
     """
     target = validate.require_choice(status, HAZARD_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     disposal_ref = validate.optional_text(disposal_ref, "disposal_ref", max_len=80)
     with store.transaction():
         row = hazard_row(store, code)
@@ -231,11 +231,8 @@ def set_hazard_status(
                     code="contract_not_hazardous_licensed",
                 )
         if target in ("treated", "disposed"):
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"hazardous lot {code} was identified by {actor};"
-                f" a second person must mark it {target}",
+            entity.second_person(
+                row, "created_by", actor, "hazardous lot", code, "identified", "mark it {target}"
             )
             if day < str(row["identified_on"]):
                 raise errors.ValidationError(

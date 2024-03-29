@@ -28,7 +28,7 @@ from __future__ import annotations
 from solvara import csp, csp_thermal, entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, parse_day, parse_instant, period_seconds
+from solvara.timeutil import format_instant, optional_day, parse_instant, period_seconds
 from solvara.units import format_kwh, ratio_bp, require_non_negative, require_positive
 
 DISPATCH_MODES = ("charge", "discharge")
@@ -242,7 +242,7 @@ def set_dispatch_status(
     """draft -> approved (2nd person) -> executed (3rd hand; applies
     the stored-energy move) or cancelled."""
     target = validate.require_choice(status, DISPATCH_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else None
+    day = optional_day(on, "on")
     with store.transaction():
         row = dispatch_row(store, code)
         entity.check_transition(
@@ -250,11 +250,8 @@ def set_dispatch_status(
         )
         extra: dict[str, object] = {}
         if target == "approved":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"thermal dispatch {code} was drafted by {actor};"
-                " a second person must approve it",
+            entity.second_person(
+                row, "created_by", actor, "thermal dispatch", code, "drafted", "approve it"
             )
             _require_no_overlap(store, row)
             extra = {

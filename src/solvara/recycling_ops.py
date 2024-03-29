@@ -24,7 +24,7 @@ from solvara.recycling import MATERIALS, batch_input_grams, mass_balance
 from solvara.recycling_batches import batch_row
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, parse_day
 from solvara.units import (
     format_cents,
     format_kg,
@@ -250,17 +250,14 @@ def set_recovery_status(
 ) -> Payload:
     """recorded -> verified/rejected, both second-person decisions."""
     target = validate.require_choice(status, RECOVERY_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     with store.transaction():
         row = recovery_row(store, code)
         entity.check_transition(
             "material recovery", code, str(row["status"]), target, RECOVERY_TRANSITIONS
         )
-        entity.require_second_person(
-            row["created_by"],
-            actor,
-            f"material recovery {code} was recorded by {actor};"
-            f" a second person must mark it {target}",
+        entity.second_person(
+            row, "created_by", actor, "material recovery", code, "recorded", "mark it {target}"
         )
         if day < str(row["recovered_on"]):
             raise errors.ValidationError(

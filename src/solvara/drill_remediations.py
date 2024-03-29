@@ -13,7 +13,7 @@ from solvara.drills import drill_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import optional_day, parse_day, today_iso
 
 REMEDIATION_SEVERITIES = ("minor", "major", "critical")
 REMEDIATION_STATUSES = ("open", "in_progress", "completed", "waived")
@@ -156,7 +156,7 @@ def set_remediation_status(
 ) -> Payload:
     """open -> in_progress -> completed/waived (second person)."""
     target = validate.require_choice(status, REMEDIATION_STATUSES, "status")
-    day = parse_day(on, "closed_on").isoformat() if on else None
+    day = optional_day(on, "closed_on")
     with store.transaction():
         row = remediation_row(store, code)
         entity.check_transition(
@@ -168,10 +168,8 @@ def set_remediation_status(
         )
         extra: dict[str, object] = {}
         if target in ("completed", "waived"):
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"drill remediation {code} was raised by {actor};" " a second person must close it",
+            entity.second_person(
+                row, "created_by", actor, "drill remediation", code, "raised", "close it"
             )
             if target == "waived" and row["severity"] == "critical":
                 raise ConflictError(
@@ -180,7 +178,7 @@ def set_remediation_status(
                 )
             extra = {
                 "closed_by": actor,
-                "closed_on": day or now_utc().date().isoformat(),
+                "closed_on": day or today_iso(),
             }
         entity.apply_status_change(
             store,

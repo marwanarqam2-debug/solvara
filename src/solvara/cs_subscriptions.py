@@ -22,7 +22,7 @@ from solvara import community_solar as cs
 from solvara import entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, parse_day
 from solvara.units import ratio_bp, require_positive
 
 SUBSCRIPTION_STATUSES = ("pending", "active", "suspended", "churned", "transferred", "cancelled")
@@ -242,7 +242,7 @@ def set_subscription_status(
 ) -> Payload:
     """pending -> active (second person) / cancelled; churn is dated."""
     target = validate.require_choice(status, SUBSCRIPTION_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     reason = validate.optional_text(reason, "reason")
     with store.transaction():
         row = subscription_row(store, code)
@@ -251,10 +251,8 @@ def set_subscription_status(
         )
         extra: dict[str, object] = {}
         if target == "active" and row["status"] == "pending":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"subscription {code} was enrolled by {actor}; a second person must activate it",
+            entity.second_person(
+                row, "created_by", actor, "subscription", code, "enrolled", "activate it"
             )
             cs.require_open_garden(store, str(row["garden_code"]))
             _require_verified_subscriber(store, str(row["subscriber_code"]))
@@ -310,7 +308,7 @@ def transfer_subscription(
 ) -> Payload:
     """Move an active subscription to another verified subscriber."""
     new_code = validate.require_code(new_code, "new_code")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     reason = validate.optional_text(reason, "reason") or f"transferred to {to_subscriber_code}"
     with store.transaction():
         row = subscription_row(store, code)
@@ -319,10 +317,8 @@ def transfer_subscription(
                 f"subscription {code} is {row['status']}; only an active subscription transfers",
                 code="subscription_not_active",
             )
-        entity.require_second_person(
-            row["created_by"],
-            actor,
-            f"subscription {code} was enrolled by {actor}; a second person must transfer it",
+        entity.second_person(
+            row, "created_by", actor, "subscription", code, "enrolled", "transfer it"
         )
         if day < str(row["starts_on"]) or (row["ends_on"] and day >= str(row["ends_on"])):
             raise errors.ValidationError(

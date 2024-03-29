@@ -14,7 +14,7 @@ from solvara import assets, blackstart, entity, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import optional_day, today_iso
 from solvara.units import (
     format_kw,
     format_milliunits,
@@ -185,7 +185,7 @@ def set_path_status(
 ) -> Payload:
     """draft -> approved (second person, carries cranking) -> suspended."""
     target = validate.require_choice(status, PATH_STATUSES, "status")
-    day = parse_day(on, "approved_on").isoformat() if on else None
+    day = optional_day(on, "approved_on")
     with store.transaction():
         row = path_row(store, code)
         entity.check_transition("cranking path", code, str(row["status"]), target, PATH_TRANSITIONS)
@@ -198,15 +198,12 @@ def set_path_status(
                     code="unit_retired",
                 )
             if row["status"] == "draft":
-                entity.require_second_person(
-                    row["created_by"],
-                    actor,
-                    f"cranking path {code} was drafted by {actor};"
-                    " a second person must approve it",
+                entity.second_person(
+                    row, "created_by", actor, "cranking path", code, "drafted", "approve it"
                 )
                 extra = {
                     "approved_by": actor,
-                    "approved_on": day or now_utc().date().isoformat(),
+                    "approved_on": day or today_iso(),
                 }
             delivered = delivered_power_w(int(row["max_load_w"]), int(row["losses_bp"]))
             cranking = int(row["unit_cranking_power_w"])

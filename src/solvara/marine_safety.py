@@ -23,7 +23,7 @@ from __future__ import annotations
 from solvara import entity, errors, marine, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, parse_day, parse_instant
+from solvara.timeutil import format_instant, optional_day, parse_day, parse_instant
 from solvara.units import format_milliunits, half_up_div, require_non_negative, require_positive
 
 INCIDENT_KINDS = (
@@ -194,7 +194,7 @@ def set_incident_status(
     Closure is always second-person.
     """
     target = validate.require_choice(status, INCIDENT_STATUSES, "status")
-    day = parse_day(on, "closed_on").isoformat() if on else None
+    day = optional_day(on, "closed_on")
     root_cause = validate.optional_text(root_cause, "root_cause")
     corrective_action = validate.optional_text(corrective_action, "corrective_action")
     with store.transaction():
@@ -211,10 +211,8 @@ def set_incident_status(
                 )
             extra = {"root_cause": root_cause}
         if target == "closed":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"marine incident {code} was reported by {actor};" " a second person must close it",
+            entity.second_person(
+                row, "created_by", actor, "marine incident", code, "reported", "close it"
             )
             if row["status"] == "reported" and row["severity"] == "critical":
                 raise errors.ConflictError(

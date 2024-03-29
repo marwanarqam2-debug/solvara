@@ -24,7 +24,7 @@ from __future__ import annotations
 from solvara import entity, errors, noise, noise_limits, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, now_utc, parse_day, parse_instant
+from solvara.timeutil import day_or_today, format_instant, parse_instant
 from solvara.units import format_milliunits, format_tenths
 
 READING_STATUSES = ("recorded", "validated", "invalidated")
@@ -234,16 +234,14 @@ def set_reading_status(
 ) -> Payload:
     """recorded -> validated/invalidated by a second person."""
     target = validate.require_choice(status, READING_STATUSES, "status")
-    day = parse_day(on, "validated_on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "validated_on")
     with store.transaction():
         row = reading_row(store, code)
         entity.check_transition(
             "noise reading", code, str(row["status"]), target, READING_TRANSITIONS
         )
-        entity.require_second_person(
-            row["created_by"],
-            actor,
-            f"noise reading {code} was recorded by {actor};" " a second person must validate it",
+        entity.second_person(
+            row, "created_by", actor, "noise reading", code, "recorded", "validate it"
         )
         if day < str(row["measured_at"])[:10]:
             raise errors.ValidationError(
@@ -288,7 +286,7 @@ def set_exceedance(
     """
     action = validate.require_choice(action, EXCEEDANCE_ACTIONS, "action")
     allowed_from, target = _EXCEEDANCE_MOVES[action]
-    day = parse_day(on, "exceedance_on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "exceedance_on")
     with store.transaction():
         row = reading_row(store, code)
         current = str(row["exceedance_status"])
@@ -332,17 +330,12 @@ def set_exceedance(
                     code="mitigation_incomplete",
                 )
         if action == "close":
-            entity.require_second_person(
-                row["exceedance_by"],
-                actor,
-                f"exceedance on {code} was mitigated by {actor};" " a second person must close it",
+            entity.second_person(
+                row, "exceedance_by", actor, "exceedance on", code, "mitigated", "close it"
             )
         if action == "waive":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"noise reading {code} was recorded by {actor};"
-                " a second person must waive its exceedance",
+            entity.second_person(
+                row, "created_by", actor, "noise reading", code, "recorded", "waive its exceedance"
             )
         entity.update_row(
             store,

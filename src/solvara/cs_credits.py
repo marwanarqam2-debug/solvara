@@ -13,7 +13,7 @@ from __future__ import annotations
 from solvara import cs_billing, entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_stamp, now_utc, parse_day
+from solvara.timeutil import day_or_today, now_stamp
 from solvara.units import require_positive
 
 CREDIT_STATUSES = ("pending", "settled", "partially_applied", "applied", "void")
@@ -107,7 +107,7 @@ def apply_credit(
 ) -> Payload:
     """Apply settled net credit to a utility bill, in part or in full."""
     require_positive(amount_cents, "amount")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     with store.transaction():
         row = credit_row(store, period_code, subscription_code)
         if row["status"] not in ("settled", "partially_applied"):

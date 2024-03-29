@@ -24,7 +24,7 @@ from datetime import datetime
 from solvara import entity, errors, noise, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day, parse_instant
+from solvara.timeutil import day_or_today, parse_instant
 from solvara.units import ratio_bp
 
 CALENDAR_STATUSES = ("draft", "active", "superseded", "closed")
@@ -250,7 +250,7 @@ def set_calendar_status(
 ) -> Payload:
     """draft -> active (second person, within budget) -> superseded/closed."""
     target = validate.require_choice(status, CALENDAR_STATUSES, "status")
-    day = parse_day(on, "approved_on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "approved_on")
     with store.transaction():
         row = calendar_row(store, code)
         entity.check_transition(
@@ -258,11 +258,14 @@ def set_calendar_status(
         )
         extra: dict[str, object] = {}
         if target == "active":
-            entity.require_second_person(
-                row["created_by"],
+            entity.second_person(
+                row,
+                "created_by",
                 actor,
-                f"flicker calendar {code} was drafted by {actor};"
-                " a second person must approve it into force",
+                "flicker calendar",
+                code,
+                "drafted",
+                "approve it into force",
             )
             other = store.fetch_one(
                 "SELECT code FROM flicker_calendars WHERE receptor_id = ?"

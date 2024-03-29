@@ -11,10 +11,10 @@ from solvara.repowering import present_project, project_row
 from solvara.store import Row, Store
 from solvara.timeutil import (
     add_months,
+    date_or_today,
     day_bounds,
     format_instant,
     now_stamp,
-    now_utc,
     parse_day,
 )
 from solvara.units import ceil_div, format_cents, half_up_div
@@ -82,7 +82,7 @@ def complete_project(store: Store, actor: str, code: str, *, on: str | None = No
     permit since approval blocks completion rather than being
     silently overwritten.
     """
-    day = parse_day(on, "on") if on else now_utc().date()
+    day = date_or_today(on, "on")
     with store.transaction():
         row = _project_in(store, code, ("in_progress",), "complete")
         entity.require_second_person(

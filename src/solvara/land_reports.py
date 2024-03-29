@@ -21,7 +21,7 @@ from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.sites import check_site_filter, require_site_filter
 from solvara.store import Store
-from solvara.timeutil import add_months, parse_day, whole_months_between
+from solvara.timeutil import add_months, optional_day, parse_day, whole_months_between
 from solvara.units import format_cents, format_milliunits, ratio_bp
 from solvara.validate import require_choice
 
@@ -293,8 +293,8 @@ def works_ledger(
         land.parcel_row(store, parcel_code)
     if status is not None:
         require_choice(status, land_ops.WORK_STATUSES, "status")
-    start = parse_day(from_on, "from").isoformat() if from_on else None
-    end = parse_day(to_on, "to").isoformat() if to_on else None
+    start = optional_day(from_on, "from")
+    end = optional_day(to_on, "to")
     if start and end and end < start:
         raise ValidationError(f"to {end} precedes from {start}", code="bad_period")
     works = [

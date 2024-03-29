@@ -12,7 +12,7 @@ from solvara import entity, hydrogen
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import parse_day
+from solvara.timeutil import optional_day, parse_day
 from solvara.units import format_milliunits, half_up_div, ratio_bp, require_positive
 from solvara.validate import (
     optional_choice,
@@ -101,7 +101,7 @@ def list_production(
             ),
             (
                 "hydrogen_production.period_on",
-                parse_day(period_on, "period_on").isoformat() if period_on else None,
+                optional_day(period_on, "period_on"),
             ),
         ),
     )

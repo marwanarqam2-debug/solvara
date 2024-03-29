@@ -24,7 +24,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.ldes import check_inventory_bounds, require_live_unit, unit_row
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, parse_day
 from solvara.units import require_bp, require_non_negative, require_positive
 
 CONTRACT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
@@ -173,7 +173,7 @@ def set_contract_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, CONTRACT_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     with store.transaction():
         row = contract_row(store, code)
         entity.check_transition(
@@ -184,11 +184,8 @@ def set_contract_status(
             require_live_unit(store, str(row["unit_code"]))
             _check_not_overcommitted(store, row)
             if row["status"] == "draft":
-                entity.require_second_person(
-                    row["created_by"],
-                    actor,
-                    f"ldes contract {code} was drafted by {actor};"
-                    " a second person must approve it",
+                entity.second_person(
+                    row, "created_by", actor, "ldes contract", code, "drafted", "approve it"
                 )
                 if day < str(row["starts_on"]):
                     raise ValidationError(
@@ -335,7 +332,7 @@ def set_augmentation_status(
     capacity_after_wh: int | None = None,
 ) -> Payload:
     target = validate.require_choice(status, AUGMENTATION_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "on")
     with store.transaction():
         row = augmentation_row(store, code)
         entity.check_transition(
@@ -344,11 +341,8 @@ def set_augmentation_status(
         unit = unit_row(store, str(row["unit_code"]))
         extra: dict[str, object] = {}
         if target == "approved":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"ldes augmentation {code} was planned by {actor};"
-                " a second person must approve the spend",
+            entity.second_person(
+                row, "created_by", actor, "ldes augmentation", code, "planned", "approve the spend"
             )
             extra = {"approved_by": actor, "approved_on": day}
         if (

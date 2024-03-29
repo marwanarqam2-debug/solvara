@@ -16,7 +16,7 @@ from datetime import date
 from solvara import entity, errors, geothermal, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import optional_day, parse_day, today_iso
 from solvara.units import energy_value_cents, ratio_bp, require_non_negative, require_positive
 
 OUTPUT_STATUSES = ("draft", "confirmed", "void")
@@ -179,7 +179,7 @@ def set_output_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, OUTPUT_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else None
+    day = optional_day(on, "on")
     with store.transaction():
         row = output_row(store, code)
         entity.check_transition(
@@ -187,10 +187,8 @@ def set_output_status(
         )
         extra: dict[str, object] = {}
         if target == "confirmed":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"output record {code} was recorded by {actor};" " a second person must confirm it",
+            entity.second_person(
+                row, "created_by", actor, "output record", code, "recorded", "confirm it"
             )
             confirmed_on = day or str(row["period_end"])
             if confirmed_on < str(row["period_end"]):
@@ -350,23 +348,19 @@ def set_sale_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, SALE_STATUSES, "status")
-    day = parse_day(on, "on").isoformat() if on else None
+    day = optional_day(on, "on")
     with store.transaction():
         row = sale_row(store, code)
         entity.check_transition("heat sale", code, str(row["status"]), target, _SALE_TRANSITIONS)
         extra: dict[str, object] = {}
         if target == "confirmed":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"heat sale {code} was recorded by {actor}; a second person must confirm it",
+            entity.second_person(
+                row, "created_by", actor, "heat sale", code, "recorded", "confirm it"
             )
-            extra = {"confirmed_by": actor, "confirmed_on": day or now_utc().date().isoformat()}
+            extra = {"confirmed_by": actor, "confirmed_on": day or today_iso()}
         if target == "settled":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"heat sale {code} was recorded by {actor}; a second person must settle it",
+            entity.second_person(
+                row, "created_by", actor, "heat sale", code, "recorded", "settle it"
             )
             entity.require_second_person(
                 row["confirmed_by"],

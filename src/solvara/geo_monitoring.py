@@ -193,11 +193,7 @@ def set_reading_status(
         entity.check_transition("reservoir reading", code, str(row["status"]), target, _TRANSITIONS)
         extra: dict[str, object] = {}
         if target == "verified":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"reading {code} was recorded by {actor};" " a second person must verify it",
-            )
+            entity.second_person(row, "created_by", actor, "reading", code, "recorded", "verify it")
             if stamp < str(row["read_at"]):
                 raise errors.ValidationError(
                     f"verified_at {stamp} precedes read_at {row['read_at']}",
@@ -363,10 +359,8 @@ def set_sample_status(
         entity.check_transition("brine sample", code, str(row["status"]), target, _TRANSITIONS)
         extra: dict[str, object] = {}
         if target == "verified":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"brine sample {code} was recorded by {actor};" " a second person must verify it",
+            entity.second_person(
+                row, "created_by", actor, "brine sample", code, "recorded", "verify it"
             )
             if day < str(row["sampled_on"]):
                 raise errors.ValidationError(

@@ -13,7 +13,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.ev_fleet import charger_row
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import now_utc, parse_day
+from solvara.timeutil import day_or_today, parse_day
 from solvara.units import format_milliunits
 from solvara.validate import (
     choice_filter,
@@ -155,7 +155,7 @@ def set_fault_status(
     on: str | None = None,
 ) -> Payload:
     target = require_choice(status, FAULT_STATUSES, "status")
-    day = parse_day(on, "resolved_on").isoformat() if on else now_utc().date().isoformat()
+    day = day_or_today(on, "resolved_on")
     with store.transaction():
         row = fault_row(store, code)
         entity.check_transition(

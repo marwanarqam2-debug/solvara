@@ -16,7 +16,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, require_open_site
 from solvara.store import Store
-from solvara.timeutil import now_utc, parse_day, parse_month
+from solvara.timeutil import parse_day, parse_month, today_iso
 from solvara.units import require_non_negative
 
 SCOPES = (1, 2, 3)
@@ -151,16 +151,14 @@ def set_entry_status(
 ) -> Payload:
     """Draft -> verified (second person) -> locked; verified may reopen."""
     target = validate.require_choice(status, STATUSES, "status")
-    day = now_utc().date().isoformat()
+    day = today_iso()
     if on:
         day = parse_day(on, "verified_on").isoformat()
     with store.transaction():
         row = entry_row(store, code)
         if target == "verified":
-            entity.require_second_person(
-                row["created_by"],
-                actor,
-                f"emissions entry {code} was created by {actor};" " a second person must verify it",
+            entity.second_person(
+                row, "created_by", actor, "emissions entry", code, "created", "verify it"
             )
         entity.apply_status_change(
             store,
