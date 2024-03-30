@@ -297,9 +297,7 @@ set_hub_status = entity.status_setter(
 )
 
 
-def assign_charger(
-    store: Store, actor: str, code: str, *, hub_code: str | None = None
-) -> Payload:
+def assign_charger(store: Store, actor: str, code: str, *, hub_code: str | None = None) -> Payload:
     """Assign a charger to a hub, or unassign it with no charger hub.
 
     ``code`` is the charger; ``hub_code`` is the hub to assign to,
