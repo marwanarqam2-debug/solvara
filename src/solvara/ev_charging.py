@@ -212,7 +212,7 @@ def start_session(
             price, tariff_export, session_fee = resolve_tariff(
                 store,
                 tariff_code=ev_tariff_code,
-                site_id=charger["site_id"],
+                site_id=int(charger["site_id"]),
                 site_code=str(charger["site_code"]),
                 starts_stamp=starts,
             )
