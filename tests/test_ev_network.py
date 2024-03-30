@@ -562,3 +562,29 @@ def test_export_health_and_surface(seeded: Runner, tmp_path) -> None:  # type: i
     assert document["tables"]["ev_chargers"][0]["hub_id"] is not None
     status, payload, _ = seeded("health")
     assert status == 0 and payload["health"]["status"] == "ok"  # type: ignore[index]
+
+
+def test_viewer_cannot_mutate_network(seeded: Runner) -> None:
+    ready_network(seeded)
+    seeded("user", "add", "ADMIN1", "--name", "Ada", "--role", "admin", actor="ADMIN1")
+    seeded("user", "add", "VIEWER1", "--name", "Vic", "--role", "viewer", actor="ADMIN1")
+    for argv in (
+        "evhub add HUB-02 --site SITE-01 --name X --grid-connection-kw 100",
+        "evhub status HUB-01 suspended",
+        "evconnector status CN-01 maintenance",
+        "evtariff add ET-01 --site SITE-01 --kind fleet"
+        " --price-usd-per-kwh 0.3 --valid-from 2026-01-01",
+        "evloadcap add LC-01 --hub HUB-01 --cap-kw 50"
+        " --starts-at 2026-02-01T00:00:00Z --ends-at 2026-02-02T00:00:00Z --reason X",
+        "roaming partner-add RP-01 --name X --country DE"
+        " --commission-percent 5 --starts-on 2026-01-01",
+        "evdriver add DR-01 --name X --licence-ref L"
+        " --licence-expires-on 2027-01-01 --fleet NorthDepot",
+        "evreservation add RS-01 --connector CN-01 --vehicle EV-01"
+        " --starts-at 2026-02-01T08:00:00Z --ends-at 2026-02-01T10:00:00Z",
+        "evcharger assign-hub CH-01",
+        "evvehicle health-add BH-01 --vehicle EV-01" " --measured-on 2026-02-01 --capacity-kwh 54",
+    ):
+        status, payload, _ = seeded(*argv.split(), actor="VIEWER1")
+        assert (status, payload["error"]) == (1, "viewer_read_only"), argv  # type: ignore[index]
+    assert seeded("evhub", "list", actor="VIEWER1")[0] == 0
