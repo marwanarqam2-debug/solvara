@@ -545,3 +545,20 @@ def test_text_output_smoke(seeded: Runner) -> None:
 def test_unknown_references_are_typed(seeded: Runner, text: str) -> None:
     status, _ = err_status(seeded, text)
     assert status == 1
+
+
+def test_export_health_and_surface(seeded: Runner, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import json
+
+    ready_network(seeded)
+    status, payload, _ = seeded("status")
+    assert status == 0 and payload["schema_version"] == SCHEMA_VERSION  # type: ignore[index]
+    path = tmp_path / "export.json"
+    assert seeded("export", str(path))[0] == 0
+    document = json.loads(path.read_text())
+    assert document["schema_version"] == SCHEMA_VERSION
+    assert set(document["tables"]) >= _NETWORK_TABLES
+    assert document["tables"]["ev_hubs"][0]["code"] == "HUB-01"
+    assert document["tables"]["ev_chargers"][0]["hub_id"] is not None
+    status, payload, _ = seeded("health")
+    assert status == 0 and payload["status"] == "ok"  # type: ignore[index]
