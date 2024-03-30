@@ -561,4 +561,4 @@ def test_export_health_and_surface(seeded: Runner, tmp_path) -> None:  # type: i
     assert document["tables"]["ev_hubs"][0]["code"] == "HUB-01"
     assert document["tables"]["ev_chargers"][0]["hub_id"] is not None
     status, payload, _ = seeded("health")
-    assert status == 0 and payload["status"] == "ok"  # type: ignore[index]
+    assert status == 0 and payload["health"]["status"] == "ok"  # type: ignore[index]
