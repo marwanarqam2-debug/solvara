@@ -120,7 +120,7 @@ def ready_network(run: Runner) -> None:
 
 
 def test_schema_v46_tables_registered() -> None:
-    assert SCHEMA_VERSION == 46
+    assert SCHEMA_VERSION == 47
     assert set(TABLE_ORDER) >= _NETWORK_TABLES
     # Foreign-key-safe order: hubs before chargers, connectors and
     # roaming usage before the sessions that reference them.
@@ -545,3 +545,46 @@ def test_text_output_smoke(seeded: Runner) -> None:
 def test_unknown_references_are_typed(seeded: Runner, text: str) -> None:
     status, _ = err_status(seeded, text)
     assert status == 1
+
+
+def test_export_health_and_surface(seeded: Runner, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import json
+
+    ready_network(seeded)
+    status, payload, _ = seeded("status")
+    assert status == 0 and payload["schema_version"] == SCHEMA_VERSION  # type: ignore[index]
+    path = tmp_path / "export.json"
+    assert seeded("export", str(path))[0] == 0
+    document = json.loads(path.read_text())
+    assert document["schema_version"] == SCHEMA_VERSION
+    assert set(document["tables"]) >= _NETWORK_TABLES
+    assert document["tables"]["ev_hubs"][0]["code"] == "HUB-01"
+    assert document["tables"]["ev_chargers"][0]["hub_id"] is not None
+    status, payload, _ = seeded("health")
+    assert status == 0 and payload["health"]["status"] == "ok"  # type: ignore[index]
+
+
+def test_viewer_cannot_mutate_network(seeded: Runner) -> None:
+    ready_network(seeded)
+    seeded("user", "add", "ADMIN1", "--name", "Ada", "--role", "admin", actor="ADMIN1")
+    seeded("user", "add", "VIEWER1", "--name", "Vic", "--role", "viewer", actor="ADMIN1")
+    for argv in (
+        "evhub add HUB-02 --site SITE-01 --name X --grid-connection-kw 100",
+        "evhub status HUB-01 suspended",
+        "evconnector status CN-01 maintenance",
+        "evtariff add ET-01 --site SITE-01 --kind fleet"
+        " --price-usd-per-kwh 0.3 --valid-from 2026-01-01",
+        "evloadcap add LC-01 --hub HUB-01 --cap-kw 50"
+        " --starts-at 2026-02-01T00:00:00Z --ends-at 2026-02-02T00:00:00Z --reason X",
+        "roaming partner-add RP-01 --name X --country DE"
+        " --commission-percent 5 --starts-on 2026-01-01",
+        "evdriver add DR-01 --name X --licence-ref L"
+        " --licence-expires-on 2027-01-01 --fleet NorthDepot",
+        "evreservation add RS-01 --connector CN-01 --vehicle EV-01"
+        " --starts-at 2026-02-01T08:00:00Z --ends-at 2026-02-01T10:00:00Z",
+        "evcharger assign-hub CH-01",
+        "evvehicle health-add BH-01 --vehicle EV-01" " --measured-on 2026-02-01 --capacity-kwh 54",
+    ):
+        status, payload, _ = seeded(*argv.split(), actor="VIEWER1")
+        assert (status, payload["error"]) == (1, "viewer_read_only"), argv  # type: ignore[index]
+    assert seeded("evhub", "list", actor="VIEWER1")[0] == 0

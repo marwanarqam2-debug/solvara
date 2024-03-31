@@ -318,7 +318,7 @@ set_band_status = entity.status_setter(
 
 
 def resolve_tariff(
-    store: Store, *, tariff_code: str, site_id: object, site_code: str, starts_stamp: str
+    store: Store, *, tariff_code: str, site_id: int, site_code: str, starts_stamp: str
 ) -> tuple[int, int, int]:
     """Snapshot (price, export price, session fee) for one session.
 
@@ -332,7 +332,7 @@ def resolve_tariff(
             f"ev tariff {tariff_code} is {tariff['status']};" " only active tariffs price sessions",
             code="tariff_not_active",
         )
-    if int(str(tariff["site_id"])) != int(str(site_id)):
+    if int(tariff["site_id"]) != site_id:
         raise ValidationError(
             f"ev tariff {tariff_code} belongs to {tariff['site_code']},"
             f" not the charger site {site_code}",

@@ -13,6 +13,8 @@ health threshold the operator sets.
 
 from __future__ import annotations
 
+from typing import cast
+
 from solvara import entity, ev_charging, ev_drivers, ev_hubs, ev_roaming, ev_vehicles
 from solvara.ev_roaming_settlements import list_settlements
 from solvara.render import Payload
@@ -136,17 +138,20 @@ def roaming_report(
     paid = [row for row in settlements if row["status"] == "paid"]
     outstanding = [row for row in settlements if row["status"] in ("draft", "confirmed")]
     totals = _usage_totals(usage)
+    energy_wh = cast(int, totals["energy_wh"])
+    net_cents = cast(int, totals["net_cents"])
+    recorded = cast(int, totals["recorded"])
     return {
         "partner": partner_code,
         "from": start,
         "to": end,
         **totals,
-        "energy_kwh": format_kwh(int(str(totals["energy_wh"]))),
-        "net_usd": format_cents(int(str(totals["net_cents"]))),
+        "energy_kwh": format_kwh(energy_wh),
+        "net_usd": format_cents(net_cents),
         "settlements": len(settlements),
         "paid_cents": entity.total_of(paid, "net_cents"),
         "outstanding_cents": entity.total_of(outstanding, "net_cents"),
-        "attention": int(str(totals["recorded"])) > 0,
+        "attention": recorded > 0,
         "partners": entity.grouped_rows(usage, "partner", _usage_totals),
         "settlement_rows": settlements,
     }
