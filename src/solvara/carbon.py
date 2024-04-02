@@ -100,7 +100,7 @@ def batch_totals(store: Store, batch_id: int) -> dict[str, int]:
         (batch_id, batch_id, batch_id),
     )
     totals = entity.require_written(row)
-    return {key: int(totals[key]) for key in ("transferred", "reserved", "retired")}
+    return entity.int_totals(totals, "transferred", "reserved", "retired")
 
 
 def derived_batch_status(row: Row, totals: dict[str, int]) -> str:

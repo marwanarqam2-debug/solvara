@@ -142,3 +142,13 @@ def derived_presenter(
         return present_row(store, lookup(store, code))
 
     return present_one
+
+
+def int_totals(totals: Row, *keys: str) -> dict[str, int]:
+    """Integer totals row as a plain dict, key by key.
+
+    The copy behind every derived presenter that folds a totals
+    query into its payload (``for key in (...): presented[key] =
+    int(totals[key])``), instead of each register restating the loop.
+    """
+    return {key: int(totals[key]) for key in keys}

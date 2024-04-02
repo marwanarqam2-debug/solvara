@@ -150,8 +150,11 @@ def present_unit(store: Store, row: Row) -> Payload:
             (row["id"],) * 5,
         )
     )
-    for key in ("live_cycles", "active_contracts", "contracted_power_w", "open_augmentations"):
-        presented[key] = int(totals[key])
+    presented.update(
+        entity.int_totals(
+            totals, "live_cycles", "active_contracts", "contracted_power_w", "open_augmentations"
+        )
+    )
     presented["latest_verified_reading_at"] = totals["latest_verified_reading_at"]
     presented["uncontracted_power_w"] = int(row["discharge_power_w"]) - int(
         totals["contracted_power_w"]
