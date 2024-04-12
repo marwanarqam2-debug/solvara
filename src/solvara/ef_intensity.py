@@ -261,8 +261,11 @@ def latest_verified_carbon(store: Store, plant_id: int, on: str) -> int | None:
         "SELECT ef_intensity_records.*, ef_plants.product AS product"
         " FROM ef_intensity_records"
         " JOIN ef_plants ON ef_plants.id = ef_intensity_records.plant_id"
-        " WHERE plant_id = ? AND status = 'verified' AND period <= ?"
-        " ORDER BY period DESC, code LIMIT 1",
+        " WHERE ef_intensity_records.plant_id = ?"
+        " AND ef_intensity_records.status = 'verified'"
+        " AND ef_intensity_records.period <= ?"
+        " ORDER BY ef_intensity_records.period DESC,"
+        " ef_intensity_records.code LIMIT 1",
         (plant_id, on[:7]),
     )
     if row is None:
