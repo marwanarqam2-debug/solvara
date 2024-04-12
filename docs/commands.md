@@ -3002,6 +3002,114 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   confirmed grade per supplier; exits `1` while any supplier is
   graded C or D.
 
+## Green ammonia and e-fuels operations
+
+- `efplant add CODE --site SITE --name NAME --product PRODUCT
+  --route ROUTE --capacity-tonnes-per-day N
+  --design-specific-energy-kwh-per-tonne N --carbon-limit-g-per-mj X`
+  — PRODUCT is green_ammonia, e_methanol, e_methane or e_kerosene
+  and ROUTE must be its synthesis route (haber_bosch,
+  methanol_synthesis, methanation, fischer_tropsch).
+- `efplant list [--site SITE] [--status STATUS] [--product PRODUCT]`,
+  `efplant show CODE` — inventory, contracts and shipments included.
+- `efplant status CODE draft|active|suspended|retired [--on DATE]` —
+  retirement is refused with an active contract, open shipment or
+  running loop.
+- `efplant report [--site SITE] [--as-of DATE]` — inventory, safety
+  and latest verified carbon position; exits `1` on an active plant
+  with no live safety case, no verified intensity, or carbon above
+  its limit.
+- `efloop add CODE --plant CODE --name NAME --kind KIND
+  --sequence N --capacity-tonnes-per-day N --design-pressure-bar X
+  --design-temp-c N` — KIND is synthesis, air_separation,
+  refrigeration, compression, purification or cracking; sequence is
+  unique among live loops and capacity may not exceed the plant
+  nameplate.
+- `efloop list [--plant CODE] [--kind KIND] [--status STATUS]`,
+  `efloop show CODE`.
+- `efloop status CODE planned|active|maintenance|retired` — running
+  needs an active plant; retirement is refused with a live catalyst.
+- `efcatalyst add CODE --loop CODE --kind KIND --supplier NAME
+  --installed-on DATE --design-life-days N
+  --initial-activity-percent PCT` — KIND is iron, ruthenium,
+  copper_zinc, nickel, cobalt or zeolite.
+- `efcatalyst list [--loop CODE] [--plant CODE] [--kind KIND]
+  [--status STATUS]`, `efcatalyst show CODE` — replacement-due date
+  and remaining life included.
+- `efcatalyst status CODE
+  installed|active|degraded|spent|removed [--on DATE]` — activation
+  is second-person, needs a running loop, and only one charge may
+  be active per loop.
+- `eftank add CODE --plant CODE --name NAME --kind KIND
+  --capacity-tonnes N --heel-tonnes N` — KIND is refrigerated,
+  pressurised, cryogenic or ambient; the heel is unusable inventory.
+- `eftank list [--plant CODE] [--kind KIND] [--status STATUS]`,
+  `eftank show CODE` — fill, available and promised tonnes included.
+- `eftank status CODE planned|active|maintenance|retired` —
+  retirement is refused above the heel or with open shipments.
+- `eftankmove add CODE --tank CODE --kind fill|draw
+  --quantity-tonnes N --occurred-on DATE`.
+- `eftankmove list [--tank CODE] [--kind KIND] [--status STATUS]`,
+  `eftankmove show CODE`.
+- `eftankmove status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person and moves inventory exactly;
+  overfill and below-heel draws are refused whole.
+- `efterminal add CODE --site SITE --name NAME --mode MODE
+  --berths N --max-loading-tonnes-per-day N` — MODE is marine, rail,
+  road or pipeline.
+- `efterminal list [--site SITE] [--mode MODE] [--status STATUS]`,
+  `efterminal show CODE`.
+- `efterminal status CODE draft|active|suspended|retired [--on DATE]`
+  — retirement is refused with an open shipment.
+- `efcontract add CODE --plant CODE --buyer NAME --starts-on DATE
+  --ends-on DATE --total-tonnes N --price-usd-per-tonne AMOUNT
+  --take-or-pay-percent PCT --max-carbon-g-per-mj X` — the carbon
+  cap may not be looser than the plant limit.
+- `efcontract list [--plant CODE] [--buyer NAME] [--status STATUS]`,
+  `efcontract show CODE` — delivered, remaining and take-or-pay
+  shortfall tonnes included.
+- `efcontract status CODE draft|active|suspended|expired|terminated`
+  — activation refuses an overlapping live contract for the same
+  plant and buyer.
+- `efcontract report [--plant CODE] [--as-of DATE]
+  [--within-days N]` — fulfilment and shortfall exposure; exits `1`
+  on a contract ending inside the horizon with a shortfall.
+- `efshipment add CODE --contract CODE --terminal CODE --tank CODE
+  --quantity-tonnes N --carrier NAME [--on DATE]` — tonnes may not
+  exceed the contract remainder or the tank's unpromised inventory
+  above the heel.
+- `efshipment list [--contract CODE] [--terminal CODE]
+  [--tank CODE] [--status STATUS]`, `efshipment show CODE`.
+- `efshipment status CODE
+  planned|loading|loaded|in_transit|delivered|rejected|cancelled
+  [--on DATE]` — loading needs an active safety case; completing
+  the load snapshots the latest verified carbon intensity, enforces
+  the contract cap and draws the tank in one transaction.
+- `efsafety add CODE --plant CODE --title TITLE --kind KIND
+  --issued-on DATE --expires-on DATE` — KIND is process_safety,
+  marine_loading, storage, transport or environmental.
+- `efsafety list [--plant CODE] [--kind KIND] [--status STATUS]`,
+  `efsafety show CODE`.
+- `efsafety status CODE draft|active|suspended|expired|withdrawn
+  [--on DATE]` — approval is second-person and refused after expiry.
+- `efsafety report [--as-of DATE] [--within-days N]` — safety cases
+  expired or expiring and catalysts past replacement due; exits `1`
+  when any stand.
+- `efintensity add CODE --plant CODE --period YYYY-MM
+  --production-tonnes N --renewable-energy-mwh N
+  --grid-energy-mwh N --hydrogen-tonnes N --co2-captured-tonnes N
+  --co2-emitted-tonnes N` — one live record per plant-month;
+  production may not exceed nameplate over the month.
+- `efintensity list [--plant CODE] [--period YYYY-MM]
+  [--status STATUS]`, `efintensity show CODE` — specific energy,
+  renewable share and carbon intensity derived exactly.
+- `efintensity status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person and only after the month closes;
+  only verified records snapshot onto shipments.
+- `efintensity report [--plant CODE] [--as-of DATE]` — verified
+  production and production-weighted carbon; exits `1` on a
+  verified record above the plant limit or design energy.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,

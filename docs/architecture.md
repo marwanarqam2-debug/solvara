@@ -434,3 +434,28 @@ into `timeutil` helpers, the standard second-person decision guard
 into `entity.second_person`, and split community-solar subscribers
 and CSP reflectivity readings into their own modules, re-exported
 from the originals.
+
+Green ammonia and e-fuels (`ef_plants.py`, `ef_catalysts.py`,
+`ef_storage.py`, `ef_offtake.py`, `ef_shipments.py`,
+`ef_safety.py`, `ef_intensity.py`, `ef_reports.py`, schema v48)
+run the molecule side of the fleet on the same ledger. A plant's
+route must match its product, loops hold unique sequence positions
+capped by the plant nameplate, and only one catalyst charge may be
+active in a loop, activated second-person. Tank inventory moves
+only through verified fill/draw movements or a shipment loading
+draw, overfill and below-heel draws refused whole, and shipment
+tonnes promise against both the contract remainder and the tank's
+unpromised inventory above the heel. Loading is gated on an
+active, unexpired safety case; completing the load snapshots the
+latest verified monthly carbon intensity — derived exactly from
+emitted CO2, production and the product heating value — enforces
+the contract cap (itself never looser than the plant limit), and
+draws the tank in the same transaction. Intensity records are one
+live record per plant-month, production capped by nameplate over
+the month, verified second-person after the month closes. The
+same round split PV certification/shipment/claim/scorecard
+commands into `cli_pvm_ops.py`, district-heating storage into
+`dh_storage.py` and tidal health reporting into
+`tidal_health_reports.py`, all re-exported or registered as
+before, and put presenter totals copies on the shared
+`entity.int_totals` helper.
