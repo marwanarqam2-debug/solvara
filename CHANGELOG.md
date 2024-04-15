@@ -5,6 +5,42 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.55.0] - 2023-12-24
+
+### Added
+
+- Green ammonia and e-fuels operations (schema v48): plants whose
+  synthesis route must match their product (Haber-Bosch ammonia,
+  methanol synthesis, methanation, Fischer-Tropsch e-kerosene)
+  with nameplate, design specific energy and carbon-intensity
+  limit; ordered synthesis loops capped by plant nameplate;
+  catalyst charges activated second-person, one active per loop,
+  with replacement-due derivation; product storage tanks with an
+  unusable heel whose inventory moves only through verified
+  fill/draw movements, overfill and below-heel draws refused
+  whole; loading terminals; offtake contracts with take-or-pay
+  share and a carbon cap never looser than the plant limit,
+  overlapping live contracts for one buyer refused; shipments
+  promised against contract remainder and unpromised tank
+  inventory, loading gated on an active safety case and completing
+  the load snapshotting verified carbon intensity, enforcing the
+  contract cap and drawing the tank in one transaction; safety
+  cases approved second-person; monthly energy/carbon intensity
+  accounting (specific energy, renewable share, hydrogen per
+  tonne, g CO2e/MJ from product heating value) verified
+  second-person after month close; and plant, contract, safety
+  and intensity reporting that exits 1 on concern.
+
+### Changed
+
+- Split PV certification, shipment, claim and scorecard commands
+  into `cli_pvm_ops.py`, district-heating storage tanks, moves
+  and peak shaving into `dh_storage.py`, and tidal inspection and
+  cleaning reporting into `tidal_health_reports.py`, all
+  re-exported or registered as before, and put presenter totals
+  copies on the shared `entity.int_totals` helper. Schema-version
+  test asserts that had gone stale at v45/v46 now pin v48.
+
 ## [0.52.0] - 2023-12-24
 
 ### Added

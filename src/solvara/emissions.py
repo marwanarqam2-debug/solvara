@@ -202,4 +202,4 @@ def site_period_totals(store: Store, site_code: str | None, period: str) -> dict
         (period, site_id, site_id),
     )
     totals = entity.require_written(row)
-    return {key: int(totals[key]) for key in ("counted", "draft", "scope_1", "scope_2", "scope_3")}
+    return entity.int_totals(totals, "counted", "draft", "scope_1", "scope_2", "scope_3")

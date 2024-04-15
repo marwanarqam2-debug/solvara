@@ -156,15 +156,17 @@ def present_receptor(store: Store, row: Row) -> Payload:
     )
     presented["compass"] = compass_point(int(row["bearing_tenths"]))
     presented["distance_band"] = distance_band(int(row["distance_m"]))
-    for key in (
-        "active_limits",
-        "reading_count",
-        "open_exceedances",
-        "open_complaints",
-        "active_calendars",
-        "open_mitigations",
-    ):
-        presented[key] = int(totals[key])
+    presented.update(
+        entity.int_totals(
+            totals,
+            "active_limits",
+            "reading_count",
+            "open_exceedances",
+            "open_complaints",
+            "active_calendars",
+            "open_mitigations",
+        )
+    )
     return presented
 
 

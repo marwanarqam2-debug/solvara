@@ -104,8 +104,9 @@ def present_fund(store: Store, row: Row) -> Payload:
             (row["id"],),
         )
     )
-    for key in ("grant_count", "committed_cents", "paid_cents", "pending_cents"):
-        presented[key] = int(totals[key])
+    presented.update(
+        entity.int_totals(totals, "grant_count", "committed_cents", "paid_cents", "pending_cents")
+    )
     presented["committed"] = format_cents(presented["committed_cents"])
     presented["paid"] = format_cents(presented["paid_cents"])
     return presented

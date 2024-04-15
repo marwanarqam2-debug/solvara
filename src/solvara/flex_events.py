@@ -103,18 +103,20 @@ def present_event(store: Store, row: Row) -> Payload:
         )
     )
     presented["duration_minutes"] = duration_minutes(row)
-    for key in (
-        "dispatch_count",
-        "instructed_w",
-        "acknowledged_count",
-        "opted_out_count",
-        "failed_count",
-        "baseline_w",
-        "measurement_count",
-        "delivered_w",
-        "delivered_wh",
-    ):
-        presented[key] = int(totals[key])
+    presented.update(
+        entity.int_totals(
+            totals,
+            "dispatch_count",
+            "instructed_w",
+            "acknowledged_count",
+            "opted_out_count",
+            "failed_count",
+            "baseline_w",
+            "measurement_count",
+            "delivered_w",
+            "delivered_wh",
+        )
+    )
     presented["instructed_kw"] = format_kw(int(totals["instructed_w"]))
     presented["delivered_kw"] = format_kw(int(totals["delivered_w"]))
     presented["performance_bp"] = ratio_bp(int(totals["delivered_w"]), int(totals["instructed_w"]))

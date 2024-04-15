@@ -760,3 +760,203 @@ def pvm_shipped_batch(run: Runner, code: str = "BATCH-01") -> dict:  # type: ign
     pvm_add_shipment(run, **{"--batch": code})
     ok(run, "pvshipment status SHIP-01 dispatched --on 2026-02-02")
     return ok(run, "pvshipment status SHIP-01 delivered --on 2026-02-05")["pvm_shipment"]
+
+
+# Green ammonia / e-fuels factories: a 500 t/day Haber-Bosch plant at
+# the seeded site (10,000 kWh/t design, 3.0 g/MJ carbon limit) with
+# a synthesis loop, a 10,000 t refrigerated tank (500 t heel), a
+# marine terminal, an 80% take-or-pay contract and January intensity
+# accounting (10,000 t, 90% renewable, 0.5 g/MJ carbon).
+ef_add_plant = entity_factory(
+    ("efplant", "add"),
+    {
+        "--site": "SITE-01",
+        "--name": "AmmoniaOne",
+        "--product": "green_ammonia",
+        "--route": "haber_bosch",
+        "--capacity-tonnes-per-day": "500",
+        "--design-specific-energy-kwh-per-tonne": "10000",
+        "--carbon-limit-g-per-mj": "3.0",
+    },
+    "ef_plant",
+    "PLANT-01",
+)
+ef_add_loop = entity_factory(
+    ("efloop", "add"),
+    {
+        "--plant": "PLANT-01",
+        "--name": "Synthesis",
+        "--kind": "synthesis",
+        "--sequence": "1",
+        "--capacity-tonnes-per-day": "500",
+        "--design-pressure-bar": "200",
+        "--design-temp-c": "450",
+    },
+    "ef_loop",
+    "LOOP-01",
+)
+ef_add_catalyst = entity_factory(
+    ("efcatalyst", "add"),
+    {
+        "--loop": "LOOP-01",
+        "--kind": "iron",
+        "--supplier": "CatCo",
+        "--installed-on": "2026-01-01",
+        "--design-life-days": "1000",
+        "--initial-activity-percent": "98",
+    },
+    "ef_catalyst",
+    "CAT-01",
+)
+ef_add_tank = entity_factory(
+    ("eftank", "add"),
+    {
+        "--plant": "PLANT-01",
+        "--name": "TankA",
+        "--kind": "refrigerated",
+        "--capacity-tonnes": "10000",
+        "--heel-tonnes": "500",
+    },
+    "ef_tank",
+    "TNK-01",
+)
+ef_add_terminal = entity_factory(
+    ("efterminal", "add"),
+    {
+        "--site": "SITE-01",
+        "--name": "NorthBerth",
+        "--mode": "marine",
+        "--berths": "2",
+        "--max-loading-tonnes-per-day": "5000",
+    },
+    "ef_terminal",
+    "TERM-01",
+)
+ef_add_contract = entity_factory(
+    ("efcontract", "add"),
+    {
+        "--plant": "PLANT-01",
+        "--buyer": "FertilizerCo",
+        "--starts-on": "2026-01-01",
+        "--ends-on": "2027-01-01",
+        "--total-tonnes": "100000",
+        "--price-usd-per-tonne": "800",
+        "--take-or-pay-percent": "80",
+        "--max-carbon-g-per-mj": "2.5",
+    },
+    "ef_contract",
+    "CON-01",
+)
+ef_add_safety = entity_factory(
+    ("efsafety", "add"),
+    {
+        "--plant": "PLANT-01",
+        "--title": "AmmoniaSafetyCase",
+        "--kind": "process_safety",
+        "--issued-on": "2026-01-01",
+        "--expires-on": "2031-01-01",
+    },
+    "ef_safety_case",
+    "SAFE-01",
+)
+ef_add_intensity = entity_factory(
+    ("efintensity", "add"),
+    {
+        "--plant": "PLANT-01",
+        "--period": "2026-01",
+        "--production-tonnes": "10000",
+        "--renewable-energy-mwh": "90000",
+        "--grid-energy-mwh": "10000",
+        "--hydrogen-tonnes": "1760",
+        "--co2-captured-tonnes": "0",
+        "--co2-emitted-tonnes": "100",
+    },
+    "ef_intensity_record",
+    "INT-01",
+)
+ef_add_shipment = entity_factory(
+    ("efshipment", "add"),
+    {
+        "--contract": "CON-01",
+        "--terminal": "TERM-01",
+        "--tank": "TNK-01",
+        "--quantity-tonnes": "5000",
+        "--carrier": "GasCarrier",
+        "--on": "2026-02-01",
+    },
+    "ef_shipment",
+    "SHIP-01",
+)
+
+
+def ef_active_plant(run: Runner, code: str = "PLANT-01", **over: str) -> dict:  # type: ignore[type-arg]
+    plant = ef_add_plant(run, code, **over)
+    assert plant["status"] == "draft" and plant["capacity_tonnes_per_year"] > 0
+    return ok(run, f"efplant status {code} active --on 2026-01-01")["ef_plant"]
+
+
+def ef_active_loop(run: Runner, code: str = "LOOP-01", **over: str) -> dict:  # type: ignore[type-arg]
+    ef_add_loop(run, code, **over)
+    return ok(run, f"efloop status {code} active")["ef_loop"]
+
+
+def ef_active_tank(run: Runner, code: str = "TNK-01", **over: str) -> dict:  # type: ignore[type-arg]
+    ef_add_tank(run, code, **over)
+    return ok(run, f"eftank status {code} active")["ef_tank"]
+
+
+def ef_fill_tank(run: Runner, code: str = "MV-01", quantity: str = "8000") -> dict:  # type: ignore[type-arg]
+    """Fill TNK-01 by a verified move; returns the tank payload."""
+    status, payload, _ = run(
+        "eftankmove",
+        "add",
+        code,
+        "--tank",
+        "TNK-01",
+        "--kind",
+        "fill",
+        "--quantity-tonnes",
+        quantity,
+        "--occurred-on",
+        "2026-01-10",
+    )
+    assert status == 0, payload
+    ok(run, f"eftankmove status {code} verified --on 2026-01-11", actor="qa.lead")
+    return ok(run, "eftank show TNK-01")["ef_tank"]
+
+
+def ef_active_terminal(run: Runner, code: str = "TERM-01", **over: str) -> dict:  # type: ignore[type-arg]
+    ef_add_terminal(run, code, **over)
+    return ok(run, f"efterminal status {code} active --on 2026-01-01")["ef_terminal"]
+
+
+def ef_active_contract(run: Runner, code: str = "CON-01", **over: str) -> dict:  # type: ignore[type-arg]
+    ef_add_contract(run, code, **over)
+    return ok(run, f"efcontract status {code} active")["ef_contract"]
+
+
+def ef_active_safety(run: Runner, code: str = "SAFE-01", **over: str) -> dict:  # type: ignore[type-arg]
+    ef_add_safety(run, code, **over)
+    return ok(run, f"efsafety status {code} active --on 2026-01-05", actor="qa.lead")[
+        "ef_safety_case"
+    ]
+
+
+def ef_verified_intensity(run: Runner, code: str = "INT-01", **over: str) -> dict:  # type: ignore[type-arg]
+    ef_add_intensity(run, code, **over)
+    return ok(run, f"efintensity status {code} verified --on 2026-02-05", actor="qa.lead")[
+        "ef_intensity_record"
+    ]
+
+
+def ef_ready_plant(run: Runner) -> None:
+    """Active plant, loop, filled tank, terminal, contract, safety,
+    and verified January intensity: ready to load a shipment."""
+    ef_active_plant(run)
+    ef_active_loop(run)
+    ef_active_tank(run)
+    ef_fill_tank(run)
+    ef_active_terminal(run)
+    ef_active_contract(run)
+    ef_active_safety(run)
+    ef_verified_intensity(run)

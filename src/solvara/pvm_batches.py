@@ -108,18 +108,20 @@ def batch_totals(store: Store, batch_id: int) -> Row:
 def present_batch(store: Store, row: Row) -> Payload:
     presented = entity.present(row, _BATCH_SPEC)
     totals = batch_totals(store, int(row["id"]))
-    for key in (
-        "tested_modules",
-        "passed_modules",
-        "failed_modules",
-        "recorded_flash_tests",
-        "open_defect_modules",
-        "reworked_modules",
-        "scrapped_modules",
-        "shipped_modules",
-        "open_claims",
-    ):
-        presented[key] = int(totals[key])
+    presented.update(
+        entity.int_totals(
+            totals,
+            "tested_modules",
+            "passed_modules",
+            "failed_modules",
+            "recorded_flash_tests",
+            "open_defect_modules",
+            "reworked_modules",
+            "scrapped_modules",
+            "shipped_modules",
+            "open_claims",
+        )
+    )
     planned = int(row["planned_modules"])
     presented["nameplate_w"] = planned * int(row["module_power_w"])
     presented["yield_bp"] = ratio_bp(presented["passed_modules"], presented["tested_modules"])

@@ -123,16 +123,18 @@ def present_line(store: Store, row: Row) -> Payload:
             (row["id"],) * 7,
         )
     )
-    for key in (
-        "stations",
-        "active_stations",
-        "batches",
-        "open_batches",
-        "planned_modules",
-        "passed_modules",
-        "tested_modules",
-    ):
-        presented[key] = int(totals[key])
+    presented.update(
+        entity.int_totals(
+            totals,
+            "stations",
+            "active_stations",
+            "batches",
+            "open_batches",
+            "planned_modules",
+            "passed_modules",
+            "tested_modules",
+        )
+    )
     presented["yield_bp"] = ratio_bp(presented["passed_modules"], presented["tested_modules"])
     presented["yield_below_target"] = bool(
         presented["yield_bp"] is not None and presented["yield_bp"] < int(row["target_yield_bp"])
@@ -266,8 +268,9 @@ def present_station(store: Store, row: Row) -> Payload:
             (row["id"],) * 3,
         )
     )
-    for key in ("verified_flash_tests", "open_defects", "open_defect_modules"):
-        presented[key] = int(totals[key])
+    presented.update(
+        entity.int_totals(totals, "verified_flash_tests", "open_defects", "open_defect_modules")
+    )
     presented["daily_capacity"] = int(row["throughput_per_hour"]) * 24
     return presented
 
