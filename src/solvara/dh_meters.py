@@ -18,8 +18,8 @@ stored, so voiding a bad reading re-derives its neighbours.
 
 from __future__ import annotations
 
+from solvara import dh_substations, entity, errors, validate
 from solvara import district_heat as dh
-from solvara import entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_utc, parse_day
@@ -297,7 +297,7 @@ def add_reading(
                 f"read_on {day} precedes installed_on {meter['installed_on']}",
                 code="read_before_installed",
             )
-        substation = dh.substation_row(store, str(meter["substation_code"]))
+        substation = dh_substations.substation_row(store, str(meter["substation_code"]))
         dh.require_within_design(
             dh.network_row(store, str(meter["network_code"])), supply_tenths_c, return_tenths_c
         )
