@@ -245,6 +245,11 @@ TABLE_ORDER = (
     "pvm_shipments",
     "pvm_claims",
     "pvm_scorecards",
+    "retrofit_buildings",
+    "retrofit_audits",
+    "retrofit_measures",
+    "retrofit_packages",
+    "retrofit_package_measures",
     "users",
     "audit_log",
 )
@@ -269,6 +274,7 @@ UNCODED_TABLES = frozenset(
         "receipt_lines",
         "pack_lines",
         "cs_bill_credits",
+        "retrofit_package_measures",
         "audit_log",
     }
 )
