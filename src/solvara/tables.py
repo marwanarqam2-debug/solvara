@@ -250,6 +250,11 @@ TABLE_ORDER = (
     "retrofit_measures",
     "retrofit_packages",
     "retrofit_package_measures",
+    "retrofit_installations",
+    "retrofit_mv_records",
+    "retrofit_incentives",
+    "retrofit_epc_contracts",
+    "retrofit_complaints",
     "users",
     "audit_log",
 )
