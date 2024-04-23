@@ -517,6 +517,19 @@ def _package_guard(store: Store, code: str, target: str, actor: str) -> Callable
                     f" short of its {row['target_saving_bp']} bp target",
                     code="package_below_target",
                 )
+        if target == "cancelled":
+            live = store.fetch_one(
+                "SELECT code FROM retrofit_installations"
+                " WHERE package_id = ?"
+                " AND status IN ('planned','in_progress','completed')"
+                " LIMIT 1",
+                (row["id"],),
+            )
+            if live is not None:
+                raise errors.ConflictError(
+                    f"package {code} still has installation {live['code']}",
+                    code="package_installation_live",
+                )
         if target == "completed":
             verified = store.fetch_one(
                 "SELECT code FROM retrofit_installations"
