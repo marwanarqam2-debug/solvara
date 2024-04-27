@@ -68,9 +68,7 @@ _STORAGE: Columns = [
     "status",
     "open_dispatches",
 ]
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
+_NOTE, _ON, _CODE_ONLY = _cf.NOTE_FIELD, _cf.ON_FIELD, _cf.CODE_ONLY_FIELDS
 _SITE_FILTER = _F("--site", kw="site_code")
 _PLANT_REQ = _F("--plant", kw="plant_code", **REQ)
 _PLANT_FILTER = _F("--plant", kw="plant_code")

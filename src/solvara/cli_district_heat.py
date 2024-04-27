@@ -71,9 +71,7 @@ _MOVE: Columns = [
     "occurred_on",
     "status",
 ]
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
+_NOTE, _ON, _CODE_ONLY = _cf.NOTE_FIELD, _cf.ON_FIELD, _cf.CODE_ONLY_FIELDS
 _NETWORK_REQ = _F("--network", kw="network_code", **REQ)
 _NETWORK_FILTER = _F("--network", kw="network_code")
 _SUBSTATION_REQ = _F("--substation", kw="substation_code", **REQ)

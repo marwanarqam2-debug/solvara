@@ -81,9 +81,7 @@ _DEFECT: Columns = [
     "detected_on",
     "status",
 ]
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
+_NOTE, _ON, _CODE_ONLY = _cf.NOTE_FIELD, _cf.ON_FIELD, _cf.CODE_ONLY_FIELDS
 _SITE_REQ = _F("--site", kw="site_code", **REQ)
 _SITE_FILTER = _F("--site", kw="site_code")
 _LINE_REQ = _F("--line", kw="line_code", **REQ)
