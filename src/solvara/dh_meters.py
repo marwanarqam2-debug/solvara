@@ -123,7 +123,7 @@ def add_meter(
     day = parse_day(installed_on, "installed_on").isoformat()
     note = validate.optional_text(note, "note")
     with store.transaction():
-        substation = dh.require_live_substation(store, substation_code)
+        substation = dh_substations.require_live_substation(store, substation_code)
         clash = store.fetch_one("SELECT code FROM dh_heat_meters WHERE serial = ?", (serial,))
         if clash is not None:
             raise errors.ConflictError(
