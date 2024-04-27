@@ -3002,6 +3002,119 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   confirmed grade per supplier; exits `1` while any supplier is
   graded C or D.
 
+## Building retrofit and energy efficiency
+
+- `rbbuilding add CODE --site SITE --name NAME --kind KIND
+  --floor-area-m2 N --year-built YYYY --baseline-energy-kwh KWH
+  --baseline-year YYYY --heating-fuel FUEL` — KIND is office,
+  retail, warehouse, school, hospital, residential, industrial,
+  mixed_use or other; FUEL is gas, electric, oil, district_heat,
+  heat_pump, biomass or other.
+- `rbbuilding list [--site SITE] [--status STATUS] [--kind KIND]`,
+  `rbbuilding show CODE` — baseline intensity, verified audits,
+  committed/verified saving and net invested money included.
+- `rbbuilding status CODE draft|active|suspended|retired [--on DATE]`
+  — retirement is refused while a package is open.
+- `rbbuilding report [--site SITE] [--as-of DATE]` — portfolio
+  baseline, verified saving, net investment and comfort load;
+  exits `1` on an unaudited active building, negative verified
+  saving or severe complaints open past two weeks.
+- `rbaudit add CODE --building CODE --audit-level LEVEL --auditor NAME
+  --audited-on DATE --baseline-kwh KWH
+  --recommended-saving-percent PCT --cost-usd AMOUNT` — LEVEL is
+  walkthrough, detailed or investment_grade.
+- `rbaudit list [--building CODE] [--status STATUS]
+  [--audit-level LEVEL]`, `rbaudit show CODE`.
+- `rbaudit status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person; only verified audits anchor
+  measures.
+- `rbmeasure add CODE --building CODE [--audit CODE] --kind KIND
+  --name NAME --est-cost-usd AMOUNT --est-annual-saving-kwh KWH
+  --lifetime-years N` — KIND is insulation, glazing, lighting,
+  hvac, heat_pump, controls, roof, solar_pv, battery, ventilation,
+  hot_water or other; estimated saving may not exceed the building
+  baseline and a cited audit must be verified for that building.
+- `rbmeasure list [--building CODE] [--status STATUS] [--kind KIND]`,
+  `rbmeasure show CODE` — saving share and cost per annual kWh
+  saved included.
+- `rbmeasure status CODE
+  proposed|approved|rejected|installed|superseded [--on DATE]` —
+  approval/rejection is second-person; `installed` is refused by
+  hand and earned only through a verified installation.
+- `rbpackage add CODE --building CODE --name NAME
+  --target-saving-percent PCT --budget-usd AMOUNT`.
+- `rbpackage list [--building CODE] [--status STATUS]`,
+  `rbpackage show CODE` — bundled measures, estimated cost/saving,
+  budget headroom and target position included.
+- `rbpackage measure-add CODE --measure CODE --sequence N`,
+  `rbpackage measure-remove CODE --measure CODE` — draft packages
+  only; measures must be approved and belong to the building.
+- `rbpackage status CODE
+  draft|approved|in_progress|completed|cancelled [--on DATE]` —
+  approval is second-person and refused when estimates exceed the
+  budget or fall short of the target; completion only through a
+  verified installation.
+- `rbinstall add CODE --package CODE --contractor CODE
+  --starts-on DATE --ends-on DATE` — contractor must be active with
+  insurance covering the start; one live installation per package.
+- `rbinstall list [--package CODE] [--contractor CODE]
+  [--status STATUS]`, `rbinstall show CODE`.
+- `rbinstall progress CODE --measures-completed N` — in-progress
+  only, never beyond the bundle, never backwards.
+- `rbinstall status CODE
+  planned|in_progress|completed|verified|cancelled [--on DATE]
+  [--actual-cost-usd AMOUNT]` — completion needs every measure and
+  the actual cost; verification is second-person and completes the
+  package and installs its measures in the same transaction.
+- `rbmv add CODE --building CODE [--package CODE] --method METHOD
+  --period-start DATE --period-end DATE --baseline-kwh KWH
+  --actual-kwh KWH [--adjustment-kwh KWH]` — METHOD is
+  ipmvp_option_a, ipmvp_option_b, ipmvp_option_c, ipmvp_option_d,
+  deemed or metered; a cited package must be completed.
+- `rbmv list [--building CODE] [--package CODE] [--status STATUS]
+  [--method METHOD]`, `rbmv show CODE` — derived saving (negative
+  stays negative), annualised saving and realisation against the
+  package estimate included.
+- `rbmv status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person, dated no earlier than period end.
+- `rbmv report [--building CODE] [--as-of DATE]` — verified saving
+  and realisation; exits `1` on negative saving or realisation
+  below 80% of estimate.
+- `rbincentive add CODE --building CODE [--package CODE]
+  --programme NAME --kind KIND --applied-usd AMOUNT
+  --applied-on DATE` — KIND is grant, rebate, tax_credit, loan or
+  subsidy.
+- `rbincentive list [--building CODE] [--status STATUS]
+  [--kind KIND]`, `rbincentive show CODE`.
+- `rbincentive status CODE applied|approved|paid|rejected|expired
+  [--on DATE] [--approved-usd AMOUNT] [--paid-usd AMOUNT]` —
+  approval is second-person and capped at the amount applied for;
+  payment is capped at the amount approved.
+- `rbepc add CODE --building CODE --contractor CODE
+  --guaranteed-annual-saving-kwh KWH --annual-fee-usd AMOUNT
+  --starts-on DATE --ends-on DATE` — the guarantee may not exceed
+  the building baseline.
+- `rbepc list [--building CODE] [--contractor CODE] [--status STATUS]`,
+  `rbepc show CODE` — verified saving inside the term included.
+- `rbepc status CODE draft|active|suspended|expired|terminated` —
+  activation is refused while another active EPC overlaps the
+  building.
+- `rbepc report [--as-of DATE]` — guarantees prorated to date
+  against verified saving; exits `1` while any contract is behind.
+- `rbcomfort add CODE --building CODE --category CATEGORY
+  --severity low|medium|high|critical --reported-on DATE
+  --description TEXT` — CATEGORY is too_hot, too_cold, draught,
+  humidity, noise, air_quality or other.
+- `rbcomfort list [--building CODE] [--status STATUS]
+  [--category CATEGORY] [--severity SEVERITY]`,
+  `rbcomfort show CODE`.
+- `rbcomfort status CODE open|investigating|resolved|closed
+  [--on DATE] [--resolution TEXT]` — resolution is second-person
+  and requires the resolution text.
+- `rbcomfort report [--building CODE] [--as-of DATE]` — open
+  complaints by category/severity with ageing; exits `1` while any
+  is stale past thirty days.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,
