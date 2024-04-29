@@ -40,6 +40,36 @@ Keep a Changelog; versions follow semantic versioning.
   re-exported or registered as before, and put presenter totals
   copies on the shared `entity.int_totals` helper. Schema-version
   test asserts that had gone stale at v45/v46 now pin v48.
+## [0.56.0] - 2023-12-24
+
+### Added
+
+- Building retrofit and energy-efficiency programmes (schema
+  v48-v49): buildings with a recorded baseline denominator and
+  intensity; energy audits verified second-person before they may
+  anchor measures; measures whose estimated saving may not exceed
+  the baseline, approved second-person and installed only through
+  a verified installation; packages approved only when bundled
+  estimates fit the budget and meet the target; contractor
+  installations with insurance and single-live guards, bounded
+  progress and actual-cost completion; M&V records deriving saving
+  (negative stays negative) and realisation against package
+  estimates; incentives capped at each step from applied to paid;
+  EPC contracts with baseline-capped, non-overlapping guarantees
+  judged against prorated verified saving; occupant comfort
+  complaints resolved second-person; and portfolio, savings, EPC
+  and comfort reporting that exits 1 on unaudited buildings,
+  negative or weak savings, guarantee shortfall or stale
+  complaints.
+
+### Changed
+
+- Split PV certification, shipment, claim and scorecard CLI groups
+  into `cli_pvm_ops.py`, district-heat storage moves and peak
+  shaves into `dh_storage.py`, substations and exchangers into
+  `dh_substations.py`, and the shared lifecycle constants into
+  `entity_lifecycle.py`; deleted duplicated CLI note/on/code field
+  constants in favour of the shared `cli_fields` declarations.
 
 ## [0.52.0] - 2023-12-24
 

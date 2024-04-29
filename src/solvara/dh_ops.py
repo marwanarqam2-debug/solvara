@@ -23,8 +23,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from solvara import dh_substations, entity, errors, validate
 from solvara import district_heat as dh
-from solvara import entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_utc, parse_day
@@ -428,7 +428,7 @@ def add_isolation(
         network = dh.require_live_network(store, network_code)
         substation_id: int | None = None
         if substation_code:
-            substation = dh.require_live_substation(store, substation_code)
+            substation = dh_substations.require_live_substation(store, substation_code)
             if int(substation["network_id"]) != int(network["id"]):
                 raise errors.ValidationError(
                     f"substation {substation_code} does not belong to network {network_code}",

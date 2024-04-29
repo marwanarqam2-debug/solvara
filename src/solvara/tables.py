@@ -255,6 +255,16 @@ TABLE_ORDER = (
     "ef_shipments",
     "ef_safety_cases",
     "ef_intensity_records",
+    "retrofit_buildings",
+    "retrofit_audits",
+    "retrofit_measures",
+    "retrofit_packages",
+    "retrofit_package_measures",
+    "retrofit_installations",
+    "retrofit_mv_records",
+    "retrofit_incentives",
+    "retrofit_epc_contracts",
+    "retrofit_complaints",
     "users",
     "audit_log",
 )
@@ -279,6 +289,7 @@ UNCODED_TABLES = frozenset(
         "receipt_lines",
         "pack_lines",
         "cs_bill_credits",
+        "retrofit_package_measures",
         "audit_log",
     }
 )

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from solvara import cli_fields as _cf
-from solvara import dh_reports, dh_supply
+from solvara import dh_reports, dh_substations, dh_supply
 from solvara import district_heat as dh
 from solvara.cli_common import Columns, SubParsers, command_group
 
@@ -71,9 +71,7 @@ _MOVE: Columns = [
     "occurred_on",
     "status",
 ]
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
+_NOTE, _ON, _CODE_ONLY = _cf.NOTE_FIELD, _cf.ON_FIELD, _cf.CODE_ONLY_FIELDS
 _NETWORK_REQ = _F("--network", kw="network_code", **REQ)
 _NETWORK_FILTER = _F("--network", kw="network_code")
 _SUBSTATION_REQ = _F("--substation", kw="substation_code", **REQ)
@@ -196,12 +194,12 @@ def _substation_group(sub: SubParsers) -> None:
                 "add",
                 "register a substation contracting network capacity",
                 *unit,
-                dh.add_substation,
+                dh_substations.add_substation,
                 (
                     _F("code"),
                     _NETWORK_REQ,
                     _F("--name", **REQ),
-                    _F("--kind", choices=dh.SUBSTATION_KINDS, **REQ),
+                    _F("--kind", choices=dh_substations.SUBSTATION_KINDS, **REQ),
                     _F("--contracted-kw", kw="contracted_w", conv=power("contracted"), **REQ),
                     _F(
                         "--design-supply-c",
@@ -223,19 +221,19 @@ def _substation_group(sub: SubParsers) -> None:
                 "list substations with exchanger cover",
                 "dh_substations",
                 _SUBSTATION,
-                dh.list_substations,
+                dh_substations.list_substations,
                 (
                     _NETWORK_FILTER,
                     _F("--status", choices=dh.PLANNED_STATUSES),
-                    _F("--kind", choices=dh.SUBSTATION_KINDS),
+                    _F("--kind", choices=dh_substations.SUBSTATION_KINDS),
                 ),
             ),
-            _R("show", "show one substation", *unit, dh.get_substation, _CODE_ONLY),
+            _R("show", "show one substation", *unit, dh_substations.get_substation, _CODE_ONLY),
             _cf.status_leaf(
                 "status",
                 "planned/active/maintenance/retired",
                 "dh_substation",
-                dh.set_substation_status,
+                dh_substations.set_substation_status,
                 dh.PLANNED_STATUSES,
             ),
         ),
@@ -253,11 +251,11 @@ def _exchanger_group(sub: SubParsers) -> None:
                 "add",
                 "register a heat exchanger at a substation",
                 *unit,
-                dh.add_exchanger,
+                dh_substations.add_exchanger,
                 (
                     _F("code"),
                     _SUBSTATION_REQ,
-                    _F("--kind", choices=dh.EXCHANGER_KINDS, **REQ),
+                    _F("--kind", choices=dh_substations.EXCHANGER_KINDS, **REQ),
                     _F("--rated-kw", kw="rated_w", conv=power("rated"), **REQ),
                     _F(
                         "--approach-c",
@@ -279,20 +277,20 @@ def _exchanger_group(sub: SubParsers) -> None:
                 "list heat exchangers",
                 "dh_exchangers",
                 _EXCHANGER,
-                dh.list_exchangers,
+                dh_substations.list_exchangers,
                 (
                     _SUBSTATION_FILTER,
                     _NETWORK_FILTER,
                     _F("--status", choices=dh.PLANNED_STATUSES),
-                    _F("--kind", choices=dh.EXCHANGER_KINDS),
+                    _F("--kind", choices=dh_substations.EXCHANGER_KINDS),
                 ),
             ),
-            _R("show", "show one heat exchanger", *unit, dh.get_exchanger, _CODE_ONLY),
+            _R("show", "show one heat exchanger", *unit, dh_substations.get_exchanger, _CODE_ONLY),
             _cf.status_leaf(
                 "status",
                 "planned/active/maintenance/retired",
                 "dh_exchanger",
-                dh.set_exchanger_status,
+                dh_substations.set_exchanger_status,
                 dh.PLANNED_STATUSES,
             ),
         ),

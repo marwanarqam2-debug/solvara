@@ -960,3 +960,123 @@ def ef_ready_plant(run: Runner) -> None:
     ef_active_contract(run)
     ef_active_safety(run)
     ef_verified_intensity(run)
+
+
+# Retrofit factories: a 2000 m2 office using 400 MWh/yr baseline,
+# audited at 380 MWh with 30% recommended saving, one insulation
+# measure saving 80 MWh/yr for $40k, bundled in a $60k package
+# targeting 15% (the measure alone estimates 20%).
+rb_add_building = entity_factory(
+    ("rbbuilding", "add"),
+    {
+        "--site": "SITE-01",
+        "--name": "HeadOffice",
+        "--kind": "office",
+        "--floor-area-m2": "2000",
+        "--year-built": "1998",
+        "--baseline-energy-kwh": "400000",
+        "--baseline-year": "2025",
+        "--heating-fuel": "gas",
+    },
+    "retrofit_building",
+    "BLD-01",
+)
+rb_add_audit = entity_factory(
+    ("rbaudit", "add"),
+    {
+        "--building": "BLD-01",
+        "--audit-level": "detailed",
+        "--auditor": "EnergyAuditCo",
+        "--audited-on": "2026-01-10",
+        "--baseline-kwh": "380000",
+        "--recommended-saving-percent": "30",
+        "--cost-usd": "5000",
+    },
+    "retrofit_audit",
+    "AUD-01",
+)
+rb_add_measure = entity_factory(
+    ("rbmeasure", "add"),
+    {
+        "--building": "BLD-01",
+        "--audit": "AUD-01",
+        "--kind": "insulation",
+        "--name": "WallInsulation",
+        "--est-cost-usd": "40000",
+        "--est-annual-saving-kwh": "80000",
+        "--lifetime-years": "30",
+    },
+    "retrofit_measure",
+    "MEA-01",
+)
+rb_add_package = entity_factory(
+    ("rbpackage", "add"),
+    {
+        "--building": "BLD-01",
+        "--name": "DeepRetrofit",
+        "--target-saving-percent": "15",
+        "--budget-usd": "60000",
+    },
+    "retrofit_package",
+    "PKG-01",
+)
+rb_add_contractor = entity_factory(
+    ("contractor", "add"),
+    {
+        "--name": "RetrofitBuilders",
+        "--kind": "specialist",
+        "--insurance-expiry-on": "2027-12-31",
+    },
+    "contractor",
+    "CON-01",
+)
+
+
+def rb_active_building(run: Runner, code: str = "BLD-01", **over: str) -> dict:  # type: ignore[type-arg]
+    rb_add_building(run, code, **over)
+    return ok(run, f"rbbuilding status {code} active --on 2026-01-01")["retrofit_building"]
+
+
+def rb_verified_audit(run: Runner, code: str = "AUD-01", **over: str) -> dict:  # type: ignore[type-arg]
+    rb_add_audit(run, code, **over)
+    return ok(run, f"rbaudit status {code} verified --on 2026-01-12", actor="qa.lead")[
+        "retrofit_audit"
+    ]
+
+
+def rb_approved_measure(run: Runner, code: str = "MEA-01", **over: str) -> dict:  # type: ignore[type-arg]
+    rb_add_measure(run, code, **over)
+    return ok(run, f"rbmeasure status {code} approved --on 2026-01-15", actor="qa.lead")[
+        "retrofit_measure"
+    ]
+
+
+def rb_approved_package(run: Runner, code: str = "PKG-01") -> dict:  # type: ignore[type-arg]
+    """Active building, verified audit, approved measure bundled, approved."""
+    rb_active_building(run)
+    rb_verified_audit(run)
+    rb_approved_measure(run)
+    rb_add_package(run, code)
+    ok(run, f"rbpackage measure-add {code} --measure MEA-01 --sequence 1")
+    return ok(run, f"rbpackage status {code} approved --on 2026-01-20", actor="qa.lead")[
+        "retrofit_package"
+    ]
+
+
+def rb_completed_package(run: Runner, code: str = "PKG-01") -> dict:  # type: ignore[type-arg]
+    """Approved package installed by CON-01 for $42k and verified."""
+    rb_approved_package(run, code)
+    rb_add_contractor(run)
+    ok(
+        run,
+        f"rbinstall add INS-01 --package {code} --contractor CON-01"
+        " --starts-on 2026-02-01 --ends-on 2026-03-01",
+    )
+    ok(run, "rbinstall status INS-01 in_progress")
+    ok(run, "rbinstall progress INS-01 --measures-completed 1")
+    ok(
+        run,
+        "rbinstall status INS-01 completed --on 2026-02-20" " --actual-cost-usd 42000",
+    )
+    ok(run, "rbinstall status INS-01 verified --on 2026-02-25", actor="qa.lead")
+    return ok(run, f"rbpackage show {code}")["retrofit_package"]

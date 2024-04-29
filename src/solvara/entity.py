@@ -49,6 +49,33 @@ from solvara.entity_decisions import (
     two_state_status as two_state_status,
 )
 from solvara.entity_lifecycle import (
+    ACTIVE_SUSPENDED_LIFECYCLE as ACTIVE_SUSPENDED_LIFECYCLE,
+)
+from solvara.entity_lifecycle import (
+    CONFIRMED_LOCKED_LIFECYCLE as CONFIRMED_LOCKED_LIFECYCLE,
+)
+from solvara.entity_lifecycle import (
+    CONFIRMED_SETTLED_LIFECYCLE as CONFIRMED_SETTLED_LIFECYCLE,
+)
+from solvara.entity_lifecycle import (
+    CONFIRMED_VOID_LIFECYCLE as CONFIRMED_VOID_LIFECYCLE,
+)
+from solvara.entity_lifecycle import (
+    DRAFT_ACTIVE_LIFECYCLE as DRAFT_ACTIVE_LIFECYCLE,
+)
+from solvara.entity_lifecycle import (
+    DRAFT_LIFECYCLE as DRAFT_LIFECYCLE,
+)
+from solvara.entity_lifecycle import (
+    PLANNED_ACTIVE_LIFECYCLE as PLANNED_ACTIVE_LIFECYCLE,
+)
+from solvara.entity_lifecycle import (
+    PLANNED_WORK_LIFECYCLE as PLANNED_WORK_LIFECYCLE,
+)
+from solvara.entity_lifecycle import (
+    RECORDED_VERIFIED_LIFECYCLE as RECORDED_VERIFIED_LIFECYCLE,
+)
+from solvara.entity_lifecycle import (
     TransitionSpec as TransitionSpec,
 )
 from solvara.entity_lifecycle import (
@@ -434,67 +461,6 @@ def asset_entity_row(store: Store, table: str, code: str, label: str) -> Row:
         (require_code(code),),
     )
     return require_row(row, label, code, f"{label}_not_found")
-
-
-# Lifecycle shared by draft-first agreements: contracts and grid
-# connection agreements move through exactly these states.
-DRAFT_LIFECYCLE: dict[str, tuple[str, ...]] = {
-    "draft": ("active", "terminated"),
-    "active": ("suspended", "expired", "terminated"),
-    "suspended": ("active", "terminated"),
-    "expired": (),
-    "terminated": (),
-}
-
-# Further lifecycles shared verbatim by several registers, declared
-# once so a state-machine change cannot drift between domains that
-# promise the same moves (plots/portfolios/plants/stations, verified
-# readings, planned equipment, confirmed ledgers, work orders).
-DRAFT_ACTIVE_LIFECYCLE: dict[str, tuple[str, ...]] = {
-    "draft": ("active", "retired"),
-    "active": ("suspended", "retired"),
-    "suspended": ("active", "retired"),
-    "retired": (),
-}
-RECORDED_VERIFIED_LIFECYCLE: dict[str, tuple[str, ...]] = {
-    "recorded": ("verified", "void"),
-    "verified": (),
-    "void": (),
-}
-PLANNED_ACTIVE_LIFECYCLE: dict[str, tuple[str, ...]] = {
-    "planned": ("active", "retired"),
-    "active": ("maintenance", "retired"),
-    "maintenance": ("active", "retired"),
-    "retired": (),
-}
-ACTIVE_SUSPENDED_LIFECYCLE: dict[str, tuple[str, ...]] = {
-    "active": ("suspended", "terminated"),
-    "suspended": ("active", "terminated"),
-    "terminated": (),
-}
-CONFIRMED_LOCKED_LIFECYCLE: dict[str, tuple[str, ...]] = {
-    "draft": ("confirmed",),
-    "confirmed": ("locked",),
-    "locked": (),
-}
-CONFIRMED_SETTLED_LIFECYCLE: dict[str, tuple[str, ...]] = {
-    "draft": ("confirmed", "void"),
-    "confirmed": ("settled", "void"),
-    "settled": (),
-    "void": (),
-}
-CONFIRMED_VOID_LIFECYCLE: dict[str, tuple[str, ...]] = {
-    "draft": ("confirmed", "void"),
-    "confirmed": (),
-    "void": (),
-}
-PLANNED_WORK_LIFECYCLE: dict[str, tuple[str, ...]] = {
-    "planned": ("approved", "cancelled"),
-    "approved": ("in_progress", "cancelled"),
-    "in_progress": ("completed", "cancelled"),
-    "completed": (),
-    "cancelled": (),
-}
 
 
 # Presentation head for rows presented with their work order,

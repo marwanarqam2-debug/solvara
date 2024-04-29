@@ -58,9 +58,7 @@ _WAITLIST: Columns = [
     "offer_expires_on",
     "subscription_code",
 ]
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
+_NOTE, _ON, _CODE_ONLY = _cf.NOTE_FIELD, _cf.ON_FIELD, _cf.CODE_ONLY_FIELDS
 _GARDEN_REQ = _F("--garden", kw="garden_code", **REQ)
 _GARDEN_FILTER = _F("--garden", kw="garden_code")
 _SUBSCRIBER_REQ = _F("--subscriber", kw="subscriber_code", **REQ)

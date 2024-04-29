@@ -65,6 +65,7 @@ from solvara import (
     cli_reporting,
     cli_resilience,
     cli_restoration,
+    cli_retrofit,
     cli_safety_access,
     cli_settlements,
     cli_site_permits,
@@ -151,6 +152,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_district_heat.register,
     cli_pvm.register,
     cli_efuels.register,
+    cli_retrofit.register,
 )
 
 

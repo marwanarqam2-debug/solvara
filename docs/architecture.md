@@ -459,3 +459,26 @@ commands into `cli_pvm_ops.py`, district-heating storage into
 `tidal_health_reports.py`, all re-exported or registered as
 before, and put presenter totals copies on the shared
 `entity.int_totals` helper.
+Building retrofit (`retrofit_buildings.py`, `retrofit_measures.py`,
+`retrofit_delivery.py`, `retrofit_mv.py`, `retrofit_comfort.py`,
+`retrofit_reports.py`, schema v48-v49) runs energy-efficiency
+programmes on the same ledger. A building carries one recorded
+baseline denominator; only a second-person verified audit may
+anchor measures, a measure cannot save more than the building
+uses, and a package is approved second-person only when its
+bundled estimates fit the budget and meet the target. Installation
+is one insured active contractor per package, progress bounded by
+the bundle, and verification completes the package and installs
+its measures in the same transaction. M&V saving is derived —
+baseline plus adjustment minus actual, negative staying negative —
+with realisation judged against the package estimate prorated
+over the period; incentive money can only shrink from applied to
+approved to paid; an EPC guarantee may not exceed the baseline
+nor overlap another active guarantee on the building; and comfort
+complaints keep their reported severity until a second person
+resolves them. The same round split PV certification/shipment/
+claim/scorecard CLI groups into `cli_pvm_ops.py`, district-heat
+storage moves and peak shaves into `dh_storage.py`, substations
+and exchangers into `dh_substations.py`, and the shared lifecycle
+constants into `entity_lifecycle.py`, deleting the duplicated CLI
+field constants in favour of the shared `cli_fields` declarations.
