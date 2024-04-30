@@ -279,6 +279,20 @@ def format_kg(grams: int) -> str:
     return _format_scaled(grams, 1000, 3)
 
 
+def parse_tonnes_grams(text: str, field: str = "mass_tonnes") -> int:
+    """Parse tonnes such as ``1250.500`` into integer grams, exactly.
+
+    A milli-tonne is a kilogram, so six decimal places are exact
+    grams; fractional grams are refused, never rounded.
+    """
+    return _scaled_int(text, field, 1_000_000, "grams")
+
+
+def format_tonnes(grams: int) -> str:
+    """Tonnes from integer grams, six exact decimal places."""
+    return _format_scaled(grams, 1_000_000, 6)
+
+
 def mass_value_cents(grams: int, cents_per_tonne: int) -> int:
     """Value of ``grams`` at a per-tonne price, half-up to whole cents.
 

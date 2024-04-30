@@ -20,6 +20,7 @@ from solvara.units import (
     format_milliunits,
     format_price_micro,
     format_tenths,
+    format_tonnes,
 )
 
 # A field is either a bare column name (payload key equals the
@@ -92,6 +93,11 @@ def milli_field(key: str, column: str, *, optional: bool = False) -> Field:
 
 def kg_field(key: str, column: str, *, optional: bool = False) -> Field:
     return formatted_field(key, column, format_kg, optional=optional)
+
+
+def tonnes_field(key: str, column: str, *, optional: bool = False) -> Field:
+    """Spec field presenting a grams column as exact tonnes."""
+    return formatted_field(key, column, format_tonnes, optional=optional)
 
 
 def tenths_field(key: str, column: str, *, optional: bool = False) -> Field:
