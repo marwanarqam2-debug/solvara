@@ -760,3 +760,107 @@ def pvm_shipped_batch(run: Runner, code: str = "BATCH-01") -> dict:  # type: ign
     pvm_add_shipment(run, **{"--batch": code})
     ok(run, "pvshipment status SHIP-01 dispatched --on 2026-02-02")
     return ok(run, "pvshipment status SHIP-01 delivered --on 2026-02-05")["pvm_shipment"]
+
+
+# CCUS factories: a 1000 t/day amine unit and a 1 Mt saline storage
+# site at SITE-01, 500 t/day injection cap, 200 bar pressure limit.
+ccus_add_unit = entity_factory(
+    ("ccusunit", "add"),
+    {
+        "--site": "SITE-01",
+        "--name": "CaptureOne",
+        "--technology": "amine",
+        "--capacity-tonnes-per-day": "1000",
+        "--capture-target-percent": "90",
+        "--min-load-percent": "40",
+    },
+    "ccus_capture_unit",
+    "CU-01",
+)
+ccus_add_stock = entity_factory(
+    ("ccussolvent", "add"),
+    {
+        "--unit": "CU-01",
+        "--name": "AmineTank",
+        "--kind": "amine_solvent",
+        "--capacity-tonnes": "500",
+        "--reorder-tonnes": "50",
+        "--cost-usd-per-tonne": "1200",
+    },
+    "ccus_solvent_stock",
+    "SOL-01",
+)
+ccus_add_storage = entity_factory(
+    ("ccusstorage", "add"),
+    {
+        "--site": "SITE-01",
+        "--name": "SalineStore",
+        "--geology": "saline_aquifer",
+        "--capacity-tonnes": "1000000",
+        "--max-injection-tonnes-per-day": "500",
+        "--max-pressure-bar": "200",
+        "--permit-expires-on": "2040-01-01",
+    },
+    "ccus_storage_site",
+    "STO-01",
+)
+ccus_add_well = entity_factory(
+    ("ccuswell", "add"),
+    {
+        "--storage": "STO-01",
+        "--name": "InjectorOne",
+        "--max-rate-tonnes-per-day": "300",
+        "--max-pressure-bar": "180",
+        "--depth-m": "2500",
+    },
+    "ccus_injection_well",
+    "IW-01",
+)
+ccus_add_route = entity_factory(
+    ("ccusroute", "add"),
+    {
+        "--unit": "CU-01",
+        "--storage": "STO-01",
+        "--name": "PipelineOne",
+        "--kind": "pipeline",
+        "--max-consignment-tonnes": "800",
+        "--length-km": "120",
+        "--tariff-usd-per-tonne": "15",
+        "--loss-target-percent": "1",
+    },
+    "ccus_transport_route",
+    "RT-01",
+)
+
+
+def ccus_active_unit(run: Runner, code: str = "CU-01", **over: str) -> dict:  # type: ignore[type-arg]
+    ccus_add_unit(run, code, **over)
+    return ok(run, f"ccusunit status {code} active --on 2026-01-01")["ccus_capture_unit"]
+
+
+def ccus_active_stock(run: Runner, code: str = "SOL-01", **over: str) -> dict:  # type: ignore[type-arg]
+    ccus_add_stock(run, code, **over)
+    return ok(run, f"ccussolvent status {code} active")["ccus_solvent_stock"]
+
+
+def ccus_active_storage(run: Runner, code: str = "STO-01", **over: str) -> dict:  # type: ignore[type-arg]
+    ccus_add_storage(run, code, **over)
+    return ok(run, f"ccusstorage status {code} active --on 2026-01-01")["ccus_storage_site"]
+
+
+def ccus_active_well(run: Runner, code: str = "IW-01", **over: str) -> dict:  # type: ignore[type-arg]
+    ccus_add_well(run, code, **over)
+    return ok(run, f"ccuswell status {code} active")["ccus_injection_well"]
+
+
+def ccus_inject(
+    run: Runner, code: str = "INJ-01", tonnes: str = "250", on: str = "2026-01-10"
+) -> dict:  # type: ignore[type-arg]
+    """One confirmed injection via IW-01; returns the storage payload."""
+    ok(
+        run,
+        f"ccusinjection add {code} --well IW-01 --injected-on {on}"
+        f" --quantity-tonnes {tonnes} --pressure-bar 150",
+    )
+    ok(run, f"ccusinjection status {code} confirmed --on {on}", actor="qa.lead")
+    return ok(run, "ccusstorage show STO-01")["ccus_storage_site"]
