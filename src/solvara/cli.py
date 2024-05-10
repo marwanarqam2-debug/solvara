@@ -22,6 +22,7 @@ from solvara import (
     cli_blackstart,
     cli_budget,
     cli_carbon,
+    cli_ccus,
     cli_community_solar,
     cli_complaints,
     cli_contractors,
@@ -149,6 +150,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_community_solar.register,
     cli_district_heat.register,
     cli_pvm.register,
+    cli_ccus.register,
 )
 
 
