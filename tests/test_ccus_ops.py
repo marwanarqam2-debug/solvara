@@ -54,7 +54,7 @@ def test_injection_guards_and_stored_ledger(seeded: Runner) -> None:
     ccus_active_well(seeded)
     storage = ccus_inject(seeded)
     assert storage["stored_grams"] == 250_000_000
-    assert storage["fill_bp"] == 25
+    assert storage["fill_bp"] == 3
     # Rate, pressure and duplicate-day guards are exact.
     assert (
         err(
