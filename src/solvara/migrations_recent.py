@@ -4705,7 +4705,7 @@ RECENT_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 min_load_bp INTEGER NOT NULL
                     CHECK (min_load_bp BETWEEN 0 AND 10000),
                 status TEXT NOT NULL CHECK (status IN
-                    ('planned','active','maintenance','retired')),
+                    ('draft','active','suspended','retired')),
                 commissioned_on TEXT,
                 created_by TEXT NOT NULL,
                 note TEXT NOT NULL DEFAULT '',
