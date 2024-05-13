@@ -198,6 +198,13 @@ def mass(label: str) -> Callable[[Any], Any]:
     return _converter(parse_mass_grams, label)
 
 
+def tonnes(label: str) -> Callable[[Any], Any]:
+    """Tonnes on the CLI, integer grams in the domain."""
+    from solvara.units import parse_tonnes_grams
+
+    return _converter(parse_tonnes_grams, label)
+
+
 def tenths(label: str) -> Callable[[Any], Any]:
     from solvara.units import parse_tenths
 

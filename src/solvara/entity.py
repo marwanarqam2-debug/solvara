@@ -168,6 +168,9 @@ from solvara.entity_present import (
 from solvara.entity_present import (
     tenths_field as tenths_field,
 )
+from solvara.entity_present import (
+    tonnes_field as tonnes_field,
+)
 from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store

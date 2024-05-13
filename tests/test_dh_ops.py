@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from solvara.schema import SCHEMA_VERSION
 from solvara.tables import TABLE_ORDER
 from tests.conftest import (
     Runner,
@@ -330,8 +331,9 @@ def test_seasonal_plans_servability(seeded: Runner) -> None:
 
 def test_export_health_and_surface(seeded: Runner, tmp_path: Path) -> None:
     _meter(seeded)
+    assert SCHEMA_VERSION == 51
     status, payload, _ = seeded("health")
-    assert status == 0 and payload["health"]["schema_version"] == 50  # type: ignore[index]
+    assert status == 0 and payload["health"]["schema_version"] == 51  # type: ignore[index]
     path = tmp_path / "export.json"
     assert seeded("export", str(path))[0] == 0
     document = json.loads(path.read_text())

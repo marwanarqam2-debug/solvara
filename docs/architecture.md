@@ -482,3 +482,29 @@ storage moves and peak shaves into `dh_storage.py`, substations
 and exchangers into `dh_substations.py`, and the shared lifecycle
 constants into `entity_lifecycle.py`, deleting the duplicated CLI
 field constants in favour of the shared `cli_fields` declarations.
+Carbon capture, transport and storage (`ccus_capture.py`,
+`ccus_storage.py`, `ccus_transport.py`, `ccus_credits.py`,
+`ccus_reports.py`, schema v50) runs the CCUS chain on the same
+ledger, in exact integer grams behind tonne flags. A capture unit
+carries design capacity, capture-rate target and minimum load;
+solvent and sorbent on-hand grams move only through second-person
+confirmed moves with overfill and underflow refused whole, and a
+daily capture record may not capture more than the flue gas or the
+unit's daily capacity. Stored CO2 is derived — confirmed
+injections minus leakage estimates — never a counter, so the
+headline and the ledger cannot disagree; injections re-check
+rate, well and storage pressure, permit window and remaining
+capacity at confirmation, active injection-well rates may not sum
+beyond the storage cap, and monitoring readings above the
+pressure limit are flagged as evidence rather than refused.
+Transport loss is derived from exact delivered grams against the
+route loss target. Credit balances derive from confirmed
+surrender/sale moves inside the lot window, and an MRV report
+verifies second-person only while its variance against the
+injection/leakage ledger sits inside tolerance. The same round
+split PV outbound CLI groups into `cli_pvm_ops.py`, district-heat
+peak shaves into `dh_peak.py`, isolations and seasonal plans into
+`dh_plans.py`, heat-meter readings into `dh_readings.py` and the
+matching CLI groups into `cli_dh_plans.py`, all re-exported from
+the originals, and added exact tonnes parsing/formatting to the
+shared unit helpers.
