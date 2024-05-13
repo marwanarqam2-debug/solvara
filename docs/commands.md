@@ -3002,6 +3002,147 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   confirmed grade per supplier; exits `1` while any supplier is
   graded C or D.
 
+## Carbon capture, transport and storage (CCUS)
+
+- `ccusunit add CODE --site SITE --name NAME
+  --technology amine|membrane|calcium_looping|oxy_fuel|direct_air|solid_sorbent
+  --capacity-tonnes-per-day T --capture-target-percent PCT
+  --min-load-percent PCT` — masses are exact grams behind the
+  tonne flags; nothing is clamped.
+- `ccusunit list [--site SITE] [--status STATUS]
+  [--technology TECH]`, `ccusunit show CODE` — confirmed captured
+  CO2, capture rate against target and solvent reorder count.
+- `ccusunit status CODE draft|active|suspended|retired [--on DATE]`
+  — retirement is refused while solvent stocks, draft records or
+  transport routes are live.
+- `ccusunit report [--site SITE] [--as-of DATE]` — capture rate
+  against target by unit; exits `1` on a below-target active unit
+  or a stock at/below reorder.
+- `ccussolvent add CODE --unit CODE --name NAME
+  --kind amine_solvent|solid_sorbent|activated_carbon|membrane_module|catalyst
+  --capacity-tonnes T --reorder-tonnes T --cost-usd-per-tonne USD`.
+- `ccussolvent list [--unit CODE] [--status STATUS] [--kind KIND]`,
+  `ccussolvent show CODE` — fill, reorder flag and exact value.
+- `ccussolvent status CODE planned|active|maintenance|retired` — a
+  stock holding solvent or with draft moves cannot retire.
+- `ccussolventmove add CODE --stock CODE
+  --kind receipt|consume|reclaim|dispose --quantity-tonnes T
+  --occurred-on DATE`.
+- `ccussolventmove list [--stock CODE] [--unit CODE]
+  [--status STATUS] [--kind KIND]`, `ccussolventmove show CODE`.
+- `ccussolventmove status CODE draft|confirmed|void [--on DATE]` —
+  confirmation is second-person and moves on-hand grams exactly;
+  overfill and underflow are refused whole.
+- `ccuscapture add CODE --unit CODE --period-on DATE
+  --flue-tonnes T --captured-tonnes T --energy-kwh KWH
+  --solvent-tonnes T` — captured may not exceed flue-gas CO2 or the
+  unit's daily design capacity; one record per unit per day.
+- `ccuscapture list [--unit CODE] [--status STATUS]`,
+  `ccuscapture show CODE` — capture rate, utilisation and energy
+  per tonne derived.
+- `ccuscapture status CODE draft|confirmed|locked [--on DATE]` —
+  confirmation is second-person.
+- `ccusstorage add CODE --site SITE --name NAME
+  --geology saline_aquifer|depleted_gas|depleted_oil|basalt|coal_seam
+  --capacity-tonnes T --max-injection-tonnes-per-day T
+  --max-pressure-bar BAR --permit-expires-on DATE`.
+- `ccusstorage list [--site SITE] [--status STATUS]
+  [--geology GEO]`, `ccusstorage show CODE` — stored CO2 derived
+  from confirmed injections minus leakage estimates, fill and
+  headroom included.
+- `ccusstorage status CODE draft|active|suspended|retired
+  [--on DATE]` — activation past permit expiry is refused;
+  retirement is refused while wells, monitors, routes or open
+  leakage events are live.
+- `ccusstorage report [--site SITE] [--as-of DATE]` — exits `1` on
+  open major/critical leaks, pressure exceedances or overdue
+  monitoring wells.
+- `ccuswell add CODE --storage CODE --name NAME
+  --max-rate-tonnes-per-day T --max-pressure-bar BAR --depth-m M` —
+  rate and pressure may not exceed the storage caps.
+- `ccuswell list [--storage CODE] [--status STATUS]`,
+  `ccuswell show CODE`.
+- `ccuswell status CODE planned|active|maintenance|retired` —
+  active well rates may not sum beyond the storage injection cap.
+- `ccusmonwell add CODE --storage CODE --name NAME
+  --kind pressure|groundwater|soil_gas|temperature --depth-m M
+  --sampling-interval-days N`.
+- `ccusmonwell list [--storage CODE] [--status STATUS]
+  [--kind KIND]`, `ccusmonwell show CODE` — last reading, next due
+  date, overdue and pressure-exceedance flags.
+- `ccusmonwell status CODE planned|active|maintenance|retired`.
+- `ccusmonreading add CODE --well CODE --read-on DATE
+  --pressure-bar BAR --co2-percent PCT --temperature-c C` — a
+  reading above the storage pressure limit is flagged as
+  evidence, not refused; one live reading per well per day.
+- `ccusmonreading list [--well CODE] [--storage CODE]
+  [--status STATUS]`, `ccusmonreading show CODE`.
+- `ccusmonreading status CODE recorded|verified|void [--on DATE]`
+  — verification is second-person.
+- `ccusroute add CODE [--unit CODE] --storage CODE --name NAME
+  --kind pipeline|ship|rail|truck --max-consignment-tonnes T
+  --length-km KM --tariff-usd-per-tonne USD
+  --loss-target-percent PCT`.
+- `ccusroute list [--unit CODE] [--storage CODE] [--status STATUS]
+  [--kind KIND]`, `ccusroute show CODE` — delivered CO2, loss
+  against target and tariff value derived.
+- `ccusroute status CODE planned|active|maintenance|retired`.
+- `ccusroute report [--as-of DATE]` — exits `1` on above-target
+  transport loss or rejected shipments.
+- `ccusshipment add CODE --route CODE --quantity-tonnes T` — the
+  consignment may not exceed the route maximum.
+- `ccusshipment list [--route CODE] [--storage CODE]
+  [--status STATUS]`, `ccusshipment show CODE`.
+- `ccusshipment status CODE
+  planned|dispatched|in_transit|delivered|rejected|cancelled
+  [--on DATE] [--delivered-tonnes T]` — delivery records the exact
+  delivered quantity, so loss is derived and never clamped.
+- `ccusinjection add CODE --well CODE --injected-on DATE
+  --quantity-tonnes T --pressure-bar BAR` — rate, well/storage
+  pressure, permit window and remaining capacity are all checked;
+  one injection per well per day.
+- `ccusinjection list [--well CODE] [--storage CODE]
+  [--status STATUS]`, `ccusinjection show CODE`.
+- `ccusinjection status CODE draft|confirmed|locked [--on DATE]`
+  — confirmation is second-person and re-checks every guard.
+- `ccusleak add CODE --storage CODE
+  --source injection_well|monitoring_well|caprock|pipeline|unknown
+  --detected-on DATE --estimated-tonnes T
+  --severity minor|major|critical` — the estimate may not exceed
+  stored CO2 and deducts from it immediately.
+- `ccusleak list [--storage CODE] [--status STATUS]
+  [--severity SEV]`, `ccusleak show CODE`.
+- `ccusleak status CODE
+  reported|investigating|contained|remediated|closed [--on DATE]`
+  — closing is second-person.
+- `ccuscredit add CODE --kind credit|allowance --vintage-year YYYY
+  --quantity-tonnes T --price-usd-per-tonne USD --issued-on DATE
+  --expires-on DATE`.
+- `ccuscredit list [--status STATUS] [--kind KIND]`,
+  `ccuscredit show CODE` — available balance derived from
+  confirmed surrender/sale moves, with exact value.
+- `ccuscredit status CODE issued|active|suspended|cancelled` — a
+  lot with confirmed or draft moves cannot cancel.
+- `ccuscreditmove add CODE --credit CODE --kind surrender|sale
+  --quantity-tonnes T --occurred-on DATE [--counterparty NAME]` —
+  a sale needs a counterparty; moves stay inside the lot window.
+- `ccuscreditmove list [--credit CODE] [--status STATUS]
+  [--kind KIND]`, `ccuscreditmove show CODE`.
+- `ccuscreditmove status CODE draft|confirmed|void [--on DATE]` —
+  confirmation is second-person and balance-checked.
+- `ccusmrv add CODE --storage CODE --period YYYY-MM
+  --reported-injected-tonnes T --reported-leaked-tonnes T
+  --tolerance-percent PCT [--verifier NAME]` — one live report per
+  storage site and month; ledger figures and variance derived.
+- `ccusmrv list [--storage CODE] [--status STATUS]`,
+  `ccusmrv show CODE`.
+- `ccusmrv status CODE draft|submitted|verified|rejected
+  [--on DATE]` — verification is second-person, after period end,
+  and refused while variance sits beyond tolerance.
+- `ccuscredit report [--as-of DATE]` — credit balances, expiry and
+  MRV variance; exits `1` on expired available balances or
+  out-of-tolerance MRV reports.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,

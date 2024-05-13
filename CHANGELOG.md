@@ -5,6 +5,44 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.57.0] - 2023-12-24
+
+### Added
+
+- Carbon capture, transport and storage (schema v50): capture
+  units with design capacity, capture-rate target and minimum
+  load; solvent/sorbent inventories whose on-hand grams move only
+  through second-person confirmed receipt/consume/reclaim/dispose
+  moves, overfill and underflow refused whole; daily capture
+  records bounded by flue-gas CO2 and unit capacity, confirmed
+  second-person and locked; storage sites whose stored CO2 is
+  derived from confirmed injections minus leakage estimates, with
+  permit-expiry activation guards; injection wells whose active
+  rates may not sum beyond the storage cap; monitoring wells and
+  readings flagging pressure exceedance and overdue sampling;
+  injections re-checked at confirmation for rate, pressure,
+  permit and remaining capacity; leakage events bounded by stored
+  CO2 and closed second-person; pipeline/ship/rail/truck routes
+  and shipments deriving transport loss from exact delivered
+  grams against target; credit/allowance lots with balances
+  derived from confirmed surrender/sale moves; MRV reports
+  verified second-person only within variance tolerance against
+  the ledger; and capture, storage, transport and credit/MRV
+  reporting that exits 1 on below-target capture, reorder stocks,
+  serious leaks, pressure exceedance, overdue monitoring,
+  above-target transport loss, expired balances or
+  out-of-tolerance MRV reports.
+
+### Changed
+
+- Split PV certification/shipment/claim/scorecard CLI groups into
+  `cli_pvm_ops.py`, district-heat peak shaves into `dh_peak.py`,
+  isolations and seasonal plans into `dh_plans.py`, heat-meter
+  readings into `dh_readings.py` and the matching CLI groups into
+  `cli_dh_plans.py`, all re-exported from the originals; added
+  exact tonnes-to-grams parsing and formatting to the shared
+  unit, presentation and CLI field helpers.
+
 ## [0.52.0] - 2023-12-24
 
 ### Added
