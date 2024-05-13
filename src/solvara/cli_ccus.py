@@ -55,9 +55,9 @@ def _group(
         name,
         help_text,
         (
-            _E("add", f"register a {help_text}", *unit, add_fn, add_fields),  # type: ignore[arg-type]
-            _L("list", f"list {name} records", f"{key}s", columns, list_fn, list_filters),  # type: ignore[arg-type]
-            _R("show", f"show one {help_text}", *unit, get_one, _CODE_ONLY),  # type: ignore[arg-type]
+            _E("add", f"register a {help_text}", *unit, add_fn, add_fields),
+            _L("list", f"list {name} records", f"{key}s", columns, list_fn, list_filters),
+            _R("show", f"show one {help_text}", *unit, get_one, _CODE_ONLY),
             _cf.status_leaf(
                 "status",
                 "/".join(choices),

@@ -38,7 +38,7 @@ def capture_report(
     ]
     concern = any(
         (r["status"] == "active" and r["capture_rate_bp"] is not None and not r["meets_target"])
-        or int(r["below_reorder_count"]) > 0  # type: ignore[arg-type]
+        or int(r["below_reorder_count"]) > 0
         for r in rows
     )
     return {
@@ -74,9 +74,9 @@ def storage_report(
             }
         )
     concern = any(
-        int(r["open_serious_leaks"]) > 0  # type: ignore[arg-type]
-        or int(r["pressure_exceedances"]) > 0  # type: ignore[arg-type]
-        or int(r["overdue_monitors"]) > 0  # type: ignore[arg-type]
+        int(r["open_serious_leaks"]) > 0
+        or int(r["pressure_exceedances"]) > 0
+        or int(r["overdue_monitors"]) > 0
         for r in rows
     )
     return {
@@ -114,8 +114,7 @@ def transport_report(store: Store, *, as_of: str | None = None) -> Payload:
         "in_transit_count": entity.total_of(rows, "in_transit_count"),
         "tariff_value_cents": entity.total_of(rows, "tariff_value_cents"),
         "has_transport_concern": any(
-            bool(r["loss_above_target"]) or int(r["rejected_count"]) > 0  # type: ignore[arg-type]
-            for r in rows
+            bool(r["loss_above_target"]) or int(r["rejected_count"]) > 0 for r in rows
         ),
         "routes": rows,
     }
@@ -134,7 +133,7 @@ def credit_report(store: Store, *, as_of: str | None = None) -> Payload:
             "sold_grams": c["sold_grams"],
             "value_cents": c["value_cents"],
             "expires_on": c["expires_on"],
-            "expired": str(c["expires_on"]) < day and int(c["available_grams"]) > 0,  # type: ignore[arg-type]
+            "expired": str(c["expires_on"]) < day and int(c["available_grams"]) > 0,
         }
         for c in credits.list_credits(store)
     ]
