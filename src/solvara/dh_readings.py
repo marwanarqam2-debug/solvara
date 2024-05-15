@@ -18,7 +18,6 @@ from __future__ import annotations
 
 from solvara import dh_substations, entity, errors, validate
 from solvara import district_heat as dh
-from solvara.dh_meters import meter_row
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -123,6 +122,8 @@ def add_reading(
     require_non_negative(flow_milli_m3, "flow")
     note = validate.optional_text(note, "note")
     with store.transaction():
+        from solvara.dh_meters import meter_row
+
         meter = meter_row(store, meter_code)
         if meter["status"] != "active":
             raise errors.ConflictError(
