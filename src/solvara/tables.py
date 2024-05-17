@@ -280,6 +280,19 @@ TABLE_ORDER = (
     "ccus_credits",
     "ccus_credit_moves",
     "ccus_mrv_reports",
+    "sl_packs",
+    "sl_grades",
+    "sl_modules",
+    "sl_module_tests",
+    "sl_lines",
+    "sl_batches",
+    "sl_batch_modules",
+    "sl_deployments",
+    "sl_contracts",
+    "sl_warranties",
+    "sl_warranty_claims",
+    "sl_incidents",
+    "sl_dispositions",
     "users",
     "audit_log",
 )
@@ -305,6 +318,7 @@ UNCODED_TABLES = frozenset(
         "pack_lines",
         "cs_bill_credits",
         "retrofit_package_measures",
+        "sl_batch_modules",
         "audit_log",
     }
 )
