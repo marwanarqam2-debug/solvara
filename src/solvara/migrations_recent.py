@@ -4373,7 +4373,7 @@ RECENT_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((confirmed_by IS NULL) = (confirmed_on IS NULL)),
                 CHECK (status NOT IN ('confirmed','paid')
                     OR confirmed_by IS NOT NULL),
-                CHECK ((status = 'paid') = (paid_on IS NOT NULL)),
+                CHECK (status != 'paid' OR paid_on IS NOT NULL),
                 CHECK (confirmed_on IS NULL
                     OR confirmed_on >= period_end),
                 CHECK (paid_on IS NULL OR paid_on >= confirmed_on)
@@ -5221,7 +5221,7 @@ RECENT_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR decided_by IS NOT NULL),
                 CHECK (status NOT IN ('approved','paid')
                     OR approved_cents IS NOT NULL),
-                CHECK ((status = 'paid') = (paid_on IS NOT NULL)),
+                CHECK (status != 'paid' OR paid_on IS NOT NULL),
                 CHECK (status != 'paid' OR paid_cents IS NOT NULL),
                 CHECK (decided_on IS NULL OR decided_on >= applied_on),
                 CHECK (paid_on IS NULL OR paid_on >= decided_on)
@@ -5925,7 +5925,7 @@ RECENT_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL,
                 CHECK ((decided_by IS NULL) = (decided_on IS NULL)),
                 CHECK (decided_on IS NULL OR decided_on >= claimed_on),
-                CHECK ((status = 'paid') = (paid_on IS NOT NULL)),
+                CHECK (status != 'paid' OR paid_on IS NOT NULL),
                 CHECK (paid_on IS NULL OR paid_on >= claimed_on)
             )
             """,

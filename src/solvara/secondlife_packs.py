@@ -155,11 +155,13 @@ def present_pack(store: Store, row: Row) -> Payload:
             " (SELECT COALESCE(SUM(usable_wh), 0) FROM sl_modules"
             "   WHERE pack_id = ?) AS usable_wh,"
             " (SELECT COUNT(*) FROM sl_incidents WHERE pack_id = ?"
-            "   AND status != 'closed') AS open_incidents",
+            "   AND status != 'closed') AS open_incident_count",
             (row["id"],) * 4,
         )
     )
-    presented.update(entity.int_totals(totals, "modules", "usable", "usable_wh", "open_incidents"))
+    presented.update(
+        entity.int_totals(totals, "modules", "usable", "usable_wh", "open_incident_count")
+    )
     presented["module_count_harvested"] = presented.pop("modules")
     presented["usable_module_count"] = presented.pop("usable")
     presented["usable_capacity_kwh"] = format_kwh(int(presented["usable_wh"]))
