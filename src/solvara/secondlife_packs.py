@@ -709,11 +709,8 @@ def add_test(
     day = parse_day(tested_on, "tested_on").isoformat()
     require_non_negative(measured_milli, "measured")
     require_positive(limit_milli, "limit")
-    if kind == "capacity" and measured_milli % 1000:
-        raise errors.ValidationError(
-            "capacity measured must be whole watt-hours",
-            code="fractional_unit",
-        )
+    # Capacity is measured in kWh on the CLI, so milli-units are
+    # whole watt-hours exactly; other kinds keep their own milli-unit.
     note = validate.optional_text(note, "note")
     with store.transaction():
         module = module_row(store, module_code)
@@ -722,9 +719,9 @@ def add_test(
                 f"battery module {module_code} is {module['status']}; testing is closed",
                 code="module_testing_closed",
             )
-        if kind == "capacity" and measured_milli // 1000 > int(module["nominal_wh"]):
+        if kind == "capacity" and measured_milli > int(module["nominal_wh"]):
             raise errors.ValidationError(
-                f"measured {measured_milli // 1000} Wh exceeds module nominal"
+                f"measured {measured_milli} Wh exceeds module nominal"
                 f" {module['nominal_wh']} Wh",
                 code="measured_exceeds_nominal",
             )
@@ -810,7 +807,7 @@ def set_test_status(
             # also fixes usable watt-hours (zero on a failed test).
             module_status = "passed" if row["result"] == "pass" else "failed"
             if row["kind"] == "capacity":
-                usable = int(row["measured_milli"]) // 1000 if row["result"] == "pass" else 0
+                usable = int(row["measured_milli"]) if row["result"] == "pass" else 0
                 store.execute(
                     "UPDATE sl_modules SET status = ?, usable_wh = ? WHERE id = ?",
                     (module_status, usable, row["module_id"]),
