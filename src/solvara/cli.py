@@ -68,6 +68,7 @@ from solvara import (
     cli_restoration,
     cli_retrofit,
     cli_safety_access,
+    cli_secondlife,
     cli_settlements,
     cli_site_permits,
     cli_sites,
@@ -155,6 +156,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_efuels.register,
     cli_retrofit.register,
     cli_ccus.register,
+    cli_secondlife.register,
 )
 
 
