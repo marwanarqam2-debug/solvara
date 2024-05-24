@@ -3362,6 +3362,133 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   MRV variance; exits `1` on expired available balances or
   out-of-tolerance MRV reports.
 
+## Battery second-life and repurposing
+
+- `slpack add CODE --site SITE --source ev_fleet|stationary_storage|warranty_return|decommissioned_asset
+  --chemistry lfp|nmc|nca|lmo|lead_acid --manufacturer NAME
+  --original-capacity-kwh KWH --module-count N --received-on DATE
+  --acquisition-cost-usd USD` — retired pack intake; health is
+  never assumed from nameplate.
+- `slpack list [--site SITE] [--status STATUS] [--chemistry CHEM]
+  [--source SOURCE]`, `slpack show CODE` — latest verified grade,
+  state of health and usable module capacity.
+- `slpack status CODE received|quarantine|testing|graded|repurposing|repurposed|rejected|recycled`
+  — grading, repurposing and recycling are gated on verified
+  grades, placed modules and confirmed dispositions.
+- `slpack report [--site SITE] [--as-of DATE]` — intake and
+  grading position; exits `1` on ungraded packs or open critical
+  incidents.
+- `slgrade add CODE --pack CODE --assessed-on DATE
+  --measured-capacity-kwh KWH --resistance-milliohm N
+  --cycle-count N` — state of health and grade band (A at 80%,
+  then 70/60/50, below that reject) are derived exactly; measured
+  capacity may not exceed the pack original.
+- `slgrade list [--pack CODE] [--status STATUS] [--grade GRADE]`,
+  `slgrade show CODE`.
+- `slgrade status CODE draft|verified|void [--on DATE]` —
+  verification is second-person and moves the pack to graded, or
+  rejected on a reject band.
+- `slmodule add CODE --pack CODE --position N --nominal-kwh KWH` —
+  modules harvest only from graded packs, bounded by module count
+  and original capacity.
+- `slmodule list [--pack CODE] [--status STATUS]`,
+  `slmodule show CODE` — usable capacity and state of health from
+  verified capacity tests only.
+- `slmodule status CODE harvested|testing|passed|failed|allocated|installed|recycled`
+  — passed and failed need verified test evidence; allocation and
+  installation move through batches and deployments.
+- `sltest add CODE --module CODE
+  --kind capacity|impedance|insulation|self_discharge
+  --tested-on DATE --measured VALUE --limit VALUE` — capacity is
+  measured in kWh (milli-units are whole watt-hours); the pass/fail
+  result is derived against the limit, one draft per kind.
+- `sltest list [--module CODE] [--pack CODE] [--status STATUS]
+  [--kind KIND]`, `sltest show CODE`.
+- `sltest status CODE draft|verified|void [--on DATE]` —
+  verification is second-person and settles the module; a capacity
+  result fixes usable watt-hours.
+- `slline add CODE --site SITE --name NAME
+  --process disassembly|testing|reassembly|full
+  --daily-capacity-modules N --min-grade A|B|C|D`.
+- `slline list [--site SITE] [--status STATUS] [--process PROCESS]`,
+  `slline show CODE`.
+- `slline status CODE planned|active|maintenance|retired` — a line
+  with open batches cannot retire.
+- `slline report [--as-of DATE]` — line and batch production
+  position; exits `1` on in-progress batches below target or open
+  batches on a line in maintenance.
+- `slbatch add CODE --line CODE --name NAME
+  --application stationary_storage|backup_power|microgrid|ev_charging_buffer|telecom
+  --target-capacity-kwh KWH --min-soh-percent PCT` — batches need
+  an active line.
+- `slbatch list [--line CODE] [--status STATUS]
+  [--application APP]`, `slbatch show CODE` — allocated modules,
+  usable capacity and target position.
+- `slbatch module-add CODE --module CODE [--allocated-on DATE]` —
+  only passed modules at or above the batch minimum state of
+  health, from packs at or above the line minimum grade.
+- `slbatch module-remove CODE --module CODE` — releases the
+  module back to passed.
+- `slbatch status CODE planned|in_progress|completed|certified|cancelled [--on DATE]`
+  — completion needs allocated usable capacity at target,
+  certification is second-person, cancelling releases modules.
+- `sldeployment add CODE --batch CODE --site SITE --customer NAME
+  --contracted-capacity-kwh KWH [--installed-on DATE]` — only
+  certified batches deploy, contracted capacity within verified
+  usable capacity, one live deployment per batch.
+- `sldeployment list [--batch CODE] [--site SITE]
+  [--status STATUS]`, `sldeployment show CODE`.
+- `sldeployment status CODE planned|active|suspended|decommissioned|returned [--on DATE]`
+  — activation installs the modules and is refused while a
+  critical incident is open.
+- `sldeployment report [--as-of DATE]` — deployment, contract and
+  warranty position; exits `1` on expired-but-live cover, open
+  claims or open critical incidents.
+- `slcontract add CODE --deployment CODE --kind sale|lease
+  --counterparty NAME --starts-on DATE --ends-on DATE
+  --price-usd USD [--deposit-usd USD]` — lease price is monthly
+  and value is price times whole months; live contracts may not
+  overlap on one deployment.
+- `slcontract list [--deployment CODE] [--status STATUS]
+  [--kind KIND]`, `slcontract show CODE`.
+- `slcontract status CODE draft|active|suspended|expired|terminated`.
+- `slwarranty add CODE --deployment CODE --provider NAME
+  --starts-on DATE --ends-on DATE --coverage-percent PCT
+  --capacity-floor-percent PCT --claim-limit-usd USD` — live
+  warranties may not overlap on one deployment.
+- `slwarranty list [--deployment CODE] [--status STATUS]`,
+  `slwarranty show CODE` — paid and remaining claim limit.
+- `slwarranty status CODE draft|active|suspended|expired|terminated`.
+- `slclaim add CODE --warranty CODE
+  --kind capacity_shortfall|defect|safety --claimed-on DATE
+  --measured-soh-percent PCT --claimed-usd USD` — capacity claims
+  must measure below the warranted floor; claims stay inside the
+  warranty window and remaining limit.
+- `slclaim list [--warranty CODE] [--deployment CODE]
+  [--status STATUS] [--kind KIND]`, `slclaim show CODE`.
+- `slclaim status CODE reported|under_review|approved|rejected|paid|closed [--on DATE]`
+  — decisions are second-person; payment consumes the limit.
+- `slincident add CODE [--pack CODE] [--deployment CODE]
+  --kind thermal|swelling|leak|short_circuit|fire|mechanical
+  --severity minor|major|critical --detected-on DATE` — exactly
+  one of pack or deployment.
+- `slincident list [--pack CODE] [--deployment CODE]
+  [--status STATUS] [--severity SEVERITY] [--kind KIND]`,
+  `slincident show CODE`.
+- `slincident status CODE reported|investigating|contained|resolved|closed [--on DATE]`
+  — closing is second-person.
+- `sldisposition add CODE --pack CODE
+  --method recycling|energy_recovery|hazardous_disposal
+  --occurred-on DATE --mass-kg KG --recovered-percent PCT
+  --proceeds-usd USD --cost-usd USD` — only recycling recovers
+  material.
+- `sldisposition list [--pack CODE] [--status STATUS]
+  [--method METHOD]`, `sldisposition show CODE` — recovered mass
+  and net proceeds derived.
+- `sldisposition status CODE draft|confirmed|void [--on DATE]` —
+  confirmation is second-person and recycles the pack and its
+  unplaced modules.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,
