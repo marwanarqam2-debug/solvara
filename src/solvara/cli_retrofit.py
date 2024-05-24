@@ -5,7 +5,6 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import (
     retrofit_buildings,
-    retrofit_comfort,
     retrofit_delivery,
     retrofit_measures,
     retrofit_mv,
@@ -106,26 +105,6 @@ _INCENTIVE: Columns = [
     "paid_cents",
     "status",
 ]
-_EPC: Columns = [
-    "code",
-    "building",
-    "contractor",
-    "guaranteed_annual_saving_wh",
-    "annual_fee_cents",
-    "starts_on",
-    "ends_on",
-    "verified_saving_wh",
-    "status",
-]
-_COMPLAINT: Columns = [
-    "code",
-    "building",
-    "category",
-    "severity",
-    "reported_on",
-    "status",
-    "resolved_on",
-]
 
 _portfolio_lines = _cf.report_lines(
     "{building_count} buildings as of {as_of}: baseline"
@@ -153,27 +132,6 @@ _savings_lines = _cf.report_lines(
         "records",
         ["mv_record", "building", "package", "saving_wh", "saving_bp", "realisation_bp"],
     ),
-)
-_epc_lines = _cf.report_lines(
-    "{contract_count} live EPC contracts as of {as_of}: guaranteed"
-    " {guaranteed_to_date_wh} Wh to date, verified {verified_saving_wh} Wh",
-    (
-        "contracts",
-        [
-            "epc",
-            "building",
-            "contractor",
-            "guaranteed_to_date_wh",
-            "verified_saving_wh",
-            "shortfall_wh",
-        ],
-    ),
-)
-_comfort_lines = _cf.report_lines(
-    "{open_count} open comfort complaints as of {as_of},"
-    " {severe_open_count} severe; mean age {mean_open_age_days} days",
-    ("complaints", ["complaint", "building", "category", "severity", "age_days"]),
-    ("by_category", ["category", "complaints", "severe"]),
 )
 
 
@@ -633,143 +591,6 @@ def _incentive_group(sub: SubParsers) -> None:
     )
 
 
-def _epc_group(sub: SubParsers) -> None:
-    unit = ("retrofit_epc_contract", _EPC)
-    command_group(
-        sub,
-        "rbepc",
-        "energy-performance contracts with guaranteed savings",
-        (
-            _E(
-                "add",
-                "draft an EPC contract for a building",
-                *unit,
-                retrofit_mv.add_epc,
-                (
-                    _F("code"),
-                    _BUILDING_REQ,
-                    _CONTRACTOR_REQ,
-                    _F(
-                        "--guaranteed-annual-saving-kwh",
-                        kw="guaranteed_annual_saving_wh",
-                        conv=energy("guaranteed_annual_saving"),
-                        **REQ,
-                    ),
-                    _F(
-                        "--annual-fee-usd",
-                        kw="annual_fee_cents",
-                        conv=money("annual_fee"),
-                        **REQ,
-                    ),
-                    _F("--starts-on", **REQ),
-                    _F("--ends-on", **REQ),
-                    _NOTE,
-                ),
-            ),
-            _L(
-                "list",
-                "list EPC contracts with verified saving to date",
-                "retrofit_epc_contracts",
-                _EPC,
-                retrofit_mv.list_epc,
-                (
-                    _BUILDING_FILTER,
-                    _CONTRACTOR_FILTER,
-                    _F("--status", choices=retrofit_mv.EPC_STATUSES),
-                ),
-            ),
-            _R("show", "show one EPC contract", *unit, retrofit_mv.get_epc, _CODE_ONLY),
-            _cf.status_leaf(
-                "status",
-                "draft/active/suspended/expired/terminated",
-                "retrofit_epc_contract",
-                retrofit_mv.set_epc_status,
-                retrofit_mv.EPC_STATUSES,
-            ),
-            lines_report_command(
-                "report",
-                "guarantees against prorated verified saving",
-                "retrofit_epc_report",
-                retrofit_reports.epc_report,
-                (_F("--as-of"),),
-                _epc_lines,
-                negative="has_epc_concern",
-            ),
-        ),
-    )
-
-
-def _comfort_group(sub: SubParsers) -> None:
-    unit = ("retrofit_complaint", _COMPLAINT)
-    command_group(
-        sub,
-        "rbcomfort",
-        "occupant comfort complaints",
-        (
-            _E(
-                "add",
-                "log a comfort complaint against a building",
-                *unit,
-                retrofit_comfort.add_complaint,
-                (
-                    _F("code"),
-                    _BUILDING_REQ,
-                    _F(
-                        "--category",
-                        choices=retrofit_comfort.COMPLAINT_CATEGORIES,
-                        **REQ,
-                    ),
-                    _F(
-                        "--severity",
-                        choices=retrofit_comfort.COMPLAINT_SEVERITIES,
-                        **REQ,
-                    ),
-                    _F("--reported-on", **REQ),
-                    _F("--description", **REQ),
-                    _NOTE,
-                ),
-            ),
-            _L(
-                "list",
-                "list comfort complaints",
-                "retrofit_complaints",
-                _COMPLAINT,
-                retrofit_comfort.list_complaints,
-                (
-                    _BUILDING_FILTER,
-                    _F("--status", choices=retrofit_comfort.COMPLAINT_STATUSES),
-                    _F("--category", choices=retrofit_comfort.COMPLAINT_CATEGORIES),
-                    _F("--severity", choices=retrofit_comfort.COMPLAINT_SEVERITIES),
-                ),
-            ),
-            _R(
-                "show",
-                "show one complaint",
-                *unit,
-                retrofit_comfort.get_complaint,
-                _CODE_ONLY,
-            ),
-            _cf.status_leaf(
-                "status",
-                "open/investigating/resolved (second person)/closed",
-                "retrofit_complaint",
-                retrofit_comfort.set_complaint_status,
-                retrofit_comfort.COMPLAINT_STATUSES,
-                (_ON, _F("--resolution", conv=_cf.or_empty)),
-            ),
-            lines_report_command(
-                "report",
-                "open comfort complaints, ageing and stale cases",
-                "retrofit_comfort_report",
-                retrofit_reports.comfort_report,
-                (_BUILDING_FILTER, _F("--as-of")),
-                _comfort_lines,
-                negative="has_comfort_concern",
-            ),
-        ),
-    )
-
-
 def register(sub: SubParsers) -> None:
     _building_group(sub)
     _audit_group(sub)
@@ -778,5 +599,6 @@ def register(sub: SubParsers) -> None:
     _install_group(sub)
     _mv_group(sub)
     _incentive_group(sub)
-    _epc_group(sub)
-    _comfort_group(sub)
+    from solvara.cli_retrofit_ops import register_epc_comfort
+
+    register_epc_comfort(sub)
