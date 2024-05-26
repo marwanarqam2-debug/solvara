@@ -1184,3 +1184,103 @@ def ccus_inject(
     )
     ok(run, f"ccusinjection status {code} confirmed --on {on}", actor="qa.lead")
     return ok(run, "ccusstorage show STO-01")["ccus_storage_site"]
+
+
+# Second-life factories: a 100 kWh EV pack graded B at 78% SoH, its
+# 25 kWh modules passing capacity tests at 19.5 kWh usable, a full
+# repurposing line accepting grade C or better, and a 35 kWh batch.
+sl_add_pack = entity_factory(
+    ("slpack", "add"),
+    {
+        "--site": "SITE-01",
+        "--source": "ev_fleet",
+        "--chemistry": "nmc",
+        "--manufacturer": "Acme",
+        "--original-capacity-kwh": "100",
+        "--module-count": "4",
+        "--received-on": "2026-01-05",
+        "--acquisition-cost-usd": "2000",
+    },
+    "sl_pack",
+    "PACK-01",
+)
+sl_add_line = entity_factory(
+    ("slline", "add"),
+    {
+        "--site": "SITE-01",
+        "--name": "RepurposeOne",
+        "--process": "full",
+        "--daily-capacity-modules": "20",
+        "--min-grade": "C",
+    },
+    "sl_line",
+    "LINE-01",
+)
+sl_add_batch = entity_factory(
+    ("slbatch", "add"),
+    {
+        "--line": "LINE-01",
+        "--name": "BatchOne",
+        "--application": "stationary_storage",
+        "--target-capacity-kwh": "35",
+        "--min-soh-percent": "70",
+    },
+    "sl_batch",
+    "BATCH-01",
+)
+
+
+def sl_graded_pack(run: Runner, code: str = "PACK-01", **over: str) -> dict:  # type: ignore[type-arg]
+    sl_add_pack(run, code, **over)
+    ok(
+        run,
+        f"slgrade add GR-{code} --pack {code} --assessed-on 2026-01-06"
+        " --measured-capacity-kwh 78 --resistance-milliohm 120 --cycle-count 900",
+    )
+    ok(run, f"slgrade status GR-{code} verified --on 2026-01-07", actor="qa.lead")
+    return ok(run, f"slpack show {code}")["sl_pack"]
+
+
+def sl_passed_module(
+    run: Runner, code: str = "MOD-01", position: int = 1, pack: str = "PACK-01"
+) -> dict:  # type: ignore[type-arg]
+    ok(
+        run,
+        f"slmodule add {code} --pack {pack} --position {position} --nominal-kwh 25",
+    )
+    ok(
+        run,
+        f"sltest add TST-{code} --module {code} --kind capacity"
+        " --tested-on 2026-01-08 --measured 19.5 --limit 15",
+    )
+    ok(run, f"sltest status TST-{code} verified --on 2026-01-09", actor="qa.lead")
+    return ok(run, f"slmodule show {code}")["sl_module"]
+
+
+def sl_active_line(run: Runner, code: str = "LINE-01", **over: str) -> dict:  # type: ignore[type-arg]
+    sl_add_line(run, code, **over)
+    return ok(run, f"slline status {code} active")["sl_line"]
+
+
+def sl_certified_batch(run: Runner, code: str = "BATCH-01") -> dict:  # type: ignore[type-arg]
+    """Graded pack, two passed modules, certified 39 kWh batch."""
+    sl_graded_pack(run)
+    sl_passed_module(run, "MOD-01", 1)
+    sl_passed_module(run, "MOD-02", 2)
+    sl_active_line(run)
+    sl_add_batch(run, code)
+    ok(run, f"slbatch status {code} in_progress")
+    ok(run, f"slbatch module-add {code} --module MOD-01 --allocated-on 2026-01-10")
+    ok(run, f"slbatch module-add {code} --module MOD-02 --allocated-on 2026-01-10")
+    ok(run, f"slbatch status {code} completed")
+    return ok(run, f"slbatch status {code} certified --on 2026-01-12", actor="qa.lead")["sl_batch"]
+
+
+def sl_active_deployment(run: Runner, code: str = "DEP-01") -> dict:  # type: ignore[type-arg]
+    sl_certified_batch(run)
+    ok(
+        run,
+        f"sldeployment add {code} --batch BATCH-01 --site SITE-01"
+        " --customer GridCo --contracted-capacity-kwh 35",
+    )
+    return ok(run, f"sldeployment status {code} active --on 2026-02-01")["sl_deployment"]

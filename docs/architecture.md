@@ -508,3 +508,28 @@ peak shaves into `dh_peak.py`, isolations and seasonal plans into
 matching CLI groups into `cli_dh_plans.py`, all re-exported from
 the originals, and added exact tonnes parsing/formatting to the
 shared unit helpers.
+Battery second-life and repurposing (`secondlife_packs.py`,
+`secondlife_ops.py`, `secondlife_commercial.py`,
+`secondlife_reports.py`, schema v52) runs retired packs from
+intake to a second deployment on the same ledger, in exact integer
+watt-hours. A grade assessment derives state of health and a band
+from measured capacity, and only second-person verification grades
+or rejects the pack; modules harvest only from graded packs within
+the pack's module count and original capacity, and usable capacity
+comes only from a verified capacity test. A repurposing line
+declares a minimum pack grade, a batch a target capacity and
+minimum module state of health; allocation enforces both, completion
+needs allocated usable watt-hours at target, and certification is
+second-person. Only certified batches deploy, contracted capacity
+within verified usable capacity and one live deployment per batch;
+sale and lease contracts and warranties may not overlap another
+live window on the deployment, lease value is monthly price times
+whole months, and warranty claims are bounded by the remaining
+claim limit with capacity claims measured below the warranted
+floor. Open critical incidents block repurposing, allocation and
+deployment activation; a confirmed disposition recycles the pack.
+The same round deleted the duplicated district-heat isolation/plan,
+meter-reading and peak-shave copies in favour of `dh_plans.py`,
+`dh_readings.py` and `dh_peak.py` (re-exported from the originals)
+and split retrofit EPC/comfort CLI groups into
+`cli_retrofit_ops.py`.

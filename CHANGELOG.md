@@ -5,6 +5,39 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.58.0] - 2023-12-24
+
+### Added
+
+- Battery second-life and repurposing operations (schema v52):
+  retired pack intake with state-of-health grading derived from
+  measured capacity (A/B/C/D/reject bands) verified second-person;
+  module harvesting bounded by pack module count and original
+  capacity, with capacity/impedance/insulation/self-discharge
+  testing whose verified results settle modules and fix usable
+  watt-hours; repurposing lines with a minimum pack grade and
+  batches with target capacity and minimum module state of health,
+  completed only at target and certified second-person, cancelling
+  releasing modules; second-life deployments of certified batches
+  within verified usable capacity; resale and lease contracts and
+  warranties that may not overlap live windows, lease value by
+  whole months, and warranty claims bounded by the remaining limit
+  with capacity claims below the warranted floor; safety incidents
+  on packs or deployments blocking repurposing, allocation and
+  activation while critical and open; end-of-life dispositions
+  recycling packs on second-person confirmation; and intake,
+  production and commercial reporting that exits 1 on concern.
+
+### Changed
+
+- Deleted the duplicated district-heat isolation/plan, meter
+  reading and peak-shave implementations from `dh_ops.py`,
+  `dh_meters.py` and `dh_storage.py` in favour of the split
+  `dh_plans.py`, `dh_readings.py` and `dh_peak.py` modules,
+  re-exported from the originals, and split retrofit EPC and
+  comfort CLI groups into `cli_retrofit_ops.py`. Schema-version
+  test asserts now pin v52.
+
 ## [0.55.0] - 2023-12-24
 
 ### Added

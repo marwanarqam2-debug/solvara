@@ -7,14 +7,14 @@ discharge rate or the network capacity. Approval is second-person,
 execution is a third hand recording the actual discharged
 watt-hours, which leave the tank exactly. Overlapping open peak
 shaves on one tank are refused at planning, so stored heat is
-never promised twice. Re-exported from dh_supply.
+never promised twice. Re-exported from dh_storage.
 """
 
 from __future__ import annotations
 
 from solvara import district_heat as dh
 from solvara import entity, errors, validate
-from solvara.dh_supply import require_active_tank
+from solvara.dh_storage import require_active_tank
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_utc, parse_day
