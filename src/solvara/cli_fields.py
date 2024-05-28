@@ -15,7 +15,9 @@ from solvara.cli_common import (
     ArgSpec,
     Columns,
     CommandSpec,
+    SubParsers,
     arg,
+    command_group,
     entity_handler,
     lines_handler,
     list_handler,
@@ -323,3 +325,50 @@ def report_lines(
         return lines
 
     return render
+
+
+def register_group(
+    sub: SubParsers,
+    name: str,
+    help_text: str,
+    key: str,
+    columns: Columns,
+    *,
+    add: tuple[Callable[..., Any], tuple[FieldSpec, ...]],
+    list_filters: tuple[FieldSpec, ...],
+    get_one: Callable[..., Any],
+    list_fn: Callable[..., Any],
+    status: tuple[Callable[..., Payload], tuple[str, ...], tuple[FieldSpec, ...]],
+    extra: tuple[CommandSpec, ...] = (),
+    label: str | None = None,
+    list_key: str | None = None,
+) -> None:
+    """One register group: add/list/show/status (+ extra leaves).
+
+    Every register in the newer domains shares this shape; declaring
+    it once here keeps each cli_* module to its fields and columns
+    instead of restating the command_group tuple, the ``unit`` pair
+    and the four leaf scaffolds per register.
+    """
+    shown = label or help_text
+    add_fn, add_fields = add
+    status_fn, choices, status_extra = status
+    command_group(
+        sub,
+        name,
+        help_text,
+        (
+            entity_command("add", f"register a {shown}", key, columns, add_fn, add_fields),
+            list_command(
+                "list",
+                f"list {name} records",
+                list_key or f"{key}s",
+                columns,
+                list_fn,
+                list_filters,
+            ),
+            read_command("show", f"show one {shown}", key, columns, get_one, CODE_ONLY_FIELDS),
+            status_leaf("status", "/".join(choices), key, status_fn, choices, status_extra),
+            *extra,
+        ),
+    )
