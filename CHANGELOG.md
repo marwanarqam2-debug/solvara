@@ -5,6 +5,37 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.59.0] - 2023-12-24
+
+### Added
+
+- Small modular reactor fleet operations (schema v53): reactor
+  modules whose electric power may not exceed thermal, operating
+  only under an active operating licence approved second-person
+  inside its window with no overlapping active licence of a kind;
+  cores (one loaded/operating per module, one per cycle) and fuel
+  assemblies capped at 20% enrichment moving fresh, in-core at a
+  free position, spent with non-decreasing burnup, and into waste
+  casks whose assembly capacity and decay-heat limit are re-checked
+  whole, sealing second-person and shipping only to a named
+  destination; refuelling and other outages approved second-person
+  with live windows never overlapping; safety-system tests, one
+  scheduled per module and system, with second-person pass/fail and
+  derived overdue position; radiation monitors and daily readings
+  flagged above their limit rather than refused, verified
+  second-person; licensed operator shifts of at most sixteen hours
+  with no overlap per operator; daily generation records bounded by
+  one day at electric power with derived capacity factor, confirmed
+  second-person; and fleet, safety and fuel reporting that exits 1
+  on concern.
+
+### Changed
+
+- Moved the register-group CLI shape (add/list/show/status plus
+  report leaves) into shared `cli_fields.register_group` and
+  declared the CCUS, e-fuel and retrofit register groups through
+  it, deleting the per-module group scaffolding copies.
+
 ## [0.55.0] - 2023-12-24
 
 ### Added
