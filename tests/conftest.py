@@ -1184,3 +1184,88 @@ def ccus_inject(
     )
     ok(run, f"ccusinjection status {code} confirmed --on {on}", actor="qa.lead")
     return ok(run, "ccusstorage show STO-01")["ccus_storage_site"]
+
+
+# SMR factories: a 77 MWe / 200 MWt PWR module at SITE-01 under an
+# operating licence running 2026-2046.
+smr_add_module = entity_factory(
+    ("smrmodule", "add"),
+    {
+        "--site": "SITE-01",
+        "--name": "ModuleOne",
+        "--technology": "pwr",
+        "--thermal-kw": "200000",
+        "--electric-kw": "77000",
+        "--design-life-years": "60",
+        "--refuel-interval-days": "730",
+    },
+    "smr_module",
+    "SMR-01",
+)
+smr_add_licence = entity_factory(
+    ("smrlicence", "add"),
+    {
+        "--module": "SMR-01",
+        "--kind": "operating",
+        "--regulator": "NuclearRegulator",
+        "--issued-on": "2026-01-01",
+        "--expires-on": "2046-01-01",
+    },
+    "smr_licence",
+    "LIC-01",
+)
+smr_add_core = entity_factory(
+    ("smrcore", "add"),
+    {"--module": "SMR-01", "--cycle-number": "1", "--target-burnup-mwd-per-tonne": "45000"},
+    "smr_core",
+    "CORE-01",
+)
+smr_add_assembly = entity_factory(
+    ("smrfuel", "add"),
+    {
+        "--module": "SMR-01",
+        "--enrichment-percent": "4.95",
+        "--heavy-metal-kg": "450",
+        "--decay-heat-kw": "2",
+    },
+    "smr_fuel_assembly",
+    "FA-01",
+)
+smr_add_cask = entity_factory(
+    ("smrcask", "add"),
+    {
+        "--module": "SMR-01",
+        "--name": "CaskOne",
+        "--kind": "dry_storage",
+        "--capacity-assemblies": "2",
+        "--heat-limit-kw": "5",
+    },
+    "smr_waste_cask",
+    "CASK-01",
+)
+smr_add_monitor = entity_factory(
+    ("smrradmon", "add"),
+    {
+        "--module": "SMR-01",
+        "--name": "StackMonitor",
+        "--kind": "stack",
+        "--limit-micro-sv-per-hour": "100",
+        "--sampling-interval-days": "7",
+    },
+    "smr_radiation_monitor",
+    "RAD-01",
+)
+
+
+def smr_licensed_module(run: Runner, code: str = "SMR-01") -> dict:  # type: ignore[type-arg]
+    """Module with an active operating licence, not yet operating."""
+    smr_add_module(run, code)
+    smr_add_licence(run)
+    ok(run, "smrlicence status LIC-01 active --on 2026-01-01", actor="qa.lead")
+    return ok(run, f"smrmodule show {code}")["smr_module"]
+
+
+def smr_operating_module(run: Runner, code: str = "SMR-01") -> dict:  # type: ignore[type-arg]
+    smr_licensed_module(run, code)
+    ok(run, f"smrmodule status {code} commissioning --on 2026-01-02")
+    return ok(run, f"smrmodule status {code} operating --on 2026-01-03")["smr_module"]
