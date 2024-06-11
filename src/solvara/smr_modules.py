@@ -417,4 +417,3 @@ def set_licence_status(
             extra=extra,
         )
         return get_licence(store, code)
-

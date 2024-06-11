@@ -5727,8 +5727,7 @@ RECENT_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     (approved_on >= issued_on AND approved_on <= expires_on))
             )
             """,
-            "CREATE INDEX smr_licences_idx"
-            " ON smr_licences(module_id, kind, status, expires_on)",
+            "CREATE INDEX smr_licences_idx" " ON smr_licences(module_id, kind, status, expires_on)",
             """
             CREATE TABLE smr_cores (
                 id INTEGER PRIMARY KEY,
@@ -5751,8 +5750,7 @@ RECENT_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             )
             """,
             "CREATE INDEX smr_cores_idx ON smr_cores(module_id, status)",
-            "CREATE UNIQUE INDEX smr_cores_cycle_idx"
-            " ON smr_cores(module_id, cycle_number)",
+            "CREATE UNIQUE INDEX smr_cores_cycle_idx" " ON smr_cores(module_id, cycle_number)",
             """
             CREATE TABLE smr_waste_casks (
                 id INTEGER PRIMARY KEY,
@@ -5776,8 +5774,7 @@ RECENT_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((sealed_by IS NULL) = (sealed_on IS NULL))
             )
             """,
-            "CREATE INDEX smr_waste_casks_idx"
-            " ON smr_waste_casks(module_id, status)",
+            "CREATE INDEX smr_waste_casks_idx" " ON smr_waste_casks(module_id, status)",
             """
             CREATE TABLE smr_fuel_assemblies (
                 id INTEGER PRIMARY KEY,
@@ -5803,8 +5800,7 @@ RECENT_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (status != 'in_cask' OR cask_id IS NOT NULL)
             )
             """,
-            "CREATE INDEX smr_fuel_assemblies_idx"
-            " ON smr_fuel_assemblies(module_id, status)",
+            "CREATE INDEX smr_fuel_assemblies_idx" " ON smr_fuel_assemblies(module_id, status)",
             "CREATE UNIQUE INDEX smr_fuel_position_idx"
             " ON smr_fuel_assemblies(core_id, position)"
             " WHERE status = 'in_core' AND position != ''",
@@ -5832,8 +5828,7 @@ RECENT_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (actual_ends_on IS NULL OR actual_ends_on >= starts_on)
             )
             """,
-            "CREATE INDEX smr_outages_idx"
-            " ON smr_outages(module_id, status, starts_on)",
+            "CREATE INDEX smr_outages_idx" " ON smr_outages(module_id, status, starts_on)",
             """
             CREATE TABLE smr_safety_tests (
                 id INTEGER PRIMARY KEY,
@@ -5859,8 +5854,7 @@ RECENT_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (performed_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX smr_safety_tests_idx"
-            " ON smr_safety_tests(module_id, status, due_on)",
+            "CREATE INDEX smr_safety_tests_idx" " ON smr_safety_tests(module_id, status, due_on)",
             """
             CREATE TABLE smr_radiation_monitors (
                 id INTEGER PRIMARY KEY,
