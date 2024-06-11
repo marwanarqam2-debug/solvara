@@ -533,3 +533,24 @@ meter-reading and peak-shave copies in favour of `dh_plans.py`,
 `dh_readings.py` and `dh_peak.py` (re-exported from the originals)
 and split retrofit EPC/comfort CLI groups into
 `cli_retrofit_ops.py`.
+Small modular reactors (`smr_modules.py`, `smr_fuel.py`,
+`smr_safety.py`, `smr_waste.py`, `smr_ops.py`, `smr_reports.py`,
+schema v53) run reactor-module fleets on the same ledger, in exact
+integer watts, grams and watt-hours behind kW/kg/kWh flags. A
+module may operate only while an active operating licence —
+approved second-person inside its window, never overlapping another
+active licence of its kind — covers the day, and electric power may
+not exceed thermal, so efficiency is derived. One core per module
+may be loaded or operating; assemblies move fresh to in-core to
+spent to cask, with core position, discharge burnup, cask capacity
+and decay-heat limit all re-checked whole, so cask fill and heat
+derive from the fuel register and cannot disagree with it. Safety
+tests are one scheduled per module and system with second-person
+results, radiation readings above a monitor limit are flagged as
+evidence rather than refused, operator shifts are licence-covered
+and overlap-free, and daily generation may not exceed one day at
+electric power, so capacity factor is derived from confirmed
+records. The same round moved the register-group CLI shape into
+shared `cli_fields.register_group` and declared the CCUS, e-fuel
+and retrofit groups through it, deleting their per-module group
+scaffolding.

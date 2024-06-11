@@ -3488,6 +3488,120 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
 - `sldisposition status CODE draft|confirmed|void [--on DATE]` —
   confirmation is second-person and recycles the pack and its
   unplaced modules.
+## Small modular reactors (SMR)
+
+- `smrmodule add CODE --site SITE --name NAME
+  --technology pwr|bwr|msr|htgr|sfr|lfr --thermal-kw KW
+  --electric-kw KW --design-life-years N --refuel-interval-days N` —
+  electric power may not exceed thermal; efficiency is derived.
+- `smrmodule list [--site SITE] [--status STATUS]
+  [--technology TECH]`, `smrmodule show CODE` — live cores, fuel,
+  licences, open outages, overdue safety tests and confirmed
+  generation with capacity factor.
+- `smrmodule status CODE
+  planned|commissioning|operating|shutdown|retired [--on DATE]` —
+  operation needs an active operating licence covering the day;
+  retirement is refused while cores, fuel, outages or licences live.
+- `smrmodule report [--site SITE] [--as-of DATE]` — generation and
+  capacity factor by module; exits `1` on an operating module
+  without a covering licence or confirmed generation, or overdue
+  safety tests.
+- `smrlicence add CODE --module CODE
+  --kind operating|fuel_handling|waste_storage|decommissioning
+  --regulator NAME --issued-on DATE --expires-on DATE`.
+- `smrlicence list [--module CODE] [--status STATUS] [--kind KIND]`,
+  `smrlicence show CODE` — validity and days to expiry derived.
+- `smrlicence status CODE draft|active|suspended|expired|revoked
+  [--on DATE]` — activation is second-person, inside the licence
+  window, and may not overlap another active licence of the kind;
+  expiry only once the window has run out.
+- `smrcore add CODE --module CODE --cycle-number N
+  --target-burnup-mwd-per-tonne N` — one core per module and cycle.
+- `smrcore list [--module CODE] [--status STATUS]`,
+  `smrcore show CODE` — in-core assemblies, heavy metal and mean
+  burnup against target.
+- `smrcore status CODE planned|loaded|operating|discharged
+  [--on DATE]` — one loaded/operating core per module; discharge
+  needs every assembly out of the core.
+- `smrfuel add CODE --module CODE --enrichment-percent PCT
+  --heavy-metal-kg KG [--decay-heat-kw KW]` — enrichment is capped
+  at 20% (HALEU), never clamped.
+- `smrfuel list [--module CODE] [--core CODE] [--cask CODE]
+  [--status STATUS]`, `smrfuel show CODE`.
+- `smrfuel status CODE fresh|in_core|spent|in_cask|disposed
+  [--core CODE] [--cask CODE] [--position POS]
+  [--burnup-mwd-per-tonne N]` — loading needs a loaded/operating
+  core of the same module at a free position; discharge records a
+  burnup that may not go backwards; casking re-checks cask capacity
+  and decay-heat limit whole.
+- `smrfuel report [--as-of DATE]` — assemblies by state, live cores
+  and cask fill; exits `1` on a full or heat-limited loading cask,
+  or spent fuel with no loading cask.
+- `smroutage add CODE --module CODE
+  --kind refuelling|maintenance|forced|regulatory
+  --starts-on DATE --ends-on DATE` — live outages on one module may
+  not overlap; touching windows are fine.
+- `smroutage list [--module CODE] [--status STATUS] [--kind KIND]`,
+  `smroutage show CODE`.
+- `smroutage status CODE
+  planned|approved|in_progress|completed|cancelled [--on DATE]` —
+  approval is second-person; completion records the actual end.
+- `smrsafety add CODE --module CODE
+  --system reactor_trip|containment|emergency_cooling|diesel_generator|ventilation|fire_protection
+  --criterion TEXT --interval-days N --due-on DATE` — one scheduled
+  test per module and system.
+- `smrsafety list [--module CODE] [--status STATUS]
+  [--system SYSTEM]`, `smrsafety show CODE` — overdue days and next
+  due date derived.
+- `smrsafety status CODE scheduled|passed|failed|cancelled
+  [--on DATE]` — the result is recorded second-person.
+- `smrsafety report [--as-of DATE]` — overdue/failed tests,
+  radiation exceedances and licences expiring within ninety days;
+  exits `1` on any of them.
+- `smrradmon add CODE --module CODE --name NAME
+  --kind area|stack|liquid_effluent|groundwater
+  --limit-micro-sv-per-hour N --sampling-interval-days N`.
+- `smrradmon list [--module CODE] [--status STATUS] [--kind KIND]`,
+  `smrradmon show CODE` — last reading, next due, overdue flag and
+  exceedance count.
+- `smrradmon status CODE planned|active|maintenance|retired` — a
+  monitor with unverified readings cannot retire.
+- `smrrad add CODE --monitor CODE --read-on DATE
+  --dose-rate-micro-sv-per-hour N` — one live reading per monitor
+  per day; above the limit is flagged, not refused.
+- `smrrad list [--monitor CODE] [--module CODE] [--status STATUS]`,
+  `smrrad show CODE`.
+- `smrrad status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `smrcask add CODE --module CODE --name NAME
+  --kind dry_storage|transport --capacity-assemblies N
+  --heat-limit-kw KW`.
+- `smrcask list [--module CODE] [--status STATUS] [--kind KIND]`,
+  `smrcask show CODE` — loaded assemblies, decay heat and fill
+  derived from the fuel register.
+- `smrcask status CODE
+  planned|loading|sealed|stored|shipped|disposed [--on DATE]
+  [--destination NAME]` — sealing is second-person and needs an
+  assembly; shipping needs a destination.
+- `smrshift add CODE --module CODE --operator NAME
+  --role senior_operator|reactor_operator|shift_technical_advisor
+  --starts-at TIMESTAMP --ends-at TIMESTAMP
+  --licence-expires-on DATE` — at most sixteen hours, the operator
+  licence must cover the shift, and live shifts may not overlap
+  for one operator.
+- `smrshift list [--module CODE] [--operator NAME]
+  [--status STATUS] [--role ROLE]`, `smrshift show CODE`.
+- `smrshift status CODE planned|completed|cancelled [--on DATE]` —
+  completion only once the shift has ended.
+- `smrgen add CODE --module CODE --period-on DATE
+  --generated-kwh KWH --exported-kwh KWH` — exported may not exceed
+  generated, and generated may not exceed one day at electric
+  power; one record per module per day.
+- `smrgen list [--module CODE] [--status STATUS]`,
+  `smrgen show CODE` — house load, export share and capacity
+  factor derived.
+- `smrgen status CODE draft|confirmed|locked [--on DATE]` —
+  confirmation is second-person.
 
 ## Reports, transfer, health, users
 

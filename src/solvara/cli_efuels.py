@@ -13,10 +13,10 @@ from solvara import (
     ef_shipments,
     ef_storage,
 )
-from solvara.cli_common import Columns, SubParsers, command_group
+from solvara.cli_common import Columns, SubParsers
 from solvara.render import Payload
 
-_E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
+_F = _cf.field
 REQ = _cf.REQ
 money, percent, tenths = _cf.money, _cf.percent, _cf.tenths
 headline_lines = _cf.headline_lines
@@ -132,7 +132,6 @@ _INTENSITY: Columns = [
 ]
 _NOTE = _cf.NOTE_FIELD
 _ON = _cf.ON_FIELD
-_CODE_ONLY = _cf.CODE_ONLY_FIELDS
 _SITE_REQ = _cf.SITE_FIELD
 _SITE_FILTER = _cf.SITE_FILTER_FIELD
 _PLANT_REQ, _PLANT_FILTER = _cf.ref_fields("plant")
@@ -223,56 +222,42 @@ def _intensity_lines(report: Payload) -> list[str]:
     )
 
 
-def _plant_group(sub: SubParsers) -> None:
-    unit = ("ef_plant", _PLANT)
-    command_group(
+def register(sub: SubParsers) -> None:
+    _cf.register_group(
         sub,
         "efplant",
         "green ammonia and e-fuel plant register",
-        (
-            _E(
-                "add",
-                "register an e-fuel plant at a site",
-                *unit,
-                ef_plants.add_plant,
-                (
-                    _F("code"),
-                    _SITE_REQ,
-                    _F("--name", **REQ),
-                    _F("--product", choices=ef_plants.PRODUCTS, **REQ),
-                    _F("--route", choices=ef_plants.ROUTES, **REQ),
-                    _F("--capacity-tonnes-per-day", type=int, **REQ),
-                    _F("--design-specific-energy-kwh-per-tonne", type=int, **REQ),
-                    _F(
-                        "--carbon-limit-g-per-mj",
-                        kw="carbon_limit_tenths_g_per_mj",
-                        conv=tenths("carbon_limit"),
-                        **REQ,
-                    ),
-                    _NOTE,
+        "ef_plant",
+        _PLANT,
+        label="plant",
+        add=(
+            ef_plants.add_plant,
+            (
+                _F("code"),
+                _SITE_REQ,
+                _F("--name", **REQ),
+                _F("--product", choices=ef_plants.PRODUCTS, **REQ),
+                _F("--route", choices=ef_plants.ROUTES, **REQ),
+                _F("--capacity-tonnes-per-day", type=int, **REQ),
+                _F("--design-specific-energy-kwh-per-tonne", type=int, **REQ),
+                _F(
+                    "--carbon-limit-g-per-mj",
+                    kw="carbon_limit_tenths_g_per_mj",
+                    conv=tenths("carbon_limit"),
+                    **REQ,
                 ),
+                _NOTE,
             ),
-            _L(
-                "list",
-                "list plants with inventory and contract position",
-                "ef_plants",
-                _PLANT,
-                ef_plants.list_plants,
-                (
-                    _SITE_FILTER,
-                    _F("--status", choices=ef_plants.PLANT_STATUSES),
-                    _F("--product", choices=ef_plants.PRODUCTS),
-                ),
-            ),
-            _R("show", "show one plant", *unit, ef_plants.get_plant, _CODE_ONLY),
-            _cf.status_leaf(
-                "status",
-                "draft/active/suspended/retired",
-                "ef_plant",
-                ef_plants.set_plant_status,
-                ef_plants.PLANT_STATUSES,
-                (_ON,),
-            ),
+        ),
+        list_filters=(
+            _SITE_FILTER,
+            _F("--status", choices=ef_plants.PLANT_STATUSES),
+            _F("--product", choices=ef_plants.PRODUCTS),
+        ),
+        get_one=ef_plants.get_plant,
+        list_fn=ef_plants.list_plants,
+        status=(ef_plants.set_plant_status, ef_plants.PLANT_STATUSES, (_ON,)),
+        extra=(
             lines_report_command(
                 "report",
                 "plant inventory, safety and carbon position",
@@ -284,332 +269,205 @@ def _plant_group(sub: SubParsers) -> None:
             ),
         ),
     )
-
-
-def _loop_group(sub: SubParsers) -> None:
-    unit = ("ef_loop", _LOOP)
-    command_group(
+    _cf.register_group(
         sub,
         "efloop",
         "synthesis loops on an e-fuel plant",
-        (
-            _E(
-                "add",
-                "register a synthesis loop in plant sequence",
-                *unit,
-                ef_plants.add_loop,
-                (
-                    _F("code"),
-                    _PLANT_REQ,
-                    _F("--name", **REQ),
-                    _F("--kind", choices=ef_plants.LOOP_KINDS, **REQ),
-                    _F("--sequence", type=int, **REQ),
-                    _F("--capacity-tonnes-per-day", type=int, **REQ),
-                    _F(
-                        "--design-pressure-bar",
-                        kw="design_pressure_tenths_bar",
-                        conv=tenths("design_pressure"),
-                        **REQ,
-                    ),
-                    _F("--design-temp-c", type=int, **REQ),
-                    _NOTE,
+        "ef_loop",
+        _LOOP,
+        label="loop",
+        add=(
+            ef_plants.add_loop,
+            (
+                _F("code"),
+                _PLANT_REQ,
+                _F("--name", **REQ),
+                _F("--kind", choices=ef_plants.LOOP_KINDS, **REQ),
+                _F("--sequence", type=int, **REQ),
+                _F("--capacity-tonnes-per-day", type=int, **REQ),
+                _F(
+                    "--design-pressure-bar",
+                    kw="design_pressure_tenths_bar",
+                    conv=tenths("design_pressure"),
+                    **REQ,
                 ),
-            ),
-            _L(
-                "list",
-                "list loops in process order",
-                "ef_loops",
-                _LOOP,
-                ef_plants.list_loops,
-                (
-                    _PLANT_FILTER,
-                    _F("--kind", choices=ef_plants.LOOP_KINDS),
-                    _F("--status", choices=ef_plants.LOOP_STATUSES),
-                ),
-            ),
-            _R("show", "show one loop", *unit, ef_plants.get_loop, _CODE_ONLY),
-            _cf.status_leaf(
-                "status",
-                "planned/active/maintenance/retired",
-                "ef_loop",
-                ef_plants.set_loop_status,
-                ef_plants.LOOP_STATUSES,
+                _F("--design-temp-c", type=int, **REQ),
+                _NOTE,
             ),
         ),
+        list_filters=(
+            _PLANT_FILTER,
+            _F("--kind", choices=ef_plants.LOOP_KINDS),
+            _F("--status", choices=ef_plants.LOOP_STATUSES),
+        ),
+        get_one=ef_plants.get_loop,
+        list_fn=ef_plants.list_loops,
+        status=(ef_plants.set_loop_status, ef_plants.LOOP_STATUSES, ()),
     )
-
-
-def _catalyst_group(sub: SubParsers) -> None:
-    unit = ("ef_catalyst", _CATALYST)
-    command_group(
+    _cf.register_group(
         sub,
         "efcatalyst",
         "synthesis catalyst charges and changeout",
-        (
-            _E(
-                "add",
-                "install a catalyst charge in a loop",
-                *unit,
-                ef_catalysts.add_catalyst,
-                (
-                    _F("code"),
-                    _LOOP_REQ,
-                    _F("--kind", choices=ef_catalysts.CATALYST_KINDS, **REQ),
-                    _F("--supplier", **REQ),
-                    _F("--installed-on", **REQ),
-                    _F("--design-life-days", type=int, **REQ),
-                    _F(
-                        "--initial-activity-percent",
-                        kw="initial_activity_bp",
-                        conv=percent("initial_activity"),
-                        **REQ,
-                    ),
-                    _NOTE,
+        "ef_catalyst",
+        _CATALYST,
+        label="catalyst",
+        add=(
+            ef_catalysts.add_catalyst,
+            (
+                _F("code"),
+                _LOOP_REQ,
+                _F("--kind", choices=ef_catalysts.CATALYST_KINDS, **REQ),
+                _F("--supplier", **REQ),
+                _F("--installed-on", **REQ),
+                _F("--design-life-days", type=int, **REQ),
+                _F(
+                    "--initial-activity-percent",
+                    kw="initial_activity_bp",
+                    conv=percent("initial_activity"),
+                    **REQ,
                 ),
-            ),
-            _L(
-                "list",
-                "list catalysts by installation date",
-                "ef_catalysts",
-                _CATALYST,
-                ef_catalysts.list_catalysts,
-                (
-                    _LOOP_FILTER,
-                    _PLANT_FILTER,
-                    _F("--kind", choices=ef_catalysts.CATALYST_KINDS),
-                    _F("--status", choices=ef_catalysts.CATALYST_STATUSES),
-                ),
-            ),
-            _R(
-                "show",
-                "show one catalyst",
-                *unit,
-                ef_catalysts.get_catalyst,
-                _CODE_ONLY,
-            ),
-            _cf.status_leaf(
-                "status",
-                "installed/active (second person)/degraded/spent/removed",
-                "ef_catalyst",
-                ef_catalysts.set_catalyst_status,
-                ef_catalysts.CATALYST_STATUSES,
-                (_ON,),
+                _NOTE,
             ),
         ),
+        list_filters=(
+            _LOOP_FILTER,
+            _PLANT_FILTER,
+            _F("--kind", choices=ef_catalysts.CATALYST_KINDS),
+            _F("--status", choices=ef_catalysts.CATALYST_STATUSES),
+        ),
+        get_one=ef_catalysts.get_catalyst,
+        list_fn=ef_catalysts.list_catalysts,
+        status=(ef_catalysts.set_catalyst_status, ef_catalysts.CATALYST_STATUSES, (_ON,)),
     )
-
-
-def _tank_group(sub: SubParsers) -> None:
-    unit = ("ef_tank", _TANK)
-    command_group(
+    _cf.register_group(
         sub,
         "eftank",
         "product storage tanks",
-        (
-            _E(
-                "add",
-                "register a storage tank at a plant",
-                *unit,
-                ef_storage.add_tank,
-                (
-                    _F("code"),
-                    _PLANT_REQ,
-                    _F("--name", **REQ),
-                    _F("--kind", choices=ef_storage.TANK_KINDS, **REQ),
-                    _F("--capacity-tonnes", type=int, **REQ),
-                    _F("--heel-tonnes", type=int, **REQ),
-                    _NOTE,
-                ),
-            ),
-            _L(
-                "list",
-                "list tanks with inventory position",
-                "ef_tanks",
-                _TANK,
-                ef_storage.list_tanks,
-                (
-                    _PLANT_FILTER,
-                    _F("--kind", choices=ef_storage.TANK_KINDS),
-                    _F("--status", choices=ef_storage.TANK_STATUSES),
-                ),
-            ),
-            _R("show", "show one tank", *unit, ef_storage.get_tank, _CODE_ONLY),
-            _cf.status_leaf(
-                "status",
-                "planned/active/maintenance/retired",
-                "ef_tank",
-                ef_storage.set_tank_status,
-                ef_storage.TANK_STATUSES,
+        "ef_tank",
+        _TANK,
+        label="tank",
+        add=(
+            ef_storage.add_tank,
+            (
+                _F("code"),
+                _PLANT_REQ,
+                _F("--name", **REQ),
+                _F("--kind", choices=ef_storage.TANK_KINDS, **REQ),
+                _F("--capacity-tonnes", type=int, **REQ),
+                _F("--heel-tonnes", type=int, **REQ),
+                _NOTE,
             ),
         ),
+        list_filters=(
+            _PLANT_FILTER,
+            _F("--kind", choices=ef_storage.TANK_KINDS),
+            _F("--status", choices=ef_storage.TANK_STATUSES),
+        ),
+        get_one=ef_storage.get_tank,
+        list_fn=ef_storage.list_tanks,
+        status=(ef_storage.set_tank_status, ef_storage.TANK_STATUSES, ()),
     )
-
-
-def _move_group(sub: SubParsers) -> None:
-    unit = ("ef_tank_move", _MOVE)
-    command_group(
+    _cf.register_group(
         sub,
         "eftankmove",
         "tank fill and draw movements",
-        (
-            _E(
-                "add",
-                "record a fill or draw movement",
-                *unit,
-                ef_storage.add_move,
-                (
-                    _F("code"),
-                    _TANK_REQ,
-                    _F("--kind", choices=ef_storage.MOVE_KINDS, **REQ),
-                    _F("--quantity-tonnes", type=int, **REQ),
-                    _F("--occurred-on", **REQ),
-                    _NOTE,
-                ),
-            ),
-            _L(
-                "list",
-                "list tank movements",
-                "ef_tank_moves",
-                _MOVE,
-                ef_storage.list_moves,
-                (
-                    _TANK_FILTER,
-                    _F("--kind", choices=ef_storage.MOVE_KINDS),
-                    _F("--status", choices=ef_storage.MOVE_STATUSES),
-                ),
-            ),
-            _R("show", "show one movement", *unit, ef_storage.get_move, _CODE_ONLY),
-            _cf.status_leaf(
-                "status",
-                "recorded/verified (second person)/void",
-                "ef_tank_move",
-                ef_storage.set_move_status,
-                ef_storage.MOVE_STATUSES,
-                (_ON,),
+        "ef_tank_move",
+        _MOVE,
+        label="movement",
+        add=(
+            ef_storage.add_move,
+            (
+                _F("code"),
+                _TANK_REQ,
+                _F("--kind", choices=ef_storage.MOVE_KINDS, **REQ),
+                _F("--quantity-tonnes", type=int, **REQ),
+                _F("--occurred-on", **REQ),
+                _NOTE,
             ),
         ),
+        list_filters=(
+            _TANK_FILTER,
+            _F("--kind", choices=ef_storage.MOVE_KINDS),
+            _F("--status", choices=ef_storage.MOVE_STATUSES),
+        ),
+        get_one=ef_storage.get_move,
+        list_fn=ef_storage.list_moves,
+        status=(ef_storage.set_move_status, ef_storage.MOVE_STATUSES, (_ON,)),
     )
-
-
-def _terminal_group(sub: SubParsers) -> None:
-    unit = ("ef_terminal", _TERMINAL)
-    command_group(
+    _cf.register_group(
         sub,
         "efterminal",
         "loading terminals",
-        (
-            _E(
-                "add",
-                "register a loading terminal at a site",
-                *unit,
-                ef_offtake.add_terminal,
-                (
-                    _F("code"),
-                    _SITE_REQ,
-                    _F("--name", **REQ),
-                    _F("--mode", choices=ef_offtake.TERMINAL_MODES, **REQ),
-                    _F("--berths", type=int, **REQ),
-                    _F("--max-loading-tonnes-per-day", type=int, **REQ),
-                    _NOTE,
-                ),
-            ),
-            _L(
-                "list",
-                "list terminals with shipment position",
-                "ef_terminals",
-                _TERMINAL,
-                ef_offtake.list_terminals,
-                (
-                    _SITE_FILTER,
-                    _F("--mode", choices=ef_offtake.TERMINAL_MODES),
-                    _F("--status", choices=ef_offtake.TERMINAL_STATUSES),
-                ),
-            ),
-            _R(
-                "show",
-                "show one terminal",
-                *unit,
-                ef_offtake.get_terminal,
-                _CODE_ONLY,
-            ),
-            _cf.status_leaf(
-                "status",
-                "draft/active/suspended/retired",
-                "ef_terminal",
-                ef_offtake.set_terminal_status,
-                ef_offtake.TERMINAL_STATUSES,
-                (_ON,),
+        "ef_terminal",
+        _TERMINAL,
+        label="terminal",
+        add=(
+            ef_offtake.add_terminal,
+            (
+                _F("code"),
+                _SITE_REQ,
+                _F("--name", **REQ),
+                _F("--mode", choices=ef_offtake.TERMINAL_MODES, **REQ),
+                _F("--berths", type=int, **REQ),
+                _F("--max-loading-tonnes-per-day", type=int, **REQ),
+                _NOTE,
             ),
         ),
+        list_filters=(
+            _SITE_FILTER,
+            _F("--mode", choices=ef_offtake.TERMINAL_MODES),
+            _F("--status", choices=ef_offtake.TERMINAL_STATUSES),
+        ),
+        get_one=ef_offtake.get_terminal,
+        list_fn=ef_offtake.list_terminals,
+        status=(ef_offtake.set_terminal_status, ef_offtake.TERMINAL_STATUSES, (_ON,)),
     )
-
-
-def _contract_group(sub: SubParsers) -> None:
-    unit = ("ef_contract", _CONTRACT)
-    command_group(
+    _cf.register_group(
         sub,
         "efcontract",
         "offtake contracts",
-        (
-            _E(
-                "add",
-                "register an offtake contract (draft)",
-                *unit,
-                ef_offtake.add_contract,
-                (
-                    _F("code"),
-                    _PLANT_REQ,
-                    _F("--buyer", **REQ),
-                    _F("--starts-on", **REQ),
-                    _F("--ends-on", **REQ),
-                    _F("--total-tonnes", type=int, **REQ),
-                    _F(
-                        "--price-usd-per-tonne",
-                        kw="price_cents_per_tonne",
-                        conv=money("price_per_tonne"),
-                        **REQ,
-                    ),
-                    _F(
-                        "--take-or-pay-percent",
-                        kw="take_or_pay_bp",
-                        conv=percent("take_or_pay"),
-                        **REQ,
-                    ),
-                    _F(
-                        "--max-carbon-g-per-mj",
-                        kw="max_carbon_tenths_g_per_mj",
-                        conv=tenths("max_carbon"),
-                        **REQ,
-                    ),
-                    _NOTE,
+        "ef_contract",
+        _CONTRACT,
+        label="contract",
+        add=(
+            ef_offtake.add_contract,
+            (
+                _F("code"),
+                _PLANT_REQ,
+                _F("--buyer", **REQ),
+                _F("--starts-on", **REQ),
+                _F("--ends-on", **REQ),
+                _F("--total-tonnes", type=int, **REQ),
+                _F(
+                    "--price-usd-per-tonne",
+                    kw="price_cents_per_tonne",
+                    conv=money("price_per_tonne"),
+                    **REQ,
                 ),
-            ),
-            _L(
-                "list",
-                "list contracts with fulfilment position",
-                "ef_contracts",
-                _CONTRACT,
-                ef_offtake.list_contracts,
-                (
-                    _PLANT_FILTER,
-                    _F("--buyer"),
-                    _F("--status", choices=ef_offtake.CONTRACT_STATUSES),
+                _F(
+                    "--take-or-pay-percent",
+                    kw="take_or_pay_bp",
+                    conv=percent("take_or_pay"),
+                    **REQ,
                 ),
+                _F(
+                    "--max-carbon-g-per-mj",
+                    kw="max_carbon_tenths_g_per_mj",
+                    conv=tenths("max_carbon"),
+                    **REQ,
+                ),
+                _NOTE,
             ),
-            _R(
-                "show",
-                "show one contract",
-                *unit,
-                ef_offtake.get_contract,
-                _CODE_ONLY,
-            ),
-            _cf.status_leaf(
-                "status",
-                "draft/active/suspended/expired/terminated",
-                "ef_contract",
-                ef_offtake.set_contract_status,
-                ef_offtake.CONTRACT_STATUSES,
-            ),
+        ),
+        list_filters=(
+            _PLANT_FILTER,
+            _F("--buyer"),
+            _F("--status", choices=ef_offtake.CONTRACT_STATUSES),
+        ),
+        get_one=ef_offtake.get_contract,
+        list_fn=ef_offtake.list_contracts,
+        status=(ef_offtake.set_contract_status, ef_offtake.CONTRACT_STATUSES, ()),
+        extra=(
             lines_report_command(
                 "report",
                 "offtake fulfilment and take-or-pay shortfall",
@@ -621,106 +479,64 @@ def _contract_group(sub: SubParsers) -> None:
             ),
         ),
     )
-
-
-def _shipment_group(sub: SubParsers) -> None:
-    unit = ("ef_shipment", _SHIPMENT)
-    command_group(
+    _cf.register_group(
         sub,
         "efshipment",
         "product shipments to buyers",
-        (
-            _E(
-                "add",
-                "plan a shipment against a contract, tank and terminal",
-                *unit,
-                ef_shipments.add_shipment,
-                (
-                    _F("code"),
-                    _CONTRACT_REQ,
-                    _TERMINAL_REQ,
-                    _TANK_REQ,
-                    _F("--quantity-tonnes", type=int, **REQ),
-                    _F("--carrier", **REQ),
-                    _ON,
-                    _NOTE,
-                ),
-            ),
-            _L(
-                "list",
-                "list shipments with carbon snapshot",
-                "ef_shipments",
-                _SHIPMENT,
-                ef_shipments.list_shipments,
-                (
-                    _CONTRACT_FILTER,
-                    _TERMINAL_FILTER,
-                    _TANK_FILTER,
-                    _F("--status", choices=ef_shipments.SHIPMENT_STATUSES),
-                ),
-            ),
-            _R(
-                "show",
-                "show one shipment",
-                *unit,
-                ef_shipments.get_shipment,
-                _CODE_ONLY,
-            ),
-            _cf.status_leaf(
-                "status",
-                "planned/loading/loaded/in_transit/delivered/rejected/cancelled",
-                "ef_shipment",
-                ef_shipments.set_shipment_status,
-                ef_shipments.SHIPMENT_STATUSES,
-                (_ON,),
+        "ef_shipment",
+        _SHIPMENT,
+        label="shipment",
+        add=(
+            ef_shipments.add_shipment,
+            (
+                _F("code"),
+                _CONTRACT_REQ,
+                _TERMINAL_REQ,
+                _TANK_REQ,
+                _F("--quantity-tonnes", type=int, **REQ),
+                _F("--carrier", **REQ),
+                _ON,
+                _NOTE,
             ),
         ),
+        list_filters=(
+            _CONTRACT_FILTER,
+            _TERMINAL_FILTER,
+            _TANK_FILTER,
+            _F("--status", choices=ef_shipments.SHIPMENT_STATUSES),
+        ),
+        get_one=ef_shipments.get_shipment,
+        list_fn=ef_shipments.list_shipments,
+        status=(ef_shipments.set_shipment_status, ef_shipments.SHIPMENT_STATUSES, (_ON,)),
     )
-
-
-def _safety_group(sub: SubParsers) -> None:
-    unit = ("ef_safety_case", _SAFETY)
-    command_group(
+    _cf.register_group(
         sub,
         "efsafety",
         "plant safety cases",
-        (
-            _E(
-                "add",
-                "record a safety case (draft)",
-                *unit,
-                ef_safety.add_safety,
-                (
-                    _F("code"),
-                    _PLANT_REQ,
-                    _F("--title", **REQ),
-                    _F("--kind", choices=ef_safety.SAFETY_KINDS, **REQ),
-                    _F("--issued-on", **REQ),
-                    _F("--expires-on", **REQ),
-                    _NOTE,
-                ),
+        "ef_safety_case",
+        _SAFETY,
+        label="safety case",
+        add=(
+            ef_safety.add_safety,
+            (
+                _F("code"),
+                _PLANT_REQ,
+                _F("--title", **REQ),
+                _F("--kind", choices=ef_safety.SAFETY_KINDS, **REQ),
+                _F("--issued-on", **REQ),
+                _F("--expires-on", **REQ),
+                _NOTE,
             ),
-            _L(
-                "list",
-                "list safety cases by expiry",
-                "ef_safety_cases",
-                _SAFETY,
-                ef_safety.list_safety,
-                (
-                    _PLANT_FILTER,
-                    _F("--kind", choices=ef_safety.SAFETY_KINDS),
-                    _F("--status", choices=ef_safety.SAFETY_STATUSES),
-                ),
-            ),
-            _R("show", "show one safety case", *unit, ef_safety.get_safety, _CODE_ONLY),
-            _cf.status_leaf(
-                "status",
-                "draft/active (second person)/suspended/expired/withdrawn",
-                "ef_safety_case",
-                ef_safety.set_safety_status,
-                ef_safety.SAFETY_STATUSES,
-                (_ON,),
-            ),
+        ),
+        list_filters=(
+            _PLANT_FILTER,
+            _F("--kind", choices=ef_safety.SAFETY_KINDS),
+            _F("--status", choices=ef_safety.SAFETY_STATUSES),
+        ),
+        get_one=ef_safety.get_safety,
+        list_fn=ef_safety.list_safety,
+        status=(ef_safety.set_safety_status, ef_safety.SAFETY_STATUSES, (_ON,)),
+        extra=(
             lines_report_command(
                 "report",
                 "safety cases expired or expiring; catalysts past due",
@@ -732,60 +548,37 @@ def _safety_group(sub: SubParsers) -> None:
             ),
         ),
     )
-
-
-def _intensity_group(sub: SubParsers) -> None:
-    unit = ("ef_intensity_record", _INTENSITY)
-    command_group(
+    _cf.register_group(
         sub,
         "efintensity",
         "energy and carbon intensity records",
-        (
-            _E(
-                "add",
-                "record a monthly intensity record",
-                *unit,
-                ef_intensity.add_intensity,
-                (
-                    _F("code"),
-                    _PLANT_REQ,
-                    _F("--period", **REQ),
-                    _F("--production-tonnes", type=int, **REQ),
-                    _F("--renewable-energy-mwh", type=int, **REQ),
-                    _F("--grid-energy-mwh", type=int, **REQ),
-                    _F("--hydrogen-tonnes", type=int, **REQ),
-                    _F("--co2-captured-tonnes", type=int, **REQ),
-                    _F("--co2-emitted-tonnes", type=int, **REQ),
-                    _NOTE,
-                ),
+        "ef_intensity_record",
+        _INTENSITY,
+        label="intensity record",
+        add=(
+            ef_intensity.add_intensity,
+            (
+                _F("code"),
+                _PLANT_REQ,
+                _F("--period", **REQ),
+                _F("--production-tonnes", type=int, **REQ),
+                _F("--renewable-energy-mwh", type=int, **REQ),
+                _F("--grid-energy-mwh", type=int, **REQ),
+                _F("--hydrogen-tonnes", type=int, **REQ),
+                _F("--co2-captured-tonnes", type=int, **REQ),
+                _F("--co2-emitted-tonnes", type=int, **REQ),
+                _NOTE,
             ),
-            _L(
-                "list",
-                "list intensity records by month",
-                "ef_intensity_records",
-                _INTENSITY,
-                ef_intensity.list_intensity,
-                (
-                    _PLANT_FILTER,
-                    _F("--period"),
-                    _F("--status", choices=ef_intensity.INTENSITY_STATUSES),
-                ),
-            ),
-            _R(
-                "show",
-                "show one intensity record",
-                *unit,
-                ef_intensity.get_intensity,
-                _CODE_ONLY,
-            ),
-            _cf.status_leaf(
-                "status",
-                "recorded/verified (second person)/void",
-                "ef_intensity_record",
-                ef_intensity.set_intensity_status,
-                ef_intensity.INTENSITY_STATUSES,
-                (_ON,),
-            ),
+        ),
+        list_filters=(
+            _PLANT_FILTER,
+            _F("--period"),
+            _F("--status", choices=ef_intensity.INTENSITY_STATUSES),
+        ),
+        get_one=ef_intensity.get_intensity,
+        list_fn=ef_intensity.list_intensity,
+        status=(ef_intensity.set_intensity_status, ef_intensity.INTENSITY_STATUSES, (_ON,)),
+        extra=(
             lines_report_command(
                 "report",
                 "verified intensity against limit and design energy",
@@ -797,16 +590,3 @@ def _intensity_group(sub: SubParsers) -> None:
             ),
         ),
     )
-
-
-def register(sub: SubParsers) -> None:
-    _plant_group(sub)
-    _loop_group(sub)
-    _catalyst_group(sub)
-    _tank_group(sub)
-    _move_group(sub)
-    _terminal_group(sub)
-    _contract_group(sub)
-    _shipment_group(sub)
-    _safety_group(sub)
-    _intensity_group(sub)

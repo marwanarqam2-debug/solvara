@@ -8,17 +8,17 @@ from solvara import ccus_reports as reports
 from solvara import ccus_storage as storage
 from solvara import ccus_transport as transport
 from solvara import cli_fields as _cf
-from solvara.cli_common import Columns, CommandSpec, SubParsers, command_group
+from solvara.cli_common import SubParsers
 
-_E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
+_F = _cf.field
 REQ = _cf.REQ
 energy, milli, money, opt = _cf.energy, _cf.milli, _cf.money, _cf.opt
 or_empty, percent, tenths, tonnes = _cf.or_empty, _cf.percent, _cf.tenths, _cf.tonnes
 lines_report_command = _cf.lines_report_command
+_group = _cf.register_group
 
 _NOTE = _F("--note", conv=or_empty)
 _ON = _F("--on")
-_CODE_ONLY = (_F("code"),)
 _SITE_REQ, _SITE_FILTER = _cf.ref_fields("site")
 _UNIT_REQ, _UNIT_FILTER = _cf.ref_fields("unit")
 _STOCK_REQ, _STOCK_FILTER = _cf.ref_fields("stock")
@@ -26,49 +26,6 @@ _STORAGE_REQ, _STORAGE_FILTER = _cf.ref_fields("storage")
 _WELL_REQ, _WELL_FILTER = _cf.ref_fields("well")
 _ROUTE_REQ, _ROUTE_FILTER = _cf.ref_fields("route")
 _CREDIT_REQ, _CREDIT_FILTER = _cf.ref_fields("credit")
-
-
-def _group(
-    sub: SubParsers,
-    name: str,
-    help_text: str,
-    key: str,
-    columns: Columns,
-    *,
-    add: tuple[object, tuple[_cf.FieldSpec, ...]],
-    list_filters: tuple[_cf.FieldSpec, ...],
-    get_one: object,
-    list_fn: object,
-    status: tuple[object, tuple[str, ...], tuple[_cf.FieldSpec, ...]],
-    extra: tuple[CommandSpec, ...] = (),
-) -> None:
-    """One register group: add/list/show/status (+ report leaves).
-
-    Every CCUS register shares this shape; declaring it once keeps
-    the fifteen groups below to their fields and columns only.
-    """
-    unit = (key, columns)
-    add_fn, add_fields = add
-    status_fn, choices, status_extra = status
-    command_group(
-        sub,
-        name,
-        help_text,
-        (
-            _E("add", f"register a {help_text}", *unit, add_fn, add_fields),
-            _L("list", f"list {name} records", f"{key}s", columns, list_fn, list_filters),
-            _R("show", f"show one {help_text}", *unit, get_one, _CODE_ONLY),
-            _cf.status_leaf(
-                "status",
-                "/".join(choices),
-                key,
-                status_fn,  # type: ignore[arg-type]
-                choices,
-                status_extra,
-            ),
-            *extra,
-        ),
-    )
 
 
 _capture_lines = _cf.report_lines(
