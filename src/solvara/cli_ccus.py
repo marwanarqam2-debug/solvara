@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from solvara import ccus_capture as capture
 from solvara import ccus_credits as credits
+from solvara import ccus_injections as injections
 from solvara import ccus_reports as reports
 from solvara import ccus_storage as storage
 from solvara import ccus_transport as transport
@@ -462,7 +463,7 @@ def register(sub: SubParsers) -> None:
         "ccus_injection",
         ["code", "well", "storage", "injected_on", "quantity_tonnes", "pressure_bar", "status"],
         add=(
-            storage.add_injection,
+            injections.add_injection,
             (
                 _F("code"),
                 _WELL_REQ,
@@ -475,11 +476,11 @@ def register(sub: SubParsers) -> None:
         list_filters=(
             _WELL_FILTER,
             _STORAGE_FILTER,
-            _F("--status", choices=storage.INJECTION_STATUSES),
+            _F("--status", choices=injections.INJECTION_STATUSES),
         ),
-        get_one=storage.get_injection,
-        list_fn=storage.list_injections,
-        status=(storage.set_injection_status, storage.INJECTION_STATUSES, (_ON,)),
+        get_one=injections.get_injection,
+        list_fn=injections.list_injections,
+        status=(injections.set_injection_status, injections.INJECTION_STATUSES, (_ON,)),
     )
     _cf.register_group(
         sub,
@@ -488,25 +489,25 @@ def register(sub: SubParsers) -> None:
         "ccus_leakage_event",
         ["code", "storage", "source", "detected_on", "estimated_tonnes", "severity", "status"],
         add=(
-            storage.add_leak,
+            injections.add_leak,
             (
                 _F("code"),
                 _STORAGE_REQ,
-                _F("--source", choices=storage.LEAK_SOURCES, **REQ),
+                _F("--source", choices=injections.LEAK_SOURCES, **REQ),
                 _F("--detected-on", **REQ),
                 _F("--estimated-tonnes", kw="estimated_grams", conv=tonnes("estimated"), **REQ),
-                _F("--severity", choices=storage.LEAK_SEVERITIES, **REQ),
+                _F("--severity", choices=injections.LEAK_SEVERITIES, **REQ),
                 _NOTE,
             ),
         ),
         list_filters=(
             _STORAGE_FILTER,
-            _F("--status", choices=storage.LEAK_STATUSES),
-            _F("--severity", choices=storage.LEAK_SEVERITIES),
+            _F("--status", choices=injections.LEAK_STATUSES),
+            _F("--severity", choices=injections.LEAK_SEVERITIES),
         ),
-        get_one=storage.get_leak,
-        list_fn=storage.list_leaks,
-        status=(storage.set_leak_status, storage.LEAK_STATUSES, (_ON,)),
+        get_one=injections.get_leak,
+        list_fn=injections.list_leaks,
+        status=(injections.set_leak_status, injections.LEAK_STATUSES, (_ON,)),
     )
     _cf.register_group(
         sub,
