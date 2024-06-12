@@ -36,6 +36,7 @@ from solvara import (
     cli_district_heat,
     cli_documents,
     cli_efuels,
+    cli_efuels_ops,
     cli_ev,
     cli_ev_network,
     cli_flexibility,
@@ -153,6 +154,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_district_heat.register,
     cli_pvm.register,
     cli_efuels.register,
+    cli_efuels_ops.register,
     cli_retrofit.register,
     cli_ccus.register,
 )
