@@ -5908,8 +5908,8 @@ RECENT_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL,
                 CHECK (entry_point != exit_point),
                 CHECK ((decided_by IS NULL) = (decided_on IS NULL)),
-                CHECK ((status IN ('confirmed','rejected'))
-                    = (decided_by IS NOT NULL))
+                CHECK (status NOT IN ('confirmed','rejected')
+                    OR decided_by IS NOT NULL)
             )
             """,
             "CREATE INDEX h2n_nominations_idx" " ON h2n_nominations(booking_id, status, gas_day)",
