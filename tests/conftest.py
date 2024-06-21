@@ -1184,3 +1184,113 @@ def ccus_inject(
     )
     ok(run, f"ccusinjection status {code} confirmed --on {on}", actor="qa.lead")
     return ok(run, "ccusstorage show STO-01")["ccus_storage_site"]
+
+
+# Hydrogen network factories: a 100 bar, 100 t/day pipeline at
+# SITE-01 with a 100-400 t linepack band and 99% purity spec, and
+# a 1000 t working / 200 t cushion salt cavern on it.
+h2n_add_pipeline = entity_factory(
+    ("h2pipeline", "add"),
+    {
+        "--site": "SITE-01",
+        "--name": "Backbone",
+        "--design-pressure-bar": "100",
+        "--max-flow-kg-per-day": "100000",
+        "--length-km": "200",
+        "--linepack-capacity-kg": "500000",
+        "--linepack-min-kg": "100000",
+        "--linepack-max-kg": "400000",
+        "--min-purity-percent": "99",
+        "--max-oxygen-ppm": "10",
+    },
+    "h2n_pipeline",
+    "PIPE-01",
+)
+h2n_add_segment = entity_factory(
+    ("h2segment", "add"),
+    {
+        "--pipeline": "PIPE-01",
+        "--name": "NorthLeg",
+        "--from-node": "Alpha",
+        "--to-node": "Beta",
+        "--length-km": "120",
+        "--diameter-mm": "900",
+        "--max-pressure-bar": "90",
+        "--max-flow-kg-per-day": "80000",
+        "--material": "carbon_steel",
+    },
+    "h2n_segment",
+    "SEG-01",
+)
+h2n_add_cavern = entity_factory(
+    ("h2cavern", "add"),
+    {
+        "--site": "SITE-01",
+        "--pipeline": "PIPE-01",
+        "--name": "SaltOne",
+        "--working-capacity-kg": "1000000",
+        "--cushion-kg": "200000",
+        "--max-injection-kg-per-day": "50000",
+        "--max-withdrawal-kg-per-day": "40000",
+        "--min-pressure-bar": "40",
+        "--max-pressure-bar": "180",
+        "--depth-m": "1200",
+    },
+    "h2n_cavern",
+    "CAV-01",
+)
+h2n_add_booking = entity_factory(
+    ("h2booking", "add"),
+    {
+        "--pipeline": "PIPE-01",
+        "--shipper": "ShipperOne",
+        "--kind": "firm",
+        "--capacity-kg-per-day": "60000",
+        "--starts-on": "2026-02-01",
+        "--ends-on": "2027-02-01",
+        "--tariff-usd-per-tonne": "20",
+    },
+    "h2n_booking",
+    "BK-01",
+)
+
+
+def h2n_active_pipeline(run: Runner, code: str = "PIPE-01", **over: str) -> dict:  # type: ignore[type-arg]
+    h2n_add_pipeline(run, code, **over)
+    return ok(run, f"h2pipeline status {code} active --on 2026-01-01")["h2n_pipeline"]
+
+
+def h2n_active_segment(run: Runner, code: str = "SEG-01", **over: str) -> dict:  # type: ignore[type-arg]
+    h2n_add_segment(run, code, **over)
+    return ok(run, f"h2segment status {code} active")["h2n_segment"]
+
+
+def h2n_active_cavern(run: Runner, code: str = "CAV-01", **over: str) -> dict:  # type: ignore[type-arg]
+    h2n_add_cavern(run, code, **over)
+    return ok(run, f"h2cavern status {code} active --on 2026-01-01")["h2n_cavern"]
+
+
+def h2n_move(
+    run: Runner,
+    code: str,
+    kind: str = "injection",
+    kg: str = "50000",
+    on: str = "2026-01-10",
+    cavern: str = "CAV-01",
+) -> dict:  # type: ignore[type-arg]
+    """One confirmed cavern move; returns the cavern payload."""
+    ok(
+        run,
+        f"h2cavernmove add {code} --cavern {cavern} --kind {kind}"
+        f" --quantity-kg {kg} --occurred-on {on} --pressure-bar 100",
+    )
+    ok(run, f"h2cavernmove status {code} confirmed --on {on}", actor="qa.lead")
+    return ok(run, f"h2cavern show {cavern}")["h2n_cavern"]
+
+
+def h2n_fill_cavern(run: Runner, cavern: str = "CAV-01") -> dict:  # type: ignore[type-arg]
+    """Inject 250 t over five days: 50 t above the 200 t cushion."""
+    payload: dict = {}  # type: ignore[type-arg]
+    for index in range(5):
+        payload = h2n_move(run, f"FILL-{index + 1:02d}", on=f"2026-01-1{index}", cavern=cavern)
+    return payload
