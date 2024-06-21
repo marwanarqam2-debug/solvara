@@ -45,6 +45,7 @@ from solvara import (
     cli_geothermal,
     cli_grid,
     cli_guarantee,
+    cli_h2net,
     cli_hydrogen,
     cli_indexation,
     cli_insurance,
@@ -159,6 +160,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_retrofit.register,
     cli_retrofit_ops.register,
     cli_ccus.register,
+    cli_h2net.register,
 )
 
 
