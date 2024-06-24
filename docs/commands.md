@@ -3362,6 +3362,104 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   MRV variance; exits `1` on expired available balances or
   out-of-tolerance MRV reports.
 
+## Hydrogen pipeline and salt-cavern network
+
+- `h2pipeline add CODE --site SITE --name NAME
+  --design-pressure-bar BAR --max-flow-kg-per-day KG --length-km KM
+  --linepack-capacity-kg KG --linepack-min-kg KG
+  --linepack-max-kg KG --min-purity-percent PCT --max-oxygen-ppm PPM`
+  — design envelope, linepack band and gas-quality specification.
+- `h2pipeline list [--site SITE] [--status STATUS]`,
+  `h2pipeline show CODE` — segment cover, firm-booked share, latest
+  verified linepack band and purity specification position.
+- `h2pipeline status CODE draft|active|suspended|retired
+  [--on DATE]` — retirement refused while segments, compressors,
+  caverns or bookings are live.
+- `h2pipeline report [--site SITE] [--as-of DATE]` — exits `1` on
+  out-of-band linepack, off-spec purity or serious open leaks.
+- `h2segment add CODE --pipeline CODE --name NAME --from-node NODE
+  --to-node NODE --length-km KM --diameter-mm MM
+  --max-pressure-bar BAR --max-flow-kg-per-day KG --material KIND`
+  — pressure and flow bounded by the pipeline design envelope.
+- `h2segment list [--pipeline CODE] [--status STATUS]
+  [--material KIND]`, `h2segment show CODE`.
+- `h2segment status CODE planned|active|maintenance|retired` —
+  activation needs an active pipeline; retirement refused while
+  leaks are open or compressors live on the segment.
+- `h2compressor add CODE --pipeline CODE [--segment CODE]
+  --name NAME --rated-power-kw KW --max-discharge-bar BAR
+  --max-flow-kg-per-day KG --efficiency-percent PCT` — discharge
+  bounded by design pressure; segment must sit on the pipeline.
+- `h2compressor list [--pipeline CODE] [--segment CODE]
+  [--status STATUS]`, `h2compressor show CODE`.
+- `h2compressor status CODE planned|active|maintenance|retired`.
+- `h2cavern add CODE --site SITE [--pipeline CODE] --name NAME
+  --working-capacity-kg KG --cushion-kg KG
+  --max-injection-kg-per-day KG --max-withdrawal-kg-per-day KG
+  --min-pressure-bar BAR --max-pressure-bar BAR --depth-m M`.
+- `h2cavern list [--site SITE] [--pipeline CODE] [--status STATUS]`,
+  `h2cavern show CODE` — inventory derived from confirmed moves
+  minus leakage, working inventory above cushion, fill.
+- `h2cavern status CODE draft|active|suspended|retired [--on DATE]`
+  — retirement refused with draft moves, open leaks or working
+  inventory remaining.
+- `h2cavern report [--site SITE] [--as-of DATE]` — exits `1` on an
+  active cavern below cushion or serious open leaks.
+- `h2cavernmove add CODE --cavern CODE
+  --kind injection|withdrawal --quantity-kg KG --occurred-on DATE
+  --pressure-bar BAR` — rate cap, pressure window, cushion and
+  capacity checked at add and again at confirmation.
+- `h2cavernmove list [--cavern CODE] [--status STATUS]
+  [--kind KIND]`, `h2cavernmove show CODE`.
+- `h2cavernmove status CODE draft|confirmed|locked [--on DATE]` —
+  confirmation is second-person.
+- `h2linepack add CODE --pipeline CODE --recorded-on DATE
+  --quantity-kg KG --avg-pressure-bar BAR --temperature-c C` — one
+  live record per pipeline per day; above capacity refused, outside
+  the operating band flagged.
+- `h2linepack list [--pipeline CODE] [--status STATUS]`,
+  `h2linepack show CODE`.
+- `h2linepack status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `h2purity add CODE --pipeline CODE [--segment CODE]
+  --sampled-on DATE --purity-percent PCT --oxygen-ppm PPM
+  --water-ppm PPM` — judged against the pipeline specification;
+  off-spec samples are flagged, never clamped.
+- `h2purity list [--pipeline CODE] [--segment CODE]
+  [--status STATUS]`, `h2purity show CODE`.
+- `h2purity status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `h2booking add CODE --pipeline CODE --shipper NAME
+  --kind firm|interruptible --capacity-kg-per-day KG
+  --starts-on DATE --ends-on DATE --tariff-usd-per-tonne USD` —
+  contract value derived from capacity, days and tariff.
+- `h2booking list [--pipeline CODE] [--shipper NAME]
+  [--status STATUS] [--kind KIND]`, `h2booking show CODE`.
+- `h2booking status CODE draft|active|suspended|expired|terminated`
+  — firm activation refused while overlapping firm capacity would
+  oversell the pipeline cap; expiry only after the end date.
+- `h2booking report [--as-of DATE]` — booking value, nomination
+  cover and expiry; exits `1` on a booking expiring within 30 days
+  with nominations still open.
+- `h2nomination add CODE --booking CODE --gas-day DATE
+  --quantity-kg KG --entry-point NODE --exit-point NODE` — gas day
+  inside the booking period, quantity inside booked capacity.
+- `h2nomination list [--booking CODE] [--pipeline CODE]
+  [--status STATUS]`, `h2nomination show CODE`.
+- `h2nomination status CODE
+  draft|submitted|confirmed|rejected|cancelled [--on DATE]` —
+  decision is second-person, not after the gas day; confirmation
+  re-checks booking-day and pipeline-day confirmed totals.
+- `h2leak add CODE [--segment CODE] [--cavern CODE] --source KIND
+  --detected-on DATE --estimated-kg KG --severity KIND` — exactly
+  one target; estimate bounded by linepack capacity or cavern
+  inventory, and subtracted from cavern inventory from report.
+- `h2leak list [--segment CODE] [--cavern CODE] [--status STATUS]
+  [--severity KIND]`, `h2leak show CODE`.
+- `h2leak status CODE
+  reported|investigating|contained|remediated|closed [--on DATE]`
+  — closing is second-person.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,

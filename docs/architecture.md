@@ -508,3 +508,25 @@ peak shaves into `dh_peak.py`, isolations and seasonal plans into
 matching CLI groups into `cli_dh_plans.py`, all re-exported from
 the originals, and added exact tonnes parsing/formatting to the
 shared unit helpers.
+Hydrogen pipeline and salt-cavern network (`h2net_pipeline.py`,
+`h2net_cavern.py`, `h2net_ops.py`, `h2net_capacity.py`,
+`h2net_reports.py`, schema v54) runs the transport-and-storage
+chain on the same ledger, in exact integer grams behind kilogram
+flags. A pipeline carries its design pressure, flow cap, linepack
+band and purity specification; segments and compressors are
+bounded by that envelope at registration and activate only on an
+active pipeline. Cavern inventory is derived — confirmed
+injections minus withdrawals minus leakage estimates — never a
+counter, and moves confirm second-person only inside the rate
+caps, pressure window, cushion and total capacity, every bound
+refused whole. Linepack readings above physical capacity are
+refused while out-of-band readings and off-spec purity samples
+are flagged as evidence. Firm capacity bookings activate only
+while overlapping firm capacity fits the pipeline cap, and
+nominations confirm second-person against both the booking-day
+and pipeline-day confirmed totals. The same round split CCUS
+injections and leakage into `ccus_injections.py`, e-fuel offtake
+CLI groups into `cli_efuels_ops.py` and retrofit delivery CLI
+groups into `cli_retrofit_ops.py`, and put the coded-register
+add/list/show/status group shape on the shared
+`cli_fields.register_group` helper.

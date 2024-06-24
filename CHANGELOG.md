@@ -5,6 +5,37 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.60.0] - 2023-12-24
+
+### Added
+
+- Hydrogen pipeline and salt-cavern storage network operations
+  (schema v54): pipelines carrying design pressure, flow cap,
+  linepack band and purity specification; segments and compressor
+  stations bounded by that envelope; salt caverns whose inventory
+  is derived from second-person confirmed injection/withdrawal
+  moves minus leakage, with cushion, rate-cap and pressure-window
+  guards refused whole; linepack records and purity samples
+  verified second-person, out-of-band and off-spec results flagged
+  rather than clamped; firm/interruptible capacity bookings whose
+  firm activation may not oversell the pipeline, with exact
+  contract value; gas-day nominations decided second-person
+  against booking-day and pipeline-day confirmed totals; leaks
+  naming exactly one segment or cavern, bounded by linepack
+  capacity or cavern inventory and closed second-person; and
+  pipeline, cavern and capacity reporting that exits 1 on concern.
+
+### Changed
+
+- Split CCUS injections and leakage into `ccus_injections.py`,
+  e-fuel offtake CLI groups into `cli_efuels_ops.py` and retrofit
+  delivery CLI groups into `cli_retrofit_ops.py`, and consolidated
+  the coded-register CLI group shape into
+  `cli_fields.register_group`. Migration versions must now be
+  strictly increasing from 1 rather than contiguous, so parallel
+  rounds can reserve schema numbers. Schema-version test asserts
+  now pin v54.
+
 ## [0.55.0] - 2023-12-24
 
 ### Added
