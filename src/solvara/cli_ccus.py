@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from solvara import ccus_capture as capture
 from solvara import ccus_credits as credits
+from solvara import ccus_injections as injections
 from solvara import ccus_reports as reports
 from solvara import ccus_storage as storage
 from solvara import ccus_transport as transport
@@ -62,7 +63,7 @@ _credit_lines = _cf.report_lines(
 
 def register(sub: SubParsers) -> None:
     planned = capture.PLANNED_STATUSES
-    _group(
+    _cf.register_group(
         sub,
         "ccusunit",
         "capture unit",
@@ -119,7 +120,7 @@ def register(sub: SubParsers) -> None:
             ),
         ),
     )
-    _group(
+    _cf.register_group(
         sub,
         "ccussolvent",
         "solvent stock",
@@ -147,7 +148,7 @@ def register(sub: SubParsers) -> None:
         list_fn=capture.list_stocks,
         status=(capture.set_stock_status, planned, ()),
     )
-    _group(
+    _cf.register_group(
         sub,
         "ccussolventmove",
         "solvent move",
@@ -174,7 +175,7 @@ def register(sub: SubParsers) -> None:
         list_fn=capture.list_moves,
         status=(capture.set_move_status, capture.MOVE_STATUSES, (_ON,)),
     )
-    _group(
+    _cf.register_group(
         sub,
         "ccuscapture",
         "capture record",
@@ -206,7 +207,7 @@ def register(sub: SubParsers) -> None:
         list_fn=capture.list_records,
         status=(capture.set_record_status, capture.RECORD_STATUSES, (_ON,)),
     )
-    _group(
+    _cf.register_group(
         sub,
         "ccusstorage",
         "storage site",
@@ -265,7 +266,7 @@ def register(sub: SubParsers) -> None:
             ),
         ),
     )
-    _group(
+    _cf.register_group(
         sub,
         "ccuswell",
         "injection well",
@@ -298,7 +299,7 @@ def register(sub: SubParsers) -> None:
         list_fn=storage.list_wells,
         status=(storage.set_well_status, planned, ()),
     )
-    _group(
+    _cf.register_group(
         sub,
         "ccusmonwell",
         "monitoring well",
@@ -334,7 +335,7 @@ def register(sub: SubParsers) -> None:
         list_fn=storage.list_monitors,
         status=(storage.set_monitor_status, planned, ()),
     )
-    _group(
+    _cf.register_group(
         sub,
         "ccusmonreading",
         "monitoring reading",
@@ -361,7 +362,7 @@ def register(sub: SubParsers) -> None:
         list_fn=storage.list_readings,
         status=(storage.set_reading_status, storage.READING_STATUSES, (_ON,)),
     )
-    _group(
+    _cf.register_group(
         sub,
         "ccusroute",
         "transport route",
@@ -425,7 +426,7 @@ def register(sub: SubParsers) -> None:
             ),
         ),
     )
-    _group(
+    _cf.register_group(
         sub,
         "ccusshipment",
         "CO2 shipment",
@@ -456,14 +457,14 @@ def register(sub: SubParsers) -> None:
             ),
         ),
     )
-    _group(
+    _cf.register_group(
         sub,
         "ccusinjection",
         "injection",
         "ccus_injection",
         ["code", "well", "storage", "injected_on", "quantity_tonnes", "pressure_bar", "status"],
         add=(
-            storage.add_injection,
+            injections.add_injection,
             (
                 _F("code"),
                 _WELL_REQ,
@@ -476,40 +477,40 @@ def register(sub: SubParsers) -> None:
         list_filters=(
             _WELL_FILTER,
             _STORAGE_FILTER,
-            _F("--status", choices=storage.INJECTION_STATUSES),
+            _F("--status", choices=injections.INJECTION_STATUSES),
         ),
-        get_one=storage.get_injection,
-        list_fn=storage.list_injections,
-        status=(storage.set_injection_status, storage.INJECTION_STATUSES, (_ON,)),
+        get_one=injections.get_injection,
+        list_fn=injections.list_injections,
+        status=(injections.set_injection_status, injections.INJECTION_STATUSES, (_ON,)),
     )
-    _group(
+    _cf.register_group(
         sub,
         "ccusleak",
         "leakage event",
         "ccus_leakage_event",
         ["code", "storage", "source", "detected_on", "estimated_tonnes", "severity", "status"],
         add=(
-            storage.add_leak,
+            injections.add_leak,
             (
                 _F("code"),
                 _STORAGE_REQ,
-                _F("--source", choices=storage.LEAK_SOURCES, **REQ),
+                _F("--source", choices=injections.LEAK_SOURCES, **REQ),
                 _F("--detected-on", **REQ),
                 _F("--estimated-tonnes", kw="estimated_grams", conv=tonnes("estimated"), **REQ),
-                _F("--severity", choices=storage.LEAK_SEVERITIES, **REQ),
+                _F("--severity", choices=injections.LEAK_SEVERITIES, **REQ),
                 _NOTE,
             ),
         ),
         list_filters=(
             _STORAGE_FILTER,
-            _F("--status", choices=storage.LEAK_STATUSES),
-            _F("--severity", choices=storage.LEAK_SEVERITIES),
+            _F("--status", choices=injections.LEAK_STATUSES),
+            _F("--severity", choices=injections.LEAK_SEVERITIES),
         ),
-        get_one=storage.get_leak,
-        list_fn=storage.list_leaks,
-        status=(storage.set_leak_status, storage.LEAK_STATUSES, (_ON,)),
+        get_one=injections.get_leak,
+        list_fn=injections.list_leaks,
+        status=(injections.set_leak_status, injections.LEAK_STATUSES, (_ON,)),
     )
-    _group(
+    _cf.register_group(
         sub,
         "ccuscredit",
         "carbon credit",
@@ -547,7 +548,7 @@ def register(sub: SubParsers) -> None:
             ),
         ),
     )
-    _group(
+    _cf.register_group(
         sub,
         "ccuscreditmove",
         "credit move",
@@ -574,7 +575,7 @@ def register(sub: SubParsers) -> None:
         list_fn=credits.list_credit_moves,
         status=(credits.set_credit_move_status, credits.CREDIT_MOVE_STATUSES, (_ON,)),
     )
-    _group(
+    _cf.register_group(
         sub,
         "ccusmrv",
         "MRV report",

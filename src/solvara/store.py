@@ -77,8 +77,10 @@ class Store:
     def migrate(self) -> int:
         """Apply pending migrations atomically; return the schema version."""
         versions = [version for version, _ in MIGRATIONS]
-        if versions != list(range(1, len(versions) + 1)):
-            raise EnvironmentError_("schema migrations are not contiguous from 1")
+        # Strictly increasing from 1; gaps are tolerated so parallel
+        # rounds can reserve schema numbers before they merge in order.
+        if not versions or versions[0] != 1 or versions != sorted(set(versions)):
+            raise EnvironmentError_("schema migrations are not increasing from 1")
         current = int(self.conn.execute("PRAGMA user_version").fetchone()[0])
         if current > SCHEMA_VERSION:
             raise EnvironmentError_(
