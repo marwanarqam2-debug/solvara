@@ -69,7 +69,8 @@ _SPEC: entity.Spec = (
 signal_row = entity.row_lookup(_SELECT, "vpp_dispatch_signals", "dispatch signal")
 
 
-def _window(start_minute: int, duration_minutes: int) -> None:
+def window_bounds(start_minute: int, duration_minutes: int) -> None:
+    """One minute window inside one day; shared with market bids."""
     if not 0 <= start_minute <= 1439:
         raise errors.ValidationError(
             "start_minute must be between 0 and 1439", code="start_minute_out_of_range"
@@ -159,7 +160,7 @@ def add_signal(
     code = validate.require_code(code)
     kind = validate.require_choice(kind, SIGNAL_KINDS, "kind")
     day = parse_day(dispatch_on, "dispatch_on").isoformat()
-    _window(start_minute, duration_minutes)
+    window_bounds(start_minute, duration_minutes)
     require_positive(requested_power_w, "requested_power")
     note = validate.optional_text(note, "note")
     with store.transaction():
