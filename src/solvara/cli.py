@@ -79,6 +79,7 @@ from solvara import (
     cli_tidal,
     cli_topology,
     cli_training,
+    cli_vpp,
     cli_warranty_env,
     cli_weather,
 )
@@ -161,6 +162,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_secondlife.register,
     cli_smr.register,
     cli_h2net.register,
+    cli_vpp.register,
 )
 
 
