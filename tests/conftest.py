@@ -1479,3 +1479,121 @@ def h2n_fill_cavern(run: Runner, cavern: str = "CAV-01") -> dict:  # type: ignor
     for index in range(5):
         payload = h2n_move(run, f"FILL-{index + 1:02d}", on=f"2026-01-1{index}", cavern=cavern)
     return payload
+
+
+# Virtual power plant factories: a 200/500 kW mixed portfolio at
+# SITE-01 with the seeded 250 kW / 1000 kWh battery contracted at
+# 200 kW / 800 kWh, so dispatch and bid bounds have exact headroom.
+vpp_add_portfolio = entity_factory(
+    ("vppportfolio", "add"),
+    {
+        "--site": "SITE-01",
+        "--name": "NorthAgg",
+        "--market-zone": "ZoneA",
+        "--kind": "mixed",
+        "--target-capacity-kw": "200",
+        "--max-capacity-kw": "500",
+        "--response-time-seconds": "30",
+        "--availability-target-percent": "90",
+    },
+    "vpp_portfolio",
+    "VPP-01",
+)
+vpp_add_enrollment = entity_factory(
+    ("vppenrollment", "add"),
+    {
+        "--portfolio": "VPP-01",
+        "--asset": "BAT-01",
+        "--contracted-power-kw": "200",
+        "--contracted-energy-kwh": "800",
+        "--starts-on": "2026-01-01",
+        "--ends-on": "2027-01-01",
+    },
+    "vpp_enrollment",
+    "ENR-01",
+)
+vpp_add_signal = entity_factory(
+    ("vppdispatch", "add"),
+    {
+        "--portfolio": "VPP-01",
+        "--kind": "discharge",
+        "--dispatch-on": "2026-02-01",
+        "--start-minute": "600",
+        "--duration-minutes": "60",
+        "--requested-power-kw": "150",
+    },
+    "vpp_dispatch_signal",
+    "SIG-01",
+)
+vpp_add_bid = entity_factory(
+    ("vppbid", "add"),
+    {
+        "--portfolio": "VPP-01",
+        "--market": "day_ahead",
+        "--delivery-on": "2026-02-10",
+        "--start-minute": "600",
+        "--duration-minutes": "60",
+        "--offered-power-kw": "100",
+        "--price-usd-per-kwh": "0.20",
+    },
+    "vpp_market_bid",
+    "BID-01",
+)
+vpp_add_baseline = entity_factory(
+    ("vppbaseline", "add"),
+    {
+        "--portfolio": "VPP-01",
+        "--baseline-on": "2026-02-01",
+        "--method": "average_10_day",
+        "--baseline-power-kw": "50",
+        "--sample-count": "10",
+        "--confidence-percent": "85",
+    },
+    "vpp_baseline",
+    "BASE-01",
+)
+vpp_add_settlement = entity_factory(
+    ("vppsettlement", "add"),
+    {
+        "--portfolio": "VPP-01",
+        "--period-start": "2026-02-01",
+        "--period-end": "2026-03-01",
+        "--delivered-energy-kwh": "140",
+        "--energy-price-usd-per-kwh": "0.20",
+        "--capacity-payment-usd": "100",
+        "--penalty-usd": "5",
+    },
+    "vpp_settlement",
+    "SET-01",
+)
+
+
+def vpp_active_portfolio(run: Runner, code: str = "VPP-01", **over: str) -> dict:  # type: ignore[type-arg]
+    vpp_add_portfolio(run, code, **over)
+    return ok(run, f"vppportfolio status {code} active --on 2026-01-01")["vpp_portfolio"]
+
+
+def vpp_active_enrollment(run: Runner, code: str = "ENR-01", **over: str) -> dict:  # type: ignore[type-arg]
+    vpp_add_enrollment(run, code, **over)
+    return ok(run, f"vppenrollment status {code} active")["vpp_enrollment"]
+
+
+def vpp_ready(run: Runner) -> dict:  # type: ignore[type-arg]
+    """Active VPP-01 meeting target with ENR-01 active; portfolio payload."""
+    vpp_active_portfolio(run)
+    vpp_active_enrollment(run)
+    return ok(run, "vppportfolio show VPP-01")["vpp_portfolio"]
+
+
+def vpp_completed_signal(
+    run: Runner, code: str = "SIG-01", delivered_kw: str = "140", **over: str
+) -> dict:  # type: ignore[type-arg]
+    vpp_add_signal(run, code, **over)
+    ok(run, f"vppdispatch status {code} acknowledged")
+    return ok(
+        run,
+        f"vppdispatch status {code} completed --on 2026-02-01"
+        f" --delivered-power-kw {delivered_kw}"
+        f" --delivered-energy-kwh {delivered_kw}",
+        actor="qa.lead",
+    )["vpp_dispatch_signal"]
