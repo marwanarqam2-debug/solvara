@@ -1488,6 +1488,36 @@ LATEST_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             """,
             "CREATE INDEX vpp_settlements_portfolio_idx"
             " ON vpp_settlements(portfolio_id, status, period_start)",
+            """
+            CREATE TABLE vpp_availability (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                enrollment_id INTEGER NOT NULL
+                    REFERENCES vpp_enrollments(id),
+                declared_on TEXT NOT NULL,
+                available_power_w INTEGER NOT NULL
+                    CHECK (available_power_w >= 0),
+                available_energy_wh INTEGER NOT NULL DEFAULT 0
+                    CHECK (available_energy_wh >= 0),
+                status TEXT NOT NULL CHECK (status IN
+                    ('recorded','verified','void')),
+                created_by TEXT NOT NULL,
+                verified_by TEXT,
+                verified_on TEXT,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK ((verified_by IS NULL) = (verified_on IS NULL)),
+                CHECK ((status = 'verified') = (verified_by IS NOT NULL)),
+                CHECK (verified_on IS NULL
+                    OR verified_on >= declared_on)
+            )
+            """,
+            "CREATE INDEX vpp_availability_enrollment_idx"
+            " ON vpp_availability(enrollment_id, status, declared_on)",
+            "CREATE UNIQUE INDEX vpp_availability_day_idx"
+            " ON vpp_availability(enrollment_id, declared_on)"
+            " WHERE status != 'void'",
         ),
     ),
 )

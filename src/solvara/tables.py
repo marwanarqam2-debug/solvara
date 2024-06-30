@@ -320,6 +320,7 @@ TABLE_ORDER = (
     "vpp_market_bids",
     "vpp_baselines",
     "vpp_settlements",
+    "vpp_availability",
     "users",
     "audit_log",
 )
