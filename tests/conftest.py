@@ -1597,3 +1597,16 @@ def vpp_completed_signal(
         f" --delivered-energy-kwh {delivered_kw}",
         actor="qa.lead",
     )["vpp_dispatch_signal"]
+
+
+vpp_add_availability = entity_factory(
+    ("vppavailability", "add"),
+    {
+        "--enrollment": "ENR-01",
+        "--declared-on": "2026-02-01",
+        "--available-power-kw": "180",
+        "--available-energy-kwh": "700",
+    },
+    "vpp_availability",
+    "AVL-01",
+)

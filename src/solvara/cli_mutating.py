@@ -323,6 +323,7 @@ _MUTATING_BY_GROUP: dict[str, tuple[str, ...]] = {
     "vppbid": ("add", "status"),
     "vppbaseline": ("add", "status"),
     "vppsettlement": ("add", "status"),
+    "vppavailability": ("add", "status"),
     "user": ("add", "status"),
     "import": ("",),
     "restore": ("",),

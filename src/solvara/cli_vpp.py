@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from solvara import cli_fields as _cf
+from solvara import vpp_availability as availability
 from solvara import vpp_baselines as baselines
 from solvara import vpp_dispatch as dispatch
 from solvara import vpp_enrollments as enrollments
@@ -22,6 +23,7 @@ _ON = _cf.ON_FIELD
 _SITE_REQ, _SITE_FILTER = _cf.SITE_FIELD, _cf.SITE_FILTER_FIELD
 _PORTFOLIO_REQ, _PORTFOLIO_FILTER = _cf.ref_fields("portfolio")
 _ASSET_REQ, _ASSET_FILTER = _cf.ref_fields("asset")
+_ENROLLMENT_REQ, _ENROLLMENT_FILTER = _cf.ref_fields("enrollment")
 
 _portfolio_lines = _cf.report_lines(
     "{portfolio_count} portfolios as of {as_of}: {active_count} active, "
@@ -376,6 +378,55 @@ def register(sub: SubParsers) -> None:
         get_one=baselines.get_baseline,
         list_fn=baselines.list_baselines,
         status=(baselines.set_baseline_status, baselines.BASELINE_STATUSES, (_ON,)),
+    )
+    _cf.register_group(
+        sub,
+        "vppavailability",
+        "availability declaration",
+        "vpp_availability",
+        [
+            "code",
+            "enrollment",
+            "portfolio",
+            "asset",
+            "declared_on",
+            "available_power_kw",
+            "availability_bp",
+            "fully_available",
+            "status",
+        ],
+        add=(
+            availability.add_availability,
+            (
+                _F("code"),
+                _ENROLLMENT_REQ,
+                _F("--declared-on", **REQ),
+                _F(
+                    "--available-power-kw",
+                    kw="available_power_w",
+                    conv=power("available_power"),
+                    **REQ,
+                ),
+                _F(
+                    "--available-energy-kwh",
+                    kw="available_energy_wh",
+                    conv=_cf.opt(energy("available_energy"), 0),
+                ),
+                _NOTE,
+            ),
+        ),
+        list_filters=(
+            _ENROLLMENT_FILTER,
+            _PORTFOLIO_FILTER,
+            _F("--status", choices=availability.AVAILABILITY_STATUSES),
+        ),
+        get_one=availability.get_availability,
+        list_fn=availability.list_availability,
+        status=(
+            availability.set_availability_status,
+            availability.AVAILABILITY_STATUSES,
+            (_ON,),
+        ),
     )
     _cf.register_group(
         sub,
