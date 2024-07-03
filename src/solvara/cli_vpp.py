@@ -422,6 +422,7 @@ def register(sub: SubParsers) -> None:
         ),
         get_one=availability.get_availability,
         list_fn=availability.list_availability,
+        list_key="vpp_availabilities",
         status=(
             availability.set_availability_status,
             availability.AVAILABILITY_STATUSES,
