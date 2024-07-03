@@ -98,6 +98,41 @@ Keep a Changelog; versions follow semantic versioning.
   rounds can reserve schema numbers. Schema-version test asserts
   now pin v54.
 
+## [0.61.0] - 2023-12-24
+
+### Added
+
+- Virtual power plant aggregation operations (schema v55):
+  portfolios carrying target and maximum capacity, response time
+  and an availability target under one market zone; enrolled
+  assets contracting part of an asset's rating and battery energy
+  over exact windows, with overlapping live enrollment refused and
+  neither the asset's active contracted total nor the portfolio
+  maximum oversold; dispatch signals bounded, with overlapping
+  open signals, by active enrolled capacity on the dispatch day,
+  completed second-person with delivered power and energy bounded
+  exactly and over-delivery reported above 100%; market bids
+  offered inside the same capacity, submitted without overselling
+  the window and decided second-person no later than delivery;
+  performance baselines, one live estimate per portfolio-day,
+  verified second-person with low confidence flagged; availability
+  declarations, one live declaration per enrollment-day inside
+  contracted figures, verified second-person; settlements priced
+  from delivered energy no higher than completed dispatch energy
+  in the period, penalty no higher than gross, confirmed and
+  settled as separate second-person steps; and portfolio, dispatch
+  and market reporting that exits 1 on concern.
+
+### Changed
+
+- Split schema migrations 51+ out of `migrations_recent.py` into
+  `migrations_latest.py` at the v51 seam (assembled migration
+  tuple verified identical), second-life safety incidents and
+  end-of-life dispositions into `secondlife_outcomes.py`, and
+  second-life module tests into `secondlife_tests.py`, all
+  re-exported from the originals. Schema-version test asserts now
+  pin v55.
+
 ## [0.55.0] - 2023-12-24
 
 ### Added
