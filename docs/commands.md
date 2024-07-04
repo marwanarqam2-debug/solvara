@@ -3700,6 +3700,107 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   reported|investigating|contained|remediated|closed [--on DATE]`
   — closing is second-person.
 
+## Virtual power plant aggregation
+
+- `vppportfolio add CODE --site SITE --name NAME --market-zone ZONE
+  --kind residential|commercial|industrial|mixed
+  --target-capacity-kw KW --max-capacity-kw KW
+  --response-time-seconds SECONDS --availability-target-percent PCT`
+  — aggregation envelope; maximum may not sit below target.
+- `vppportfolio list [--site SITE] [--status STATUS] [--kind KIND]
+  [--market-zone ZONE]`, `vppportfolio show CODE` — active enrolled
+  capacity and energy, target and maximum cover, open and failed
+  dispatch signals, dispatch success, latest verified baseline.
+- `vppportfolio status CODE draft|active|suspended|retired
+  [--on DATE]` — retirement refused while enrollments, dispatch
+  signals, market bids or settlements are still open.
+- `vppportfolio report [--site SITE] [--as-of DATE]` — exits `1`
+  when an active portfolio is below target capacity or has a
+  failed dispatch signal.
+- `vppenrollment add CODE --portfolio CODE --asset CODE
+  --contracted-power-kw KW [--contracted-energy-kwh KWH]
+  --starts-on DATE --ends-on DATE` — contracted power bounded by
+  the asset rating and the portfolio maximum; contracted energy
+  applies to batteries only and is bounded by their capacity;
+  one live enrollment per asset per portfolio over a window.
+- `vppenrollment list [--portfolio CODE] [--asset CODE]
+  [--status STATUS]`, `vppenrollment show CODE` — asset and
+  portfolio shares and contracted duration derived.
+- `vppenrollment status CODE
+  pending|active|suspended|withdrawn|expired` — activation needs
+  an active portfolio and an operating asset, and neither the
+  asset's active contracted total nor the portfolio maximum may
+  be oversold; expiry only after the end date.
+- `vppdispatch add CODE --portfolio CODE
+  --kind discharge|charge|curtail|load_increase|load_decrease|frequency_response
+  --dispatch-on DATE --start-minute MINUTE --duration-minutes MINUTES
+  --requested-power-kw KW` — requested power, with overlapping
+  open signals, bounded by active enrolled capacity on the day.
+- `vppdispatch list [--portfolio CODE] [--status STATUS]
+  [--kind KIND]`, `vppdispatch show CODE` — requested share,
+  performance, shortfall and response against the latest verified
+  baseline derived; over-delivery reports above 100%.
+- `vppdispatch status CODE
+  issued|acknowledged|completed|failed|cancelled [--on DATE]
+  [--delivered-power-kw KW] [--delivered-energy-kwh KWH]` —
+  completion is second-person, needs delivered power and energy,
+  and delivered energy may not exceed delivered power over the
+  window exactly.
+- `vppdispatch report [--as-of DATE]` — exits `1` on performance
+  below a portfolio availability target, failed signals, or open
+  signals past their dispatch day.
+- `vppbid add CODE --portfolio CODE
+  --market day_ahead|intraday|balancing|capacity|ancillary
+  --delivery-on DATE --start-minute MINUTE --duration-minutes MINUTES
+  --offered-power-kw KW --price-usd-per-kwh USD` — offered power
+  bounded by active enrolled capacity on the delivery day.
+- `vppbid list [--portfolio CODE] [--status STATUS]
+  [--market KIND]`, `vppbid show CODE` — offered and accepted
+  energy and exact value, acceptance share derived.
+- `vppbid status CODE draft|submitted|accepted|rejected|cancelled
+  [--on DATE] [--accepted-power-kw KW]` — submission needs an
+  active portfolio and may not oversell the window with other
+  submitted or accepted bids; acceptance and rejection are
+  second-person, dated no later than delivery, and accepted
+  power may not exceed the offer.
+- `vppbid report [--as-of DATE]` — exits `1` on accepted bids
+  past delivery with no settled settlement, or settlements still
+  open past their period end.
+- `vppbaseline add CODE --portfolio CODE --baseline-on DATE
+  --method average_10_day|weather_adjusted|meter_before_after|control_group
+  --baseline-power-kw KW --sample-count COUNT
+  --confidence-percent PCT` — one live baseline per portfolio per
+  day, bounded by the portfolio maximum; the 10-day method needs
+  at least ten samples; low confidence is flagged, not refused.
+- `vppbaseline list [--portfolio CODE] [--status STATUS]
+  [--method KIND]`, `vppbaseline show CODE` — completed signals
+  and response against baseline on the day derived.
+- `vppbaseline status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person, not before the baseline day.
+- `vppavailability add CODE --enrollment CODE --declared-on DATE
+  --available-power-kw KW [--available-energy-kwh KWH]` — one live
+  declaration per enrollment per day, inside the enrollment
+  window, never above contracted power or energy; derating is
+  recorded exactly.
+- `vppavailability list [--enrollment CODE] [--portfolio CODE]
+  [--status STATUS]`, `vppavailability show CODE` — availability
+  share and derated watts derived.
+- `vppavailability status CODE recorded|verified|void
+  [--on DATE]` — verification is second-person.
+- `vppsettlement add CODE --portfolio CODE --period-start DATE
+  --period-end DATE --delivered-energy-kwh KWH
+  --energy-price-usd-per-kwh USD --capacity-payment-usd USD
+  [--penalty-usd USD]` — delivered energy may not exceed
+  completed dispatch energy in the period, and the penalty may
+  not exceed the gross.
+- `vppsettlement list [--portfolio CODE] [--status STATUS]`,
+  `vppsettlement show CODE` — energy, gross and net cents derived
+  exactly, half-up once, against dispatched energy in period.
+- `vppsettlement status CODE draft|confirmed|settled|void
+  [--on DATE]` — confirmation is second-person, no earlier than
+  period end, with no overlapping live settlement; settling is a
+  further second-person step against the confirmer.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,

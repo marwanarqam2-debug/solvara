@@ -314,6 +314,13 @@ TABLE_ORDER = (
     "h2n_bookings",
     "h2n_nominations",
     "h2n_leaks",
+    "vpp_portfolios",
+    "vpp_enrollments",
+    "vpp_dispatch_signals",
+    "vpp_market_bids",
+    "vpp_baselines",
+    "vpp_settlements",
+    "vpp_availability",
     "users",
     "audit_log",
 )

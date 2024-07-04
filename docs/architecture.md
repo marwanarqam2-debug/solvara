@@ -3,11 +3,12 @@
 Solvara is layered so derivations live in one place:
 
 - **Declarations** (`schema.py`, `migrations_mid.py`,
-  `migrations_late.py`, `migrations_final.py`,
-  `migrations_recent.py`): append-only, contiguity-checked SQLite
+  `migrations_late.py`, `migrations_later.py`,
+  `migrations_final.py`, `migrations_recent.py`,
+  `migrations_latest.py`): append-only, contiguity-checked SQLite
   migrations, split by version range (early in `schema.py`, then
-  8-13, 14-21, 22-29 and 30+). A shipped migration is never
-  edited; new versions append to `migrations_recent.py`.
+  8-13, 14-21, 22-29, 30-50 and 51+). A shipped migration is never
+  edited; new versions append to `migrations_latest.py`.
 - **Store** (`store.py`): connection, `BEGIN IMMEDIATE` transaction
   boundary (nested blocks join the outer transaction), bound-parameter
   queries, and the audit write that must happen inside the same
@@ -576,3 +577,29 @@ CLI groups into `cli_efuels_ops.py` and retrofit delivery CLI
 groups into `cli_retrofit_ops.py`, and put the coded-register
 add/list/show/status group shape on the shared
 `cli_fields.register_group` helper.
+Virtual power plant aggregation (`vpp_portfolios.py`,
+`vpp_enrollments.py`, `vpp_dispatch.py`, `vpp_market.py`,
+`vpp_baselines.py`, `vpp_availability.py`, `vpp_settlements.py`,
+`vpp_reports.py`, schema v55) aggregates enrolled assets under one
+market zone on the same ledger, in exact integer watts and
+watt-hours behind kW/kWh flags. A portfolio carries target and
+maximum capacity, a response-time promise and an availability
+target; enrollments contract part of an asset's rating (and battery
+energy) over an exact window, and neither the asset's active
+contracted total nor the portfolio maximum may be oversold.
+Dispatch signals and market bids are bounded by the active
+enrolled capacity covering their day, overlapping open signals and
+submitted bids included, so the same flexibility cannot be
+instructed or sold twice; completion and bid decisions are
+second-person, delivered energy is bounded by delivered power over
+the window exactly, and over-delivery reports above 100% instead of
+being clamped. One live performance baseline per portfolio-day and
+one live availability declaration per enrollment-day keep the
+counterfactual and the derating honest, both verified
+second-person. Settlements price delivered energy no higher than
+completed dispatch energy in the period, penalty no higher than
+gross, confirmed and settled as separate second-person steps. The
+same round split migrations 51+ into `migrations_latest.py`
+(assembled tuple verified identical), second-life incidents and
+dispositions into `secondlife_outcomes.py` and module tests into
+`secondlife_tests.py`, all re-exported from the originals.
