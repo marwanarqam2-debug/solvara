@@ -300,6 +300,6 @@ def test_schema_cli_surface_and_export(seeded: Runner, tmp_path: Path) -> None:
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 52
+    assert document["schema_version"] == 55
     assert document["tables"]["sl_packs"]
     assert document["tables"]["sl_batch_modules"]
