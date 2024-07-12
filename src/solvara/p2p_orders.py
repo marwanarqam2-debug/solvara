@@ -16,7 +16,8 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara.p2p_communities import community_row
-from solvara.p2p_members import covering_meter, member_row
+from solvara.p2p_members import member_row
+from solvara.p2p_meters import covering_meter
 from solvara.p2p_pricing import deviation_bp, reference_price
 from solvara.render import Payload
 from solvara.store import Row, Store
