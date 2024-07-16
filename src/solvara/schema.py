@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from solvara.migrations_final import FINAL_MIGRATIONS
 from solvara.migrations_late import LATE_MIGRATIONS
-from solvara.migrations_latest import LATEST_MIGRATIONS
 from solvara.migrations_later import LATER_MIGRATIONS
+from solvara.migrations_latest import LATEST_MIGRATIONS
 from solvara.migrations_mid import MID_MIGRATIONS
 from solvara.migrations_recent import RECENT_MIGRATIONS
 

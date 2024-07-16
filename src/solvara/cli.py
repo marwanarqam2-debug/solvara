@@ -56,6 +56,7 @@ from solvara import (
     cli_market,
     cli_metering,
     cli_noise,
+    cli_p2p,
     cli_parts,
     cli_performance,
     cli_planning,
@@ -163,6 +164,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_smr.register,
     cli_h2net.register,
     cli_vpp.register,
+    cli_p2p.register,
 )
 
 

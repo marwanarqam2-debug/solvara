@@ -603,3 +603,27 @@ same round split migrations 51+ into `migrations_latest.py`
 (assembled tuple verified identical), second-life incidents and
 dispositions into `secondlife_outcomes.py` and module tests into
 `secondlife_tests.py`, all re-exported from the originals.
+Peer-to-peer energy trading communities (`p2p_communities.py`,
+`p2p_members.py`, `p2p_meters.py`, `p2p_pricing.py`,
+`p2p_orders.py`, `p2p_trades.py`, `p2p_settlement.py`,
+`p2p_reports.py`, schema v56) run a local market on the same
+ledger, in exact watt-hours and micro-cent prices. A community
+fixes the clearing model (midpoint, seller or buyer price), the
+floor/ceiling band no order or reference price may leave, the
+platform fee and the member cap; members carry a role bounding
+which side of the book they may post and a credit limit their
+open bids plus unpaid settlements may not exceed, and directional
+meters bound the energy an order may promise in its window.
+Matching is one atomic run over the open book — price-ordered
+bids take the cheapest compatible offers at the community model,
+respecting both minimums — and filled quantity is derived from
+trades, never a counter. Delivery is metered with shortfall
+derived, settlement prices delivered energy exactly with the fee
+taken from the amount, issuing and paying are second-person and
+blocked by open disputes, and disputes resolve second-person at
+no more than the claim. The same round split CCUS monitoring
+wells/readings, solvent stocks/moves, injection wells and
+capture records into `ccus_monitoring.py`, `ccus_solvent.py`,
+`ccus_wells.py` and `ccus_records.py`, re-exported from their
+originals, and the CCUS transport/credit and p2p trade CLI
+groups into `cli_ccus_ops.py` and `cli_p2p_ops.py`.

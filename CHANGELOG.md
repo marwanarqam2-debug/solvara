@@ -132,6 +132,39 @@ Keep a Changelog; versions follow semantic versioning.
   second-life module tests into `secondlife_tests.py`, all
   re-exported from the originals. Schema-version test asserts now
   pin v55.
+## [0.62.0] - 2023-12-24
+
+### Added
+
+- Peer-to-peer energy trading communities (schema v56):
+  communities fixing the clearing model (midpoint, seller or
+  buyer price), floor/ceiling price band, platform fee and member
+  cap; members with producer/consumer/prosumer roles, credit
+  limits and directional meters (one active per covered
+  direction) bounding order quantity in its window; reference
+  price records confirmed second-person inside the band, with
+  order deviation derived; offers and bids opening only for
+  active members in an active community, bids bounded by credit
+  exposure; one atomic matching run (price-ordered bids,
+  cheapest compatible offers, both minimums, no self-trades)
+  creating trades whose filled quantity is derived; metered
+  delivery with shortfall derived and second-person cancellation
+  reopening orders; settlements pricing delivered energy exactly
+  with the platform fee, issued and paid second-person and
+  blocked by open disputes; disputes claiming at most the trade
+  value and resolving second-person; and community and member
+  statement reporting that exits 1 on overdue money or open
+  disputes.
+
+### Changed
+
+- Split CCUS monitoring wells/readings, solvent stocks/moves,
+  injection wells and capture records out of `ccus_storage.py`
+  and `ccus_capture.py` into `ccus_monitoring.py`,
+  `ccus_solvent.py`, `ccus_wells.py` and `ccus_records.py`,
+  re-exported from the originals, and split the CCUS
+  transport/credit CLI groups into `cli_ccus_ops.py`.
+  Schema-version test asserts now pin v56.
 
 ## [0.55.0] - 2023-12-24
 

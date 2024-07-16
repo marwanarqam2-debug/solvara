@@ -3800,6 +3800,100 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   [--on DATE]` — confirmation is second-person, no earlier than
   period end, with no overlapping live settlement; settling is a
   further second-person step against the confirmer.
+## Peer-to-peer energy trading communities
+
+- `p2pcommunity add CODE --site SITE --name NAME
+  --pricing-model midpoint|seller|buyer
+  --floor-price-usd-per-kwh USD --ceiling-price-usd-per-kwh USD
+  --platform-fee-percent PCT --max-members N` — the market
+  boundary: clearing model, price band, fee (at most 20%) and
+  member cap.
+- `p2pcommunity list [--site SITE] [--status STATUS]
+  [--pricing-model MODEL]`, `p2pcommunity show CODE` — derived
+  member, order, trade, unpaid and dispute totals.
+- `p2pcommunity status CODE draft|active|suspended|retired
+  [--on DATE]` — retirement refused while members, live orders,
+  unpaid settlements or open disputes remain.
+- `p2pcommunity report [--community CODE] [--as-of DATE]` —
+  traded volume at volume-weighted price, paid/fee/unpaid/overdue
+  money and open disputes; exits `1` on concern.
+- `p2pmember add CODE --community CODE --name NAME
+  --kind household|business|community
+  --role prosumer|consumer|producer --credit-limit-usd USD` —
+  producer-only members carry no buying credit; names are unique
+  per community while live and the member cap is enforced.
+- `p2pmember list [--community CODE] [--status STATUS]
+  [--role ROLE] [--kind KIND]`, `p2pmember show CODE`.
+- `p2pmember status CODE invited|active|suspended|left [--on DATE]`
+  — activation needs an active community; leaving is refused
+  while orders, unpaid settlements or disputes are live.
+- `p2pmember statement [--community CODE] [--as-of DATE]` —
+  bought/sold energy, paid/received/unpaid/overdue money and
+  credit exposure; exits `1` on concern.
+- `p2pmeter add CODE --member CODE --name NAME
+  --direction import|export|bidirectional --capacity-kw KW` —
+  direction must fit the member role.
+- `p2pmeter list [--member CODE] [--community CODE]
+  [--status STATUS] [--direction DIR]`, `p2pmeter show CODE`.
+- `p2pmeter status CODE planned|active|maintenance|retired
+  [--on DATE]` — one active meter per covered direction
+  (bidirectional covers both); a meter backing open orders may
+  not leave service.
+- `p2pprice add CODE --community CODE --effective-on DATE
+  --reference-price-usd-per-kwh USD --source NAME` — the
+  reference must sit inside the community band.
+- `p2pprice list [--community CODE] [--status STATUS]`,
+  `p2pprice show CODE` — band position derived.
+- `p2pprice status CODE draft|confirmed|locked [--on DATE]` —
+  confirmation is second-person, one confirmed reference per
+  community per day.
+- `p2poffer add CODE --member CODE --delivery-on DATE
+  --start-hour H --end-hour H --quantity-kwh KWH
+  --min-quantity-kwh KWH --price-usd-per-kwh USD` and
+  `p2pbid add CODE --member CODE --delivery-on DATE
+  --start-hour H --end-hour H --quantity-kwh KWH
+  --min-quantity-kwh KWH --price-usd-per-kwh USD` — price inside
+  the band, role allows the side; deviation from the latest
+  confirmed reference is derived on show.
+- `p2poffer list [--member CODE] [--community CODE]
+  [--status STATUS]`, `p2poffer show CODE`, and the same for
+  `p2pbid list [--member CODE] [--community CODE]
+  [--status STATUS]`, `p2pbid show CODE` — filled and remaining
+  quantity derived from matched trades.
+- `p2poffer status CODE draft|open|cancelled|expired [--on DATE]`
+  and `p2pbid status CODE draft|open|cancelled|expired
+  [--on DATE]` — opening re-checks active member/community,
+  covering meter capacity in the window and, for bids, credit
+  exposure; `filled` is reached only through matching.
+- `p2ptrade match PREFIX --community CODE --delivery-on DATE` —
+  one atomic run: bids in price order take the cheapest
+  compatible offers (different member, overlapping window, bid at
+  or above offer, both minimums respected) at the community
+  pricing model, creating `PREFIX-001` trades.
+- `p2ptrade list [--community CODE] [--seller CODE]
+  [--buyer CODE] [--status STATUS]`, `p2ptrade show CODE`.
+- `p2ptrade status CODE matched|delivered|cancelled [--on DATE]
+  [--delivered-kwh KWH]` — delivery is metered, never above the
+  matched quantity, shortfall derived; cancellation is
+  second-person and reopens filled orders.
+- `p2psettlement add CODE --trade CODE --due-on DATE` — amount
+  and platform fee derived exactly from delivered energy; one
+  live settlement per trade.
+- `p2psettlement list [--trade CODE] [--community CODE]
+  [--buyer CODE] [--seller CODE] [--status STATUS]`,
+  `p2psettlement show CODE`.
+- `p2psettlement status CODE draft|issued|paid|void [--on DATE]`
+  — issuing and paying are second-person and blocked by an open
+  dispute.
+- `p2pdispute add CODE --trade CODE
+  --kind shortfall|price|metering|other --claimed-usd USD` —
+  the claim may not exceed the trade value.
+- `p2pdispute list [--trade CODE] [--community CODE]
+  [--status STATUS] [--kind KIND]`, `p2pdispute show CODE`.
+- `p2pdispute status CODE open|investigating|resolved|rejected
+  [--on DATE] [--resolution-usd USD]` — deciding is
+  second-person; resolution may not exceed the claim and a
+  rejection resolves at zero.
 
 ## Reports, transfer, health, users
 
