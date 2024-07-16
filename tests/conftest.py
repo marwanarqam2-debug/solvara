@@ -1479,3 +1479,88 @@ def h2n_fill_cavern(run: Runner, cavern: str = "CAV-01") -> dict:  # type: ignor
     for index in range(5):
         payload = h2n_move(run, f"FILL-{index + 1:02d}", on=f"2026-01-1{index}", cavern=cavern)
     return payload
+
+
+# Peer-to-peer trading factories: a midpoint community (5-30c band,
+# 2% fee) at the seeded site, prosumer members with a bidirectional
+# 5 kW meter, and 10 kWh offers/bids for 2026-02-01 10:00-14:00.
+p2p_add_community = entity_factory(
+    ("p2pcommunity", "add"),
+    {
+        "--site": "SITE-01",
+        "--name": "VillageMarket",
+        "--pricing-model": "midpoint",
+        "--floor-price-usd-per-kwh": "0.05",
+        "--ceiling-price-usd-per-kwh": "0.30",
+        "--platform-fee-percent": "2",
+        "--max-members": "10",
+    },
+    "p2p_community",
+    "COM-01",
+)
+p2p_add_offer = entity_factory(
+    ("p2poffer", "add"),
+    {
+        "--member": "MEM-01",
+        "--delivery-on": "2026-02-01",
+        "--start-hour": "10",
+        "--end-hour": "14",
+        "--quantity-kwh": "10",
+        "--min-quantity-kwh": "1",
+        "--price-usd-per-kwh": "0.12",
+    },
+    "p2p_offer",
+    "OFF-01",
+)
+p2p_add_bid = entity_factory(
+    ("p2pbid", "add"),
+    {
+        "--member": "MEM-02",
+        "--delivery-on": "2026-02-01",
+        "--start-hour": "10",
+        "--end-hour": "14",
+        "--quantity-kwh": "10",
+        "--min-quantity-kwh": "1",
+        "--price-usd-per-kwh": "0.16",
+    },
+    "p2p_bid",
+    "BID-01",
+)
+
+
+def p2p_active_community(run: Runner, code: str = "COM-01", **over: str) -> dict:  # type: ignore[type-arg]
+    p2p_add_community(run, code, **over)
+    return ok(run, f"p2pcommunity status {code} active --on 2026-01-01")["p2p_community"]
+
+
+def p2p_add_member(
+    run: Runner,
+    code: str = "MEM-01",
+    role: str = "prosumer",
+    credit: str = "100",
+    community: str = "COM-01",
+) -> dict:  # type: ignore[type-arg]
+    return ok(
+        run,
+        f"p2pmember add {code} --community {community} --name Member{code}"
+        f" --kind household --role {role} --credit-limit-usd {credit}",
+    )["p2p_member"]
+
+
+def p2p_active_member(
+    run: Runner,
+    code: str = "MEM-01",
+    role: str = "prosumer",
+    credit: str = "100",
+    direction: str = "bidirectional",
+    capacity_kw: str = "5",
+) -> dict:  # type: ignore[type-arg]
+    p2p_add_member(run, code, role=role, credit=credit)
+    member = ok(run, f"p2pmember status {code} active --on 2026-01-02")["p2p_member"]
+    ok(
+        run,
+        f"p2pmeter add MTR-{code} --member {code} --name Meter{code}"
+        f" --direction {direction} --capacity-kw {capacity_kw}",
+    )
+    ok(run, f"p2pmeter status MTR-{code} active --on 2026-01-02")
+    return member
