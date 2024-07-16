@@ -11,6 +11,7 @@ from tests.conftest import (
     p2p_active_community,
     p2p_active_member,
     p2p_add_bid,
+    p2p_add_member,
     p2p_add_offer,
     report_payload,
 )
@@ -104,6 +105,27 @@ def test_pricing_models_seller_and_buyer(seeded: Runner) -> None:
         "p2p_match"
     ]["trades"][0]
     assert trade["price_micro"] == 12_000_000
+    # A buyer-model community clears at the bid price instead.
+    p2p_active_community(
+        seeded, "COM-02", **{"--pricing-model": "buyer", "--name": "BuyerMarket"}
+    )
+    for code in ("MEM-03", "MEM-04"):
+        p2p_add_member(seeded, code, community="COM-02")
+        ok(seeded, f"p2pmember status {code} active --on 2026-01-02")
+        ok(
+            seeded,
+            f"p2pmeter add MTR-{code} --member {code} --name Meter{code}"
+            " --direction bidirectional --capacity-kw 5",
+        )
+        ok(seeded, f"p2pmeter status MTR-{code} active")
+    p2p_add_offer(seeded, "OFF-02", **{"--member": "MEM-03"})
+    p2p_add_bid(seeded, "BID-02", **{"--member": "MEM-04", "--quantity-kwh": "6"})
+    ok(seeded, "p2poffer status OFF-02 open --on 2026-01-20")
+    ok(seeded, "p2pbid status BID-02 open --on 2026-01-20")
+    trade = ok(seeded, "p2ptrade match TRB --community COM-02 --delivery-on 2026-02-01")[
+        "p2p_match"
+    ]["trades"][0]
+    assert trade["price_micro"] == 16_000_000
 
 
 def test_trade_cancel_reopens_orders(seeded: Runner) -> None:
@@ -199,6 +221,23 @@ def test_delivery_settlement_and_dispute(seeded: Runner) -> None:
         actor="qa.lead",
     )["p2p_dispute"]
     assert resolved["resolution_cents"] == 7
+    # A second dispute rejected second-person resolves at zero.
+    ok(
+        seeded,
+        "p2pdispute add DSP-03 --trade TRD-001 --kind metering --claimed-usd 0.05",
+    )
+    assert (
+        err_status(
+            seeded,
+            "p2pdispute status DSP-03 rejected --on 2026-02-06 --resolution-usd 0.05",
+            actor="qa.lead",
+        )[1]
+        == "resolution_on_rejection"
+    )
+    rejected = ok(
+        seeded, "p2pdispute status DSP-03 rejected --on 2026-02-06", actor="qa.lead"
+    )["p2p_dispute"]
+    assert rejected["resolution_cents"] == 0
     # Payment is second-person against the issuer.
     assert (
         err_status(seeded, "p2psettlement status SET-01 paid --on 2026-02-07", actor="qa.lead")[
