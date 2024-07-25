@@ -22,7 +22,7 @@ from solvara.h2net_backbone import list_pipelines as list_pipelines
 from solvara.h2net_backbone import pipeline_row as pipeline_row
 from solvara.h2net_backbone import present_pipeline as present_pipeline
 from solvara.h2net_backbone import require_active_pipeline as require_active_pipeline
-from solvara.h2net_backbone import require_live_pipeline
+from solvara.h2net_backbone import require_live_pipeline as require_live_pipeline
 from solvara.h2net_backbone import set_pipeline_status as set_pipeline_status
 from solvara.render import Payload
 from solvara.store import Row, Store

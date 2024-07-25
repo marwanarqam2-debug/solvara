@@ -163,9 +163,7 @@ def add_array(
             "tilt must be between 0 and 60.0 degrees", code="tilt_out_of_range"
         )
     if not 0 <= azimuth_deg <= 359:
-        raise errors.ValidationError(
-            "azimuth must be 0..359 degrees", code="azimuth_out_of_range"
-        )
+        raise errors.ValidationError("azimuth must be 0..359 degrees", code="azimuth_out_of_range")
     note = validate.optional_text(note, "note")
     with store.transaction():
         reservoir = require_live_reservoir(store, reservoir_code)
@@ -222,8 +220,7 @@ def _array_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
                     code="reservoir_not_active",
                 )
             moorings = store.fetch_one(
-                "SELECT code FROM fpv_moorings WHERE array_id = ?"
-                " AND status = 'active' LIMIT 1",
+                "SELECT code FROM fpv_moorings WHERE array_id = ?" " AND status = 'active' LIMIT 1",
                 (row["id"],),
             )
             if moorings is None:
@@ -418,8 +415,7 @@ def _mooring_guard(store: Store, code: str, target: str) -> Callable[[Row], None
             )
             if pending is not None:
                 raise errors.ConflictError(
-                    f"mooring {code} still has unverified inspection"
-                    f" {pending['code']}",
+                    f"mooring {code} still has unverified inspection" f" {pending['code']}",
                     code="mooring_inspections_pending",
                 )
 

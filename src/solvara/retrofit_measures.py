@@ -16,7 +16,21 @@ installation there.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from solvara import entity, errors, validate
+
+if TYPE_CHECKING:
+    from solvara.retrofit_packages import PACKAGE_STATUSES as PACKAGE_STATUSES
+    from solvara.retrofit_packages import add_package as add_package
+    from solvara.retrofit_packages import add_package_measure as add_package_measure
+    from solvara.retrofit_packages import get_package as get_package
+    from solvara.retrofit_packages import list_packages as list_packages
+    from solvara.retrofit_packages import package_row as package_row
+    from solvara.retrofit_packages import package_totals as package_totals
+    from solvara.retrofit_packages import present_package as present_package
+    from solvara.retrofit_packages import remove_package_measure as remove_package_measure
+    from solvara.retrofit_packages import set_package_status as set_package_status
 from solvara.render import Payload
 from solvara.retrofit_buildings import audit_row, require_live_building
 from solvara.store import Row, Store
@@ -249,6 +263,7 @@ def set_measure_status(
             extra=extra,
         )
         return get_measure(store, code)
+
 
 _PACKAGE_EXPORTS = frozenset(
     {

@@ -71,7 +71,6 @@ _savings_lines = _cf.report_lines(
 )
 
 
-
 def _install_group(sub: SubParsers) -> None:
     unit = ("retrofit_installation", _INSTALL)
     command_group(

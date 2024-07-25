@@ -77,9 +77,7 @@ def test_array_coverage_cap_and_mooring_activation(seeded: Runner) -> None:
     assert reservoir["coverage_headroom_m2"] == 32_000
     assert reservoir["rated_power_w"] == 500_000
     # Retirement is refused while the array is live.
-    assert err_status(seeded, "fpvreservoir status RES-01 retired")[1] == (
-        "reservoir_arrays_live"
-    )
+    assert err_status(seeded, "fpvreservoir status RES-01 retired")[1] == ("reservoir_arrays_live")
 
 
 def test_mooring_line_and_inverter_bounds(seeded: Runner) -> None:

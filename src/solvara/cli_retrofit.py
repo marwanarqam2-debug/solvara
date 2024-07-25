@@ -86,6 +86,8 @@ _portfolio_lines = _cf.report_lines(
         ],
     ),
 )
+
+
 def _building_group(sub: SubParsers) -> None:
     unit = ("retrofit_building", _BUILDING)
     command_group(

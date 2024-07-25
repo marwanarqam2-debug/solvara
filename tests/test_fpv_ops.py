@@ -47,9 +47,9 @@ def test_biofouling_lifecycle_and_cleaning_trip(seeded: Runner) -> None:
     assert err(seeded, "fpvfouling status FOUL-01 closed --on 2026-01-09") == (
         "segregation_of_duties"
     )
-    closed = ok(
-        seeded, "fpvfouling status FOUL-01 closed --on 2026-01-09", actor="qa.lead"
-    )["fpv_biofouling"]
+    closed = ok(seeded, "fpvfouling status FOUL-01 closed --on 2026-01-09", actor="qa.lead")[
+        "fpv_biofouling"
+    ]
     assert closed["open"] is False
     boat = ok(seeded, "fpvboat show BOAT-01")["fpv_boat"]
     assert boat["completed_trips"] == 1

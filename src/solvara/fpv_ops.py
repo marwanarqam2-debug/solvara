@@ -63,9 +63,7 @@ def present_fouling(_store: Store, row: Row) -> Payload:
     presented = entity.present(row, _FOULING_SPEC)
     presented["open"] = row["status"] != "closed"
     # Fouled float area: coverage share of the array footprint.
-    presented["fouled_area_m2"] = (
-        int(row["footprint_m2"]) * int(row["coverage_bp"]) // 10000
-    )
+    presented["fouled_area_m2"] = int(row["footprint_m2"]) * int(row["coverage_bp"]) // 10000
     return presented
 
 
@@ -166,8 +164,7 @@ def set_fouling_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"biofouling case {code} was reported by {actor};"
-                " a second person must close it",
+                f"biofouling case {code} was reported by {actor};" " a second person must close it",
             )
             extra = {"closed_by": actor, "closed_on": day}
         entity.apply_status_change(
@@ -262,9 +259,7 @@ def add_inspection(
     day = parse_day(inspected_on, "inspected_on").isoformat()
     require_non_negative(tension_milli_kn, "tension")
     if not 0 <= wear_bp <= 10000:
-        raise errors.ValidationError(
-            "wear must be between 0% and 100%", code="wear_out_of_range"
-        )
+        raise errors.ValidationError("wear must be between 0% and 100%", code="wear_out_of_range")
     result = validate.require_choice(result, INSPECTION_RESULTS, "result")
     note = validate.optional_text(note, "note")
     with store.transaction():
@@ -303,8 +298,7 @@ _INSPECTION_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="fpv_mooring_inspection",
     label="mooring inspection",
-    message="mooring inspection {code} was recorded by {actor};"
-    " a second person must verify it",
+    message="mooring inspection {code} was recorded by {actor};" " a second person must verify it",
     on_column="verified_on",
     table="fpv_mooring_inspections",
     transitions=INSPECTION_TRANSITIONS,

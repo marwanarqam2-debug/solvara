@@ -159,8 +159,7 @@ def _boat_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
             )
             if planned is not None:
                 raise errors.ConflictError(
-                    f"maintenance boat {code} still has planned trip"
-                    f" {planned['code']}",
+                    f"maintenance boat {code} still has planned trip" f" {planned['code']}",
                     code="boat_trips_planned",
                 )
 
@@ -297,8 +296,7 @@ def add_trip(
         )
         if existing is not None:
             raise errors.ConflictError(
-                f"boat {boat_code} already has trip {existing['code']}"
-                f" on {day}",
+                f"boat {boat_code} already has trip {existing['code']}" f" on {day}",
                 code="trip_exists",
             )
         return entity.create_row(
@@ -341,8 +339,7 @@ def set_trip_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"boat trip {code} was planned by {actor};"
-                " a second person must complete it",
+                f"boat trip {code} was planned by {actor};" " a second person must complete it",
             )
             if day < str(row["trip_on"]):
                 raise errors.ValidationError(

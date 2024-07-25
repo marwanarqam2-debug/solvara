@@ -40,18 +40,14 @@ def reservoir_report(
         }
         for r in list_reservoirs(store, site_code=site_code)
     ]
-    concern = any(
-        r["level_within_band"] is False or int(r["serious_fouling"]) > 0 for r in rows
-    )
+    concern = any(r["level_within_band"] is False or int(r["serious_fouling"]) > 0 for r in rows)
     return {
         "as_of": day_or_today(as_of, "as_of"),
         "reservoir_count": len(rows),
         "active_count": entity.count_where(rows, "status", "active"),
         "rated_power_w": entity.total_of(rows, "rated_power_w"),
         "active_arrays": entity.total_of(rows, "active_arrays"),
-        "level_out_of_band_count": sum(
-            1 for r in rows if r["level_within_band"] is False
-        ),
+        "level_out_of_band_count": sum(1 for r in rows if r["level_within_band"] is False),
         "serious_fouling": entity.total_of(rows, "serious_fouling"),
         "has_reservoir_concern": concern,
         "reservoirs": rows,
@@ -83,18 +79,14 @@ def array_report(
             }
         )
     concern = any(
-        bool(r["unmoored"])
-        or bool(r["inverter_uncovered"])
-        or int(r["serious_fouling"]) > 0
+        bool(r["unmoored"]) or bool(r["inverter_uncovered"]) or int(r["serious_fouling"]) > 0
         for r in rows
     )
     return {
         "as_of": day_or_today(as_of, "as_of"),
         "array_count": len(rows),
         "active_count": entity.count_where(rows, "status", "active"),
-        "rated_power_w": sum(
-            int(r["rated_power_w"]) for r in rows if r["status"] == "active"
-        ),
+        "rated_power_w": sum(int(r["rated_power_w"]) for r in rows if r["status"] == "active"),
         "generated_wh": entity.total_of(rows, "generated_wh"),
         "unmoored_count": entity.count_flag(rows, "unmoored"),
         "serious_fouling": entity.total_of(rows, "serious_fouling"),
