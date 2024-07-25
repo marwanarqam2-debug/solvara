@@ -3700,6 +3700,104 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   reported|investigating|contained|remediated|closed [--on DATE]`
   — closing is second-person.
 
+## Floating solar (FPV)
+
+- `fpvreservoir add CODE --site SITE --name NAME --kind KIND
+  --surface-area-m2 M2 --max-coverage-percent PCT --min-level-m M
+  --max-level-m M --max-depth-m M` — coverage cap and the
+  water-level band moorings are designed for.
+- `fpvreservoir list [--site SITE] [--status STATUS] [--kind KIND]`,
+  `fpvreservoir show CODE` — footprint cover against the cap,
+  active rated power, latest verified level band position.
+- `fpvreservoir status CODE draft|active|suspended|retired
+  [--on DATE]` — retirement refused while arrays or boats are live.
+- `fpvreservoir report [--site SITE] [--as-of DATE]` — exits `1` on
+  a verified level outside its band or serious open biofouling.
+- `fpvarray add CODE --reservoir CODE --name NAME
+  --module-count N --module-rated-w W --float-count N
+  --footprint-m2 M2 --tilt-deg DEG --azimuth-deg DEG` — rated
+  power derived from modules; footprint refused whole past the
+  reservoir coverage cap.
+- `fpvarray list [--reservoir CODE] [--status STATUS]`,
+  `fpvarray show CODE` — inverter cover, active moorings and load,
+  confirmed generation.
+- `fpvarray status CODE planned|active|maintenance|retired` —
+  activation needs an active reservoir and an active mooring;
+  retirement refused with live moorings/inverters, open
+  biofouling or planned trips.
+- `fpvarray report [--reservoir CODE] [--as-of DATE]` — exits `1`
+  on an active array unmoored, without inverter cover, or with
+  serious open biofouling.
+- `fpvmooring add CODE --array CODE --kind KIND --anchor-type KIND
+  --rated-load-kn KN --line-length-m M` — anchor/elastic lines
+  shorter than the maximum depth are refused.
+- `fpvmooring list [--array CODE] [--status STATUS] [--kind KIND]`,
+  `fpvmooring show CODE` — latest verified inspection result,
+  tension share and wear.
+- `fpvmooring status CODE planned|active|maintenance|retired`.
+- `fpvinverter add CODE --array CODE --name NAME
+  --rated-power-kw KW --max-dc-voltage-v V
+  --efficiency-percent PCT --platform KIND` — total inverter
+  capacity may not exceed the array DC rating.
+- `fpvinverter list [--array CODE] [--status STATUS]
+  [--platform KIND]`, `fpvinverter show CODE`.
+- `fpvinverter status CODE planned|active|maintenance|retired` —
+  activation needs an active array.
+- `fpvlevel add CODE --reservoir CODE --recorded-on DATE
+  --level-m M --temperature-c C` — one live record per reservoir
+  per day; outside the band is flagged, never clamped.
+- `fpvlevel list [--reservoir CODE] [--status STATUS]`,
+  `fpvlevel show CODE` — band position and change against the
+  previous verified level.
+- `fpvlevel status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `fpvfouling add CODE --array CODE --observed-on DATE --kind KIND
+  --coverage-percent PCT --severity KIND` — algae/biofouling case
+  with derived fouled area.
+- `fpvfouling list [--array CODE] [--reservoir CODE]
+  [--status STATUS] [--severity KIND]`, `fpvfouling show CODE`.
+- `fpvfouling status CODE
+  reported|investigating|cleaning|cleared|closed [--on DATE]` —
+  closing is second-person; a completed cleaning trip clears a
+  case in cleaning.
+- `fpvinspect add CODE --mooring CODE --inspected-on DATE
+  --tension-kn KN --wear-percent PCT --result pass|fail` — tension
+  past the rated load is flagged, never refused.
+- `fpvinspect list [--mooring CODE] [--array CODE]
+  [--status STATUS] [--result RESULT]`, `fpvinspect show CODE`.
+- `fpvinspect status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `fpvboat add CODE --reservoir CODE --name NAME --kind KIND
+  --crew-capacity N --max-wave-m M` — maintenance boat with crew
+  and wave-height limits.
+- `fpvboat list [--reservoir CODE] [--status STATUS] [--kind KIND]`,
+  `fpvboat show CODE`.
+- `fpvboat status CODE planned|active|maintenance|retired` —
+  activation needs an active reservoir; retirement refused with
+  planned trips.
+- `fpvtrip add CODE --boat CODE [--array CODE]
+  [--biofouling CODE] --purpose KIND --trip-on DATE
+  --crew-count N --wave-m M` — crew/wave limits refused whole;
+  one live trip per boat per day; only a cleaning trip names a
+  biofouling case, which must be in cleaning.
+- `fpvtrip list [--boat CODE] [--array CODE] [--status STATUS]
+  [--purpose KIND]`, `fpvtrip show CODE`.
+- `fpvtrip status CODE planned|completed|cancelled [--on DATE]` —
+  completion is second-person and clears its biofouling case in
+  the same transaction.
+- `fpvgen add CODE --array CODE --period-on DATE
+  --generated-kwh KWH --exported-kwh KWH --irradiation-wh-m2 WH` —
+  exported may not exceed generated, generated may not exceed one
+  day at array rating; one record per array per day.
+- `fpvgen list [--array CODE] [--reservoir CODE] [--status STATUS]`,
+  `fpvgen show CODE` — capacity factor, specific yield and
+  performance ratio derived.
+- `fpvgen status CODE draft|confirmed|locked [--on DATE]` —
+  confirmation is second-person.
+- `fpvgen report [--array CODE] [--from DATE] [--to DATE]` —
+  confirmed generation and capacity factor; exits `1` while
+  drafts are unconfirmed.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,

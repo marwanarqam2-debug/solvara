@@ -5,6 +5,39 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.63.0] - 2023-12-24
+
+### Added
+
+- Floating solar (FPV) operations (schema v57): reservoirs with a
+  surface-coverage cap and water-level band; floating arrays whose
+  rated power derives from module count and rating and whose
+  footprints are refused whole past the coverage cap, activating
+  only on an active reservoir held by an active mooring;
+  moorings/anchors with anchor lines no shorter than the maximum
+  depth; inverters on floats whose total capacity may not exceed
+  the array DC rating; water-level records verified second-person,
+  one live record per reservoir per day, out-of-band levels
+  flagged rather than clamped; algae/biofouling cases moving
+  reported to closed with second-person closing; mooring
+  inspections flagging tension past rated load; maintenance boats
+  and trips refused whole past crew or wave limits, a completed
+  cleaning trip clearing its biofouling case in the same
+  transaction; daily generation confirmed second-person bounded
+  by one day at rating with derived capacity factor, specific
+  yield and performance ratio; and reservoir, array and
+  generation reporting that exits 1 on concern.
+
+### Changed
+
+- Split the hydrogen pipeline register into `h2net_backbone.py`
+  (segments/compressors stay in `h2net_pipeline.py`), retrofit
+  packages into `retrofit_packages.py`, retrofit installation/M&V/
+  incentive CLI groups into `cli_retrofit_delivery.py` and e-fuel
+  contract/shipment/safety/intensity CLI groups into
+  `cli_efuels_offtake.py`, each re-exported from its original.
+  Schema-version test asserts now pin v57.
+
 ## [0.58.0] - 2023-12-24
 
 ### Added

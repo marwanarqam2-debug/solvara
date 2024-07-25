@@ -576,3 +576,24 @@ CLI groups into `cli_efuels_ops.py` and retrofit delivery CLI
 groups into `cli_retrofit_ops.py`, and put the coded-register
 add/list/show/status group shape on the shared
 `cli_fields.register_group` helper.
+Floating solar (`fpv_reservoirs.py`, `fpv_arrays.py`, `fpv_ops.py`,
+`fpv_boats.py`, `fpv_generation.py`, `fpv_reports.py`, schema v57)
+runs reservoirs, floating arrays, moorings/anchors, float
+inverters, water-level monitoring, algae/biofouling, maintenance
+boats and generation on the same ledger. A reservoir caps the
+share of its surface a plant may cover and carries the level band
+moorings are designed for; array footprints sum against that cap
+and are refused whole past it, rated power derives from module
+count and rating, and an array activates only on an active
+reservoir held by an active mooring. Anchor lines shorter than
+the water is deep and inverter capacity past the DC rating are
+refused; verified levels outside the band and mooring tension
+past rating are flagged as evidence. A cleaning boat trip clears
+its biofouling case in the completion transaction, and daily
+generation confirms second-person bounded by one day at rating,
+so capacity factor and performance ratio derive from the
+register. The same round split the hydrogen pipeline register
+into `h2net_backbone.py`, retrofit packages into
+`retrofit_packages.py`, retrofit delivery CLI groups into
+`cli_retrofit_delivery.py` and e-fuel offtake CLI groups into
+`cli_efuels_offtake.py`, each re-exported from its original.
