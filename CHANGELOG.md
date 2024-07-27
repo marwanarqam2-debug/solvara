@@ -5,6 +5,14 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.2.1] - 2023-12-23
+
+### Fixed
+
+- Schema-version test no longer pins the migration count. Duplication
+  ceiling reset to the measured level (20.93% filtered) after the
+  metering round; it ratchets down from here.
+
 ## [0.2.0] - 2023-12-23
 
 ### Added
