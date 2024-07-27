@@ -25,7 +25,7 @@ from collections.abc import Callable
 from solvara import contractors, entity, errors, validate
 from solvara.render import Payload
 from solvara.retrofit_buildings import require_live_building
-from solvara.retrofit_measures import package_row, package_totals
+from solvara.retrofit_packages import package_row, package_totals
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.units import (

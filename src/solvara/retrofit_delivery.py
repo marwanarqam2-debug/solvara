@@ -22,7 +22,7 @@ from __future__ import annotations
 from solvara import contractors, entity, errors, validate
 from solvara.render import Payload
 from solvara.retrofit_buildings import building_row
-from solvara.retrofit_measures import package_row, package_totals
+from solvara.retrofit_packages import package_row, package_totals
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, now_stamp, parse_day
 from solvara.units import ratio_bp, require_non_negative

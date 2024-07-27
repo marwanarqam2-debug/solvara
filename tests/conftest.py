@@ -1693,3 +1693,81 @@ def p2p_active_member(
     )
     ok(run, f"p2pmeter status MTR-{code} active --on 2026-01-02")
     return member
+
+
+# Floating-solar factories: a 10 ha reservoir at SITE-01 capped at
+# 40% coverage with a 10-14 m level band, a 500 kW array of 1000
+# 500 W modules on 8000 m2, a 50 kN anchor line and a workboat.
+fpv_add_reservoir = entity_factory(
+    ("fpvreservoir", "add"),
+    {
+        "--site": "SITE-01",
+        "--name": "LakeOne",
+        "--kind": "reservoir",
+        "--surface-area-m2": "100000",
+        "--max-coverage-percent": "40",
+        "--min-level-m": "10",
+        "--max-level-m": "14",
+        "--max-depth-m": "20",
+    },
+    "fpv_reservoir",
+    "RES-01",
+)
+fpv_add_array = entity_factory(
+    ("fpvarray", "add"),
+    {
+        "--reservoir": "RES-01",
+        "--name": "BlockA",
+        "--module-count": "1000",
+        "--module-rated-w": "500",
+        "--float-count": "500",
+        "--footprint-m2": "8000",
+        "--tilt-deg": "5",
+        "--azimuth-deg": "180",
+    },
+    "fpv_array",
+    "ARR-01",
+)
+fpv_add_mooring = entity_factory(
+    ("fpvmooring", "add"),
+    {
+        "--array": "ARR-01",
+        "--kind": "anchor_line",
+        "--anchor-type": "deadweight",
+        "--rated-load-kn": "50",
+        "--line-length-m": "30",
+    },
+    "fpv_mooring",
+    "MOOR-01",
+)
+fpv_add_boat = entity_factory(
+    ("fpvboat", "add"),
+    {
+        "--reservoir": "RES-01",
+        "--name": "TenderOne",
+        "--kind": "workboat",
+        "--crew-capacity": "6",
+        "--max-wave-m": "0.5",
+    },
+    "fpv_boat",
+    "BOAT-01",
+)
+
+
+def fpv_active_reservoir(run: Runner, code: str = "RES-01", **over: str) -> dict:  # type: ignore[type-arg]
+    fpv_add_reservoir(run, code, **over)
+    return ok(run, f"fpvreservoir status {code} active --on 2026-01-01")["fpv_reservoir"]
+
+
+def fpv_active_array(run: Runner, code: str = "ARR-01", **over: str) -> dict:  # type: ignore[type-arg]
+    """Active reservoir + array held by one active mooring."""
+    fpv_active_reservoir(run)
+    fpv_add_array(run, code, **over)
+    fpv_add_mooring(run, **{"--array": code})
+    ok(run, "fpvmooring status MOOR-01 active")
+    return ok(run, f"fpvarray status {code} active")["fpv_array"]
+
+
+def fpv_active_boat(run: Runner, code: str = "BOAT-01", **over: str) -> dict:  # type: ignore[type-arg]
+    fpv_add_boat(run, code, **over)
+    return ok(run, f"fpvboat status {code} active")["fpv_boat"]
