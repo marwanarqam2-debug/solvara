@@ -5,6 +5,14 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.3.1] - 2023-12-23
+
+### Fixed
+
+- Tariff-missing settlement test now creates a real interval before
+  the tariff validity window. Duplication ceilings reset to the
+  measured level after the settlements round.
+
 ## [0.3.0] - 2023-12-23
 
 ### Added
