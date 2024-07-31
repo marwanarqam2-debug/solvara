@@ -5,6 +5,13 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.6.2] - 2023-12-23
+
+### Fixed
+
+- Duplication repeated-block ceiling reset to the measured level
+  (87 blocks) after the error-path test round.
+
 ## [0.6.1] - 2023-12-23
 
 ### Fixed
