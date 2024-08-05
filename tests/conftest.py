@@ -1771,3 +1771,61 @@ def fpv_active_array(run: Runner, code: str = "ARR-01", **over: str) -> dict:  #
 def fpv_active_boat(run: Runner, code: str = "BOAT-01", **over: str) -> dict:  # type: ignore[type-arg]
     fpv_add_boat(run, code, **over)
     return ok(run, f"fpvboat status {code} active")["fpv_boat"]
+
+
+# Desalination factories: a 10000 m3/day seawater RO plant at
+# SITE-01 (45% recovery, 3 kWh/m3 SEC target), a 6000 m3/day train
+# and a 15000 m3/day diffuser outfall.
+des_add_plant = entity_factory(
+    ("desplant", "add"),
+    {
+        "--site": "SITE-01",
+        "--name": "AquaOne",
+        "--kind": "seawater_ro",
+        "--feed-source": "sea",
+        "--design-capacity-m3-day": "10000",
+        "--recovery-target-percent": "45",
+        "--sec-target-kwh-m3": "3",
+        "--max-brine-salinity-mg-l": "70000",
+    },
+    "des_plant",
+    "DES-01",
+)
+des_add_train = entity_factory(
+    ("destrain", "add"),
+    {
+        "--plant": "DES-01",
+        "--name": "TrainOne",
+        "--kind": "ro",
+        "--capacity-m3-day": "6000",
+        "--vessel-count": "40",
+        "--max-pressure-bar": "80",
+    },
+    "des_train",
+    "TR-01",
+)
+des_add_outfall = entity_factory(
+    ("desoutfall", "add"),
+    {
+        "--plant": "DES-01",
+        "--name": "OutfallOne",
+        "--kind": "diffuser",
+        "--max-brine-m3-day": "15000",
+        "--diffuser-ports": "20",
+        "--min-dilution": "10",
+    },
+    "des_outfall",
+    "OUT-01",
+)
+
+
+def des_active_plant(run: Runner, code: str = "DES-01", **over: str) -> dict:  # type: ignore[type-arg]
+    des_add_plant(run, code, **over)
+    return ok(run, f"desplant status {code} active --on 2026-01-01")["des_plant"]
+
+
+def des_active_train(run: Runner, code: str = "TR-01", **over: str) -> dict:  # type: ignore[type-arg]
+    """Active plant + active train."""
+    des_active_plant(run)
+    des_add_train(run, code, **over)
+    return ok(run, f"destrain status {code} active")["des_train"]
