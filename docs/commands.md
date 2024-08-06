@@ -3992,6 +3992,105 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   confirmed generation and capacity factor; exits `1` while
   drafts are unconfirmed.
 
+## Solar desalination and water-energy
+
+- `desplant add CODE --site SITE --name NAME --kind KIND
+  --feed-source SOURCE --design-capacity-m3-day M3
+  --recovery-target-percent PCT --sec-target-kwh-m3 KWH
+  --max-brine-salinity-mg-l MG` — feed source must suit the
+  technology; recovery target capped at 95%.
+- `desplant list [--site SITE] [--status STATUS] [--kind KIND]`,
+  `desplant show CODE` — train cover, intake/outfall capacity,
+  storage fill, contracted share, verified quality failures.
+- `desplant status CODE draft|active|suspended|retired [--on DATE]`
+  — retirement refused while gear or offtakes are live.
+- `desplant report [--site SITE] [--as-of DATE]` — exits `1` on
+  verified product-quality failures or an active plant with no
+  active train.
+- `destrain add CODE --plant CODE --name NAME --kind KIND
+  --capacity-m3-day M3 --vessel-count N --max-pressure-bar BAR` —
+  live train capacity may not exceed plant design capacity.
+- `destrain list|show`, `destrain status
+  planned|active|maintenance|retired` — activation needs an active
+  plant; retirement refused with live membrane sets.
+- `desmembrane add CODE --train CODE --kind KIND --element-count N
+  --area-m2 M2 --installed-on DATE --design-life-months N
+  --max-pressure-bar BAR` — pressure rating may not exceed the
+  train's; replacement date derives from design life.
+- `desmembrane list|show`, `desmembrane status
+  planned|active|maintenance|retired` — activation needs an active
+  train; retirement refused with open cleanings.
+- `desclean add CODE --membrane CODE --kind KIND --planned-on DATE
+  [--chemical NAME]` — CIP/chemical cleanings name the chemical.
+- `desclean list|show`, `desclean status
+  planned|in_progress|completed|cancelled [--on DATE]
+  [--flux-recovery-percent PCT]` — completion is second-person
+  with measured flux recovery.
+- `desintake add CODE --plant CODE --name NAME --kind KIND
+  --max-flow-m3-day M3 --screen-mm MM --depth-m M` — live intake
+  flow bounded at four times design capacity.
+- `desintake list|show`, `desintake status
+  planned|active|maintenance|retired`.
+- `desoutfall add CODE --plant CODE --name NAME --kind KIND
+  --max-brine-m3-day M3 --diffuser-ports N --min-dilution X` —
+  only diffusers carry ports; live brine capacity bounded at
+  twice design capacity.
+- `desoutfall list|show`, `desoutfall status
+  planned|active|maintenance|retired`.
+- `desbrine add CODE --plant CODE --outfall CODE --disposed-on DATE
+  --volume-m3 M3 --salinity-mg-l MG --temperature-c C` — the day
+  total per outfall is refused whole past its rating; salinity
+  past the plant cap is flagged, never clamped.
+- `desbrine list|show`, `desbrine status recorded|verified|void
+  [--on DATE]` — verification is second-person.
+- `destank add CODE --plant CODE --name NAME --kind KIND
+  --capacity-m3 M3`, `destank list|show`, `destank status
+  planned|active|maintenance|retired` — a tank holding water or
+  draft moves cannot retire.
+- `destankmove add CODE --tank CODE --kind fill|draw
+  --quantity-m3 M3 --occurred-on DATE`, `destankmove list|show`,
+  `destankmove status draft|confirmed|void [--on DATE]` — the
+  level changes only on second-person confirmation, refused
+  whole past capacity or below empty.
+- `deslink add CODE --plant CODE --name NAME --source SOURCE
+  --contracted-power-kw KW --max-daily-energy-kwh KWH` — the daily
+  cap may not exceed one day at contracted power.
+- `deslink list|show`, `deslink status
+  planned|active|maintenance|retired`.
+- `desprod add CODE --plant CODE [--train CODE]
+  [--energy-link CODE] --period-on DATE --feed-m3 M3
+  --permeate-m3 M3 --brine-m3 M3 --energy-kwh KWH
+  --renewable-kwh KWH` — permeate plus brine may not exceed feed,
+  permeate is bounded by train/plant capacity and energy by the
+  link cap; one record per plant/train per day.
+- `desprod list|show` — recovery, specific energy and renewable
+  share derived against plant targets.
+- `desprod status draft|confirmed|locked [--on DATE]` —
+  confirmation is second-person.
+- `desprod report [--plant CODE] [--from DATE] [--to DATE]` —
+  exits `1` on drafts, days over the SEC target or under the
+  recovery target.
+- `desquality add CODE --plant CODE --point POINT --sampled-on DATE
+  --tds-mg-l MG --ph PH --turbidity-ntu NTU --chlorine-mg-l MG` —
+  product-water limits are a derived flag; feed/brine carry none.
+- `desquality list|show`, `desquality status recorded|verified|void
+  [--on DATE]` — verification is second-person.
+- `desofftake add CODE --plant CODE --buyer NAME --kind KIND
+  --contracted-m3-day M3 --price-usd-per-m3 USD --starts-on DATE
+  --ends-on DATE` — no overlapping contract for one buyer and no
+  contracting past design capacity in a window.
+- `desofftake list|show`, `desofftake status
+  draft|active|suspended|expired|terminated`.
+- `desofftake report [--plant CODE] [--as-of DATE]` — exits `1`
+  on an active offtake with no confirmed delivery.
+- `desdelivery add CODE --offtake CODE --delivered-on DATE
+  --volume-m3 M3` — inside the contract window, the day total
+  refused whole past the contracted rate; amount derives from
+  volume and price.
+- `desdelivery list|show`, `desdelivery status
+  draft|confirmed|void [--on DATE]` — confirmation is
+  second-person.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,

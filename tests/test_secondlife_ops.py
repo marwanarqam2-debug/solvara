@@ -252,18 +252,18 @@ def test_reports_and_concern_flags(seeded: Runner) -> None:
 
 
 def test_schema_cli_surface_and_export(seeded: Runner, tmp_path: Path) -> None:
-    assert SCHEMA_VERSION == 57
+    assert SCHEMA_VERSION == 58
     sl_active_deployment(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 57  # type: ignore[index]
-    assert SCHEMA_VERSION == 57
+    assert status == 0 and payload["schema_version"] == 58  # type: ignore[index]
+    assert SCHEMA_VERSION == 58
     sl_active_deployment(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 57  # type: ignore[index]
-    assert SCHEMA_VERSION == 57
+    assert status == 0 and payload["schema_version"] == 58  # type: ignore[index]
+    assert SCHEMA_VERSION == 58
     sl_active_deployment(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 57  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 58  # type: ignore[index]
     mutating = {
         f"{group} {action}"
         for group in (

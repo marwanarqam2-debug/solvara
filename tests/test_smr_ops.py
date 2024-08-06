@@ -199,7 +199,7 @@ def test_generation_records_capacity_factor(seeded: Runner) -> None:
 
 
 def test_reports_and_schema_version(seeded: Runner) -> None:
-    assert SCHEMA_VERSION == 57
+    assert SCHEMA_VERSION == 58
     smr_operating_module(seeded)
     ok(
         seeded,
@@ -225,7 +225,7 @@ def test_reports_and_schema_version(seeded: Runner) -> None:
     fuel = report_payload(seeded, "smr_fuel_report", "smrfuel report --as-of 2026-12-02")
     assert fuel["assembly_count"] == 0 and fuel["has_fuel_concern"] is False
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 57
+    assert status == 0 and payload["schema_version"] == 58
 
 
 def test_cli_surface(seeded: Runner) -> None:
