@@ -12,6 +12,7 @@ from solvara.cli_common import (
     NOTE_ARG,
     STARTS_ARG,
     WORK_ORDER_ARG,
+    Columns,
     all_keys,
     arg,
     command_group,
@@ -26,21 +27,21 @@ from solvara.store import Store
 from solvara.units import parse_percent_bp
 from solvara.validate import require_actor
 
-_WORK_KEYS = [
-    ("code", "code"),
-    ("asset", "asset"),
-    ("title", "title"),
-    ("kind", "kind"),
-    ("priority", "priority"),
-    ("status", "status"),
+_WORK_KEYS: Columns = [
+    "code",
+    "asset",
+    "title",
+    "kind",
+    "priority",
+    "status",
     ("requires_permit", "permit"),
     ("assigned_to", "assigned"),
 ]
-_PERMIT_KEYS = [
-    ("code", "code"),
+_PERMIT_KEYS: Columns = [
+    "code",
     ("work_order", "work order"),
-    ("asset", "asset"),
-    ("status", "status"),
+    "asset",
+    "status",
     ("requested_by", "requested by"),
     ("issued_by", "issued by"),
     ("lock_holder", "lock holder"),
@@ -68,11 +69,11 @@ _work_add = entity_handler(
 _work_list = list_handler(
     "work_orders",
     [
-        ("code", "code"),
-        ("asset", "asset"),
-        ("title", "title"),
-        ("priority", "priority"),
-        ("status", "status"),
+        "code",
+        "asset",
+        "title",
+        "priority",
+        "status",
     ],
     lambda a, s: maintenance.list_work_orders(s, asset_code=a.asset, status=a.status),
 )
@@ -112,10 +113,10 @@ _permit_cancel = message_handler(
 _permit_list = list_handler(
     "permits",
     [
-        ("code", "code"),
+        "code",
         ("work_order", "work order"),
-        ("asset", "asset"),
-        ("status", "status"),
+        "asset",
+        "status",
         ("lock_holder", "holder"),
     ],
     lambda a, s: safety.list_permits(s, asset_code=a.asset),
@@ -142,10 +143,10 @@ def _inspection_add(args: argparse.Namespace, store: Store) -> tuple[Payload, li
 _inspection_list = list_handler(
     "inspections",
     [
-        ("code", "code"),
+        "code",
         ("asset_code", "asset"),
-        ("at", "at"),
-        ("result", "result"),
+        "at",
+        "result",
         ("score_bp", "score bp"),
     ],
     lambda a, s: safety.list_inspections(s, asset_code=a.asset),
@@ -166,10 +167,10 @@ _fault_add = entity_handler(
 _fault_list = list_handler(
     "faults",
     [
-        ("code", "code"),
-        ("asset", "asset"),
-        ("severity", "severity"),
-        ("status", "status"),
+        "code",
+        "asset",
+        "severity",
+        "status",
         ("detected_at", "detected"),
     ],
     lambda a, s: incidents.list_faults(s, asset_code=a.asset, status=a.status),
@@ -200,12 +201,12 @@ _outage_close = message_handler(
 _outage_list = list_handler(
     "outages",
     [
-        ("code", "code"),
-        ("asset", "asset"),
+        "code",
+        "asset",
         ("starts_at", "starts"),
         ("ends_at", "ends"),
-        ("cause", "cause"),
-        ("planned", "planned"),
+        "cause",
+        "planned",
     ],
     lambda a, s: incidents.list_outages(s, asset_code=a.asset),
 )

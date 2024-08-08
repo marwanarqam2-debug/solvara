@@ -12,6 +12,7 @@ from solvara.cli_common import (
     NOTE_ARG,
     SITE_ARG,
     TO_ARG,
+    Columns,
     arg,
     command_group,
     listing,
@@ -24,13 +25,13 @@ from solvara.timeutil import parse_instant
 from solvara.units import parse_energy_wh
 from solvara.validate import require_actor
 
-_METER_KEYS = [
-    ("code", "code"),
-    ("site", "site"),
-    ("asset", "asset"),
-    ("kind", "kind"),
-    ("status", "status"),
-    ("multiplier", "multiplier"),
+_METER_KEYS: Columns = [
+    "code",
+    "site",
+    "asset",
+    "kind",
+    "status",
+    "multiplier",
     ("installed_on", "installed"),
 ]
 
@@ -51,12 +52,12 @@ def _meter_add(args: argparse.Namespace, store: Store) -> tuple[Payload, list[st
 
 def _meter_list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     rows = metering.list_meters(store, site_code=args.site, kind=args.kind, status=args.status)
-    columns = [
-        ("code", "code"),
-        ("site", "site"),
-        ("asset", "asset"),
-        ("kind", "kind"),
-        ("status", "status"),
+    columns: Columns = [
+        "code",
+        "site",
+        "asset",
+        "kind",
+        "status",
         ("multiplier", "x"),
     ]
     return listing("meters", rows, columns)
@@ -90,12 +91,12 @@ def _reading_add(args: argparse.Namespace, store: Store) -> tuple[Payload, list[
 
 def _reading_list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     rows = metering.list_readings(store, args.meter, since=args.since, until=args.until)
-    columns = [
-        ("at", "at"),
+    columns: Columns = [
+        "at",
         ("cumulative_kwh", "cumulative kWh"),
         ("delta_kwh", "delta kWh"),
-        ("quality", "quality"),
-        ("partial", "partial"),
+        "quality",
+        "partial",
     ]
     return listing("readings", rows, columns)
 
@@ -115,7 +116,7 @@ def _energy(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str],
     ]
     lines += table(
         list(report["meters"]),
-        [("meter", "meter"), ("energy_wh", "Wh"), ("partial", "partial")],
+        ["meter", ("energy_wh", "Wh"), ("partial", "partial")],
     )
     return {"energy": report}, lines, 1 if report["partial"] else 0
 

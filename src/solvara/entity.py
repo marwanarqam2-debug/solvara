@@ -19,14 +19,20 @@ from solvara.tables import CODED_TABLES
 from solvara.timeutil import format_instant, now_utc, parse_day
 from solvara.validate import require_code
 
-Field = tuple[str, str | Callable[[Row], object]]
+# A field is either a bare column name (payload key equals the
+# column) or a (key, column-or-derivation) pair.
+Field = str | tuple[str, str | Callable[[Row], object]]
 Spec = tuple[Field, ...]
 
 
 def present(row: Row, spec: Spec) -> Payload:
     payload: Payload = {}
-    for key, source in spec:
-        payload[key] = source(row) if callable(source) else row[source]
+    for field in spec:
+        if isinstance(field, str):
+            payload[field] = row[field]
+        else:
+            key, source = field
+            payload[key] = source(row) if callable(source) else row[source]
     return payload
 
 
@@ -257,8 +263,8 @@ def overlapping_code(
         row[start_column],
         row["id"],
     ]
-    row = store.fetch_one(
+    found = store.fetch_one(
         f"SELECT code FROM {table} WHERE {' AND '.join(clauses)} LIMIT 1",  # noqa: S608
         params,
     )
-    return str(row["code"]) if row is not None else None
+    return str(found["code"]) if found is not None else None

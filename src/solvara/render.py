@@ -24,27 +24,38 @@ def emit_error(payload: Payload, *, as_json: bool) -> None:
         sys.stderr.write(f"error [{payload['error']}]: {payload['message']}\n")
 
 
-def table(rows: list[Payload], columns: list[tuple[str, str]]) -> list[str]:
+# A column is either a bare key (heading equals the key) or a
+# (key, heading) pair.
+Column = str | tuple[str, str]
+
+
+def _normalise(columns: list[Column]) -> list[tuple[str, str]]:
+    return [(c, c) if isinstance(c, str) else c for c in columns]
+
+
+def table(rows: list[Payload], columns: list[Column]) -> list[str]:
     """Render rows as an aligned text table; columns are (key, heading)."""
+    pairs = _normalise(columns)
     if not rows:
         return ["(none)"]
     widths = [
-        max(len(heading), *(len(str(row.get(key, ""))) for row in rows)) for key, heading in columns
+        max(len(heading), *(len(str(row.get(key, ""))) for row in rows)) for key, heading in pairs
     ]
     header = "  ".join(
-        heading.ljust(width) for (_, heading), width in zip(columns, widths, strict=True)
+        heading.ljust(width) for (_, heading), width in zip(pairs, widths, strict=True)
     )
     lines = [header, "  ".join("-" * width for width in widths)]
     for row in rows:
         lines.append(
             "  ".join(
                 str(row.get(key, "")).ljust(width)
-                for (key, _), width in zip(columns, widths, strict=True)
+                for (key, _), width in zip(pairs, widths, strict=True)
             ).rstrip()
         )
     return lines
 
 
-def kv(payload: Payload, keys: list[tuple[str, str]]) -> list[str]:
-    width = max(len(label) for _, label in keys)
-    return [f"{label.ljust(width)}  {payload.get(key, '')}" for key, label in keys]
+def kv(payload: Payload, keys: list[Column]) -> list[str]:
+    pairs = _normalise(keys)
+    width = max(len(label) for _, label in pairs)
+    return [f"{label.ljust(width)}  {payload.get(key, '')}" for key, label in pairs]

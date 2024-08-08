@@ -6,24 +6,32 @@ import argparse
 from typing import Any
 
 from solvara import decommissioning
-from solvara.cli_common import CODE_ARG, NOTE_ARG, arg, command_group, entity_handler, list_handler
+from solvara.cli_common import (
+    CODE_ARG,
+    NOTE_ARG,
+    Columns,
+    arg,
+    command_group,
+    entity_handler,
+    list_handler,
+)
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 
-_KEYS = [
-    ("code", "code"),
-    ("asset", "asset"),
-    ("status", "status"),
-    ("reason", "reason"),
+_KEYS: Columns = [
+    "code",
+    "asset",
+    "status",
+    "reason",
     ("started_by", "started by"),
     ("approved_by", "approved by"),
     ("steps_completed", "steps completed"),
     ("steps_total", "steps total"),
 ]
-_COLUMNS = [
-    ("code", "code"),
-    ("asset", "asset"),
-    ("status", "status"),
+_COLUMNS: Columns = [
+    "code",
+    "asset",
+    "status",
     ("started_by", "started by"),
     ("created_at", "created"),
 ]
@@ -56,10 +64,10 @@ def _show(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], i
         list(plan["steps"]),
         [
             ("position", "#"),
-            ("step", "step"),
-            ("status", "status"),
+            "step",
+            "status",
             ("completed_by", "completed by"),
-            ("note", "note"),
+            "note",
         ],
     )
     return {"decommission_plan": plan}, lines, 0

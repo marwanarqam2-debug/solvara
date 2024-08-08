@@ -38,10 +38,10 @@ _crew_add = entity_handler(
 _crew_list = list_handler(
     "crew",
     [
-        ("code", "code"),
-        ("name", "name"),
-        ("role", "role"),
-        ("status", "status"),
+        "code",
+        "name",
+        "role",
+        "status",
         ("home_site", "home site"),
     ],
     lambda a, s: c.list_crew(s, status=a.status),
@@ -67,9 +67,9 @@ _cert_add = entity_handler(
 _cert_list = list_handler(
     "certifications",
     [
-        ("code", "code"),
-        ("crew", "crew"),
-        ("kind", "kind"),
+        "code",
+        "crew",
+        "kind",
         ("issued_on", "issued"),
         ("expires_on", "expires"),
     ],
@@ -77,7 +77,7 @@ _cert_list = list_handler(
 )
 _cert_expiring = list_handler(
     "certifications",
-    [("code", "code"), ("crew", "crew"), ("kind", "kind"), ("expires_on", "expires")],
+    ["code", "crew", "kind", ("expires_on", "expires")],
     lambda a, s: c.expiring_certifications(s, within_days=a.within_days, as_of=a.as_of),
 )
 _shift_add = entity_handler(
@@ -102,13 +102,13 @@ _shift_cancel = message_handler(
 _shift_list = list_handler(
     "shifts",
     [
-        ("code", "code"),
-        ("crew", "crew"),
-        ("site", "site"),
-        ("duty", "duty"),
+        "code",
+        "crew",
+        "site",
+        "duty",
         ("starts_at", "starts"),
         ("ends_at", "ends"),
-        ("status", "status"),
+        "status",
     ],
     lambda a, s: c.list_shifts(s, crew_code=a.crew, site_code=a.site),
 )
@@ -121,7 +121,7 @@ _part_add = entity_handler(
 )
 _part_list = list_handler(
     "parts",
-    [("code", "code"), ("name", "name"), ("unit", "unit"), ("reorder_point", "reorder at")],
+    ["code", "name", "unit", ("reorder_point", "reorder at")],
     lambda a, s: c.list_parts(s),
 )
 _part_receive = entity_handler(
@@ -173,22 +173,22 @@ _part_reorder = entity_handler(
 _part_stock = list_handler(
     "stock",
     [
-        ("part", "part"),
-        ("site", "site"),
-        ("balance", "balance"),
-        ("unit", "unit"),
+        "part",
+        "site",
+        "balance",
+        "unit",
         ("reorder_point", "reorder at"),
-        ("low", "low"),
+        "low",
     ],
     lambda a, s: stock.stock_levels(s, site_code=a.site, part_code=a.part, low_only=bool(a.low)),
 )
 _part_movements = list_handler(
     "movements",
     [
-        ("code", "code"),
-        ("part", "part"),
-        ("site", "site"),
-        ("kind", "kind"),
+        "code",
+        "part",
+        "site",
+        "kind",
         ("quantity_delta", "delta"),
         ("work_order", "work order"),
     ],
@@ -210,10 +210,10 @@ _part_report = list_handler(
     "consumption",
     [
         ("work_order", "work order"),
-        ("asset", "asset"),
-        ("part", "part"),
+        "asset",
+        "part",
         ("quantity", "qty"),
-        ("unit", "unit"),
+        "unit",
     ],
     lambda a, s: c.consumption_report(s, work_order_code=a.work_order),
 )

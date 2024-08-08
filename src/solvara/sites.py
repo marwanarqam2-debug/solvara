@@ -24,16 +24,16 @@ TRANSITIONS: dict[str, tuple[str, ...]] = {
 
 
 _SPEC: Spec = (
-    ("code", "code"),
-    ("name", "name"),
-    ("kind", "kind"),
-    ("status", "status"),
-    ("grid_limit_w", "grid_limit_w"),
+    "code",
+    "name",
+    "kind",
+    "status",
+    "grid_limit_w",
     ("grid_limit_kw", lambda r: format_kw(int(r["grid_limit_w"]))),
-    ("timezone", "timezone"),
-    ("commissioned_on", "commissioned_on"),
-    ("created_at", "created_at"),
-    ("updated_at", "updated_at"),
+    "timezone",
+    "commissioned_on",
+    "created_at",
+    "updated_at",
 )
 
 

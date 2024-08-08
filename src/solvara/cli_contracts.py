@@ -10,6 +10,7 @@ from solvara.cli_common import (
     CODE_ARG,
     NOTE_ARG,
     SITE_ARG,
+    Columns,
     arg,
     command_group,
     entity_handler,
@@ -23,36 +24,36 @@ from solvara.timeutil import parse_day
 from solvara.units import parse_money_cents
 from solvara.validate import require_actor
 
-_CONTRACT_KEYS = [
-    ("code", "code"),
-    ("site", "site"),
-    ("counterparty", "counterparty"),
-    ("kind", "kind"),
-    ("status", "status"),
+_CONTRACT_KEYS: Columns = [
+    "code",
+    "site",
+    "counterparty",
+    "kind",
+    "status",
     ("starts_on", "starts"),
     ("ends_on", "ends"),
     ("billing_cycle", "billing cycle"),
     ("payment_terms_days", "payment terms days"),
     ("fixed_fee_usd", "fixed fee USD"),
 ]
-_PERIOD_KEYS = [
-    ("code", "code"),
-    ("contract", "contract"),
+_PERIOD_KEYS: Columns = [
+    "code",
+    "contract",
     ("period_start", "period start"),
     ("period_end", "period end"),
     ("due_on", "due"),
-    ("status", "status"),
+    "status",
     ("amount_usd", "amount USD"),
     ("paid_cents", "paid cents"),
-    ("partial", "partial"),
+    "partial",
 ]
-_PERIOD_COLUMNS = [
-    ("code", "code"),
-    ("contract", "contract"),
+_PERIOD_COLUMNS: Columns = [
+    "code",
+    "contract",
     ("period_start", "start"),
     ("period_end", "end"),
     ("due_on", "due"),
-    ("status", "status"),
+    "status",
     ("amount_usd", "amount USD"),
 ]
 
@@ -111,12 +112,12 @@ def _aging(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], 
     ]
     lines += table(
         list(report["buckets"]),
-        [("bucket", "bucket"), ("periods", "periods"), ("outstanding_cents", "cents")],
+        ["bucket", "periods", ("outstanding_cents", "cents")],
     )
     lines += table(
         list(report["by_counterparty"]),
         [
-            ("counterparty", "counterparty"),
+            "counterparty",
             ("outstanding_cents", "cents"),
             ("max_days_overdue", "max days overdue"),
         ],
@@ -165,7 +166,7 @@ def register(sub: Any) -> None:
                 "list contracts",
                 list_handler(
                     "contracts",
-                    [(key, label) for key, label in _CONTRACT_KEYS if key != "note"],
+                    [column for column in _CONTRACT_KEYS if column != "note"],
                     lambda args, store: contracts.list_contracts(
                         store, site_code=args.site, status=args.status, kind=args.kind
                     ),

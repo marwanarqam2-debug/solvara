@@ -26,10 +26,10 @@ from solvara.validate import require_choice, require_code, require_name
 
 ROLES = ("admin", "operator", "viewer")
 _SPEC: Spec = (
-    ("code", "code"),
-    ("name", "name"),
-    ("role", "role"),
-    ("status", "status"),
+    "code",
+    "name",
+    "role",
+    "status",
 )
 
 
