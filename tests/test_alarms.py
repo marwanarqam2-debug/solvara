@@ -292,7 +292,9 @@ def test_evaluate_delay_pending_reset_and_raise(seeded: Runner) -> None:
 def test_evaluate_delay_out_of_order(seeded: Runner) -> None:
     rule_ok(seeded, **{"--delay-seconds": "60"})
     evaluate(seeded, "70", "2026-01-01T00:10:00Z")
-    early = seeded(*["alarm", "evaluate", "--rule", "TEMP-HI", "--value", "70", "--at", "2026-01-01T00:09:00Z"])
+    early = seeded(
+        *["alarm", "evaluate", "--rule", "TEMP-HI", "--value", "70", "--at", "2026-01-01T00:09:00Z"]
+    )
     assert early[0] == 2 and early[1]["error"] == "out_of_order"  # type: ignore[index]
 
 

@@ -155,7 +155,20 @@ def verdict(
                 "rank": rank,
                 **{
                     key: entry[key]
-                    for key in ["inverter", "site", "status", "rated_kw", "dc_input_wh", "ac_output_wh", "losses_wh", "efficiency_bp", "breach", "dc_ac_ratio_bp", "dc_above_ac_capacity_wh", "at_rating_windows"]
+                    for key in [
+                        "inverter",
+                        "site",
+                        "status",
+                        "rated_kw",
+                        "dc_input_wh",
+                        "ac_output_wh",
+                        "losses_wh",
+                        "efficiency_bp",
+                        "breach",
+                        "dc_ac_ratio_bp",
+                        "dc_above_ac_capacity_wh",
+                        "at_rating_windows",
+                    ]
                 },
             }
             for rank, entry in enumerate(ranked[:worst], start=1)
