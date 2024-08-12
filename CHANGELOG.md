@@ -5,6 +5,40 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.64.0] - 2023-12-24
+
+### Added
+
+- Solar desalination and water-energy operations (schema v58):
+  plants whose feed source must suit the technology, with design
+  capacity, recovery and specific-energy targets and a brine
+  salinity cap; RO trains whose live capacity may not exceed the
+  plant design, membrane sets bounded by train pressure with
+  replacement dates derived from design life, and cleanings
+  completed second-person with measured flux recovery; intakes
+  and outfalls bounded against design capacity, diffuser ports
+  only on diffusers; brine disposal summed per outfall per day
+  and refused whole past its rating, salinity past the cap
+  flagged rather than clamped, verified second-person; storage
+  tanks whose levels change only when a fill/draw move confirms
+  second-person in the same transaction; energy links with a
+  daily cap no larger than a day at contracted power; production
+  days enforcing feed mass balance with derived recovery,
+  specific energy and renewable share, confirmed second-person;
+  water-quality samples with derived product-water limits; and
+  offtake contracts that may not overlap per buyer or contract
+  past design capacity, deliveries priced from volume, plus
+  plant, production and offtake reporting that exits 1 on
+  concern.
+
+### Changed
+
+- Split second-life contracts, warranties and claims into
+  `secondlife_contracts.py`, grade assessments and modules into
+  `secondlife_grades.py`, and floating moorings/inverters into
+  `fpv_gear.py`, each re-exported from its original.
+  Schema-version test asserts now pin v58.
+
 ## [0.63.0] - 2023-12-24
 
 ### Added

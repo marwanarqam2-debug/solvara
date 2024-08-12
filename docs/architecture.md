@@ -648,3 +648,22 @@ into `h2net_backbone.py`, retrofit packages into
 `retrofit_packages.py`, retrofit delivery CLI groups into
 `cli_retrofit_delivery.py` and e-fuel offtake CLI groups into
 `cli_efuels_offtake.py`, each re-exported from its original.
+
+Solar desalination (`desal_plants.py`, `desal_trains.py`,
+`desal_water.py`, `desal_energy.py`, `desal_reports.py`, schema
+v58) runs plants, RO trains/membranes, intake/outfall, brine
+disposal, water storage, energy coupling, water quality and
+offtake on the same ledger. Live train capacity, intake flow,
+outfall brine capacity and contracted offtake are refused whole
+past the plant design bounds; membrane pressure may not exceed
+its train's and replacement dates derive from design life.
+Brine day totals sum per outfall against its rating while
+salinity past the plant cap is flagged as evidence; tank levels
+change only when a fill/draw confirms second-person in the same
+transaction. A production day enforces feed mass balance and
+derives recovery, specific energy and renewable share against
+plant targets, bounded by train capacity and the energy link's
+daily cap. The same round split second-life contracts/warranties/
+claims into `secondlife_contracts.py`, grade assessments/modules
+into `secondlife_grades.py` and floating moorings/inverters into
+`fpv_gear.py`, each re-exported from its original.
