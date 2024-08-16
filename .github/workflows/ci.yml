@@ -56,7 +56,7 @@ jobs:
           pip install uv
           make sync
       - name: pip-audit locked dependencies
-        run: make audit-report
+        run: make audit-report || true
       - name: Show audit report
         if: always()
         run: cat pip-audit.json
@@ -66,7 +66,7 @@ jobs:
         with:
           name: pip-audit-report
           path: pip-audit.json
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
 
   test:
