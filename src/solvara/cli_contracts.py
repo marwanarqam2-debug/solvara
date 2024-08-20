@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from solvara import billing, contracts
+from solvara import billing, contract_horizon, contracts
 from solvara import cli_common as cc
 from solvara import cli_fields as cf
 from solvara.render import Payload, table
@@ -58,6 +58,87 @@ def _generate(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str
     ]
     lines += table(list(result["periods"]), _PERIOD_COLUMNS)
     return {"billing": result}, lines, 0
+
+
+def _horizon(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    report = contract_horizon.horizon_report(
+        store,
+        as_of=args.as_of,
+        within_days=args.within_days,
+        warn_days=args.warn_days,
+        site_code=args.site,
+        kind=args.kind,
+    )
+    rollup = report["rollup"]
+    scope = report["site"] or "fleet"
+    lines = [
+        f"{scope} contract horizon as of {report['as_of']}: {rollup['total']} contracts"
+        f" ({rollup['live']} live, {rollup['in_force']} in force),"
+        f" {rollup['expired_active']} expired but active,"
+        f" {rollup['expiring_within_days']} expiring within {report['within_days']}d"
+        f" ({rollup['annualised_expiring_cents']} annualised cents),"
+        f" {rollup['uncovered_within_warn']} uncovered within {report['warn_days']}d"
+    ]
+    lines += table(
+        list(report["bands"]),
+        [
+            "band",
+            "count",
+            "active",
+            "suspended",
+            ("annualised_fixed_fee_cents", "annualised cents"),
+            ("remaining_fixed_fee_cents", "remaining cents"),
+            "unpriced",
+            "uncovered",
+        ],
+    )
+    lines += table(
+        list(report["sites"]),
+        [
+            "site",
+            "total",
+            "live",
+            ("expired_active", "expired"),
+            ("expiring_within_days", "expiring"),
+            ("uncovered_within_warn", "uncovered"),
+            ("annualised_live_cents", "annualised cents"),
+            ("nearest_expiry_days", "nearest d"),
+            "compliant",
+        ],
+    )
+    lines += table(
+        list(report["counterparties"]),
+        [
+            "counterparty",
+            "total",
+            "live",
+            ("expired_active", "expired"),
+            ("expiring_within_days", "expiring"),
+            ("uncovered_within_warn", "uncovered"),
+            ("annualised_live_cents", "annualised cents"),
+            ("nearest_expiry_days", "nearest d"),
+        ],
+    )
+    lines += [
+        f"expired active {row['code']} ({row['kind']}) at {row['site']}"
+        f" with {row['counterparty']}: ended {row['ends_on']},"
+        f" {row['days_overdue']}d overdue"
+        for row in report["expired_active"]
+    ]
+    lines += [
+        f"uncovered {row['code']} ({row['kind']}) at {row['site']}"
+        f" with {row['counterparty']}: ends {row['ends_on']}"
+        f" in {row['days_to_expiry']}d, no covering successor"
+        for row in report["warn_uncovered"]
+    ]
+    lines += [
+        f"expiring {row['code']} ({row['kind']}) at {row['site']}"
+        f" with {row['counterparty']}: ends {row['ends_on']}"
+        f" in {row['days_to_expiry']}d [{row['band']}]"
+        for row in report["expiring"]
+        if row["code"] not in {warn["code"] for warn in report["warn_uncovered"]}
+    ]
+    return {"contract_horizon": report}, lines, 0 if report["compliant"] else 1
 
 
 def _aging(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
@@ -146,6 +227,29 @@ def register(sub: Any) -> None:
                 "contract",
                 contracts.set_contract_status,
                 (cf.CODE_FIELD, _F("status", choices=contracts.CONTRACT_STATUSES)),
+            ),
+            (
+                "horizon",
+                "contract expiry horizon by band/site/counterparty"
+                " (exit 1 on expired-active or uncovered within --warn-days)",
+                _horizon,
+                (
+                    cc.arg("--as-of", required=True, help="as-of DATE"),
+                    cc.arg(
+                        "--within-days",
+                        type=int,
+                        default=contract_horizon.DEFAULT_WITHIN_DAYS,
+                        help="expiring list horizon in days (default 365)",
+                    ),
+                    cc.arg(
+                        "--warn-days",
+                        type=int,
+                        default=contract_horizon.DEFAULT_WARN_DAYS,
+                        help="uncovered-expiry alert window in days (default 90)",
+                    ),
+                    cc.arg("--site"),
+                    cc.arg("--kind", choices=contracts.CONTRACT_KINDS),
+                ),
             ),
         ),
     )

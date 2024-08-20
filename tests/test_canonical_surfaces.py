@@ -80,7 +80,9 @@ consolidation cannot silently fork again:
   the new read-only leaf makes 117 registrars, 549 groups, 2,522
   leaves. Recaptured for ``meter quality``, ``work backlog`` and
   ``permit aging``: each new read-only leaf in an existing group
-  makes 117 registrars, 549 groups, 2,527 leaves.
+  makes 117 registrars, 549 groups, 2,527 leaves. Recaptured for
+  ``contract horizon``: the new read-only leaf in the existing
+  ``contract`` group makes 117 registrars, 549 groups, 2,528 leaves.
 """
 
 from __future__ import annotations
@@ -236,7 +238,7 @@ def test_every_command_group_registers_exactly_once() -> None:
         for action in group._actions:
             if isinstance(action, argparse._SubParsersAction):
                 leaves += len(action.choices)
-    assert leaves == 2527
+    assert leaves == 2528
 
 
 @pytest.mark.parametrize(

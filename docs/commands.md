@@ -475,6 +475,24 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
 - `contract status CODE draft|active|suspended|expired|terminated`
   — expiry requires the end date to have passed; termination is
   refused while an invoiced period is unpaid.
+- `contract horizon --as-of DATE [--within-days N] [--warn-days N]
+  [--site SITE] [--kind K]` — read-only expiry horizon snapshot in
+  current status (half-open `[starts_on, ends_on)`, so ending on the
+  as-of day has lapsed): live (active/suspended) contracts banded
+  expired, 1–30, 31–90, 91–180, 181–365 and over 365 days to expiry,
+  with cumulative 30/90/180/365 totals, expired-but-active and
+  expired-but-suspended lists, and per-site (including empty sites)
+  and per-counterparty rollups. Value exposure is exact cents on the
+  base fixed fee only — annualised by billing cycle and totalled
+  over billing windows still to run; escalation, settlements and
+  tariff revenue are excluded and a zero fee counts as unpriced.
+  Renewal evidence is the earliest draft/active/suspended successor
+  at the same site and kind ending later, covering only when it
+  starts on or before the current end (a later start is a gap, not
+  cover). Exits `1` on an expired-but-active contract or one
+  expiring within `--warn-days` (default 90) without covering
+  evidence; `--within-days` (default 365) bounds the expiring list.
+  An unknown `--site` is an error, not an empty report.
 - `billing generate CONTRACT [--prefix PREFIX]` — creates missing
   billing periods anchored on the contract start day (Jan 31 monthly
   gives Feb 28, then Mar 31); idempotent, existing periods are kept.
