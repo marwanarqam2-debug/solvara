@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 
 from solvara import (
+    fault_aging,
     incidents,
     maintenance,
     outage_reliability,
@@ -246,6 +247,102 @@ _fault_list = list_handler(
         ("detected_at", "detected"),
     ],
     lambda a, s: incidents.list_faults(s, asset_code=a.asset, status=a.status),
+)
+
+
+def _fault_aging_lines(report: Payload) -> list[str]:
+    """Headline, severity/site tables, then the chase lists by name.
+
+    Critical faults past the allowance, repeat-fault assets and the
+    oldest open faults are what an operator must act on, so they
+    render as named lines under the tables rather than bare counts.
+    """
+    rollup = report["rollup"]
+    scope = report["site"] or "fleet"
+    def _days(value: object) -> str:
+        return f"{value}d" if value is not None else "n/a"
+
+    mean_age = _days(rollup["mean_age_days"])
+    median_age = _days(rollup["median_age_days"])
+    oldest_age = _days(rollup["oldest_age_days"])
+    mean_close = _days(rollup["mean_close_days"])
+    lines = [
+        f"{scope} fault aging as of {report['as_of']}: {rollup['open']} open"
+        f" (open {rollup['by_status']['open']},"
+        f" acknowledged {rollup['by_status']['acknowledged']},"
+        f" resolved {rollup['resolved']}),"
+        f" mean age {mean_age} median {median_age} oldest {oldest_age},"
+        f" {rollup['critical_old']} critical beyond {report['max_age_days']}d,"
+        f" {rollup['beyond_max_age']} beyond in all,"
+        f" closed in {report['window_days']}d window {rollup['closed_in_window']}"
+        f" mean close {mean_close},"
+        f" {rollup['repeat_assets']} repeat assets"
+    ]
+    lines += table(
+        [
+            {"severity": severity, **report["by_severity"][severity]}
+            for severity in ("minor", "major", "critical")
+        ],
+        [
+            "severity",
+            "count",
+            ("mean_age_days", "mean_d"),
+            ("median_age_days", "median_d"),
+            ("max_age_days", "oldest_d"),
+            ("beyond_max_age", "beyond"),
+            ("critical_old", "critical_old"),
+        ],
+    )
+    lines += table(
+        list(report["sites"]),
+        [
+            "site",
+            "total",
+            "open",
+            ("oldest_open_age_days", "oldest_d"),
+            ("critical_old", "critical_old"),
+            ("closed_in_window", "closed"),
+            ("mean_close_days", "mean_close_d"),
+            ("repeat_assets", "repeat"),
+            ("attention_required", "attention"),
+        ],
+    )
+    lines += [
+        f"critical old {row['code']} on {row['asset']} at {row['site']}:"
+        f" {row['age_days']}d ({row['status']}) since {row['detected_at']}"
+        for row in report["critical_old"]
+    ]
+    lines += [
+        f"repeat {row['asset']} at {row['site']}: {row['faults_in_window']} faults"
+        f" in {report['window_days']}d ({row['open']} open, {row['critical']} critical)"
+        f" {row['first_detected_at']}..{row['last_detected_at']}:"
+        f" {', '.join(row['codes'])}"
+        for row in report["repeat_assets"]
+    ]
+    lines += [
+        f"oldest {row['code']} on {row['asset']} at {row['site']}:"
+        f" {row['age_days']}d ({row['band']}, {row['severity']}, {row['status']})"
+        f" since {row['detected_at']}"
+        for row in report["oldest_items"]
+    ]
+    return lines
+
+
+_fault_aging = lines_handler(
+    "fault_aging",
+    lambda a, s: fault_aging.aging_report(
+        s,
+        as_of=a.as_of,
+        site_code=a.site,
+        max_age_days=a.max_age_days,
+        window_days=a.window_days,
+        repeat_min=a.repeat_min,
+        oldest_limit=a.oldest,
+    ),
+    _fault_aging_lines,
+    # Exit 1 only on a critical fault older than --max-age-days;
+    # older minor/major faults and repeat assets warn at 0.
+    lambda report: bool(report["attention_required"]),
 )
 
 
