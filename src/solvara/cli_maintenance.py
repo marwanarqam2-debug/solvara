@@ -5,6 +5,7 @@ from __future__ import annotations  # noqa: I001
 from typing import Any
 
 from solvara import (
+    fault_aging,
     incidents,
     inspection_aging,
     maintenance,
@@ -47,6 +48,7 @@ from solvara.cli_maintenance_fields import (
     _inspection_aging as _inspection_aging,
     _fault_add as _fault_add,
     _fault_list as _fault_list,
+    _fault_aging as _fault_aging,
     _outage_reliability as _outage_reliability,
 )
 
@@ -281,6 +283,40 @@ def register(sub: Any) -> None:
                     CODE_ARG,
                     arg("status", choices=incidents.FAULT_STATUSES),
                     arg("--resolution"),
+                ),
+            ),
+            (
+                "aging",
+                "fleet fault aging by severity/band/site, repeat assets and"
+                " time to close (exit 1 on critical beyond --max-age-days)",
+                _fault_aging,
+                (
+                    arg("--as-of", required=True, help="as-of DATE (end of day, UTC)"),
+                    arg("--site"),
+                    arg(
+                        "--max-age-days",
+                        type=int,
+                        default=fault_aging.DEFAULT_MAX_AGE_DAYS,
+                        help="alert when a critical fault is older (default 30)",
+                    ),
+                    arg(
+                        "--window-days",
+                        type=int,
+                        default=fault_aging.DEFAULT_WINDOW_DAYS,
+                        help="trailing close/repeat window in days (default 90)",
+                    ),
+                    arg(
+                        "--repeat-min",
+                        type=int,
+                        default=fault_aging.DEFAULT_REPEAT_MIN,
+                        help="faults in window for a repeat asset (default 2)",
+                    ),
+                    arg(
+                        "--oldest",
+                        type=int,
+                        default=fault_aging.DEFAULT_OLDEST_LIMIT,
+                        help="oldest open faults to list (default 10)",
+                    ),
                 ),
             ),
         ),

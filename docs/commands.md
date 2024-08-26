@@ -586,6 +586,26 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
   — an operating asset moves to `faulted`.
 - `fault list [--asset ASSET] [--status S]`
 - `fault status CODE acknowledged|resolved [--resolution TEXT]`
+- `fault aging --as-of DATE [--site SITE] [--max-age-days N]
+  [--window-days N] [--repeat-min N] [--oldest N]` — read-only
+  fleet fault aging snapshot in current status, evaluated at the
+  end of the as-of day (UTC); distinct from the EV charger
+  `ev fault-aging`. Open faults (`open`, `acknowledged`) age from
+  `detected_at` in whole days, bucketed 0–7, 8–30, 31–60, 61–90
+  and over 90 with severity/status cross-counts per band, plus
+  by-severity, by-status and per-site rollups (empty sites
+  included), mean/median/oldest age and the oldest items (default
+  10); future-dated faults clamp to age 0 and are flagged. The
+  trailing `--window-days` window (default `90`, half-open ending
+  at the as-of bound) gives mean/median/min/max time to close for
+  faults resolved in it, overall and by severity/site, and
+  repeat-fault assets with at least `--repeat-min` faults detected
+  in it (default `2`). Resolved rows with a missing or
+  before-detection `resolved_at` are flagged inconsistent and
+  excluded from close times; status history is not reconstructed.
+  Exits `1` when a critical fault is older than `--max-age-days`
+  (default `30`; exactly at the allowance passes). An unknown
+  `--site` is an error, not an empty report.
 - `outage add CODE --asset ASSET --starts-at TIMESTAMP [--ends-at TIMESTAMP] [--cause fault|maintenance|grid|weather|curtailment|other] [--planned] [--note TEXT]`
   — one open outage per asset.
 - `outage close CODE --ends-at TIMESTAMP`, `outage list [--asset ASSET]`
