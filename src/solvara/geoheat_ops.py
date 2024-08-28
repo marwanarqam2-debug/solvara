@@ -202,3 +202,198 @@ def set_reinjection_status(
             transitions=REINJECTION_TRANSITIONS,
         ),
     )
+
+
+def scaling_risk(index_milli: int) -> str:
+    """Risk band from saturation index: below zero cannot scale."""
+    if index_milli < 0:
+        return "low"
+    if index_milli < 500:
+        return "moderate"
+    if index_milli < 1000:
+        return "high"
+    return "critical"
+
+
+_SCALING_ACTIONS = {
+    "low": "monitor",
+    "moderate": "review_inhibitor_dose",
+    "high": "increase_inhibitor_and_inspect",
+    "critical": "inspect_and_descale",
+}
+
+_SCALING_SELECT = (
+    "SELECT gh_scaling_samples.*, gh_wells.code AS well_code,"
+    " gh_wells.kind AS well_kind, sites.code AS site_code,"
+    " gh_exchangers.code AS exchanger_code FROM gh_scaling_samples"
+    " JOIN gh_wells ON gh_wells.id = gh_scaling_samples.well_id"
+    " JOIN sites ON sites.id = gh_wells.site_id"
+    " LEFT JOIN gh_exchangers"
+    " ON gh_exchangers.id = gh_scaling_samples.exchanger_id"
+)
+_SCALING_SPEC: entity.Spec = (
+    "code",
+    ("well", "well_code"),
+    "well_kind",
+    ("exchanger", "exchanger_code"),
+    ("site", "site_code"),
+    "sampled_on",
+    "silica_milli_mg_l",
+    entity.milli_field("silica_mg_l", "silica_milli_mg_l"),
+    "calcium_milli_mg_l",
+    entity.milli_field("calcium_mg_l", "calcium_milli_mg_l"),
+    "alkalinity_milli_mg_l",
+    entity.milli_field("alkalinity_mg_l", "alkalinity_milli_mg_l"),
+    "ph_tenths",
+    entity.tenths_field("ph", "ph_tenths"),
+    "scaling_index_milli",
+    entity.milli_field("scaling_index", "scaling_index_milli"),
+    "inhibitor_dose_milli_mg_l",
+    entity.milli_field("inhibitor_dose_mg_l", "inhibitor_dose_milli_mg_l"),
+    "status",
+    "created_by",
+    "verified_by",
+    "verified_on",
+    *entity.SPEC_TAIL,
+)
+scaling_row = entity.row_lookup(_SCALING_SELECT, "gh_scaling_samples", "scaling sample")
+
+
+def present_scaling(_store: Store, row: Row) -> Payload:
+    presented = entity.present(row, _SCALING_SPEC)
+    risk = scaling_risk(int(row["scaling_index_milli"]))
+    presented["scaling_risk"] = risk
+    presented["recommended_action"] = _SCALING_ACTIONS[risk]
+    presented["silica_high"] = int(row["silica_milli_mg_l"]) >= 200_000
+    presented["inhibitor_present"] = int(row["inhibitor_dose_milli_mg_l"]) > 0
+    return presented
+
+
+get_scaling = entity.derived_presenter(scaling_row, present_scaling)
+list_scaling = entity.presenting_lister(
+    "list_scaling",
+    _SCALING_SELECT,
+    _SCALING_SPEC,
+    "gh_scaling_samples.sampled_on, gh_scaling_samples.code",
+    (
+        ("well_code", "gh_wells.code", validate.optional_code),
+        ("exchanger_code", "gh_exchangers.code", validate.optional_code),
+        ("site_code", "sites.code", validate.optional_code),
+        ("status", "gh_scaling_samples.status", validate.choice_filter(SCALING_STATUSES, "status")),
+    ),
+    get_scaling,
+)
+
+
+def add_scaling(
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    well_code: str,
+    exchanger_code: str | None = None,
+    sampled_on: str,
+    silica_milli_mg_l: int,
+    calcium_milli_mg_l: int,
+    alkalinity_milli_mg_l: int,
+    ph_tenths: int,
+    scaling_index_milli: int,
+    inhibitor_dose_milli_mg_l: int,
+    note: str = "",
+) -> Payload:
+    code = validate.require_code(code)
+    day = parse_day(sampled_on, "sampled_on").isoformat()
+    for value, field in (
+        (silica_milli_mg_l, "silica"),
+        (calcium_milli_mg_l, "calcium"),
+        (alkalinity_milli_mg_l, "alkalinity"),
+        (inhibitor_dose_milli_mg_l, "inhibitor_dose"),
+    ):
+        require_non_negative(value, field)
+    if not 0 <= ph_tenths <= 140:
+        raise errors.ValidationError("ph must be between 0 and 14.0", code="ph_out_of_range")
+    if not -3000 <= scaling_index_milli <= 3000:
+        raise errors.ValidationError(
+            "scaling_index must be between -3.000 and 3.000",
+            code="scaling_index_out_of_range",
+        )
+    note = validate.optional_text(note, "note")
+    with store.transaction():
+        well = require_live_well(store, well_code)
+        exchanger_id = None
+        if exchanger_code:
+            exchanger = exchanger_row(store, exchanger_code)
+            if exchanger["well_id"] != well["id"]:
+                raise errors.ValidationError(
+                    f"exchanger {exchanger_code} is not on well {well_code}",
+                    code="exchanger_well_mismatch",
+                )
+            exchanger_id = exchanger["id"]
+        existing = store.fetch_one(
+            "SELECT code FROM gh_scaling_samples WHERE well_id = ?"
+            " AND sampled_on = ? AND status != 'void'",
+            (well["id"], day),
+        )
+        if existing is not None:
+            raise errors.ConflictError(
+                f"well {well_code} already has scaling sample"
+                f" {existing['code']} on {day}",
+                code="scaling_exists",
+            )
+        return entity.create_row(
+            store,
+            actor,
+            table="gh_scaling_samples",
+            label="scaling sample",
+            values={
+                "code": code,
+                "well_id": well["id"],
+                "exchanger_id": exchanger_id,
+                "sampled_on": day,
+                "silica_milli_mg_l": silica_milli_mg_l,
+                "calcium_milli_mg_l": calcium_milli_mg_l,
+                "alkalinity_milli_mg_l": alkalinity_milli_mg_l,
+                "ph_tenths": ph_tenths,
+                "scaling_index_milli": scaling_index_milli,
+                "inhibitor_dose_milli_mg_l": inhibitor_dose_milli_mg_l,
+                "status": "recorded",
+                "created_by": actor,
+                "verified_by": None,
+                "verified_on": None,
+                "note": note,
+            },
+            audit_action="ghscaling.add",
+            entity="gh_scaling_sample",
+            detail=f"index {scaling_index_milli} on {well_code} at {day}",
+            present_row=lambda s, c: get_scaling(s, c),
+        )
+
+
+def set_scaling_status(
+    store: Store, actor: str, code: str, status: str, *, on: str | None = None
+) -> Payload:
+    target = validate.require_choice(status, SCALING_STATUSES, "status")
+    return entity.second_person_dated_status(
+        store,
+        actor,
+        lookup=scaling_row,
+        get_one=get_scaling,
+        code=code,
+        target=target,
+        on=on,
+        decision=entity.DatedDecision(
+            anchor_column="sampled_on",
+            audit_action="ghscaling.status",
+            before_code="verified_before_sampled",
+            by_column="verified_by",
+            date_label="verified_on",
+            decisive="verified",
+            entity="gh_scaling_sample",
+            label="scaling sample",
+            message="scaling sample {code} was recorded by {actor};"
+            " a second person must verify it",
+            on_column="verified_on",
+            table="gh_scaling_samples",
+            transitions=SCALING_TRANSITIONS,
+        ),
+    )
