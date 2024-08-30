@@ -19,8 +19,8 @@ from collections.abc import Callable
 from solvara import entity, errors, sites, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import parse_day
-from solvara.units import format_bp, format_kwh, require_non_negative, require_positive
+from solvara.timeutil import day_or_today, parse_day
+from solvara.units import format_bp, format_kwh, ratio_bp, require_non_negative, require_positive
 
 SOURCES = ("ev_fleet", "stationary_storage", "warranty_return", "decommissioned_asset")
 CHEMISTRIES = ("lfp", "nmc", "nca", "lmo", "lead_acid")
@@ -44,8 +44,14 @@ PACK_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "rejected": ("recycled",),
     "recycled": (),
 }
-
-
+GRADES = ("A", "B", "C", "D", "reject")
+GRADE_STATUSES = ("draft", "verified", "void")
+# Draft is the recorded state; verification is second-person, final.
+GRADE_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "draft": ("verified", "void"),
+    "verified": (),
+    "void": (),
+}
 def grade_for_soh(soh_bp: int) -> str:
     """Grade band for a state of health: A >= 80%, then 70/60/50."""
     for floor, grade in ((8000, "A"), (7000, "B"), (6000, "C"), (5000, "D")):
@@ -270,54 +276,202 @@ set_pack_status = entity.status_setter(
     guard_factory=_pack_guard,
 )
 
-# Grade assessments and modules live in secondlife_grades
-# (split at the grading seam) and are re-exported here.
-from solvara.secondlife_grades import (  # noqa: E402
-    GRADE_STATUSES as GRADE_STATUSES,
+_GRADE_SELECT = (
+    "SELECT sl_grades.*, sl_packs.code AS pack_code,"
+    " sl_packs.original_capacity_wh AS original_capacity_wh,"
+    " sl_packs.status AS pack_status FROM sl_grades"
+    " JOIN sl_packs ON sl_packs.id = sl_grades.pack_id"
 )
-from solvara.secondlife_grades import (  # noqa: E402
-    GRADE_TRANSITIONS as GRADE_TRANSITIONS,
+_GRADE_SPEC: entity.Spec = (
+    "code",
+    ("pack", "pack_code"),
+    "assessed_on",
+    "measured_capacity_wh",
+    entity.kwh_field("measured_capacity_kwh", "measured_capacity_wh"),
+    "soh_bp",
+    entity.bp_field("soh_percent", "soh_bp"),
+    "grade",
+    "resistance_milliohm",
+    "cycle_count",
+    "status",
+    "created_by",
+    "verified_by",
+    "verified_on",
+    *entity.SPEC_TAIL,
 )
-from solvara.secondlife_grades import (  # noqa: E402
-    GRADES as GRADES,
+grade_row = entity.row_lookup(_GRADE_SELECT, "sl_grades", "grade assessment")
+get_grade = entity.presenter(grade_row, _GRADE_SPEC)
+list_grades = entity.lister(
+    "list_grades",
+    _GRADE_SELECT,
+    _GRADE_SPEC,
+    "sl_grades.assessed_on, sl_grades.code",
+    (
+        ("pack_code", "sl_packs.code", validate.optional_code),
+        ("status", "sl_grades.status", validate.choice_filter(GRADE_STATUSES, "status")),
+        ("grade", "sl_grades.grade", validate.choice_filter(GRADES, "grade")),
+    ),
 )
-from solvara.secondlife_grades import (  # noqa: E402
+
+
+def add_grade(
+    store: Store,
+    actor: str,
+    *,
+    code: str,
+    pack_code: str,
+    assessed_on: str,
+    measured_capacity_wh: int,
+    resistance_milliohm: int,
+    cycle_count: int,
+    note: str = "",
+) -> Payload:
+    code = validate.require_code(code)
+    day = parse_day(assessed_on, "assessed_on")
+    require_non_negative(measured_capacity_wh, "measured_capacity")
+    require_positive(resistance_milliohm, "resistance")
+    require_non_negative(cycle_count, "cycle_count")
+    note = validate.optional_text(note, "note")
+    with store.transaction():
+        pack = require_live_pack(store, pack_code)
+        if pack["status"] in ("repurposing", "rejected"):
+            raise errors.ConflictError(
+                f"retired pack {pack_code} is {pack['status']}; grading is closed",
+                code="pack_grading_closed",
+            )
+        if day.isoformat() < str(pack["received_on"]):
+            raise errors.ValidationError(
+                f"assessed_on {day} precedes received_on {pack['received_on']}",
+                code="assessed_before_received",
+            )
+        if measured_capacity_wh > int(pack["original_capacity_wh"]):
+            raise errors.ValidationError(
+                f"measured {measured_capacity_wh} Wh exceeds original"
+                f" {pack['original_capacity_wh']} Wh",
+                code="measured_exceeds_original",
+            )
+        soh = ratio_bp(measured_capacity_wh, int(pack["original_capacity_wh"])) or 0
+        return entity.create_row(
+            store,
+            actor,
+            table="sl_grades",
+            label="grade assessment",
+            values={
+                "code": code,
+                "pack_id": pack["id"],
+                "assessed_on": day.isoformat(),
+                "measured_capacity_wh": measured_capacity_wh,
+                "soh_bp": soh,
+                "grade": grade_for_soh(soh),
+                "resistance_milliohm": resistance_milliohm,
+                "cycle_count": cycle_count,
+                "status": "draft",
+                "created_by": actor,
+                "verified_by": None,
+                "verified_on": None,
+                "note": note,
+            },
+            audit_action="slgrade.add",
+            entity="sl_grade",
+            detail=f"SoH {soh} bp grade {grade_for_soh(soh)} for {pack_code}",
+            present_row=lambda s, c: get_grade(s, c),
+        )
+
+
+def set_grade_status(
+    store: Store, actor: str, code: str, status: str, *, on: str | None = None
+) -> Payload:
+    """draft -> verified (second person, moves the pack) / void."""
+    target = validate.require_choice(status, GRADE_STATUSES, "status")
+    day = day_or_today(on, "on")
+    with store.transaction():
+        row = grade_row(store, code)
+        entity.check_transition(
+            "grade assessment", code, str(row["status"]), target, GRADE_TRANSITIONS
+        )
+        extra: dict[str, object] = {}
+        if target == "verified":
+            entity.second_person(
+                row, "created_by", actor, "grade assessment", code, "recorded", "verify it"
+            )
+            if day < str(row["assessed_on"]):
+                raise errors.ValidationError(
+                    f"verified_on {day} precedes assessed_on {row['assessed_on']}",
+                    code="verified_before_assessed",
+                )
+            pack = pack_row(store, str(row["pack_code"]))
+            if pack["status"] in ("repurposing", "repurposed", "recycled"):
+                raise errors.ConflictError(
+                    f"retired pack {row['pack_code']} is {pack['status']}; grading is closed",
+                    code="pack_grading_closed",
+                )
+            extra = {"verified_by": actor, "verified_on": day}
+            entity.apply_status_change(
+                store,
+                actor,
+                table="sl_grades",
+                label="grade assessment",
+                row=row,
+                target=target,
+                transitions=GRADE_TRANSITIONS,
+                audit_action="slgrade.status",
+                entity="sl_grade",
+                extra=extra,
+            )
+            # The verified band decides the pack: reject ends intake,
+            # anything else is graded and may be harvested.
+            pack_target = "rejected" if row["grade"] == "reject" else "graded"
+            if pack["status"] != pack_target:
+                store.execute(
+                    "UPDATE sl_packs SET status = ? WHERE id = ?", (pack_target, pack["id"])
+                )
+                store.audit(
+                    actor,
+                    "slpack.status",
+                    "sl_pack",
+                    str(pack["code"]),
+                    f"{pack['status']}->{pack_target}",
+                )
+            return get_grade(store, code)
+        entity.apply_status_change(
+            store,
+            actor,
+            table="sl_grades",
+            label="grade assessment",
+            row=row,
+            target=target,
+            transitions=GRADE_TRANSITIONS,
+            audit_action="slgrade.status",
+            entity="sl_grade",
+            extra=extra,
+        )
+        return get_grade(store, code)
+
+
+# Modules live in secondlife_modules (split at the module seam)
+# and are re-exported here for existing callers.
+from solvara.secondlife_modules import (  # noqa: E402
     MODULE_STATUSES as MODULE_STATUSES,
 )
-from solvara.secondlife_grades import (  # noqa: E402
+from solvara.secondlife_modules import (  # noqa: E402
     MODULE_TRANSITIONS as MODULE_TRANSITIONS,
 )
-from solvara.secondlife_grades import (  # noqa: E402
-    add_grade as add_grade,
-)
-from solvara.secondlife_grades import (  # noqa: E402
+from solvara.secondlife_modules import (  # noqa: E402
     add_module as add_module,
 )
-from solvara.secondlife_grades import (  # noqa: E402
-    get_grade as get_grade,
-)
-from solvara.secondlife_grades import (  # noqa: E402
+from solvara.secondlife_modules import (  # noqa: E402
     get_module as get_module,
 )
-from solvara.secondlife_grades import (  # noqa: E402
-    grade_row as grade_row,
-)
-from solvara.secondlife_grades import (  # noqa: E402
-    list_grades as list_grades,
-)
-from solvara.secondlife_grades import (  # noqa: E402
+from solvara.secondlife_modules import (  # noqa: E402
     list_modules as list_modules,
 )
-from solvara.secondlife_grades import (  # noqa: E402
+from solvara.secondlife_modules import (  # noqa: E402
     module_row as module_row,
 )
-from solvara.secondlife_grades import (  # noqa: E402
+from solvara.secondlife_modules import (  # noqa: E402
     present_module as present_module,
 )
-from solvara.secondlife_grades import (  # noqa: E402
-    set_grade_status as set_grade_status,
-)
-from solvara.secondlife_grades import (  # noqa: E402
+from solvara.secondlife_modules import (  # noqa: E402
     set_module_status as set_module_status,
 )
 

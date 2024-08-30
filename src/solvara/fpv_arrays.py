@@ -23,7 +23,6 @@ from solvara.units import format_kw, ratio_bp, require_positive
 
 ARRAY_STATUSES = ("planned", "active", "maintenance", "retired")
 ARRAY_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
-
 _ARRAY_SELECT = (
     "SELECT fpv_arrays.*, fpv_reservoirs.code AS reservoir_code,"
     " fpv_reservoirs.status AS reservoir_status,"
@@ -275,53 +274,53 @@ set_array_status = entity.status_setter(
 )
 
 
-# Moorings and inverters live in fpv_gear (split at the
-# float-gear seam) and are re-exported here for existing callers.
-from solvara.fpv_gear import (  # noqa: E402
+# Moorings and inverters live in fpv_equipment (split at the
+# equipment seam) and are re-exported here for existing callers.
+from solvara.fpv_equipment import (  # noqa: E402
     ANCHOR_TYPES as ANCHOR_TYPES,
 )
-from solvara.fpv_gear import (  # noqa: E402
+from solvara.fpv_equipment import (  # noqa: E402
     INVERTER_PLATFORMS as INVERTER_PLATFORMS,
 )
-from solvara.fpv_gear import (  # noqa: E402
+from solvara.fpv_equipment import (  # noqa: E402
     MOORING_KINDS as MOORING_KINDS,
 )
-from solvara.fpv_gear import (  # noqa: E402
+from solvara.fpv_equipment import (  # noqa: E402
     add_inverter as add_inverter,
 )
-from solvara.fpv_gear import (  # noqa: E402
+from solvara.fpv_equipment import (  # noqa: E402
     add_mooring as add_mooring,
 )
-from solvara.fpv_gear import (  # noqa: E402
+from solvara.fpv_equipment import (  # noqa: E402
     get_inverter as get_inverter,
 )
-from solvara.fpv_gear import (  # noqa: E402
+from solvara.fpv_equipment import (  # noqa: E402
     get_mooring as get_mooring,
 )
-from solvara.fpv_gear import (  # noqa: E402
+from solvara.fpv_equipment import (  # noqa: E402
     inverter_row as inverter_row,
 )
-from solvara.fpv_gear import (  # noqa: E402
+from solvara.fpv_equipment import (  # noqa: E402
     list_inverters as list_inverters,
 )
-from solvara.fpv_gear import (  # noqa: E402
+from solvara.fpv_equipment import (  # noqa: E402
     list_moorings as list_moorings,
 )
-from solvara.fpv_gear import (  # noqa: E402
+from solvara.fpv_equipment import (  # noqa: E402
     mooring_row as mooring_row,
 )
-from solvara.fpv_gear import (  # noqa: E402
+from solvara.fpv_equipment import (  # noqa: E402
     present_inverter as present_inverter,
 )
-from solvara.fpv_gear import (  # noqa: E402
+from solvara.fpv_equipment import (  # noqa: E402
     present_mooring as present_mooring,
 )
-from solvara.fpv_gear import (  # noqa: E402
+from solvara.fpv_equipment import (  # noqa: E402
     require_live_mooring as require_live_mooring,
 )
-from solvara.fpv_gear import (  # noqa: E402
+from solvara.fpv_equipment import (  # noqa: E402
     set_inverter_status as set_inverter_status,
 )
-from solvara.fpv_gear import (  # noqa: E402
+from solvara.fpv_equipment import (  # noqa: E402
     set_mooring_status as set_mooring_status,
 )

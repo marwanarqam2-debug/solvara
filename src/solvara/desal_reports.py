@@ -108,7 +108,7 @@ def production_report(
     under_recovery = sum(
         1
         for r in confirmed
-        if r["recovery_vs_target_bp"] is not None and int(r["recovery_vs_target_bp"]) < 0  # type: ignore[arg-type]
+        if r["recovery_vs_target_bp"] is not None and int(r["recovery_vs_target_bp"]) < 0
     )
     return {
         "from_on": start,

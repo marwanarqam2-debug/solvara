@@ -43,6 +43,7 @@ from solvara import (
     cli_flicker,
     cli_forecasting,
     cli_fpv,
+    cli_geoheat,
     cli_geothermal,
     cli_grid,
     cli_guarantee,
@@ -169,6 +170,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_p2p.register,
     cli_fpv.register,
     cli_desal.register,
+    cli_geoheat.register,
 )
 
 
