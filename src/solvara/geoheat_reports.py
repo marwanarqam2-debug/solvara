@@ -176,13 +176,13 @@ def compliance_report(
         if s["status"] == "verified" and str(s["sampled_on"]) <= day
     ]
     latest: dict[str, Payload] = {}
-    for sample in samples:
-        latest[str(sample["well"])] = sample
+    for entry in samples:
+        latest[str(entry["well"])] = entry
     rows: list[Payload] = []
     for w in wells:
         if w["status"] == "retired":
             continue
-        sample = latest.get(str(w["code"]))
+        sample: Payload | None = latest.get(str(w["code"]))
         age = (
             None
             if sample is None

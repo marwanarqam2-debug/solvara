@@ -23,7 +23,7 @@ from solvara.secondlife_ops import batch_row, batch_totals
 from solvara.secondlife_packs import open_critical_incident
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day, whole_months_between
-from solvara.units import format_kwh, require_bp, require_non_negative, require_positive
+from solvara.units import format_kwh, require_non_negative, require_positive
 
 DEPLOYMENT_STATUSES = ("planned", "active", "suspended", "decommissioned", "returned")
 DEPLOYMENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -381,56 +381,6 @@ set_contract_status = entity.status_setter(
 
 # Warranties and claims live in secondlife_warranty (split at the
 # warranty seam) and are re-exported here for existing callers.
-from solvara.secondlife_warranty import (  # noqa: E402
-    WARRANTY_STATUSES as WARRANTY_STATUSES,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
-    WARRANTY_TRANSITIONS as WARRANTY_TRANSITIONS,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
-    CLAIM_KINDS as CLAIM_KINDS,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
-    CLAIM_STATUSES as CLAIM_STATUSES,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
-    CLAIM_TRANSITIONS as CLAIM_TRANSITIONS,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
-    add_claim as add_claim,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
-    add_warranty as add_warranty,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
-    claim_row as claim_row,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
-    get_claim as get_claim,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
-    get_warranty as get_warranty,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
-    list_claims as list_claims,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
-    list_warranties as list_warranties,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
-    present_warranty as present_warranty,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
-    set_claim_status as set_claim_status,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
-    set_warranty_status as set_warranty_status,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
-    warranty_row as warranty_row,
-)
-
-
 # Incidents and dispositions live in secondlife_outcomes (split at
 # the aftercare seam) and are re-exported here for existing callers.
 from solvara.secondlife_outcomes import (  # noqa: E402
@@ -486,4 +436,52 @@ from solvara.secondlife_outcomes import (  # noqa: E402
 )
 from solvara.secondlife_outcomes import (  # noqa: E402
     set_incident_status as set_incident_status,
+)
+from solvara.secondlife_warranty import (  # noqa: E402
+    CLAIM_KINDS as CLAIM_KINDS,
+)
+from solvara.secondlife_warranty import (  # noqa: E402
+    CLAIM_STATUSES as CLAIM_STATUSES,
+)
+from solvara.secondlife_warranty import (  # noqa: E402
+    CLAIM_TRANSITIONS as CLAIM_TRANSITIONS,
+)
+from solvara.secondlife_warranty import (  # noqa: E402
+    WARRANTY_STATUSES as WARRANTY_STATUSES,
+)
+from solvara.secondlife_warranty import (  # noqa: E402
+    WARRANTY_TRANSITIONS as WARRANTY_TRANSITIONS,
+)
+from solvara.secondlife_warranty import (  # noqa: E402
+    add_claim as add_claim,
+)
+from solvara.secondlife_warranty import (  # noqa: E402
+    add_warranty as add_warranty,
+)
+from solvara.secondlife_warranty import (  # noqa: E402
+    claim_row as claim_row,
+)
+from solvara.secondlife_warranty import (  # noqa: E402
+    get_claim as get_claim,
+)
+from solvara.secondlife_warranty import (  # noqa: E402
+    get_warranty as get_warranty,
+)
+from solvara.secondlife_warranty import (  # noqa: E402
+    list_claims as list_claims,
+)
+from solvara.secondlife_warranty import (  # noqa: E402
+    list_warranties as list_warranties,
+)
+from solvara.secondlife_warranty import (  # noqa: E402
+    present_warranty as present_warranty,
+)
+from solvara.secondlife_warranty import (  # noqa: E402
+    set_claim_status as set_claim_status,
+)
+from solvara.secondlife_warranty import (  # noqa: E402
+    set_warranty_status as set_warranty_status,
+)
+from solvara.secondlife_warranty import (  # noqa: E402
+    warranty_row as warranty_row,
 )

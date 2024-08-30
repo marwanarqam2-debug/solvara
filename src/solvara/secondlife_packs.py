@@ -475,7 +475,6 @@ from solvara.secondlife_modules import (  # noqa: E402
     set_module_status as set_module_status,
 )
 
-
 # Module tests live in secondlife_tests (split at the test seam)
 # and are re-exported here for existing callers.
 from solvara.secondlife_tests import (  # noqa: E402
