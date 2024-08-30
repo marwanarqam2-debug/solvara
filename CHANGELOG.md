@@ -5,6 +5,29 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.65.0] - 2023-12-24
+
+### Added
+
+- Geothermal direct-use heat operations (schema v59): production,
+  reinjection and observation wells with derived thermal capacity;
+  heat exchangers bounded by well capacity and approach temperature;
+  greenhouse, aquaculture, bathing and other cascade loads with
+  falling design temperatures and hand-off links; heat contracts
+  with overlap-bounded reservations and derived minimum take; daily
+  deliveries priced from the contract rate, confirmed second-person,
+  below-minimum supply flagged rather than clamped; reinjection
+  records and scaling samples verified second-person with derived
+  risk bands; and well, cascade, contract and compliance reporting
+  that exits 1 on concern.
+
+### Changed
+
+- Split second-life warranties/claims into `secondlife_warranty.py`,
+  second-life modules into `secondlife_modules.py` and FPV
+  moorings/inverters into `fpv_equipment.py`, each re-exported from
+  its original. Schema-version test asserts now pin v59.
+
 ## [0.63.0] - 2023-12-24
 
 ### Added

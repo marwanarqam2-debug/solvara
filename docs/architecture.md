@@ -648,3 +648,20 @@ into `h2net_backbone.py`, retrofit packages into
 `retrofit_packages.py`, retrofit delivery CLI groups into
 `cli_retrofit_delivery.py` and e-fuel offtake CLI groups into
 `cli_efuels_offtake.py`, each re-exported from its original.
+
+Geothermal direct-use heat (`geoheat_wells.py`, `geoheat_loads.py`,
+`geoheat_contracts.py`, `geoheat_ops.py`, `geoheat_reports.py`,
+schema v59) runs production/reinjection/observation wells whose
+thermal capacity derives from flow, specific heat and design
+temperature drop, exchangers bounded by that capacity with the
+approach temperature holding at both ends, greenhouse, aquaculture,
+bathing and other loads in cascade order with temperatures falling
+down the chain and explicit hand-off links, heat contracts whose
+overlapping reservations may not exceed load peak with derived
+minimum take, daily deliveries priced from the contract rate and
+confirmed second-person, reinjection records verified
+second-person, and scaling samples whose risk band derives from
+the saturation index. The same round split second-life warranties
+into `secondlife_warranty.py`, second-life modules into
+`secondlife_modules.py` and FPV moorings/inverters into
+`fpv_equipment.py`, each re-exported from its original.

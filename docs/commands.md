@@ -3992,6 +3992,82 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   confirmed generation and capacity factor; exits `1` while
   drafts are unconfirmed.
 
+## Geothermal direct-use heat
+
+- `ghwell add CODE --site SITE --name NAME --kind production|reinjection|observation
+  --depth-m M --wellhead-temp-c C --design-return-c C --max-flow-kg-s KG` —
+  thermal capacity derives from flow, specific heat and design drop;
+  production wellheads below 30 C are refused.
+- `ghwell list [--site SITE] [--status STATUS] [--kind KIND]`, `ghwell show CODE`.
+- `ghwell status CODE planned|active|maintenance|retired` — retirement
+  refused with live exchangers.
+- `ghwell report [--site SITE] [--as-of DATE]` — capacity, exchanger
+  cover and serious scaling; exits `1` on concern.
+- `ghexchanger add CODE --well CODE --name NAME --kind KIND
+  --rated-thermal-kw KW --primary-in-c C --primary-out-c C
+  --secondary-in-c C --secondary-out-c C --approach-c C
+  --efficiency-percent PCT` — approach must hold at both ends and
+  total rating may not exceed derived well capacity.
+- `ghexchanger list [--well CODE] [--site SITE] [--status STATUS]
+  [--kind KIND]`, `ghexchanger show CODE`.
+- `ghexchanger status CODE planned|active|maintenance|retired` —
+  activation needs an active production well.
+- `ghload add CODE --exchanger CODE --name NAME
+  --kind greenhouse|aquaculture|bathing|district_heating|process|snow_melting
+  --cascade-order N --design-supply-c C --design-return-c C
+  --min-supply-c C --peak-thermal-kw KW` — one live load per cascade
+  order, temperatures falling down the chain.
+- `ghload list [--exchanger CODE] [--well CODE] [--site SITE]
+  [--status STATUS] [--kind KIND]`, `ghload show CODE`.
+- `ghload status CODE draft|active|suspended|retired` — activation
+  needs an active exchanger; retirement refused with live contracts
+  or cascade links.
+- `ghload report [--exchanger CODE] [--as-of DATE]` — cascade chain
+  and confirmed heat by kind; exits `1` on a broken chain.
+- `ghcascade add CODE --upstream CODE --downstream CODE
+  --transfer-temp-c C --max-flow-kg-s KG` — same exchanger, order
+  rising, transfer temperature between return and supply.
+- `ghcascade list [--upstream CODE] [--downstream CODE]
+  [--exchanger CODE] [--status STATUS]`, `ghcascade show CODE`.
+- `ghcascade status CODE planned|active|maintenance|retired` —
+  activation needs both loads active.
+- `ghcontract add CODE --load CODE --customer NAME --starts-on DATE
+  --ends-on DATE --contracted-thermal-kw KW --price-usd-per-kwh USD
+  --min-take-percent PCT` — overlapping reservations may not exceed
+  the load peak; minimum take derives from power, term and share.
+- `ghcontract list [--load CODE] [--exchanger CODE] [--status STATUS]
+  [--customer NAME]`, `ghcontract show CODE`.
+- `ghcontract status CODE draft|active|suspended|expired|terminated`.
+- `ghcontract report [--load CODE] [--as-of DATE]` — confirmed heat,
+  value and minimum-take position; exits `1` on drafts or shortfall.
+- `ghdelivery add CODE --contract CODE --period-on DATE --heat-kwh KWH
+  --supply-c C --return-c C --flow-kg-s KG` — one record per contract
+  per day, bounded by one day at contracted power; below-minimum
+  supply is flagged, never clamped.
+- `ghdelivery list [--contract CODE] [--load CODE] [--status STATUS]`,
+  `ghdelivery show CODE`.
+- `ghdelivery status CODE draft|confirmed|locked [--on DATE]` —
+  confirmation is second-person.
+- `ghreinject add CODE --well CODE --source-well CODE
+  --recorded-on DATE --volume-m3 M3 --temp-c C --pressure-bar BAR` —
+  reinjection well and production source on one site, one live
+  record per well per day.
+- `ghreinject list [--well CODE] [--source-well CODE] [--site SITE]
+  [--status STATUS]`, `ghreinject show CODE`.
+- `ghreinject status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `ghscaling add CODE --well CODE [--exchanger CODE] --sampled-on DATE
+  --silica-mg-l MG --calcium-mg-l MG --alkalinity-mg-l MG --ph PH
+  --scaling-index INDEX --inhibitor-dose-mg-l MG` — risk band and
+  recommended action derive from the saturation index.
+- `ghscaling list [--well CODE] [--exchanger CODE] [--site SITE]
+  [--status STATUS]`, `ghscaling show CODE`.
+- `ghscaling status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `ghscaling report [--site SITE] [--as-of DATE]` — scaling
+  surveillance and verified reinjection; exits `1` on high risk or
+  stale samples.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,
