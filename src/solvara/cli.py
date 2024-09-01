@@ -84,6 +84,7 @@ from solvara import (
     cli_vpp,
     cli_warranty_env,
     cli_weather,
+    cli_windrec,
 )
 from solvara.access import authorize
 from solvara.cli_mutating import ADMIN_ONLY, MUTATING
@@ -167,6 +168,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_vpp.register,
     cli_p2p.register,
     cli_fpv.register,
+    cli_windrec.register,
 )
 
 
