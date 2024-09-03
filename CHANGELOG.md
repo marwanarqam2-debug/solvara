@@ -11,6 +11,17 @@ Keep a Changelog; versions follow semantic versioning.
   priority with per-site/asset rollups and estimated cost
   exposure, exiting 1 on work older than ``--max-age-days``.
 
+## [1.44.0] - 2023-12-25
+
+### Added
+
+- ``inspection aging``: inspection due/overdue compliance by
+  asset and site, exiting 1 past a grace period.
+- ``contract horizon``: contract expiry bands with value
+  exposure, exiting 1 on expired-but-active contracts.
+- ``fault aging``: open fleet faults by severity and age with
+  repeat-fault assets, exiting 1 on old critical faults.
+
 ## [1.43.0] - 2023-12-25
 
 ### Added
