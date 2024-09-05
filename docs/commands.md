@@ -61,6 +61,29 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `asset list [--site SITE] [--kind K] [--status S]`
 - `asset show CODE`
 - `asset status CODE planned|installed|operating|maintenance|faulted|curtailed|decommissioned`
+- `asset age --as-of DATE [--site SITE] [--stale-days N]` — read-only
+  asset age/lifecycle snapshot in current status. Age is
+  `as-of - installed_on` in whole days: `installed_on` is the only
+  lifecycle date stored on an asset (there is no asset
+  commissioning date, and the site's `commissioned_on` is never
+  attributed to its assets). Assets are banded `future`,
+  `under_1y`, `1_to_3y`, `3_to_5y`, `5_to_10y`, `10y_plus` (a band
+  year is exactly 365 days) or `unknown` when no install date is
+  stored; unknown/future assets are counted and included in rated
+  capacity (kW, plus battery kWh) by band/kind/status/site, but
+  excluded from mean/median/max age rather than aged zero.
+  Per-kind, per-status and per-site rollups (empty sites included),
+  the ten oldest dated assets, and unknown/future chase lists are
+  reported. A `planned` or `installed` asset that entered its
+  status more than `--stale-days` (default `180`; exactly that many
+  days passes) before the as-of day is a stale transition: entry
+  is read from `created_at` for `planned` (no inbound transition)
+  and from `updated_at` otherwise (every asset write is a status
+  change), since no status history is stored; a status entered
+  after the as-of day is flagged, never stale, and history is not
+  reconstructed. Exits `1` only when a stale transition exists;
+  unknown/future install dates warn at `0`. An unknown `--site`
+  is an error, not an empty report.
 
 ## Battery dispatch
 
