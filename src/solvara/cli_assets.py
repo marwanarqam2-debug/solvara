@@ -4,13 +4,15 @@ from __future__ import annotations
 
 from typing import Any
 
-from solvara import assets
+from solvara import asset_age, assets
+from solvara.cli_asset_age_views import asset_age_lines
 from solvara.cli_common import Columns, command_group
 from solvara.cli_fields import (
     REQ,
     energy,
     entity_command,
     field,
+    lines_report_command,
     list_command,
     opt,
     power,
@@ -80,6 +82,26 @@ def register(sub: Any) -> None:
                 "asset",
                 assets.set_asset_status,
                 (_F("code"), _F("status", choices=assets.ASSET_STATUSES)),
+            ),
+            lines_report_command(
+                "age",
+                "asset age bands, rated capacity and stale transitions",
+                "asset_age",
+                asset_age.age_report,
+                (
+                    _F("--as-of", **REQ),
+                    _F("--site", kw="site_code"),
+                    _F(
+                        "--stale-days",
+                        type=int,
+                        default=asset_age.DEFAULT_STALE_DAYS,
+                    ),
+                ),
+                asset_age_lines,
+                # Exit 1 only on a planned/installed asset stuck in
+                # status beyond --stale-days; unknown/future install
+                # dates warn at 0.
+                lambda report: bool(report["attention_required"]),
             ),
         ),
     )
