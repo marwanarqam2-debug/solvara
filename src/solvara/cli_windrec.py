@@ -353,7 +353,7 @@ def register(sub: SubParsers) -> None:
     _cf.register_group(
         sub,
         "bladelep",
-        "leading-edge protection",
+        "leading edge protection",
         "blade_lep",
         [
             "code",

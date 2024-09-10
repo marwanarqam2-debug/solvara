@@ -62,7 +62,7 @@ _LEP_SPEC: entity.Spec = (
     "verified_on",
     *entity.SPEC_TAIL,
 )
-lep_row = entity.row_lookup(_LEP_SELECT, "wr_lep", "leading-edge protection")
+lep_row = entity.row_lookup(_LEP_SELECT, "wr_lep", "leading edge protection")
 
 
 def present_lep(store: Store, row: Row) -> Payload:
@@ -145,7 +145,7 @@ def add_lep(
             store,
             actor,
             table="wr_lep",
-            label="leading-edge protection",
+            label="leading edge protection",
             values={
                 "code": code,
                 "blade_id": blade["id"],
@@ -175,7 +175,7 @@ def set_lep_status(
     with store.transaction():
         row = lep_row(store, code)
         entity.check_transition(
-            "leading-edge protection", code, str(row["status"]), target, LEP_TRANSITIONS
+            "leading edge protection", code, str(row["status"]), target, LEP_TRANSITIONS
         )
         extra: dict[str, object] = {}
         if target == "verified":
@@ -183,7 +183,7 @@ def set_lep_status(
                 row,
                 "created_by",
                 actor,
-                "leading-edge protection",
+                "leading edge protection",
                 code,
                 "applied by",
                 "verify it",
@@ -198,7 +198,7 @@ def set_lep_status(
             store,
             actor,
             table="wr_lep",
-            label="leading-edge protection",
+            label="leading edge protection",
             row=row,
             target=target,
             transitions=LEP_TRANSITIONS,
