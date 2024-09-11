@@ -52,6 +52,21 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   at least one operating asset.
 - `site capacity CODE` — rated capacity by asset kind/status against the
   grid export limit; exits `1` when operating capacity exceeds the limit.
+- `site headroom [--site CODE] [--warn-bp BP]` — read-only fleet grid
+  headroom against each site's static grid limit (not the effective
+  agreement ceiling `grid headroom` judges at an instant): per site
+  operating/installed/planned rated kW, headroom kW and bp, utilisation
+  bp, and the planned pipeline (planned plus installed, maintenance,
+  faulted and curtailed assets) with its projected headroom if every
+  non-decommissioned asset ran at once. Sites list tightest first;
+  over-limit, near-limit, pipeline-over-limit and no-recorded-limit
+  sites are named, and the fleet rollup nets headroom over limited
+  sites only with gross excess beside it. A zero limit means none is
+  recorded: headroom is undefined and never fails alone. Exits `1`
+  when any site is over its limit or its headroom is strictly below
+  `--warn-bp` (default 1000 bp, i.e. 10%; exactly at the band passes);
+  a pipeline that would exceed the limit is listed but exits `0`.
+  An unknown `--site` is an error, never an empty report.
 
 ## Assets
 
