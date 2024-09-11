@@ -1829,3 +1829,116 @@ def des_active_train(run: Runner, code: str = "TR-01", **over: str) -> dict:  # 
     des_active_plant(run)
     des_add_train(run, code, **over)
     return ok(run, f"destrain status {code} active")["des_train"]
+
+
+# Wind blade repair (round 66): one wind site, one turbine, blades.
+def wr_site_turbine(run: Runner) -> None:
+    ok(run, "site add WIND-01 --name Ridge --kind wind --grid-limit-kw 10000")
+    ok(
+        run,
+        "asset add WT-01 --site WIND-01 --kind wind_turbine" " --name Turbine1 --rated-kw 3000",
+    )
+
+
+wr_add_blade = entity_factory(
+    ("blade", "add"),
+    {
+        "--asset": "WT-01",
+        "--position": "1",
+        "--serial": "SN1",
+        "--model": "V112",
+        "--length-m": "54.65",
+        "--root-diameter-m": "2.3",
+        "--mass-kg": "6500",
+        "--design-life-years": "20",
+        "--installed-on": "2010-06-01",
+    },
+    "blade",
+    "BL-01",
+)
+
+wr_add_inspection = entity_factory(
+    ("bladeinspect", "add"),
+    {
+        "--blade": "BL-01",
+        "--method": "drone",
+        "--inspected-on": "2026-01-10",
+        "--inspector": "tech.a",
+        "--coverage-percent": "95",
+        "--findings-count": "2",
+        "--wind-ms": "8.5",
+        "--crew-count": "2",
+    },
+    "blade_inspection",
+    "IN-01",
+)
+
+wr_add_damage = entity_factory(
+    ("bladedamage", "add"),
+    {
+        "--blade": "BL-01",
+        "--damage-class": "leading_edge_erosion",
+        "--severity": "major",
+        "--radial-m": "40",
+        "--length-m": "3.5",
+        "--width-m": "0.2",
+        "--reported-on": "2026-01-12",
+        "--due-on": "2026-06-01",
+    },
+    "blade_damage",
+    "DM-01",
+)
+
+wr_add_campaign = entity_factory(
+    ("repaircampaign", "add"),
+    {
+        "--site": "WIND-01",
+        "--name": "Spring",
+        "--kind": "repair",
+        "--contractor": "BladeCo",
+        "--starts-on": "2026-03-01",
+        "--ends-on": "2026-05-31",
+        "--budget-usd": "50000",
+    },
+    "repair_campaign",
+    "RC-01",
+)
+
+wr_add_job = entity_factory(
+    ("repairjob", "add"),
+    {
+        "--campaign": "RC-01",
+        "--damage": "DM-01",
+        "--technique": "lep_shell",
+        "--planned-start-on": "2026-03-10",
+        "--planned-end-on": "2026-03-20",
+        "--estimated-usd": "12000",
+    },
+    "repair_job",
+    "RJ-01",
+)
+
+
+def wr_active_blade(run: Runner, code: str = "BL-01", **over: str) -> dict:  # type: ignore[type-arg]
+    wr_site_turbine(run)
+    wr_add_blade(run, code, **over)
+    return ok(run, f"blade status {code} active")["blade"]
+
+
+def wr_verified_inspection(run: Runner, code: str = "IN-01", **over: str) -> dict:  # type: ignore[type-arg]
+    wr_add_inspection(run, code, **over)
+    return ok(run, f"bladeinspect status {code} verified --on 2026-01-11", actor="ops.two")[
+        "blade_inspection"
+    ]
+
+
+def wr_assessed_damage(run: Runner, code: str = "DM-01", **over: str) -> dict:  # type: ignore[type-arg]
+    wr_add_damage(run, code, **over)
+    return ok(run, f"bladedamage status {code} assessed")["blade_damage"]
+
+
+def wr_approved_campaign(run: Runner, code: str = "RC-01", **over: str) -> dict:  # type: ignore[type-arg]
+    wr_add_campaign(run, code, **over)
+    return ok(run, f"repaircampaign status {code} approved --on 2026-02-01", actor="ops.two")[
+        "repair_campaign"
+    ]

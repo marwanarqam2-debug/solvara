@@ -52,6 +52,8 @@ GRADE_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "verified": (),
     "void": (),
 }
+
+
 def grade_for_soh(soh_bp: int) -> str:
     """Grade band for a state of health: A >= 80%, then 70/60/50."""
     for floor, grade in ((8000, "A"), (7000, "B"), (6000, "C"), (5000, "D")):

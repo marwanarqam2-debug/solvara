@@ -24,7 +24,8 @@ def _market(seeded: Runner) -> None:
 
 
 def test_community_band_fee_and_retirement(seeded: Runner) -> None:
-    assert SCHEMA_VERSION == 59
+    assert SCHEMA_VERSION == 60
+    assert SCHEMA_VERSION == 60
     assert (
         err(
             seeded,

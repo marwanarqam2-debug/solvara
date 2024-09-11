@@ -4165,6 +4165,110 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
 - `ghscaling report [--site SITE] [--as-of DATE]` — scaling
   surveillance and verified reinjection; exits `1` on high risk or
   stale samples.
+## Wind turbine blade repair and life extension
+
+- `blade add CODE --asset ASSET --position 1|2|3 --serial SERIAL
+  --model MODEL --length-m M --root-diameter-m M --mass-kg KG
+  --design-life-years N --installed-on DATE` — one live blade per
+  rotor position on a wind-turbine asset; design end derives from
+  installation plus design life.
+- `blade list [--asset CODE] [--site SITE] [--status STATUS]`,
+  `blade show CODE` — open/serious damage, latest verified
+  inspection, live LEP, latest life recommendation, extended end,
+  repair spend.
+- `blade status CODE planned|active|maintenance|retired` —
+  retirement refused with open damage, open repair jobs or an
+  active warranty.
+- `blade report [--site SITE] [--as-of DATE]` — exits `1` on
+  serious or overdue open damage, an active blade never inspected
+  or past its extended end.
+- `bladeinspect add CODE --blade CODE --method
+  drone|rope|platform|ground|internal --inspected-on DATE
+  --inspector NAME --coverage-percent PCT --findings-count N
+  --wind-ms MS --crew-count N` — drone flights above 15 m/s and
+  lone rope workers are refused; coverage is never clamped.
+- `bladeinspect list [--blade CODE] [--method KIND]
+  [--status STATUS]`, `bladeinspect show CODE`.
+- `bladeinspect status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `bladedamage add CODE --blade CODE [--inspection CODE]
+  --damage-class KIND --severity minor|moderate|major|critical
+  --radial-m M --length-m M --width-m M --reported-on DATE
+  --due-on DATE` — classes from leading-edge erosion to root
+  inserts; damage past the blade tip is refused, and damage raised
+  from an inspection needs that inspection verified on the blade.
+- `bladedamage list [--blade CODE] [--damage-class KIND]
+  [--severity KIND] [--status STATUS]`, `bladedamage show CODE` —
+  radial share, area, jobs and repair spend.
+- `bladedamage status CODE
+  reported|assessed|planned|repaired|deferred|closed [--on DATE]`
+  — repaired only by completing a repair job; closing is
+  second-person behind a completed job.
+- `repaircampaign add CODE --site SITE --name NAME --kind
+  repair|leading_edge|life_extension|mixed --contractor NAME
+  --starts-on DATE --ends-on DATE --budget-usd USD`.
+- `repaircampaign list [--site SITE] [--kind KIND]
+  [--status STATUS]`, `repaircampaign show CODE` — spend, headroom
+  and over-budget derive from completed jobs.
+- `repaircampaign status CODE
+  planned|approved|in_progress|completed|cancelled [--on DATE]` —
+  approval is second-person; completion needs no open jobs.
+- `repaircampaign report [--site SITE] [--as-of DATE]` — exits `1`
+  on an over-budget or late-open campaign.
+- `repairjob add CODE --campaign CODE --damage CODE --technique
+  KIND --planned-start-on DATE --planned-end-on DATE
+  --estimated-usd USD` — inside the campaign window and site, one
+  open job per damage case; joining moves assessed damage to
+  planned.
+- `repairjob list [--campaign CODE] [--damage CODE] [--blade CODE]
+  [--status STATUS]`, `repairjob show CODE`.
+- `repairjob status CODE planned|in_progress|completed|cancelled
+  [--on DATE] [--actual-usd USD] [--downtime-h H]` — completion
+  needs the actual cost and moves its damage to repaired in the
+  same transaction; cancelling defers the damage.
+- `bladelep add CODE --blade CODE --product
+  tape|coating|shell|paint|film --applied-on DATE --coverage-m M
+  --thickness-mm MM --warranty-months N` — leading-edge protection
+  coverage past the tip refused; one live LEP per blade.
+- `bladelep list [--blade CODE] [--product KIND] [--status STATUS]`,
+  `bladelep show CODE` — coverage share and warranty end.
+- `bladelep status CODE applied|verified|removed|void [--on DATE]`
+  — verification is second-person.
+- `bladelife add CODE --blade CODE --assessed-on DATE --method KIND
+  --remaining-years Y --extension-years Y --confidence-percent PCT
+  --recommendation extend|monitor|repair|retire|repower` — only an
+  extend recommendation carries extension years, never past the
+  remaining life assessed, and never over open critical damage.
+- `bladelife list [--blade CODE] [--recommendation KIND]
+  [--status STATUS]`, `bladelife show CODE` — design and extended
+  end dates.
+- `bladelife status CODE draft|confirmed|locked|void [--on DATE]` —
+  confirmation is second-person and moves the blade's extended end.
+- `bladelife report [--site SITE] [--as-of DATE]` — five-year
+  design-life horizon; exits `1` past extended end or ending
+  inside the horizon unassessed.
+- `bladewarranty add CODE --blade CODE --provider NAME --kind
+  blade|leading_edge|repair|full_service --starts-on DATE
+  --ends-on DATE --limit-usd USD --deductible-usd USD` — live
+  windows of one kind on one blade may not overlap.
+- `bladewarranty list [--blade CODE] [--kind KIND]
+  [--status STATUS]`, `bladewarranty show CODE` — settled total,
+  remaining limit, open claims.
+- `bladewarranty status CODE
+  draft|active|suspended|expired|terminated` — ending refused
+  with open claims.
+- `bladewarranty report [--as-of DATE]` — exits `1` on cover
+  expiring within a year with claims still open.
+- `bladeclaim add CODE --warranty CODE [--damage CODE]
+  --claimed-usd USD --reported-on DATE` — inside the warranty
+  window and remaining limit, refused whole past either.
+- `bladeclaim list [--warranty CODE] [--blade CODE]
+  [--status STATUS]`, `bladeclaim show CODE`.
+- `bladeclaim status CODE
+  reported|submitted|approved|rejected|settled|withdrawn
+  [--on DATE] [--amount-usd USD]` — approval and settlement are
+  second-person; approved never exceeds claimed, settled never
+  exceeds approved or the warranty limit.
 
 ## Reports, transfer, health, users
 

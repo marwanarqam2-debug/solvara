@@ -60,6 +60,42 @@ Keep a Changelog; versions follow semantic versioning.
   second-life modules into `secondlife_modules.py` and FPV
   moorings/inverters into `fpv_equipment.py`, each re-exported from
   its original. Schema-version test asserts now pin v59.
+## [0.66.0] - 2023-12-24
+
+### Added
+
+- Wind turbine blade repair and life-extension operations
+  (schema v60): blade register at rotor positions on wind-turbine
+  assets with design end derived from installation and design
+  life; drone/rope/platform/ground/internal inspections with the
+  drone wind limit and rope crew minimum refused whole and
+  second-person verification; damage classes (leading-edge
+  erosion, crack, delamination, lightning, gelcoat, bond line,
+  root insert, tip, surface, trailing edge) with severity, radial
+  location bounded by blade length, and a
+  reported-to-closed lifecycle repaired only through a completed
+  job and closed second-person; budgeted repair campaigns
+  approved second-person with derived spend/headroom/over-budget,
+  and repair jobs inside the campaign window and site completing
+  into repaired damage in the same transaction; leading-edge
+  protection (tape/coating/shell/paint/film) with coverage bounded
+  by the tip, one live application per blade and derived warranty
+  end; life-extension assessments whose extension years never
+  exceed assessed remaining life, ride only on an extend
+  recommendation, are refused over open critical damage, and move
+  the blade's extended end on second-person confirmation; blade
+  warranties with non-overlapping live windows per kind and claims
+  bounded by window, remaining limit, approval and settlement;
+  and blade, campaign, life-horizon and warranty reporting that
+  exits 1 on concern.
+
+### Changed
+
+- Split second-life contracts/warranties/claims into
+  `secondlife_contracts.py`, grading/modules into
+  `secondlife_grading.py`, and FPV moorings/inverters into
+  `fpv_moorings.py`, each re-exported from its original.
+  Schema-version test asserts now pin v60.
 
 ## [0.63.0] - 2023-12-24
 
