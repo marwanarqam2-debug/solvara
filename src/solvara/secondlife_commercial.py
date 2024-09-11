@@ -222,38 +222,42 @@ def set_deployment_status(
         return get_deployment(store, code)
 
 
-from solvara.secondlife_contracts import add_claim as add_claim  # noqa: E402
-from solvara.secondlife_contracts import add_contract as add_contract  # noqa: E402
-from solvara.secondlife_contracts import add_warranty as add_warranty  # noqa: E402
-from solvara.secondlife_contracts import claim_row as claim_row  # noqa: E402
-from solvara.secondlife_contracts import contract_row as contract_row  # noqa: E402
-from solvara.secondlife_contracts import get_claim as get_claim  # noqa: E402
-from solvara.secondlife_contracts import get_contract as get_contract  # noqa: E402
-from solvara.secondlife_contracts import get_warranty as get_warranty  # noqa: E402
-from solvara.secondlife_contracts import list_claims as list_claims  # noqa: E402
-from solvara.secondlife_contracts import list_contracts as list_contracts  # noqa: E402
-from solvara.secondlife_contracts import list_warranties as list_warranties  # noqa: E402
-from solvara.secondlife_contracts import present_contract as present_contract  # noqa: E402
-from solvara.secondlife_contracts import present_warranty as present_warranty  # noqa: E402
-from solvara.secondlife_contracts import set_claim_status as set_claim_status  # noqa: E402
-from solvara.secondlife_contracts import set_contract_status as set_contract_status  # noqa: E402
-from solvara.secondlife_contracts import set_warranty_status as set_warranty_status  # noqa: E402
-from solvara.secondlife_contracts import warranty_row as warranty_row  # noqa: E402
+from solvara.secondlife_contracts import DISPOSITION_METHODS as DISPOSITION_METHODS  # noqa: E402
 from solvara.secondlife_contracts import DISPOSITION_STATUSES as DISPOSITION_STATUSES  # noqa: E402
-from solvara.secondlife_contracts import DISPOSITION_TRANSITIONS as DISPOSITION_TRANSITIONS  # noqa: E402
+from solvara.secondlife_contracts import (  # noqa: E402
+    DISPOSITION_TRANSITIONS as DISPOSITION_TRANSITIONS,
+)
 from solvara.secondlife_contracts import INCIDENT_KINDS as INCIDENT_KINDS  # noqa: E402
 from solvara.secondlife_contracts import INCIDENT_SEVERITIES as INCIDENT_SEVERITIES  # noqa: E402
 from solvara.secondlife_contracts import INCIDENT_STATUSES as INCIDENT_STATUSES  # noqa: E402
 from solvara.secondlife_contracts import INCIDENT_TRANSITIONS as INCIDENT_TRANSITIONS  # noqa: E402
+from solvara.secondlife_contracts import add_claim as add_claim  # noqa: E402
+from solvara.secondlife_contracts import add_contract as add_contract  # noqa: E402
 from solvara.secondlife_contracts import add_disposition as add_disposition  # noqa: E402
 from solvara.secondlife_contracts import add_incident as add_incident  # noqa: E402
+from solvara.secondlife_contracts import add_warranty as add_warranty  # noqa: E402
+from solvara.secondlife_contracts import claim_row as claim_row  # noqa: E402
+from solvara.secondlife_contracts import contract_row as contract_row  # noqa: E402
 from solvara.secondlife_contracts import disposition_row as disposition_row  # noqa: E402
+from solvara.secondlife_contracts import get_claim as get_claim  # noqa: E402
+from solvara.secondlife_contracts import get_contract as get_contract  # noqa: E402
 from solvara.secondlife_contracts import get_disposition as get_disposition  # noqa: E402
 from solvara.secondlife_contracts import get_incident as get_incident  # noqa: E402
+from solvara.secondlife_contracts import get_warranty as get_warranty  # noqa: E402
 from solvara.secondlife_contracts import incident_row as incident_row  # noqa: E402
+from solvara.secondlife_contracts import list_claims as list_claims  # noqa: E402
+from solvara.secondlife_contracts import list_contracts as list_contracts  # noqa: E402
 from solvara.secondlife_contracts import list_dispositions as list_dispositions  # noqa: E402
 from solvara.secondlife_contracts import list_incidents as list_incidents  # noqa: E402
+from solvara.secondlife_contracts import list_warranties as list_warranties  # noqa: E402
+from solvara.secondlife_contracts import present_contract as present_contract  # noqa: E402
 from solvara.secondlife_contracts import present_disposition as present_disposition  # noqa: E402
-from solvara.secondlife_contracts import set_disposition_status as set_disposition_status  # noqa: E402
+from solvara.secondlife_contracts import present_warranty as present_warranty  # noqa: E402
+from solvara.secondlife_contracts import set_claim_status as set_claim_status  # noqa: E402
+from solvara.secondlife_contracts import set_contract_status as set_contract_status  # noqa: E402
+from solvara.secondlife_contracts import (  # noqa: E402
+    set_disposition_status as set_disposition_status,
+)
 from solvara.secondlife_contracts import set_incident_status as set_incident_status  # noqa: E402
-from solvara.secondlife_contracts import DISPOSITION_METHODS as DISPOSITION_METHODS  # noqa: E402
+from solvara.secondlife_contracts import set_warranty_status as set_warranty_status  # noqa: E402
+from solvara.secondlife_contracts import warranty_row as warranty_row  # noqa: E402

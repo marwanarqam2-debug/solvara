@@ -26,18 +26,12 @@ def blade_report(
     sites.require_site_filter(store, site_code)
     day = day_or_today(as_of, "as_of")
     damage = list_damage(store)
-    overdue = [
-        d
-        for d in damage
-        if d["status"] != "closed" and str(d["due_on"]) < day
-    ]
+    overdue = [d for d in damage if d["status"] != "closed" and str(d["due_on"]) < day]
     overdue_blades = {str(d["blade"]) for d in overdue}
     rows: list[Payload] = []
     for blade in list_blades(store, site_code=site_code):
         past_end = blade["status"] == "active" and str(blade["extended_end_on"]) < day
-        never_inspected = (
-            blade["status"] == "active" and blade["latest_inspection_on"] is None
-        )
+        never_inspected = blade["status"] == "active" and blade["latest_inspection_on"] is None
         rows.append(
             {
                 "blade": blade["code"],
@@ -87,9 +81,9 @@ def campaign_report(
     day = day_or_today(as_of, "as_of")
     rows: list[Payload] = []
     for campaign in list_campaigns(store, site_code=site_code):
-        late_open = campaign["status"] in ("approved", "in_progress") and str(
-            campaign["ends_on"]
-        ) < day
+        late_open = (
+            campaign["status"] in ("approved", "in_progress") and str(campaign["ends_on"]) < day
+        )
         rows.append(
             {
                 "campaign": campaign["code"],
@@ -127,9 +121,7 @@ def campaign_report(
     }
 
 
-def life_report(
-    store: Store, *, site_code: str | None = None, as_of: str | None = None
-) -> Payload:
+def life_report(store: Store, *, site_code: str | None = None, as_of: str | None = None) -> Payload:
     """Design-life horizon: blades ending within five years of as_of."""
     sites.require_site_filter(store, site_code)
     day = day_or_today(as_of, "as_of")
@@ -155,8 +147,7 @@ def life_report(
             }
         )
     concern = any(
-        bool(r["past_extended_end"])
-        or (bool(r["ends_within_horizon"]) and bool(r["unassessed"]))
+        bool(r["past_extended_end"]) or (bool(r["ends_within_horizon"]) and bool(r["unassessed"]))
         for r in rows
     )
     return {
@@ -166,17 +157,13 @@ def life_report(
         "ends_within_horizon_count": entity.count_flag(rows, "ends_within_horizon"),
         "past_extended_end_count": entity.count_flag(rows, "past_extended_end"),
         "unassessed_count": entity.count_flag(rows, "unassessed"),
-        "extended_count": sum(
-            1 for r in rows if int(r["extension_tenths_years"]) > 0
-        ),
+        "extended_count": sum(1 for r in rows if int(r["extension_tenths_years"]) > 0),
         "has_life_concern": concern,
         "blades": rows,
     }
 
 
-def warranty_report(
-    store: Store, *, as_of: str | None = None
-) -> Payload:
+def warranty_report(store: Store, *, as_of: str | None = None) -> Payload:
     day = day_or_today(as_of, "as_of")
     horizon = add_months(parse_day(day, "as_of"), 12).isoformat()
     rows: list[Payload] = []
@@ -197,9 +184,7 @@ def warranty_report(
                 "expiring_within_year": expiring,
             }
         )
-    concern = any(
-        bool(r["expiring_within_year"]) and int(r["open_claims"]) > 0 for r in rows
-    )
+    concern = any(bool(r["expiring_within_year"]) and int(r["open_claims"]) > 0 for r in rows)
     return {
         "as_of": day,
         "warranty_count": len(rows),
@@ -208,9 +193,7 @@ def warranty_report(
         "open_claims": entity.total_of(rows, "open_claims"),
         "settled_cents": entity.total_of(rows, "settled_cents"),
         "remaining_limit_cents": sum(
-            int(r["remaining_limit_cents"])
-            for r in rows
-            if r["status"] == "active"
+            int(r["remaining_limit_cents"]) for r in rows if r["status"] == "active"
         ),
         "has_warranty_concern": concern,
         "warranties": rows,

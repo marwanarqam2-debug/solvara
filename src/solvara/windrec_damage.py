@@ -104,9 +104,7 @@ def present_damage(store: Store, row: Row) -> Payload:
     presented = entity.present(row, _DAMAGE_SPEC)
     blade_length = int(row["blade_length_milli_m"])
     presented["radial_bp"] = ratio_bp(int(row["radial_milli_m"]), blade_length)
-    presented["area_milli_m2"] = (
-        int(row["length_milli_m"]) * int(row["width_milli_m"]) // 1000
-    )
+    presented["area_milli_m2"] = int(row["length_milli_m"]) * int(row["width_milli_m"]) // 1000
     totals = entity.require_written(
         store.fetch_one(
             "SELECT COUNT(*) AS jobs,"

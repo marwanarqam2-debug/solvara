@@ -423,9 +423,7 @@ def set_job_status(
         )
     with store.transaction():
         row = job_row(store, code)
-        entity.check_transition(
-            "repair job", code, str(row["status"]), target, JOB_TRANSITIONS
-        )
+        entity.check_transition("repair job", code, str(row["status"]), target, JOB_TRANSITIONS)
         extra: dict[str, object] = {}
         if target == "in_progress" and row["campaign_status"] not in (
             "approved",
@@ -438,8 +436,7 @@ def set_job_status(
         if target == "completed":
             if day < str(row["planned_start_on"]):
                 raise errors.ValidationError(
-                    f"completed_on {day} precedes planned start"
-                    f" {row['planned_start_on']}",
+                    f"completed_on {day} precedes planned start" f" {row['planned_start_on']}",
                     code="completed_before_start",
                 )
             extra = {

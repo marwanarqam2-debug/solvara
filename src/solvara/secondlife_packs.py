@@ -297,23 +297,23 @@ set_pack_status = entity.status_setter(
 )
 
 
-from solvara.secondlife_grading import add_grade as add_grade  # noqa: E402
-from solvara.secondlife_grading import add_module as add_module  # noqa: E402
-from solvara.secondlife_grading import get_grade as get_grade  # noqa: E402
-from solvara.secondlife_grading import get_module as get_module  # noqa: E402
-from solvara.secondlife_grading import grade_row as grade_row  # noqa: E402
-from solvara.secondlife_grading import list_grades as list_grades  # noqa: E402
-from solvara.secondlife_grading import list_modules as list_modules  # noqa: E402
-from solvara.secondlife_grading import module_row as module_row  # noqa: E402
-from solvara.secondlife_grading import present_module as present_module  # noqa: E402
-from solvara.secondlife_grading import set_grade_status as set_grade_status  # noqa: E402
-from solvara.secondlife_grading import set_module_status as set_module_status  # noqa: E402
 from solvara.secondlife_grading import TEST_KINDS as TEST_KINDS  # noqa: E402
 from solvara.secondlife_grading import TEST_STATUSES as TEST_STATUSES  # noqa: E402
 from solvara.secondlife_grading import TEST_TRANSITIONS as TEST_TRANSITIONS  # noqa: E402
+from solvara.secondlife_grading import add_grade as add_grade  # noqa: E402
+from solvara.secondlife_grading import add_module as add_module  # noqa: E402
 from solvara.secondlife_grading import add_test as add_test  # noqa: E402
+from solvara.secondlife_grading import get_grade as get_grade  # noqa: E402
+from solvara.secondlife_grading import get_module as get_module  # noqa: E402
 from solvara.secondlife_grading import get_test as get_test  # noqa: E402
+from solvara.secondlife_grading import grade_row as grade_row  # noqa: E402
+from solvara.secondlife_grading import list_grades as list_grades  # noqa: E402
+from solvara.secondlife_grading import list_modules as list_modules  # noqa: E402
 from solvara.secondlife_grading import list_tests as list_tests  # noqa: E402
+from solvara.secondlife_grading import module_row as module_row  # noqa: E402
+from solvara.secondlife_grading import present_module as present_module  # noqa: E402
 from solvara.secondlife_grading import present_test as present_test  # noqa: E402
+from solvara.secondlife_grading import set_grade_status as set_grade_status  # noqa: E402
+from solvara.secondlife_grading import set_module_status as set_module_status  # noqa: E402
 from solvara.secondlife_grading import set_test_status as set_test_status  # noqa: E402
 from solvara.secondlife_grading import test_row as test_row  # noqa: E402

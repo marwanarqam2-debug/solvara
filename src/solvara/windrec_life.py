@@ -131,8 +131,7 @@ def add_lep(
                 code="lep_before_install",
             )
         clash = store.fetch_one(
-            "SELECT code FROM wr_lep WHERE blade_id = ?"
-            " AND status IN ('applied','verified')",
+            "SELECT code FROM wr_lep WHERE blade_id = ?" " AND status IN ('applied','verified')",
             (blade["id"],),
         )
         if clash is not None:
@@ -299,9 +298,7 @@ def add_assessment(
 ) -> Payload:
     code = validate.require_code(code)
     method = validate.require_choice(method, ASSESSMENT_METHODS, "method")
-    recommendation = validate.require_choice(
-        recommendation, RECOMMENDATIONS, "recommendation"
-    )
+    recommendation = validate.require_choice(recommendation, RECOMMENDATIONS, "recommendation")
     assessed = parse_day(assessed_on, "assessed_on").isoformat()
     require_non_negative(remaining_tenths_years, "remaining_years")
     require_non_negative(extension_tenths_years, "extension_years")
@@ -322,14 +319,11 @@ def add_assessment(
         )
     if extension_tenths_years > remaining_tenths_years:
         raise errors.ValidationError(
-            "extension years exceed the remaining life assessed;"
-            " refused, not clamped",
+            "extension years exceed the remaining life assessed;" " refused, not clamped",
             code="extension_past_remaining",
         )
     if recommendation == "extend" and remaining_tenths_years == 0:
-        raise errors.ValidationError(
-            "no remaining life to extend", code="no_remaining_life"
-        )
+        raise errors.ValidationError("no remaining life to extend", code="no_remaining_life")
     note = validate.optional_text(note, "note")
     with store.transaction():
         blade = require_live_blade(store, blade_code)

@@ -1778,8 +1778,7 @@ def wr_site_turbine(run: Runner) -> None:
     ok(run, "site add WIND-01 --name Ridge --kind wind --grid-limit-kw 10000")
     ok(
         run,
-        "asset add WT-01 --site WIND-01 --kind wind_turbine"
-        " --name Turbine1 --rated-kw 3000",
+        "asset add WT-01 --site WIND-01 --kind wind_turbine" " --name Turbine1 --rated-kw 3000",
     )
 
 
@@ -1870,9 +1869,9 @@ def wr_active_blade(run: Runner, code: str = "BL-01", **over: str) -> dict:  # t
 
 def wr_verified_inspection(run: Runner, code: str = "IN-01", **over: str) -> dict:  # type: ignore[type-arg]
     wr_add_inspection(run, code, **over)
-    return ok(
-        run, f"bladeinspect status {code} verified --on 2026-01-11", actor="ops.two"
-    )["blade_inspection"]
+    return ok(run, f"bladeinspect status {code} verified --on 2026-01-11", actor="ops.two")[
+        "blade_inspection"
+    ]
 
 
 def wr_assessed_damage(run: Runner, code: str = "DM-01", **over: str) -> dict:  # type: ignore[type-arg]
@@ -1882,6 +1881,6 @@ def wr_assessed_damage(run: Runner, code: str = "DM-01", **over: str) -> dict:  
 
 def wr_approved_campaign(run: Runner, code: str = "RC-01", **over: str) -> dict:  # type: ignore[type-arg]
     wr_add_campaign(run, code, **over)
-    return ok(
-        run, f"repaircampaign status {code} approved --on 2026-02-01", actor="ops.two"
-    )["repair_campaign"]
+    return ok(run, f"repaircampaign status {code} approved --on 2026-02-01", actor="ops.two")[
+        "repair_campaign"
+    ]

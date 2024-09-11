@@ -195,8 +195,7 @@ def set_warranty_status(store: Store, actor: str, code: str, status: str) -> Pay
             )
             if open_claim is not None:
                 raise errors.ConflictError(
-                    f"blade warranty {code} still has open claim"
-                    f" {open_claim['code']}",
+                    f"blade warranty {code} still has open claim" f" {open_claim['code']}",
                     code="warranty_claims_open",
                 )
 
