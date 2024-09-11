@@ -648,3 +648,23 @@ into `h2net_backbone.py`, retrofit packages into
 `retrofit_packages.py`, retrofit delivery CLI groups into
 `cli_retrofit_delivery.py` and e-fuel offtake CLI groups into
 `cli_efuels_offtake.py`, each re-exported from its original.
+Wind blade repair and life extension (`windrec_blades.py`,
+`windrec_damage.py`, `windrec_campaigns.py`, `windrec_life.py`,
+`windrec_warranty.py`, `windrec_reports.py`, schema v60) registers
+blades at rotor positions on wind-turbine assets, drone/rope and
+other inspections (drone wind limit and rope crew minimum refused
+whole, verification second-person), classed and severitised damage
+located radially within the blade's own length, budgeted repair
+campaigns whose jobs sit inside the campaign window and site and
+move damage to repaired on completion in the same transaction,
+leading-edge protection with derived warranty end, life-extension
+assessments whose extension never exceeds assessed remaining life
+or rides over open critical damage, and blade warranties whose
+claims are bounded by window, approval and remaining limit.
+Reports exit 1 on serious/overdue damage, uninspected or
+past-extended-end blades, over-budget or late campaigns,
+horizon-ending unassessed blades, and expiring cover with open
+claims. The same round split second-life contracts/warranties/
+claims into `secondlife_contracts.py`, grading/modules into
+`secondlife_grading.py`, and FPV moorings/inverters into
+`fpv_moorings.py`, each re-exported from its original.
