@@ -245,8 +245,8 @@ Keep a Changelog; versions follow semantic versioning.
   contracted figures, verified second-person; settlements priced
   from delivered energy no higher than completed dispatch energy
   in the period, penalty no higher than gross, confirmed and
-  settled as separate second-person steps; and portfolio, dispatch
-  and market reporting that exits 1 on concern.
+  settled as separate second-person steps; and portfolio, dispatch,
+  market and availability reporting that exits 1 on concern.
 
 ### Changed
 

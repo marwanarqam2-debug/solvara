@@ -79,6 +79,25 @@ _market_lines = _cf.report_lines(
 )
 
 
+_availability_lines = _cf.report_lines(
+    "{declaration_count} declarations as of {as_of}: {verified_count} verified, "
+    "available {available_power_w} W of {contracted_power_w} W contracted, "
+    "{below_target_count} below target, {overdue_unverified_count} overdue unverified",
+    (
+        "declarations",
+        [
+            "declaration",
+            "portfolio",
+            "asset",
+            "declared_on",
+            "status",
+            "availability_bp",
+            "below_target",
+        ],
+    ),
+)
+
+
 def register(sub: SubParsers) -> None:
     _cf.register_group(
         sub,
@@ -427,6 +446,17 @@ def register(sub: SubParsers) -> None:
             availability.set_availability_status,
             availability.AVAILABILITY_STATUSES,
             (_ON,),
+        ),
+        extra=(
+            lines_report_command(
+                "report",
+                "declared availability against contracted capacity and target",
+                "vpp_availability_report",
+                reports.availability_report,
+                (_F("--as-of"),),
+                _availability_lines,
+                negative="has_availability_concern",
+            ),
         ),
     )
     _cf.register_group(

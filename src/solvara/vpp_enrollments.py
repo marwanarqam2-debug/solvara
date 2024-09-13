@@ -64,7 +64,9 @@ _SPEC: entity.Spec = (
     "created_by",
     *entity.SPEC_TAIL,
 )
-enrollment_row = entity.row_lookup(_SELECT, "vpp_enrollments", "VPP enrollment")
+enrollment_row = entity.row_lookup(
+    _SELECT, "vpp_enrollments", "VPP enrollment", "vpp_enrollment_not_found"
+)
 
 
 def active_capacity_w(store: Store, portfolio_id: object, on: str | None = None) -> int:

@@ -3787,6 +3787,9 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   share and derated watts derived.
 - `vppavailability status CODE recorded|verified|void
   [--on DATE]` — verification is second-person.
+- `vppavailability report [--as-of DATE]` — exits `1` on verified
+  availability below a portfolio target, or declarations still
+  unverified past their declared day.
 - `vppsettlement add CODE --portfolio CODE --period-start DATE
   --period-end DATE --delivered-energy-kwh KWH
   --energy-price-usd-per-kwh USD --capacity-payment-usd USD

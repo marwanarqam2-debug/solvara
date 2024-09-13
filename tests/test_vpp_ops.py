@@ -297,7 +297,12 @@ def test_schema_cli_surface_and_export(seeded: Runner, tmp_path: Path) -> None:
     )
     mutating = {f"{group} {leaf}" for group in groups for leaf in ("add", "status")}
     reads = {f"{group} {leaf}" for group in groups for leaf in ("list", "show")}
-    reads |= {"vppportfolio report", "vppdispatch report", "vppbid report"}
+    reads |= {
+        "vppportfolio report",
+        "vppdispatch report",
+        "vppbid report",
+        "vppavailability report",
+    }
     assert_cli_surface(mutating, reads)
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0

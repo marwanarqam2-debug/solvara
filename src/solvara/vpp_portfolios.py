@@ -47,7 +47,9 @@ _SPEC: entity.Spec = (
     "created_by",
     *entity.SPEC_TAIL,
 )
-portfolio_row = entity.row_lookup(_SELECT, "vpp_portfolios", "VPP portfolio")
+portfolio_row = entity.row_lookup(
+    _SELECT, "vpp_portfolios", "VPP portfolio", "vpp_portfolio_not_found"
+)
 require_live_portfolio = entity.status_guard(
     portfolio_row,
     "VPP portfolio",

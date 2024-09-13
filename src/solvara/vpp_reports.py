@@ -1,4 +1,4 @@
-"""Virtual power plant reporting: capacity, dispatch and market.
+"""Virtual power plant reporting: capacity, dispatch, market, availability.
 
 Each report derives from the same presenters ``show`` uses, so a
 report row and a shown entity can never disagree, and carries the
@@ -15,6 +15,7 @@ from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import day_or_today
 from solvara.units import ratio_bp
+from solvara.vpp_availability import list_availability
 from solvara.vpp_dispatch import list_signals
 from solvara.vpp_market import list_bids
 from solvara.vpp_portfolios import list_portfolios
@@ -169,4 +170,57 @@ def market_report(store: Store, *, as_of: str | None = None) -> Payload:
         "unsettled_accepted_count": len(unsettled),
         "has_market_concern": concern,
         "bids": rows,
+    }
+
+
+def availability_report(store: Store, *, as_of: str | None = None) -> Payload:
+    """Declared availability against contracted capacity and target.
+
+    Verified declarations are judged against their portfolio's
+    availability target; recorded declarations still unverified
+    before ``as_of`` are overdue evidence. Either flags concern.
+    """
+    day = day_or_today(as_of, "as_of")
+    portfolios = {str(p["code"]): p for p in list_portfolios(store)}
+    rows: list[Payload] = []
+    for a in list_availability(store):
+        target_bp = int(portfolios[str(a["portfolio"])]["availability_target_bp"])
+        rows.append(
+            {
+                "declaration": a["code"],
+                "enrollment": a["enrollment"],
+                "portfolio": a["portfolio"],
+                "asset": a["asset"],
+                "declared_on": a["declared_on"],
+                "status": a["status"],
+                "contracted_power_w": a["contracted_power_w"],
+                "available_power_w": a["available_power_w"],
+                "availability_bp": a["availability_bp"],
+                "availability_target_bp": target_bp,
+                "derated_w": a["derated_w"],
+                "below_target": (
+                    a["status"] == "verified"
+                    and a["availability_bp"] is not None
+                    and int(a["availability_bp"]) < target_bp
+                ),
+                "overdue_unverified": (a["status"] == "recorded" and str(a["declared_on"]) < day),
+            }
+        )
+    verified = [r for r in rows if r["status"] == "verified"]
+    contracted = entity.total_of(verified, "contracted_power_w")
+    available = entity.total_of(verified, "available_power_w")
+    concern = any(bool(r["below_target"]) or bool(r["overdue_unverified"]) for r in rows)
+    return {
+        "as_of": day,
+        "declaration_count": len(rows),
+        "verified_count": len(verified),
+        "recorded_count": entity.count_where(rows, "status", "recorded"),
+        "contracted_power_w": contracted,
+        "available_power_w": available,
+        "derated_w": contracted - available,
+        "overall_availability_bp": ratio_bp(available, contracted),
+        "below_target_count": entity.count_flag(rows, "below_target"),
+        "overdue_unverified_count": entity.count_flag(rows, "overdue_unverified"),
+        "has_availability_concern": concern,
+        "declarations": rows,
     }

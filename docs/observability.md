@@ -60,3 +60,18 @@ Every mutation writes an audit entry in the same transaction as the
 change, so the trail cannot claim a change that rolled back.
 `solvara --db fleet.db audit [--entity TYPE] [--limit N]` reads it
 back in order.
+
+Virtual power plant mutations audit under the entity types
+`vpp_portfolio`, `vpp_enrollment`, `vpp_dispatch_signal`,
+`vpp_market_bid`, `vpp_baseline`, `vpp_availability` and
+`vpp_settlement`, with actions such as `vppdispatch.add` and
+`vppsettlement.status`, so `audit --entity vpp_dispatch_signal`
+replays one register's history. Second-person decisions
+(dispatch completion, bid acceptance, baseline and availability
+verification, settlement confirmation and settling) are attributed
+to the deciding actor, distinct from the creator in the same
+trail. The four VPP reports (`vppportfolio report`,
+`vppdispatch report`, `vppbid report`, `vppavailability report`)
+exit `1` on concern, so a wrapper can alert on below-target
+capacity, failed or overdue signals, unsettled accepted bids and
+below-target availability without parsing the payload.

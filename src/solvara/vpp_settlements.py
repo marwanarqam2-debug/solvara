@@ -50,7 +50,9 @@ _SPEC: entity.Spec = (
     "settled_on",
     *entity.SPEC_TAIL,
 )
-settlement_row = entity.row_lookup(_SELECT, "vpp_settlements", "VPP settlement")
+settlement_row = entity.row_lookup(
+    _SELECT, "vpp_settlements", "VPP settlement", "vpp_settlement_not_found"
+)
 
 
 def _amounts(row: Row) -> tuple[int, int, int]:

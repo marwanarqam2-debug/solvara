@@ -5,6 +5,7 @@ from __future__ import annotations
 from tests.conftest import (
     Runner,
     err,
+    err_status,
     ok,
     vpp_active_portfolio,
     vpp_add_availability,
@@ -214,3 +215,225 @@ def test_settlement_void_from_confirmed_and_open_report(seeded: Runner) -> None:
     assert status == 0 and "signals as of 2026-03-15" in text
     status, _, text = seeded("vppbid", "report", "--as-of", "2026-03-15", as_json=False)
     assert status == 0 and "bids as of 2026-03-15" in text
+
+
+def test_availability_report_concern(seeded: Runner) -> None:
+    vpp_ready(seeded)
+    # Declared 180 of 200 contracted is 90%, exactly the portfolio
+    # availability target: verified, it reports clean.
+    vpp_add_availability(seeded)
+    ok(seeded, "vppavailability status AVL-01 verified --on 2026-02-01", actor="qa.lead")
+    status, payload, _ = seeded("vppavailability", "report", "--as-of", "2026-02-05")
+    report = payload["vpp_availability_report"]
+    assert status == 0 and report["has_availability_concern"] is False
+    assert report["overall_availability_bp"] == 9_000
+    assert report["derated_w"] == 20_000
+    # A verified declaration below target flags the report.
+    vpp_add_availability(
+        seeded, "AVL-02", **{"--declared-on": "2026-02-02", "--available-power-kw": "100"}
+    )
+    ok(seeded, "vppavailability status AVL-02 verified --on 2026-02-02", actor="qa.lead")
+    status, payload, _ = seeded("vppavailability", "report", "--as-of", "2026-02-05")
+    report = payload["vpp_availability_report"]
+    assert status == 1 and report["below_target_count"] == 1
+    # A declaration left recorded past its day is overdue evidence.
+    vpp_add_availability(
+        seeded, "AVL-03", **{"--declared-on": "2026-02-03", "--available-power-kw": "200"}
+    )
+    status, payload, _ = seeded("vppavailability", "report", "--as-of", "2026-02-05")
+    assert status == 1 and payload["vpp_availability_report"]["overdue_unverified_count"] == 1
+    status, _, text = seeded("vppavailability", "report", "--as-of", "2026-02-05", as_json=False)
+    assert "declarations as of 2026-02-05" in text
+
+
+def test_window_and_capacity_branch_refusals(seeded: Runner) -> None:
+    vpp_ready(seeded)
+    # Minute windows are bounded at both ends, for signals and bids.
+    assert (
+        err(
+            seeded,
+            "vppdispatch add SIG-01 --portfolio VPP-01 --kind discharge"
+            " --dispatch-on 2026-02-01 --start-minute 1440 --duration-minutes 60"
+            " --requested-power-kw 10",
+        )
+        == "start_minute_out_of_range"
+    )
+    assert (
+        err(
+            seeded,
+            "vppdispatch add SIG-01 --portfolio VPP-01 --kind discharge"
+            " --dispatch-on 2026-02-01 --start-minute 600 --duration-minutes 0"
+            " --requested-power-kw 10",
+        )
+        == "duration_out_of_range"
+    )
+    # Contracted energy is bounded by battery capacity itself.
+    assert (
+        err(
+            seeded,
+            "vppenrollment add ENR-02 --portfolio VPP-01 --asset BAT-01"
+            " --contracted-power-kw 10 --contracted-energy-kwh 2000"
+            " --starts-on 2027-01-01 --ends-on 2028-01-01",
+        )
+        == "enrollment_exceeds_asset_capacity"
+    )
+    # Activation may not push active enrollments past the portfolio
+    # maximum: 200 kW active plus a 400 kW solar contract against
+    # a 500 kW maximum is refused whole.
+    vpp_add_enrollment(
+        seeded,
+        "ENR-02",
+        **{"--asset": "PV-01", "--contracted-power-kw": "400", "--contracted-energy-kwh": ""},
+    )
+    assert err(seeded, "vppenrollment status ENR-02 active") == "portfolio_capacity_oversold"
+    # A bid drafted inside capacity cannot submit after the
+    # enrollment behind that capacity is withdrawn.
+    vpp_add_bid(seeded)
+    ok(seeded, "vppenrollment status ENR-01 withdrawn")
+    assert err(seeded, "vppbid status BID-01 submitted") == "bid_exceeds_active_capacity"
+
+
+def test_exact_money_and_unit_refusals(seeded: Runner) -> None:
+    vpp_ready(seeded)
+    # Half a cent of bid value rounds half-up once, exactly:
+    # 1 kW for 30 minutes is 500 Wh at $0.01/kWh, half a cent.
+    bid = ok(
+        seeded,
+        "vppbid add BID-01 --portfolio VPP-01 --market intraday"
+        " --delivery-on 2026-02-10 --start-minute 600 --duration-minutes 30"
+        " --offered-power-kw 1 --price-usd-per-kwh 0.01",
+    )["vpp_market_bid"]
+    assert bid["offered_energy_wh"] == 500
+    assert bid["offered_value_cents"] == 1
+    # Fractional watts and watt-hours are refused at parse time,
+    # never rounded into the ledger.
+    assert (
+        err(
+            seeded,
+            "vppdispatch add SIG-01 --portfolio VPP-01 --kind discharge"
+            " --dispatch-on 2026-02-01 --start-minute 600 --duration-minutes 60"
+            " --requested-power-kw 0.0001",
+        )
+        == "fractional_unit"
+    )
+    # Zero and negative quantities fail their domain bounds.
+    assert (
+        err(
+            seeded,
+            "vppbaseline add BASE-01 --portfolio VPP-01 --baseline-on 2026-02-01"
+            " --method control_group --baseline-power-kw 10 --sample-count 0"
+            " --confidence-percent 80",
+        )
+        == "non_positive_value"
+    )
+    assert (
+        err(
+            seeded,
+            "vppbaseline add BASE-01 --portfolio VPP-01 --baseline-on 2026-02-01"
+            " --method control_group --baseline-power-kw 10 --sample-count 5"
+            " --confidence-percent 0",
+        )
+        == "confidence_out_of_range"
+    )
+    # Zero availability is honest evidence, recorded as 0%.
+    zero = ok(
+        seeded,
+        "vppavailability add AVL-01 --enrollment ENR-01 --declared-on 2026-02-01"
+        " --available-power-kw 0",
+    )["vpp_availability"]
+    assert zero["availability_bp"] == 0
+    assert zero["derated_w"] == 200_000
+
+
+def test_viewer_cannot_mutate_vpp(seeded: Runner) -> None:
+    vpp_ready(seeded)
+    # Once users exist, viewers are read-only across every VPP
+    # mutating leaf, while reads and reports stay open to them.
+    ok(seeded, "user add ADMIN1 --name AdminOne --role admin", actor="ADMIN1")
+    ok(seeded, "user add VIEWER1 --name ViewerOne --role viewer", actor="ADMIN1")
+    status, payload, _ = seeded(
+        "vppportfolio",
+        "add",
+        "VPP-02",
+        "--site",
+        "SITE-01",
+        "--name",
+        "ViewerAgg",
+        "--market-zone",
+        "ZoneA",
+        "--kind",
+        "mixed",
+        "--target-capacity-kw",
+        "10",
+        "--max-capacity-kw",
+        "20",
+        "--response-time-seconds",
+        "30",
+        "--availability-target-percent",
+        "90",
+        actor="VIEWER1",
+    )
+    assert status == 1
+    assert payload["error"] == "viewer_read_only"  # type: ignore[index]
+    status, payload, _ = seeded("vppportfolio", "show", "VPP-01", actor="VIEWER1")
+    assert status == 0 and payload["vpp_portfolio"]["code"] == "VPP-01"  # type: ignore[index]
+    status, _, _ = seeded("vppportfolio", "report", actor="VIEWER1")
+    assert status == 0
+    # An operator who is not a registered user is refused too.
+    status, payload, _ = seeded("vppportfolio", "status", "VPP-01", "suspended", actor="ghost")
+    assert status == 1
+    assert payload["error"] == "unknown_actor"  # type: ignore[index]
+
+
+def test_list_filters_and_unknown_references(seeded: Runner) -> None:
+    vpp_ready(seeded)
+    vpp_add_portfolio(
+        seeded,
+        "VPP-02",
+        **{"--name": "SouthAgg", "--market-zone": "ZoneB", "--kind": "commercial"},
+    )
+    # Every list filter narrows to exactly its register slice.
+    listed = ok(seeded, "vppportfolio list --kind commercial")["vpp_portfolios"]
+    assert [p["code"] for p in listed] == ["VPP-02"]
+    listed = ok(seeded, "vppportfolio list --market-zone ZoneA")["vpp_portfolios"]
+    assert [p["code"] for p in listed] == ["VPP-01"]
+    listed = ok(seeded, "vppportfolio list --site SITE-01 --status draft")["vpp_portfolios"]
+    assert [p["code"] for p in listed] == ["VPP-02"]
+    listed = ok(seeded, "vppenrollment list --portfolio VPP-01")["vpp_enrollments"]
+    assert [e["code"] for e in listed] == ["ENR-01"]
+    # Unknown references are typed not-found errors, exit 1.
+    status, code = err_status(
+        seeded,
+        "vppenrollment add ENR-09 --portfolio VPP-99 --asset BAT-01"
+        " --contracted-power-kw 10 --starts-on 2026-01-01 --ends-on 2027-01-01",
+    )
+    assert status == 1 and code == "vpp_portfolio_not_found"
+    status, code = err_status(
+        seeded,
+        "vppenrollment add ENR-09 --portfolio VPP-01 --asset BAT-99"
+        " --contracted-power-kw 10 --starts-on 2026-01-01 --ends-on 2027-01-01",
+    )
+    assert status == 1 and code == "asset_not_found"
+    status, code = err_status(seeded, "vppdispatch show SIG-99")
+    assert status == 1 and code == "dispatch_signal_not_found"
+    status, code = err_status(seeded, "vppbid show BID-99")
+    assert status == 1 and code == "market_bid_not_found"
+    status, code = err_status(seeded, "vppbaseline show BASE-99")
+    assert status == 1 and code == "performance_baseline_not_found"
+    status, code = err_status(seeded, "vppsettlement show SET-99")
+    assert status == 1 and code == "vpp_settlement_not_found"
+    status, code = err_status(seeded, "vppavailability show AVL-99")
+    assert status == 1 and code == "availability_declaration_not_found"
+    # A report site filter naming no site is refused, not emptied.
+    status, _payload, _text = seeded("vppportfolio", "report", "--site", "SITE-99")
+    assert status == 1
+    # Duplicate portfolio codes conflict.
+    assert (
+        err(
+            seeded,
+            "vppportfolio add VPP-01 --site SITE-01 --name Again --market-zone ZoneA"
+            " --kind mixed --target-capacity-kw 10 --max-capacity-kw 20"
+            " --response-time-seconds 30 --availability-target-percent 90",
+        )
+        == "duplicate_code"
+    )

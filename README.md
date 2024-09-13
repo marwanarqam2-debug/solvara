@@ -90,6 +90,13 @@ trail in the same transaction as the change.
 - Performance reporting (capacity factor, availability, specific
   yield), JSON export/import, backup/restore, health, metrics, user
   roles, and a full audit trail.
+- Virtual power plant aggregation: portfolios under one market
+  zone, enrolled assets contracted inside their ratings, dispatch
+  signals and market bids bounded by active enrolled capacity,
+  performance baselines and availability declarations verified
+  second-person, and settlements priced from completed dispatch
+  energy, with portfolio, dispatch, market and availability
+  reporting that exits `1` on concern.
 
 ## Battery dispatch example
 

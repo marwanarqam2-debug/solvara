@@ -598,7 +598,8 @@ one live availability declaration per enrollment-day keep the
 counterfactual and the derating honest, both verified
 second-person. Settlements price delivered energy no higher than
 completed dispatch energy in the period, penalty no higher than
-gross, confirmed and settled as separate second-person steps. The
+gross, confirmed and settled as separate second-person steps, and availability
+reporting judges verified declarations against the target. The
 same round split migrations 51+ into `migrations_latest.py`
 (assembled tuple verified identical), second-life incidents and
 dispositions into `secondlife_outcomes.py` and module tests into

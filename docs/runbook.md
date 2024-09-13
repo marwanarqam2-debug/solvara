@@ -63,3 +63,23 @@ the tool is refused rather than downgraded.
 - A vulnerability can only be marked patched once no live device
   runs an affected version. If `vuln patched` refuses, the message
   names the devices still exposed.
+
+## Virtual power plant operations
+
+- `solvara --db fleet.db vppportfolio report` — exits `1` while an
+  active portfolio is below target capacity or has a failed
+  dispatch signal; check enrollment windows before dispatching.
+- `solvara --db fleet.db vppdispatch report` — performance against
+  each portfolio's availability target, failed signals, and open
+  signals past their dispatch day. Acknowledge or cancel stale
+  signals; never complete one with estimated delivery figures.
+- `solvara --db fleet.db vppavailability report` — verified
+  availability below target and declarations left unverified past
+  their day. Declare derating before the dispatch window, not
+  after a shortfall.
+- `solvara --db fleet.db vppbid report` — accepted bids past
+  delivery with no settled settlement, and settlements still open
+  past period end. Confirm settlements second-person after period
+  end; delivered energy is bounded by completed dispatch energy,
+  so a refusal there means the dispatch register is incomplete,
+  not that the settlement figure should be edited down silently.
