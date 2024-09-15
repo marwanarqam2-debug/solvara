@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from solvara import reconciliation, settlement_aging, settlements
+from solvara import reconciliation, settlement_aging, settlements, tariff_coverage
 from solvara.cli_common import (
     CODE_ARG,
     FROM_ARG,
@@ -15,6 +15,7 @@ from solvara.cli_common import (
     all_keys,
     arg,
     command_group,
+    lines_handler,
     list_handler,
     message_handler,
     show_handler,
@@ -158,6 +159,80 @@ def _settlement_aging(args: argparse.Namespace, store: Store) -> tuple[Payload, 
     return {"settlement_aging": report}, lines, 1 if report["attention_required"] else 0
 
 
+def _coverage_lines(report: Payload) -> list[str]:
+    rollup = report["rollup"]
+    lines = [
+        f"tariff coverage {report['from']}..{report['to']}:"
+        f" {rollup['covered_meter_count']}/{rollup['meter_count']} meters fully covered"
+        f" ({rollup['coverage_percent']}, {rollup['coverage_bp']} bp of demanded meter-time),"
+        f" {rollup['gap_count']} gaps, {rollup['overlap_count']} overlaps"
+        + (", ATTENTION REQUIRED" if report["attention_required"] else "")
+    ]
+    lines += table(
+        list(report["by_site_kind"]),
+        [
+            "site",
+            "kind",
+            ("meter_count", "meters"),
+            ("covered_meter_count", "covered"),
+            ("coverage_bp", "coverage bp"),
+            ("uncovered_seconds", "uncovered s"),
+            ("tariff_count", "tariffs"),
+        ],
+    )
+    lines += table(
+        list(report["meters"]),
+        [
+            "meter",
+            "site",
+            "kind",
+            "status",
+            ("coverage_bp", "coverage bp"),
+            ("uncovered_seconds", "uncovered s"),
+            "flags",
+        ],
+    )
+    lines += [
+        f"gap {gap['site']} {gap['kind']} {gap['starts_at']}..{gap['ends_at']}"
+        f" ({gap['hours']}h) meters {', '.join(gap['meters'])}"
+        for gap in report["gaps"]
+    ]
+    lines += [
+        f"overlap {overlap['site']} {overlap['kind']}"
+        f" {overlap['starts_at']}..{overlap['ends_at']} ({overlap['hours']}h)"
+        f" tariffs {', '.join(overlap['tariffs'])}"
+        for overlap in report["overlaps"]
+    ]
+    if rollup["uncovered_meters"]:
+        lines.append(f"uncovered meters: {', '.join(rollup['uncovered_meters'])}")
+    if rollup["sites_without_priced_meters"]:
+        lines.append(
+            "sites without priced meters: "
+            + ", ".join(rollup["sites_without_priced_meters"])
+        )
+    if rollup["tariffs_without_priced_meters"]:
+        lines.append(
+            "tariffs without priced meters: "
+            + ", ".join(rollup["tariffs_without_priced_meters"])
+        )
+    if rollup["invalid_tariffs"]:
+        lines.append(f"invalid tariffs: {', '.join(rollup['invalid_tariffs'])}")
+    return lines
+
+
+_tariff_coverage = lines_handler(
+    "coverage",
+    lambda a, s: tariff_coverage.tariff_coverage(
+        s,
+        start_text=a.from_at,
+        end_text=a.to_at,
+        site_code=a.site,
+        kind=a.kind,
+        include_retired=bool(a.include_retired),
+    ),
+    _coverage_lines,
+    "attention_required",
+)
 _tariff_list = list_handler(
     "tariffs",
     [
@@ -217,6 +292,18 @@ def register(sub: Any) -> None:
                 ),
             ),
             ("list", "list tariffs", _tariff_list, (arg("--site"),)),
+            (
+                "coverage",
+                "tariff coverage gaps and overlaps over a window",
+                _tariff_coverage,
+                (
+                    FROM_ARG,
+                    TO_ARG,
+                    arg("--site"),
+                    arg("--kind", choices=settlements.TARIFF_KINDS),
+                    arg("--include-retired", action="store_true"),
+                ),
+            ),
         ),
     )
     command_group(

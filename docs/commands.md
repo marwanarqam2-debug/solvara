@@ -470,6 +470,24 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
 - `tariff add CODE --site SITE --kind export|import --price-usd-per-kwh PRICE --valid-from TIMESTAMP [--valid-to TIMESTAMP]`
   — validity windows for one site/kind must not overlap.
 - `tariff list [--site SITE]`
+- `tariff coverage --from DATE --to DATE [--site SITE]
+  [--kind export|import] [--include-retired]` — read-only coverage of
+  the half-open window `[from, to)` (dates are midnight UTC, full
+  timestamps also parse) for the meters settlement pricing actually
+  prices: active export/import meters demand a tariff of their kind
+  at their site, from the later of the window start and their
+  installed date; retired meters demand nothing unless
+  `--include-retired`, and generation/charge/discharge meters never
+  demand one. Reports per-meter and per-site/kind covered and
+  uncovered seconds with time-weighted `coverage_bp` (the rollup is
+  covered over demanded meter-seconds), every gap segment with the
+  meters it leaves uncovered, the nearest tariff before and after
+  the window, sites without priced meters, and tariffs with no
+  priced meter. Overlapping validity — refused by `tariff add`, so
+  only import or direct edits produce it — is swept and named with
+  its tariff codes rather than assumed away, and a tariff whose
+  validity ends before it starts counts as invalid, not coverage.
+  Exits `1` while any meter is uncovered or any overlap exists.
 - `curtailment add CODE --site SITE --starts-at TIMESTAMP --ends-at TIMESTAMP --limit-kw KW [--reason TEXT]`
   — refused above the governing agreement ceiling, where it could
   never bind.
