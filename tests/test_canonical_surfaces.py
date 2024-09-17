@@ -83,7 +83,9 @@ consolidation cannot silently fork again:
   makes 117 registrars, 549 groups, 2,527 leaves. Recaptured for
   ``inspection aging``, ``contract horizon`` and ``fault aging``:
   each new read-only leaf in an existing group makes 117
-  registrars, 549 groups, 2,530 leaves.
+  registrars, 549 groups, 2,530 leaves. Recaptured for
+  ``asset age``, ``site headroom`` and ``tariff coverage``: 117
+  registrars, 549 groups, 2,533 leaves.
 """
 
 from __future__ import annotations
@@ -239,7 +241,7 @@ def test_every_command_group_registers_exactly_once() -> None:
         for action in group._actions:
             if isinstance(action, argparse._SubParsersAction):
                 leaves += len(action.choices)
-    assert leaves == 2530
+    assert leaves == 2533
 
 
 @pytest.mark.parametrize(
