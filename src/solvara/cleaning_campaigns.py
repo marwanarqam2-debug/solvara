@@ -368,16 +368,11 @@ def _completion_extra(
         "cost": cost_cents,
         "recovered_energy_kwh": recovered_energy_wh,
     }
-    missing = [name for name, value in actuals.items() if value is None]
-    if missing:
-        raise errors.ValidationError(
-            f"completing a campaign records its actuals; missing {', '.join(missing)}",
-            code="actuals_required",
-        )
-    assert cleaned_area_milli_ha is not None  # noqa: S101 - checked above
-    assert water_used_milli_l is not None  # noqa: S101
-    assert cost_cents is not None  # noqa: S101
-    assert recovered_energy_wh is not None  # noqa: S101
+    present = validate.require_actuals("completing a campaign records its actuals", actuals)
+    cleaned_area_milli_ha = present["cleaned_area_ha"]
+    water_used_milli_l = present["water_used_l"]
+    cost_cents = present["cost"]
+    recovered_energy_wh = present["recovered_energy_kwh"]
     require_positive(cleaned_area_milli_ha, "cleaned_area_ha")
     require_non_negative(water_used_milli_l, "water_used_l")
     require_non_negative(cost_cents, "cost")

@@ -361,6 +361,7 @@ def set_claim_status(
 ) -> Payload:
     target = validate.require_choice(status, CLAIM_STATUSES, "status")
     day = day_or_today(on, "on")
+    amount = 0
     if target in ("approved", "settled"):
         if amount_cents is None:
             raise errors.ValidationError(
@@ -368,6 +369,7 @@ def set_claim_status(
                 code="claim_amount_required",
             )
         require_non_negative(amount_cents, "amount")
+        amount = amount_cents
     elif amount_cents is not None:
         raise errors.ValidationError(
             "an amount is recorded on approval or settlement only",
@@ -395,33 +397,31 @@ def set_claim_status(
                     code="decided_before_reported",
                 )
         if target == "approved":
-            assert amount_cents is not None  # noqa: S101 - checked above
-            if amount_cents > int(row["claimed_cents"]):
+            if amount > int(row["claimed_cents"]):
                 raise errors.ValidationError(
                     "approved amount exceeds the claim; refused, not clamped",
                     code="approved_past_claimed",
                 )
             extra = {
-                "approved_cents": amount_cents,
+                "approved_cents": amount,
                 "decided_by": actor,
                 "decided_on": day,
             }
         if target == "rejected":
             extra = {"decided_by": actor, "decided_on": day}
         if target == "settled":
-            assert amount_cents is not None  # noqa: S101 - checked above
-            if amount_cents > int(row["approved_cents"] or 0):
+            if amount > int(row["approved_cents"] or 0):
                 raise errors.ValidationError(
                     "settled amount exceeds the approval; refused, not clamped",
                     code="settled_past_approved",
                 )
             settled = _settled_cents(store, row["warranty_id"])
-            if settled + amount_cents > int(row["warranty_limit_cents"]):
+            if settled + amount > int(row["warranty_limit_cents"]):
                 raise errors.ConflictError(
                     "settlement would exceed the warranty limit",
                     code="settled_past_limit",
                 )
-            extra = {"settled_cents": amount_cents}
+            extra = {"settled_cents": amount}
         entity.apply_status_change(
             store,
             actor,

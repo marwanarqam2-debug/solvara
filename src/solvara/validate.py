@@ -86,3 +86,15 @@ def choice_filter(choices: tuple[str, ...], field: str) -> FilterValidator:
 def name_filter(field: str, *, max_len: int = 160) -> FilterValidator:
     """Validator for an optional name filter in a declarative listing."""
     return lambda text: require_name(text, field, max_len=max_len) if text is not None else None
+
+
+def require_actuals(subject: str, actuals: dict[str, int | None]) -> dict[str, int]:
+    """Completion actuals, all present or refused whole as one error.
+
+    Returns the same mapping narrowed to ``int`` so callers need no
+    assert to satisfy the type checker after the missing check.
+    """
+    missing = [name for name, value in actuals.items() if value is None]
+    if missing:
+        raise ValidationError(f"{subject}; missing {', '.join(missing)}", code="actuals_required")
+    return {name: value for name, value in actuals.items() if value is not None}
