@@ -207,13 +207,11 @@ def _coverage_lines(report: Payload) -> list[str]:
         lines.append(f"uncovered meters: {', '.join(rollup['uncovered_meters'])}")
     if rollup["sites_without_priced_meters"]:
         lines.append(
-            "sites without priced meters: "
-            + ", ".join(rollup["sites_without_priced_meters"])
+            "sites without priced meters: " + ", ".join(rollup["sites_without_priced_meters"])
         )
     if rollup["tariffs_without_priced_meters"]:
         lines.append(
-            "tariffs without priced meters: "
-            + ", ".join(rollup["tariffs_without_priced_meters"])
+            "tariffs without priced meters: " + ", ".join(rollup["tariffs_without_priced_meters"])
         )
     if rollup["invalid_tariffs"]:
         lines.append(f"invalid tariffs: {', '.join(rollup['invalid_tariffs'])}")

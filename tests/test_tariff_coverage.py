@@ -20,9 +20,7 @@ FROM, TO = "2026-01-01", "2026-02-01"  # 31 whole days, half-open
 DAY = 86_400
 
 
-def coverage(
-    run: Runner, *extra: str, start: str = FROM, end: str = TO
-) -> tuple[int, dict, str]:  # type: ignore[type-arg]
+def coverage(run: Runner, *extra: str, start: str = FROM, end: str = TO) -> tuple[int, dict, str]:  # type: ignore[type-arg]
     status, payload, text = run("tariff", "coverage", "--from", start, "--to", end, *extra)
     report = payload["coverage"] if isinstance(payload, dict) and "coverage" in payload else {}
     return status, report, text
@@ -63,8 +61,15 @@ def tariff(
 
 def second_site(run: Runner, code: str = "SITE-02") -> None:
     status, payload, _ = run(
-        "site", "add", code, "--name", "SouthField", "--kind", "wind",
-        "--grid-limit-kw", "500",
+        "site",
+        "add",
+        code,
+        "--name",
+        "SouthField",
+        "--kind",
+        "wind",
+        "--grid-limit-kw",
+        "500",
     )
     assert status == 0, payload
 
@@ -75,8 +80,7 @@ def entry(report: dict, code: str = "M-EXP-01") -> dict:  # type: ignore[type-ar
 
 def group(report: dict, site: str = "SITE-01", kind: str = "export") -> dict:  # type: ignore[type-arg]
     return next(
-        item for item in report["by_site_kind"]
-        if item["site"] == site and item["kind"] == kind
+        item for item in report["by_site_kind"] if item["site"] == site and item["kind"] == kind
     )
 
 
@@ -349,13 +353,10 @@ def test_tariff_starting_exactly_at_window_end_does_not_cover(
 
 def test_nearest_neighbours_among_many(seeded: Runner) -> None:
     meter(seeded)
-    tariff(seeded, "T-OLD-01", valid_from="2025-01-01T00:00:00Z",
-           valid_to="2025-06-01T00:00:00Z")
-    tariff(seeded, "T-OLD-02", valid_from="2025-06-01T00:00:00Z",
-           valid_to="2025-12-15T00:00:00Z")
+    tariff(seeded, "T-OLD-01", valid_from="2025-01-01T00:00:00Z", valid_to="2025-06-01T00:00:00Z")
+    tariff(seeded, "T-OLD-02", valid_from="2025-06-01T00:00:00Z", valid_to="2025-12-15T00:00:00Z")
     tariff(seeded, "T-NEW-02", valid_from="2026-06-01T00:00:00Z")
-    tariff(seeded, "T-NEW-01", valid_from="2026-03-01T00:00:00Z",
-           valid_to="2026-06-01T00:00:00Z")
+    tariff(seeded, "T-NEW-01", valid_from="2026-03-01T00:00:00Z", valid_to="2026-06-01T00:00:00Z")
     status, report, _ = coverage(seeded)
     assert status == 1
     assert group(report)["previous_tariff"]["code"] == "T-OLD-02"
@@ -599,9 +600,7 @@ def test_gap_affected_meters_respect_install_dates(seeded: Runner) -> None:
     assert second["flags"] == ["uncovered", "no_tariff"]
 
 
-def test_overlap_is_reported_and_fails_even_when_covered(
-    seeded: Runner, db_path: Path
-) -> None:
+def test_overlap_is_reported_and_fails_even_when_covered(seeded: Runner, db_path: Path) -> None:
     meter(seeded)
     tariff(seeded, "T-EXP-01")
     insert_tariff(db_path, "T-EXP-02", "2026-01-11T00:00:00Z", "2026-01-21T00:00:00Z")
@@ -634,18 +633,14 @@ def test_overlap_is_reported_and_fails_even_when_covered(
     assert group(report)["overlaps"][0]["tariffs"] == ["T-EXP-01", "T-EXP-02"]
 
 
-def test_overlap_segments_split_when_code_set_changes(
-    seeded: Runner, db_path: Path
-) -> None:
+def test_overlap_segments_split_when_code_set_changes(seeded: Runner, db_path: Path) -> None:
     meter(seeded)
     tariff(seeded, "T-EXP-01")
     insert_tariff(db_path, "T-EXP-02", "2026-01-06T00:00:00Z", "2026-01-16T00:00:00Z")
     insert_tariff(db_path, "T-EXP-03", "2026-01-11T00:00:00Z", "2026-01-21T00:00:00Z")
     status, report, _ = coverage(seeded)
     assert status == 1
-    assert [
-        (o["starts_at"], o["ends_at"], o["tariffs"]) for o in report["overlaps"]
-    ] == [
+    assert [(o["starts_at"], o["ends_at"], o["tariffs"]) for o in report["overlaps"]] == [
         ("2026-01-06T00:00:00Z", "2026-01-11T00:00:00Z", ["T-EXP-01", "T-EXP-02"]),
         (
             "2026-01-11T00:00:00Z",
@@ -669,12 +664,9 @@ def test_overlap_clipped_at_window_bounds(seeded: Runner, db_path: Path) -> None
     assert report["overlaps"][0]["seconds"] == 31 * DAY
 
 
-def test_overlap_outside_window_is_not_reported(
-    seeded: Runner, db_path: Path
-) -> None:
+def test_overlap_outside_window_is_not_reported(seeded: Runner, db_path: Path) -> None:
     meter(seeded)
-    tariff(seeded, "T-EXP-01", valid_from="2025-01-01T00:00:00Z",
-           valid_to="2026-01-01T00:00:00Z")
+    tariff(seeded, "T-EXP-01", valid_from="2025-01-01T00:00:00Z", valid_to="2026-01-01T00:00:00Z")
     insert_tariff(db_path, "T-EXP-02", "2025-06-01T00:00:00Z", "2026-01-01T00:00:00Z")
     tariff(seeded, "T-EXP-03", valid_from="2026-01-01T00:00:00Z", price="0.12")
     status, report, _ = coverage(seeded)
@@ -743,9 +735,7 @@ def test_retired_only_meter_makes_tariff_orphan_until_included(
 def test_timestamp_bounds_partial_day(seeded: Runner) -> None:
     meter(seeded)
     tariff(seeded, valid_from="2026-01-02T00:00:00Z")
-    status, report, _ = coverage(
-        seeded, start="2026-01-01T12:00:00Z", end="2026-01-02T12:00:00Z"
-    )
+    status, report, _ = coverage(seeded, start="2026-01-01T12:00:00Z", end="2026-01-02T12:00:00Z")
     assert status == 1
     assert report["window_seconds"] == DAY
     assert entry(report)["uncovered_seconds"] == 12 * 3600
@@ -784,8 +774,13 @@ def test_coverage_bp_rounding(seeded: Runner) -> None:
     status, report, _ = coverage(seeded, start="2026-01-01", end="2026-01-04")
     assert status == 1
     assert entry(report)["coverage_bp"] == 3333  # one of three days
-    tariff(seeded, "T-EXP-02", valid_from="2026-01-03T00:00:00Z",
-           valid_to="2026-01-04T00:00:00Z", price="0.12")
+    tariff(
+        seeded,
+        "T-EXP-02",
+        valid_from="2026-01-03T00:00:00Z",
+        valid_to="2026-01-04T00:00:00Z",
+        price="0.12",
+    )
     status, report, _ = coverage(seeded, start="2026-01-01", end="2026-01-04")
     assert entry(report)["coverage_bp"] == 6667  # two of three days
 
@@ -804,8 +799,7 @@ def test_leap_february_and_year_boundary(seeded: Runner) -> None:
 
 def test_longest_gap_and_gap_totals(seeded: Runner) -> None:
     meter(seeded)
-    tariff(seeded, "T-EXP-01", valid_from="2026-01-06T00:00:00Z",
-           valid_to="2026-01-11T00:00:00Z")
+    tariff(seeded, "T-EXP-01", valid_from="2026-01-06T00:00:00Z", valid_to="2026-01-11T00:00:00Z")
     tariff(seeded, "T-EXP-02", valid_from="2026-01-21T00:00:00Z", price="0.12")
     status, report, _ = coverage(seeded)
     assert status == 1
@@ -822,8 +816,7 @@ def test_worst_meter_is_lowest_coverage_then_code(seeded: Runner) -> None:
     meter(seeded, "M-EXP-02", "export", "SITE-02")
     meter(seeded, "M-EXP-01", "export", "SITE-01")
     meter(seeded, "M-IMP-01", "import", "SITE-01")
-    tariff(seeded, "T-EXP-01", "export", site="SITE-01",
-           valid_from="2026-01-16T00:00:00Z")
+    tariff(seeded, "T-EXP-01", "export", site="SITE-01", valid_from="2026-01-16T00:00:00Z")
     status, report, _ = coverage(seeded)
     assert status == 1
     # M-EXP-02 and M-IMP-01 are both at 0 bp; the lower code wins.
@@ -896,9 +889,7 @@ def test_bad_site_code_is_validation_error(seeded: Runner) -> None:
 def test_text_output_covered(seeded: Runner) -> None:
     meter(seeded)
     tariff(seeded)
-    status, _, text = seeded(
-        "tariff", "coverage", "--from", FROM, "--to", TO, as_json=False
-    )
+    status, _, text = seeded("tariff", "coverage", "--from", FROM, "--to", TO, as_json=False)
     assert status == 0
     assert "tariff coverage 2026-01-01T00:00:00Z..2026-02-01T00:00:00Z" in text
     assert "1/1 meters fully covered" in text
@@ -911,9 +902,7 @@ def test_text_output_covered(seeded: Runner) -> None:
 def test_text_output_uncovered(seeded: Runner) -> None:
     meter(seeded)
     tariff(seeded, valid_from="2026-01-16T00:00:00Z")
-    status, _, text = seeded(
-        "tariff", "coverage", "--from", FROM, "--to", TO, as_json=False
-    )
+    status, _, text = seeded("tariff", "coverage", "--from", FROM, "--to", TO, as_json=False)
     assert status == 1
     assert "0/1 meters fully covered" in text
     assert "ATTENTION REQUIRED" in text
@@ -930,11 +919,10 @@ def test_text_output_overlap_and_orphans(seeded: Runner, db_path: Path) -> None:
     tariff(seeded, "T-EXP-01", "export")
     tariff(seeded, "T-IMP-01", "import", price="0.20")
     insert_tariff(db_path, "T-EXP-02", "2026-01-11T00:00:00Z", "2026-01-21T00:00:00Z")
-    insert_tariff(db_path, "T-BAD-01", "2026-01-21T00:00:00Z", "2026-01-11T00:00:00Z",
-                  kind="import")
-    status, _, text = seeded(
-        "tariff", "coverage", "--from", FROM, "--to", TO, as_json=False
+    insert_tariff(
+        db_path, "T-BAD-01", "2026-01-21T00:00:00Z", "2026-01-11T00:00:00Z", kind="import"
     )
+    status, _, text = seeded("tariff", "coverage", "--from", FROM, "--to", TO, as_json=False)
     assert status == 1
     assert (
         "overlap SITE-01 export 2026-01-11T00:00:00Z..2026-01-21T00:00:00Z"
@@ -1053,8 +1041,7 @@ def test_rollup_weights_by_demanded_meter_time(seeded: Runner) -> None:
     # gives 1/32, not the 50% a per-meter average would claim.
     meter(seeded, "M-EXP-01", "export")
     meter(seeded, "M-IMP-01", "import", "SITE-01", "--installed-on", "2026-01-31")
-    tariff(seeded, "T-IMP-01", "import", valid_from="2026-01-31T00:00:00Z",
-           price="0.20")
+    tariff(seeded, "T-IMP-01", "import", valid_from="2026-01-31T00:00:00Z", price="0.20")
     status, report, _ = coverage(seeded)
     assert status == 1
     rollup = report["rollup"]

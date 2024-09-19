@@ -59,13 +59,18 @@ def _site_entry(site: Row, groups: list[Row], warn_bp: int) -> Payload:
         count, watts = int(row["n"]), int(row["watts"] or 0)
         status, kind = str(row["status"]), str(row["kind"])
         for bucket, key, amount in (
-            (by_status[status], "assets", count), (by_status[status], "rated_w", watts),
+            (by_status[status], "assets", count),
+            (by_status[status], "rated_w", watts),
             (by_status[status], "capacity_wh", int(row["wh"] or 0)),
-            (by_kind[kind], "assets", count), (by_kind[kind], "rated_w", watts),
+            (by_kind[kind], "assets", count),
+            (by_kind[kind], "rated_w", watts),
             (by_kind[kind], "operating_w", watts if status == "operating" else 0),
             (by_kind[kind], "planned_w", watts if status == "planned" else 0),
-            (by_kind[kind], "pipeline_w",
-             watts if status == "planned" or status in _INSTALLED_NOT_OPERATING else 0),
+            (
+                by_kind[kind],
+                "pipeline_w",
+                watts if status == "planned" or status in _INSTALLED_NOT_OPERATING else 0,
+            ),
         ):
             bucket[key] = int(bucket[key]) + amount
 
@@ -108,36 +113,53 @@ def _site_entry(site: Row, groups: list[Row], warn_bp: int) -> Payload:
         if hit
     ]
     return {
-        "site": site["code"], "name": site["name"], "kind": site["kind"], "status": site["status"],
-        "grid_limit_w": limit_w, "grid_limit_kw": _kw(limit_w),
-        "operating_rated_w": operating_w, "operating_rated_kw": _kw(operating_w),
-        "installed_rated_w": installed_w, "installed_rated_kw": _kw(installed_w),
-        "planned_rated_w": planned_w, "planned_rated_kw": _kw(planned_w),
+        "site": site["code"],
+        "name": site["name"],
+        "kind": site["kind"],
+        "status": site["status"],
+        "grid_limit_w": limit_w,
+        "grid_limit_kw": _kw(limit_w),
+        "operating_rated_w": operating_w,
+        "operating_rated_kw": _kw(operating_w),
+        "installed_rated_w": installed_w,
+        "installed_rated_kw": _kw(installed_w),
+        "planned_rated_w": planned_w,
+        "planned_rated_kw": _kw(planned_w),
         "installed_not_operating_w": installed_not_operating_w,
-        "pipeline_rated_w": pipeline_w, "pipeline_rated_kw": _kw(pipeline_w),
-        "projected_rated_w": projected_w, "projected_rated_kw": _kw(projected_w),
+        "pipeline_rated_w": pipeline_w,
+        "pipeline_rated_kw": _kw(pipeline_w),
+        "projected_rated_w": projected_w,
+        "projected_rated_kw": _kw(projected_w),
         "decommissioned_rated_w": watts_of("decommissioned"),
         "total_rated_w": watts_of(*ASSET_STATUSES),
-        "headroom_w": headroom_w, "headroom_kw": _kw(headroom_w),
-        "headroom_bp": headroom_bp, "headroom_percent": format_bp(headroom_bp),
+        "headroom_w": headroom_w,
+        "headroom_kw": _kw(headroom_w),
+        "headroom_bp": headroom_bp,
+        "headroom_percent": format_bp(headroom_bp),
         "utilisation_bp": ratio_bp(operating_w, limit_w) if limited else None,
         "excess_w": operating_w - limit_w if over else 0,
         "pipeline_headroom_w": pipeline_headroom_w,
         "pipeline_headroom_kw": _kw(pipeline_headroom_w),
         "pipeline_headroom_bp": pipeline_headroom_bp,
         "projected_utilisation_bp": ratio_bp(projected_w, limit_w) if limited else None,
-        "state": state, "band": _band(headroom_bp),
-        "over_limit": over, "near_limit": near, "below_warn_headroom": below_warn,
+        "state": state,
+        "band": _band(headroom_bp),
+        "over_limit": over,
+        "near_limit": near,
+        "below_warn_headroom": below_warn,
         "no_grid_limit": not limited,
         "pipeline_would_exceed": pipeline_exceed,
         "pipeline_below_warn": pipeline_below_warn,
-        "assets": count_of(*ASSET_STATUSES), "operating_assets": count_of("operating"),
+        "assets": count_of(*ASSET_STATUSES),
+        "operating_assets": count_of("operating"),
         "planned_assets": count_of("planned"),
         "pipeline_assets": count_of("planned", *_INSTALLED_NOT_OPERATING),
         "operating_capacity_wh": int(by_status["operating"]["capacity_wh"]),
         "planned_capacity_wh": int(by_status["planned"]["capacity_wh"]),
-        "by_asset_status": by_status, "by_asset_kind": by_kind,
-        "flags": flags, "attention_required": below_warn,
+        "by_asset_status": by_status,
+        "by_asset_kind": by_kind,
+        "flags": flags,
+        "attention_required": below_warn,
     }
 
 
@@ -155,9 +177,11 @@ def _subtotal(entries: list[Payload]) -> Payload:
     projected_w = total("projected_rated_w", limited)
     headroom_bps = [int(entry["headroom_bp"]) for entry in limited]
     return {
-        "sites": len(entries), "limited_sites": len(limited),
+        "sites": len(entries),
+        "limited_sites": len(limited),
         "no_grid_limit_sites": len(entries) - len(limited),
-        "grid_limit_w": limit_w, "grid_limit_kw": _kw(limit_w),
+        "grid_limit_w": limit_w,
+        "grid_limit_kw": _kw(limit_w),
         "operating_rated_w": total("operating_rated_w"),
         "operating_rated_kw": _kw(total("operating_rated_w")),
         "limited_operating_rated_w": limited_operating_w,
@@ -177,9 +201,11 @@ def _subtotal(entries: list[Payload]) -> Payload:
         "over_limit_sites": sum(1 for e in entries if e["over_limit"]),
         "near_limit_sites": sum(1 for e in entries if e["near_limit"]),
         "pipeline_exceed_sites": sum(1 for entry in entries if entry["pipeline_would_exceed"]),
-        "assets": total("assets"), "operating_assets": total("operating_assets"),
+        "assets": total("assets"),
+        "operating_assets": total("operating_assets"),
         "planned_assets": total("planned_assets"),
-        "mean_headroom_bp": mean_int(headroom_bps), "median_headroom_bp": median_int(headroom_bps),
+        "mean_headroom_bp": mean_int(headroom_bps),
+        "median_headroom_bp": median_int(headroom_bps),
         "min_headroom_bp": min(headroom_bps) if headroom_bps else None,
         "max_headroom_bp": max(headroom_bps) if headroom_bps else None,
     }
@@ -190,11 +216,13 @@ def headroom_report(
 ) -> Payload:
     """Grid headroom snapshot; an unknown ``site_code`` errors, never
     an empty report, and unscoped every site appears, tightest first."""
-    warn_bp = require_bp(warn_bp, "warn_bp", code="bad_threshold",
-                         message="warn_bp must be 0..10000 bp")
+    warn_bp = require_bp(
+        warn_bp, "warn_bp", code="bad_threshold", message="warn_bp must be 0..10000 bp"
+    )
     site_code = validate.optional_code(site_code, "site")
     site_rows = store.fetch_all(
-        "SELECT * FROM sites WHERE (? IS NULL OR code = ?) ORDER BY code", (site_code, site_code))
+        "SELECT * FROM sites WHERE (? IS NULL OR code = ?) ORDER BY code", (site_code, site_code)
+    )
     if site_code is not None and not site_rows:
         raise NotFoundError(f"site not found: {site_code}", code="site_not_found")
     group_rows = store.fetch_all(
@@ -228,21 +256,34 @@ def headroom_report(
     rollup = _subtotal(entries)
     rollup.update(
         {
-            "bands": {band: sum(1 for entry in entries if entry["band"] == band)
-                      for band in _BANDS},
+            "bands": {
+                band: sum(1 for entry in entries if entry["band"] == band) for band in _BANDS
+            },
             "tightest_site": (
-                {"site": tightest["site"], "headroom_bp": tightest["headroom_bp"],
-                 "headroom_w": tightest["headroom_w"]} if tightest else None
+                {
+                    "site": tightest["site"],
+                    "headroom_bp": tightest["headroom_bp"],
+                    "headroom_w": tightest["headroom_w"],
+                }
+                if tightest
+                else None
             ),
             "loosest_site": (
-                {"site": loosest["site"], "headroom_bp": loosest["headroom_bp"],
-                 "headroom_w": loosest["headroom_w"]} if loosest else None
+                {
+                    "site": loosest["site"],
+                    "headroom_bp": loosest["headroom_bp"],
+                    "headroom_w": loosest["headroom_w"],
+                }
+                if loosest
+                else None
             ),
             "attention_required": attention,
         }
     )
     return {
-        "site": site_code, "warn_bp": warn_bp, "warn_percent": format_bp(warn_bp),
+        "site": site_code,
+        "warn_bp": warn_bp,
+        "warn_percent": format_bp(warn_bp),
         "rules": {
             "limit": "static sites.grid_limit_w, not the effective agreement ceiling",
             "operating": "assets in operating status (site capacity definition)",
@@ -261,10 +302,10 @@ def headroom_report(
         "attention_sites": codes("attention_required"),
         "no_grid_limit_sites": codes("no_grid_limit"),
         "pipeline_exceed_sites": codes("pipeline_would_exceed"),
-        "by_site_status": {s: _subtotal([e for e in entries if e["status"] == s])
-                           for s in SITE_STATUSES},
-        "by_site_kind": {k: _subtotal([e for e in entries if e["kind"] == k])
-                         for k in SITE_KINDS},
+        "by_site_status": {
+            s: _subtotal([e for e in entries if e["status"] == s]) for s in SITE_STATUSES
+        },
+        "by_site_kind": {k: _subtotal([e for e in entries if e["kind"] == k]) for k in SITE_KINDS},
         "rollup": rollup,
         "attention_required": attention,
     }

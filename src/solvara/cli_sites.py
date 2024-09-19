@@ -75,10 +75,16 @@ def _headroom_lines(report: Payload) -> list[str]:
     lines += table(
         list(report["sites"]),
         [
-            "site", "kind", "status", ("grid_limit_kw", "limit kW"),
-            ("operating_rated_kw", "operating kW"), ("pipeline_rated_kw", "pipeline kW"),
-            ("headroom_kw", "headroom kW"), ("headroom_bp", "headroom bp"),
-            ("utilisation_bp", "util bp"), "state",
+            "site",
+            "kind",
+            "status",
+            ("grid_limit_kw", "limit kW"),
+            ("operating_rated_kw", "operating kW"),
+            ("pipeline_rated_kw", "pipeline kW"),
+            ("headroom_kw", "headroom kW"),
+            ("headroom_bp", "headroom bp"),
+            ("utilisation_bp", "util bp"),
+            "state",
         ],
     )
     for entry in report["sites"]:
@@ -169,8 +175,7 @@ def register(sub: Any) -> None:
                     "--warn-bp",
                     type=int,
                     default=site_headroom.DEFAULT_WARN_BP,
-                    help="fail when headroom is below this many bp of the"
-                    " limit (default 1000)",
+                    help="fail when headroom is below this many bp of the" " limit (default 1000)",
                 ),
             ),
         ),

@@ -37,12 +37,17 @@ def entry(report: dict, code: str) -> dict:  # type: ignore[type-arg]
     return next(row for row in report["sites"] if row["site"] == code)
 
 
-def add_site(
-    run: Runner, code: str, limit_kw: str = "1000", kind: str = "hybrid"
-) -> None:
+def add_site(run: Runner, code: str, limit_kw: str = "1000", kind: str = "hybrid") -> None:
     status, payload, _ = run(
-        "site", "add", code, "--name", f"{code} name", "--kind", kind,
-        "--grid-limit-kw", limit_kw,
+        "site",
+        "add",
+        code,
+        "--name",
+        f"{code} name",
+        "--kind",
+        kind,
+        "--grid-limit-kw",
+        limit_kw,
     )
     assert status == 0, payload
 
@@ -58,8 +63,17 @@ def add_asset(
     capacity_kwh: str | None = None,
 ) -> None:
     argv = [
-        "asset", "add", code, "--site", site, "--kind", kind,
-        "--name", code, "--rated-kw", kw,
+        "asset",
+        "add",
+        code,
+        "--site",
+        site,
+        "--kind",
+        kind,
+        "--name",
+        code,
+        "--rated-kw",
+        kw,
     ]
     if capacity_kwh is not None:
         argv += ["--capacity-kwh", capacity_kwh]
@@ -112,7 +126,11 @@ def test_empty_fleet_is_a_clean_zero_report(run: Runner) -> None:
     assert rollup["loosest_site"] is None
     assert set(rollup["bands"].values()) == {0}
     assert set(report["by_site_status"]) == {
-        "planned", "commissioning", "operating", "suspended", "decommissioned"
+        "planned",
+        "commissioning",
+        "operating",
+        "suspended",
+        "decommissioned",
     }
     assert set(report["by_site_kind"]) == {"solar", "wind", "hybrid", "storage"}
     assert all(group["sites"] == 0 for group in report["by_site_status"].values())
@@ -170,14 +188,18 @@ def test_seeded_site_headroom(seeded: Runner) -> None:
     assert row["by_asset_kind"]["battery"]["operating_w"] == 250_000
     assert row["by_asset_kind"]["wind_turbine"]["assets"] == 0
     assert row["by_asset_status"]["operating"] == {
-        "assets": 2, "rated_w": 750_000, "capacity_wh": 1_000_000
+        "assets": 2,
+        "rated_w": 750_000,
+        "capacity_wh": 1_000_000,
     }
     rollup = report["rollup"]
     assert rollup["sites"] == 1
     assert rollup["headroom_w"] == 250_000
     assert rollup["headroom_bp"] == 2500
     assert rollup["tightest_site"] == {
-        "site": "SITE-01", "headroom_bp": 2500, "headroom_w": 250_000
+        "site": "SITE-01",
+        "headroom_bp": 2500,
+        "headroom_w": 250_000,
     }
     assert rollup["loosest_site"] == rollup["tightest_site"]
     assert report["attention_required"] is False
@@ -463,8 +485,12 @@ def test_pipeline_counts_every_non_operating_live_status(run: Runner) -> None:
     assert row["planned_assets"] == 1
     assert row["pipeline_assets"] == 5
     for asset_status, watts in (
-        ("operating", 500_000), ("installed", 100_000), ("maintenance", 50_000),
-        ("faulted", 25_000), ("curtailed", 25_000), ("planned", 100_000),
+        ("operating", 500_000),
+        ("installed", 100_000),
+        ("maintenance", 50_000),
+        ("faulted", 25_000),
+        ("curtailed", 25_000),
+        ("planned", 100_000),
         ("decommissioned", 999_000),
     ):
         assert row["by_asset_status"][asset_status]["rated_w"] == watts
@@ -509,16 +535,18 @@ def test_pipeline_by_asset_kind(run: Runner) -> None:
     add_asset(run, "PV-PL", "PIPE-01", "100", kind="solar_array", status="planned")
     add_asset(run, "WT-OP", "PIPE-01", "300", kind="wind_turbine")
     add_asset(run, "WT-IN", "PIPE-01", "50", kind="wind_turbine", status="installed")
-    add_asset(run, "BAT-PL", "PIPE-01", "200", kind="battery",
-              status="planned", capacity_kwh="800")
+    add_asset(run, "BAT-PL", "PIPE-01", "200", kind="battery", status="planned", capacity_kwh="800")
     add_asset(run, "INV-OP", "PIPE-01", "100", kind="inverter")
     status, report, _ = headroom(run)
     assert status == 0
     row = entry(report, "PIPE-01")
     kinds = row["by_asset_kind"]
     assert kinds["solar_array"] == {
-        "assets": 2, "rated_w": 500_000, "operating_w": 400_000,
-        "planned_w": 100_000, "pipeline_w": 100_000,
+        "assets": 2,
+        "rated_w": 500_000,
+        "operating_w": 400_000,
+        "planned_w": 100_000,
+        "pipeline_w": 100_000,
     }
     assert kinds["wind_turbine"]["operating_w"] == 300_000
     assert kinds["wind_turbine"]["planned_w"] == 0
@@ -563,7 +591,13 @@ def test_sites_sorted_tightest_first_no_limit_last(run: Runner) -> None:
     status, report, _ = headroom(run)
     assert status == 1
     assert [row["site"] for row in report["sites"]] == [
-        "OVER-01", "TIGHT-01", "MID-A", "MID-B", "ROOMY-01", "ALIM-00", "NOLIM-01",
+        "OVER-01",
+        "TIGHT-01",
+        "MID-A",
+        "MID-B",
+        "ROOMY-01",
+        "ALIM-00",
+        "NOLIM-01",
     ]
     assert report["over_limit_sites"] == ["OVER-01"]
     assert report["near_limit_sites"] == ["TIGHT-01"]
@@ -605,14 +639,22 @@ def test_fleet_rollup_net_gross_and_bp_stats(run: Runner) -> None:
     assert rollup["min_headroom_bp"] == -1000
     assert rollup["max_headroom_bp"] == 9000
     assert rollup["tightest_site"] == {
-        "site": "OVER-01", "headroom_bp": -1000, "headroom_w": -100_000
+        "site": "OVER-01",
+        "headroom_bp": -1000,
+        "headroom_w": -100_000,
     }
     assert rollup["loosest_site"] == {
-        "site": "ROOMY-01", "headroom_bp": 9000, "headroom_w": 900_000
+        "site": "ROOMY-01",
+        "headroom_bp": 9000,
+        "headroom_w": 900_000,
     }
     assert rollup["bands"] == {
-        "over_limit": 1, "0_1000": 0, "1000_2500": 0,
-        "2500_5000": 0, "5000_plus": 2, "no_grid_limit": 0,
+        "over_limit": 1,
+        "0_1000": 0,
+        "1000_2500": 0,
+        "2500_5000": 0,
+        "5000_plus": 2,
+        "no_grid_limit": 0,
     }
 
 
@@ -637,8 +679,7 @@ def test_by_site_status_and_kind_subtotals(run: Runner) -> None:
     add_asset(run, "WT-01", "WND-01", "500", kind="wind_turbine")
     site_status(run, "WND-01", "commissioning", "operating", "suspended")
     add_site(run, "STO-01", "500", kind="storage")
-    add_asset(run, "BAT-01", "STO-01", "100", kind="battery",
-              status="planned", capacity_kwh="400")
+    add_asset(run, "BAT-01", "STO-01", "100", kind="battery", status="planned", capacity_kwh="400")
     add_site(run, "HYB-01", "800", kind="hybrid")
     status, report, _ = headroom(run)
     assert status == 0
@@ -743,9 +784,7 @@ def test_unknown_flag_is_an_argparse_error(run: Runner) -> None:
         run("site", "headroom", "--bogus")
 
 
-def test_help_names_the_flags(
-    db_path: object, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_help_names_the_flags(db_path: object, capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as excinfo:
         main(["--db", str(db_path), "site", "headroom", "--help"])
     assert excinfo.value.code == 0
@@ -795,8 +834,7 @@ def test_fractional_kw_formatting(run: Runner) -> None:
 def test_battery_capacity_wh_operating_and_planned(run: Runner) -> None:
     add_site(run, "STO-01", "1000", kind="storage")
     add_asset(run, "BAT-OP", "STO-01", "200", kind="battery", capacity_kwh="800")
-    add_asset(run, "BAT-PL", "STO-01", "100", kind="battery",
-              status="planned", capacity_kwh="400")
+    add_asset(run, "BAT-PL", "STO-01", "100", kind="battery", status="planned", capacity_kwh="400")
     status, report, _ = headroom(run)
     assert status == 0
     row = entry(report, "STO-01")
@@ -947,9 +985,7 @@ def test_headroom_band_boundaries(
 @pytest.mark.parametrize(
     "asset_status", ["planned", "installed", "maintenance", "faulted", "curtailed"]
 )
-def test_each_live_non_operating_status_is_pipeline(
-    run: Runner, asset_status: str
-) -> None:
+def test_each_live_non_operating_status_is_pipeline(run: Runner, asset_status: str) -> None:
     add_site(run, "PIPE-01", "1000")
     add_asset(run, "PV-01", "PIPE-01", "250", status=asset_status)
     status, report, _ = headroom(run)
@@ -1002,32 +1038,74 @@ def test_entry_and_rollup_shape(run: Runner) -> None:
     _, report, _ = headroom(run)
     row = entry(report, "SHAPE-01")
     assert set(row) == {
-        "site", "name", "kind", "status", "grid_limit_w", "grid_limit_kw",
-        "operating_rated_w", "operating_rated_kw", "installed_rated_w",
-        "installed_rated_kw", "planned_rated_w", "planned_rated_kw",
-        "installed_not_operating_w", "pipeline_rated_w", "pipeline_rated_kw",
-        "projected_rated_w", "projected_rated_kw", "decommissioned_rated_w",
-        "total_rated_w", "headroom_w", "headroom_kw", "headroom_bp",
-        "headroom_percent", "utilisation_bp", "excess_w",
-        "pipeline_headroom_w", "pipeline_headroom_kw", "pipeline_headroom_bp",
-        "projected_utilisation_bp", "state", "band", "over_limit",
-        "near_limit", "below_warn_headroom", "no_grid_limit",
-        "pipeline_would_exceed", "pipeline_below_warn", "assets",
-        "operating_assets", "planned_assets", "pipeline_assets",
-        "operating_capacity_wh", "planned_capacity_wh", "by_asset_status",
-        "by_asset_kind", "flags", "attention_required",
+        "site",
+        "name",
+        "kind",
+        "status",
+        "grid_limit_w",
+        "grid_limit_kw",
+        "operating_rated_w",
+        "operating_rated_kw",
+        "installed_rated_w",
+        "installed_rated_kw",
+        "planned_rated_w",
+        "planned_rated_kw",
+        "installed_not_operating_w",
+        "pipeline_rated_w",
+        "pipeline_rated_kw",
+        "projected_rated_w",
+        "projected_rated_kw",
+        "decommissioned_rated_w",
+        "total_rated_w",
+        "headroom_w",
+        "headroom_kw",
+        "headroom_bp",
+        "headroom_percent",
+        "utilisation_bp",
+        "excess_w",
+        "pipeline_headroom_w",
+        "pipeline_headroom_kw",
+        "pipeline_headroom_bp",
+        "projected_utilisation_bp",
+        "state",
+        "band",
+        "over_limit",
+        "near_limit",
+        "below_warn_headroom",
+        "no_grid_limit",
+        "pipeline_would_exceed",
+        "pipeline_below_warn",
+        "assets",
+        "operating_assets",
+        "planned_assets",
+        "pipeline_assets",
+        "operating_capacity_wh",
+        "planned_capacity_wh",
+        "by_asset_status",
+        "by_asset_kind",
+        "flags",
+        "attention_required",
     }
     assert set(row["by_asset_status"]) == {
-        "planned", "installed", "operating", "maintenance",
-        "faulted", "curtailed", "decommissioned",
+        "planned",
+        "installed",
+        "operating",
+        "maintenance",
+        "faulted",
+        "curtailed",
+        "decommissioned",
     }
-    assert set(row["by_asset_kind"]) == {
-        "solar_array", "wind_turbine", "battery", "inverter"
-    }
+    assert set(row["by_asset_kind"]) == {"solar_array", "wind_turbine", "battery", "inverter"}
     assert {
-        "sites", "headroom_w", "headroom_bp", "gross_excess_w",
-        "gross_positive_headroom_w", "bands", "tightest_site",
-        "loosest_site", "attention_required",
+        "sites",
+        "headroom_w",
+        "headroom_bp",
+        "gross_excess_w",
+        "gross_positive_headroom_w",
+        "bands",
+        "tightest_site",
+        "loosest_site",
+        "attention_required",
     } <= set(report["rollup"])
 
 
@@ -1064,9 +1142,19 @@ def test_repeated_site_flag_last_wins(run: Runner) -> None:
 
 def test_commissioned_site_metadata_does_not_change_headroom(run: Runner) -> None:
     status, payload, _ = run(
-        "site", "add", "DATED-01", "--name", "Dated", "--kind", "solar",
-        "--grid-limit-kw", "100", "--timezone", "Africa/Cairo",
-        "--commissioned-on", "2026-01-15",
+        "site",
+        "add",
+        "DATED-01",
+        "--name",
+        "Dated",
+        "--kind",
+        "solar",
+        "--grid-limit-kw",
+        "100",
+        "--timezone",
+        "Africa/Cairo",
+        "--commissioned-on",
+        "2026-01-15",
     )
     assert status == 0, payload
     add_asset(run, "PV-01", "DATED-01", "40")
@@ -1079,8 +1167,16 @@ def test_text_table_columns(seeded: Runner) -> None:
     status, _, text = seeded("site", "headroom", as_json=False)
     assert status == 0
     for heading in (
-        "site", "kind", "status", "limit kW", "operating kW",
-        "pipeline kW", "headroom kW", "headroom bp", "util bp", "state",
+        "site",
+        "kind",
+        "status",
+        "limit kW",
+        "operating kW",
+        "pipeline kW",
+        "headroom kW",
+        "headroom bp",
+        "util bp",
+        "state",
     ):
         assert heading in text
     assert "250.000" in text

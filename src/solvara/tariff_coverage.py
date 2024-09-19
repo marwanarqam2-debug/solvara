@@ -75,8 +75,13 @@ def _sweep(
     overlaps: list[tuple[Span, tuple[str, ...]]] = []
     covered = 0
     for span in pairwise(points):
-        codes = tuple(sorted(code for seg_start, seg_end, code in segments
-                               if seg_start <= span[0] and seg_end >= span[1]))
+        codes = tuple(
+            sorted(
+                code
+                for seg_start, seg_end, code in segments
+                if seg_start <= span[0] and seg_end >= span[1]
+            )
+        )
         if codes:
             covered += _seconds(span)
         if not codes:
@@ -99,12 +104,14 @@ def _intersect(spans: list[Span], start: datetime, end: datetime) -> list[Span]:
 
 def _tariff_entry(row: Row, segment: Segment | None) -> Payload:
     entry: Payload = {"code": row["code"], "kind": row["kind"]}
-    entry.update(price_micro_cents_per_kwh=row["price_micro_cents_per_kwh"],
-                 valid_from=row["valid_from"], valid_to=row["valid_to"],
-                 open_ended=row["valid_to"] is None)
+    entry.update(
+        price_micro_cents_per_kwh=row["price_micro_cents_per_kwh"],
+        valid_from=row["valid_from"],
+        valid_to=row["valid_to"],
+        open_ended=row["valid_to"] is None,
+    )
     if segment is not None:
-        entry.update(clipped_from=format_instant(segment[0]),
-                     clipped_to=format_instant(segment[1]))
+        entry.update(clipped_from=format_instant(segment[0]), clipped_to=format_instant(segment[1]))
     return entry
 
 
@@ -117,34 +124,49 @@ def _neighbour(
         pick = max(ended, key=lambda r: (str(r["valid_to"]), str(r["code"]))) if ended else None
     elif after is not None:
         upcoming = [r for r in rows if parse_instant(str(r["valid_from"])) >= after]
-        pick = (min(upcoming, key=lambda r: (str(r["valid_from"]), str(r["code"])))
-                if upcoming else None)
+        pick = (
+            min(upcoming, key=lambda r: (str(r["valid_from"]), str(r["code"])))
+            if upcoming
+            else None
+        )
     else:
         pick = None
     return _tariff_entry(pick, None) if pick is not None else None
 
 
 def _meter_entry(
-    row: Row, effective: datetime, end: datetime, gaps: list[Span],
-    overlap_spans: list[Span], segments: list[Segment],
+    row: Row,
+    effective: datetime,
+    end: datetime,
+    gaps: list[Span],
+    overlap_spans: list[Span],
+    segments: list[Segment],
 ) -> Payload:
     demanded = _seconds((effective, end))
     own_gaps = _intersect(gaps, effective, end)
     uncovered = sum(_seconds(span) for span in own_gaps)
-    covering = [code for seg_start, seg_end, code in segments
-                if seg_start < end and seg_end > effective]
+    covering = [
+        code for seg_start, seg_end, code in segments if seg_start < end and seg_end > effective
+    ]
     flags = ["uncovered"] if uncovered else []
     flags += ["partial_coverage"] if 0 < uncovered < demanded else []
     flags += [] if covering else ["no_tariff"]
     flags += ["overlap"] if _intersect(overlap_spans, effective, end) else []
     entry: Payload = {"meter": row["code"], "site": row["site_code"], "kind": row["kind"]}
-    entry.update(status=row["status"], installed_on=row["installed_on"],
-                 effective_from=format_instant(effective), demanded_seconds=demanded,
-                 covered_seconds=demanded - uncovered, uncovered_seconds=uncovered,
-                 coverage_bp=ratio_bp(demanded - uncovered, demanded),
-                 fully_covered=not uncovered, uncovered=bool(uncovered))
-    entry.update(tariffs=sorted(covering), flags=flags,
-                 gaps=[_span_payload(span) for span in own_gaps])
+    entry.update(
+        status=row["status"],
+        installed_on=row["installed_on"],
+        effective_from=format_instant(effective),
+        demanded_seconds=demanded,
+        covered_seconds=demanded - uncovered,
+        uncovered_seconds=uncovered,
+        coverage_bp=ratio_bp(demanded - uncovered, demanded),
+        fully_covered=not uncovered,
+        uncovered=bool(uncovered),
+    )
+    entry.update(
+        tariffs=sorted(covering), flags=flags, gaps=[_span_payload(span) for span in own_gaps]
+    )
     return entry
 
 
@@ -188,8 +210,12 @@ def tariff_coverage(
             invalid.append(str(row["code"]))
             continue
         tariffs_by_key.setdefault((str(row["site_code"]), str(row["kind"])), []).append(row)
-    orphans = sorted(str(row["code"]) for key, rows in tariffs_by_key.items()
-                     if key not in demanded for row in rows)
+    orphans = sorted(
+        str(row["code"])
+        for key, rows in tariffs_by_key.items()
+        if key not in demanded
+        for row in rows
+    )
 
     meters: list[Payload] = []
     by_site_kind: list[Payload] = []
@@ -209,31 +235,44 @@ def tariff_coverage(
                 in_window.append(_tariff_entry(row, segment))
         gaps, overlaps, covered = _sweep(segments, start, end)
         overlap_spans = [span for span, _ in overlaps]
-        entries = [_meter_entry(row, eff, end, gaps, overlap_spans, segments)
-                   for row, eff in members]
+        entries = [
+            _meter_entry(row, eff, end, gaps, overlap_spans, segments) for row, eff in members
+        ]
         meters.extend(entries)
         uncovered_meters = [str(e["meter"]) for e in entries if e["uncovered"]]
         group: Payload = {"site": site, "site_status": members[0][0]["site_status"]}
-        group.update(kind=meter_kind, meters=[str(e["meter"]) for e in entries],
-                     meter_count=len(entries), uncovered_meters=uncovered_meters,
-                     covered_meter_count=len(entries) - len(uncovered_meters))
+        group.update(
+            kind=meter_kind,
+            meters=[str(e["meter"]) for e in entries],
+            meter_count=len(entries),
+            uncovered_meters=uncovered_meters,
+            covered_meter_count=len(entries) - len(uncovered_meters),
+        )
         group.update(covered_seconds=covered, uncovered_seconds=window_seconds - covered)
         group.update(coverage_bp=ratio_bp(covered, window_seconds))
         group.update(fully_covered=covered == window_seconds and not overlaps)
-        group.update(tariffs=in_window, tariff_count=len(in_window),
-                     gaps=[_span_payload(span) for span in gaps])
-        group.update(overlaps=[_span_payload(span, tariffs=list(codes))
-                               for span, codes in overlaps])
-        group.update(previous_tariff=_neighbour(rows, before=start, after=None),
-                     next_tariff=_neighbour(rows, before=None, after=end))
+        group.update(
+            tariffs=in_window,
+            tariff_count=len(in_window),
+            gaps=[_span_payload(span) for span in gaps],
+        )
+        group.update(
+            overlaps=[_span_payload(span, tariffs=list(codes)) for span, codes in overlaps]
+        )
+        group.update(
+            previous_tariff=_neighbour(rows, before=start, after=None),
+            next_tariff=_neighbour(rows, before=None, after=end),
+        )
         by_site_kind.append(group)
         for span in gaps:
             affected = [str(row["code"]) for row, eff in members if eff < span[1]]
-            flat_gaps.append({"site": site, "kind": meter_kind,
-                              **_span_payload(span, meters=affected)})
+            flat_gaps.append(
+                {"site": site, "kind": meter_kind, **_span_payload(span, meters=affected)}
+            )
         for span, codes in overlaps:
-            flat_overlaps.append({"site": site, "kind": meter_kind,
-                                  **_span_payload(span, tariffs=list(codes))})
+            flat_overlaps.append(
+                {"site": site, "kind": meter_kind, **_span_payload(span, tariffs=list(codes))}
+            )
 
     meters.sort(key=lambda e: (str(e["site"]), str(e["kind"]), str(e["meter"])))
     demanded_seconds = sum(int(e["demanded_seconds"]) for e in meters)
@@ -245,27 +284,40 @@ def tariff_coverage(
     longest = max(flat_gaps, key=lambda g: (int(g["seconds"]), str(g["site"])), default=None)
     rollup: Payload = {"site_count": len(site_rows)}
     rollup.update(sites_with_priced_meters=sorted(demanded_sites))
-    rollup.update(sites_without_priced_meters=sorted(
-        str(r["code"]) for r in site_rows if str(r["code"]) not in demanded_sites))
+    rollup.update(
+        sites_without_priced_meters=sorted(
+            str(r["code"]) for r in site_rows if str(r["code"]) not in demanded_sites
+        )
+    )
     rollup.update(site_kind_count=len(by_site_kind), meter_count=len(meters))
     rollup.update(covered_meter_count=len(meters) - len(uncovered))
     rollup.update(uncovered_meter_count=len(uncovered), uncovered_meters=uncovered)
     rollup.update(uncovered_sites=sorted({str(e["site"]) for e in meters if e["uncovered"]}))
-    rollup.update(excluded_retired_meter_count=excluded_retired,
-                  excluded_not_yet_installed_count=excluded_future)
-    rollup.update(demanded_meter_seconds=demanded_seconds,
-                  covered_meter_seconds=covered_seconds)
+    rollup.update(
+        excluded_retired_meter_count=excluded_retired,
+        excluded_not_yet_installed_count=excluded_future,
+    )
+    rollup.update(demanded_meter_seconds=demanded_seconds, covered_meter_seconds=covered_seconds)
     rollup.update(uncovered_meter_seconds=demanded_seconds - covered_seconds)
     rollup.update(coverage_bp=coverage_bp, coverage_percent=format_bp(coverage_bp))
-    rollup.update(gap_count=len(flat_gaps), longest_gap=longest,
-                  gap_seconds=sum(int(g["seconds"]) for g in flat_gaps))
-    rollup.update(overlap_count=len(flat_overlaps),
-                  overlap_seconds=sum(int(o["seconds"]) for o in flat_overlaps))
-    rollup.update(overlapping_tariffs=sorted(
-        {code for o in flat_overlaps for code in o["tariffs"]}))
+    rollup.update(
+        gap_count=len(flat_gaps),
+        longest_gap=longest,
+        gap_seconds=sum(int(g["seconds"]) for g in flat_gaps),
+    )
+    rollup.update(
+        overlap_count=len(flat_overlaps),
+        overlap_seconds=sum(int(o["seconds"]) for o in flat_overlaps),
+    )
+    rollup.update(
+        overlapping_tariffs=sorted({code for o in flat_overlaps for code in o["tariffs"]})
+    )
     rollup.update(tariff_count=sum(int(g["tariff_count"]) for g in by_site_kind))
-    rollup.update(open_ended_tariff_count=sum(
-        1 for g in by_site_kind for t in g["tariffs"] if t["open_ended"]))
+    rollup.update(
+        open_ended_tariff_count=sum(
+            1 for g in by_site_kind for t in g["tariffs"] if t["open_ended"]
+        )
+    )
     rollup.update(tariffs_without_priced_meters=orphans, invalid_tariffs=sorted(invalid))
     rollup.update(worst_meter=worst["meter"] if worst else None)
     attention = bool(uncovered or flat_overlaps)

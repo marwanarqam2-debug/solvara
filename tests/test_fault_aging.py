@@ -27,9 +27,7 @@ AS_OF = "2026-03-28"  # evaluated at 2026-03-29T00:00:00Z, end of day
 def aging(run: Runner, as_of: str = AS_OF, *extra: str) -> tuple[int, dict, str]:  # type: ignore[type-arg]
     status, payload, text = run("fault", "aging", "--as-of", as_of, *extra)
     report = (
-        payload["fault_aging"]
-        if isinstance(payload, dict) and "fault_aging" in payload
-        else {}
+        payload["fault_aging"] if isinstance(payload, dict) and "fault_aging" in payload else {}
     )
     return status, report, text
 
@@ -47,17 +45,24 @@ def add_site(run: Runner, code: str) -> None:
 
 def add_asset(run: Runner, code: str, site: str = "SITE-01", kind: str = "solar_array") -> None:
     status, payload, _ = run(
-        "asset", "add", code, "--site", site, "--kind", kind,
-        "--name", code, "--rated-kw", "100",
+        "asset",
+        "add",
+        code,
+        "--site",
+        site,
+        "--kind",
+        kind,
+        "--name",
+        code,
+        "--rated-kw",
+        "100",
     )
     assert status == 0, payload
 
 
 def set_resolved_at(db_path: Path, code: str, resolved_at: str | None) -> None:
     with sqlite3.connect(db_path) as conn:
-        conn.execute(
-            "UPDATE faults SET resolved_at = ? WHERE code = ?", (resolved_at, code)
-        )
+        conn.execute("UPDATE faults SET resolved_at = ? WHERE code = ?", (resolved_at, code))
 
 
 def fault(
@@ -74,8 +79,17 @@ def fault(
 ) -> None:
     """Record one fault through the CLI, then age its resolution stamp."""
     added = run(
-        "fault", "add", code, "--asset", asset, "--detected-at", detected,
-        "--severity", severity, "--description", f"{code} description",
+        "fault",
+        "add",
+        code,
+        "--asset",
+        asset,
+        "--detected-at",
+        detected,
+        "--severity",
+        severity,
+        "--description",
+        f"{code} description",
     )
     assert added[0] == 0, added
     if status == "acknowledged":
@@ -118,11 +132,13 @@ def test_empty_fleet_is_clean_and_fully_shaped(seeded: Runner) -> None:
         assert summary["median_age_days"] is None
         assert summary["max_age_days"] is None
         assert summary["oldest"] is None
-        assert summary["buckets"] == {
-            "0_7": 0, "8_30": 0, "31_60": 0, "61_90": 0, "over_90": 0
-        }
+        assert summary["buckets"] == {"0_7": 0, "8_30": 0, "31_60": 0, "61_90": 0, "over_90": 0}
     assert [band["band"] for band in report["bands"]] == [
-        "0_7", "8_30", "31_60", "61_90", "over_90"
+        "0_7",
+        "8_30",
+        "31_60",
+        "61_90",
+        "over_90",
     ]
     assert all(band["count"] == 0 for band in report["bands"])
     closed = report["closed"]
@@ -132,12 +148,18 @@ def test_empty_fleet_is_clean_and_fully_shaped(seeded: Runner) -> None:
     assert closed["faults"] == []
     assert report["sites"] == [
         {
-            "site": "SITE-01", "total": 0, "open": 0,
+            "site": "SITE-01",
+            "total": 0,
+            "open": 0,
             "by_status": {"open": 0, "acknowledged": 0, "resolved": 0},
             "open_by_severity": {"minor": 0, "major": 0, "critical": 0},
             "buckets": {"0_7": 0, "8_30": 0, "31_60": 0, "61_90": 0, "over_90": 0},
-            "oldest_open_age_days": None, "beyond_max_age": 0, "critical_old": 0,
-            "closed_in_window": 0, "mean_close_days": None, "repeat_assets": 0,
+            "oldest_open_age_days": None,
+            "beyond_max_age": 0,
+            "critical_old": 0,
+            "closed_in_window": 0,
+            "mean_close_days": None,
+            "repeat_assets": 0,
             "attention_required": False,
         }
     ]
@@ -162,18 +184,26 @@ def test_no_sites_at_all(run: Runner) -> None:
 def test_open_faults_by_severity_band_and_status(seeded: Runner) -> None:
     fault(seeded, "F-CRIT-OLD", detected="2026-01-01T00:00:00Z", severity="critical")  # 87d
     fault(
-        seeded, "F-MAJ-ACK", asset="BAT-01", detected="2026-02-26T00:00:00Z",
-        severity="major", status="acknowledged",
+        seeded,
+        "F-MAJ-ACK",
+        asset="BAT-01",
+        detected="2026-02-26T00:00:00Z",
+        severity="major",
+        status="acknowledged",
     )  # 31d
     fault(seeded, "F-MIN-NEW", detected="2026-03-22T00:00:00Z", severity="minor")  # 7d
-    fault(seeded, "F-CRIT-NEW", asset="BAT-01", detected="2026-03-01T00:00:00Z",
-          severity="critical")  # 28d
+    fault(
+        seeded, "F-CRIT-NEW", asset="BAT-01", detected="2026-03-01T00:00:00Z", severity="critical"
+    )  # 28d
     status, report, _ = aging(seeded)
     assert status == 1  # the 87-day critical fault is beyond 30 days
     assert report["attention_required"] is True
     # Oldest first.
     assert [entry["code"] for entry in report["faults"]] == [
-        "F-CRIT-OLD", "F-MAJ-ACK", "F-CRIT-NEW", "F-MIN-NEW",
+        "F-CRIT-OLD",
+        "F-MAJ-ACK",
+        "F-CRIT-NEW",
+        "F-MIN-NEW",
     ]
     old = item(report, "F-CRIT-OLD")
     assert old["asset"] == "PV-01"
@@ -215,7 +245,9 @@ def test_open_faults_by_severity_band_and_status(seeded: Runner) -> None:
     assert report["by_status"]["open"]["count"] == 3
     assert report["by_status"]["acknowledged"]["count"] == 1
     assert report["by_status"]["acknowledged"]["by_severity"] == {
-        "minor": 0, "major": 1, "critical": 0
+        "minor": 0,
+        "major": 1,
+        "critical": 0,
     }
     bands = {band["band"]: band for band in report["bands"]}
     assert bands["0_7"]["by_severity"] == {"minor": 1, "major": 0, "critical": 0}
@@ -225,7 +257,10 @@ def test_open_faults_by_severity_band_and_status(seeded: Runner) -> None:
     assert [entry["code"] for entry in report["critical_old"]] == ["F-CRIT-OLD"]
     assert report["beyond_max_age"] == ["F-CRIT-OLD", "F-MAJ-ACK"]
     assert [entry["code"] for entry in report["oldest_items"]] == [
-        "F-CRIT-OLD", "F-MAJ-ACK", "F-CRIT-NEW", "F-MIN-NEW",
+        "F-CRIT-OLD",
+        "F-MAJ-ACK",
+        "F-CRIT-NEW",
+        "F-MIN-NEW",
     ]
     rollup = report["rollup"]
     assert rollup["total"] == 4
@@ -254,9 +289,7 @@ def test_open_faults_by_severity_band_and_status(seeded: Runner) -> None:
         ("2025-12-28T00:00:00Z", 91, "over_90"),
     ],
 )
-def test_age_band_boundaries(
-    seeded: Runner, detected: str, age_days: int, band: str
-) -> None:
+def test_age_band_boundaries(seeded: Runner, detected: str, age_days: int, band: str) -> None:
     fault(seeded, "F-BAND", detected=detected, severity="minor")
     status, report, _ = aging(seeded)
     assert status == 0
@@ -297,8 +330,11 @@ def test_critical_one_day_past_max_age_fails(seeded: Runner) -> None:
 
 def test_acknowledged_critical_also_fails(seeded: Runner) -> None:
     fault(
-        seeded, "F-ACK-OLD", detected="2026-01-15T00:00:00Z",
-        severity="critical", status="acknowledged",
+        seeded,
+        "F-ACK-OLD",
+        detected="2026-01-15T00:00:00Z",
+        severity="critical",
+        status="acknowledged",
     )
     status, report, _ = aging(seeded)
     assert status == 1
@@ -307,8 +343,7 @@ def test_acknowledged_critical_also_fails(seeded: Runner) -> None:
 
 def test_old_major_and_minor_warn_but_pass(seeded: Runner) -> None:
     fault(seeded, "F-MAJ-OLD", detected="2025-11-01T00:00:00Z", severity="major")
-    fault(seeded, "F-MIN-OLD", asset="BAT-01", detected="2025-11-01T00:00:00Z",
-          severity="minor")
+    fault(seeded, "F-MIN-OLD", asset="BAT-01", detected="2025-11-01T00:00:00Z", severity="minor")
     status, report, _ = aging(seeded)
     assert status == 0
     assert report["rollup"]["beyond_max_age"] == 2
@@ -332,8 +367,9 @@ def test_custom_max_age_days(seeded: Runner) -> None:
 def test_max_age_zero(seeded: Runner) -> None:
     fault(seeded, "F-TODAY", detected="2026-03-28T12:00:00Z", severity="critical")
     assert aging(seeded, AS_OF, "--max-age-days", "0")[0] == 0
-    fault(seeded, "F-YDAY", asset="BAT-01", detected="2026-03-27T00:00:00Z",
-          severity="critical")  # 2d at the bound
+    fault(
+        seeded, "F-YDAY", asset="BAT-01", detected="2026-03-27T00:00:00Z", severity="critical"
+    )  # 2d at the bound
     status, report, _ = aging(seeded, AS_OF, "--max-age-days", "0")
     assert status == 1
     assert [entry["code"] for entry in report["critical_old"]] == ["F-YDAY"]
@@ -362,11 +398,15 @@ def test_detected_exactly_at_bound_is_future_dated(seeded: Runner) -> None:
 
 def test_resolved_faults_leave_the_open_list(seeded: Runner, db_path: Path) -> None:
     fault(
-        seeded, "F-DONE", detected="2026-01-01T00:00:00Z", severity="critical",
-        status="resolved", db_path=db_path, resolved_at="2026-01-11T00:00:00Z",
+        seeded,
+        "F-DONE",
+        detected="2026-01-01T00:00:00Z",
+        severity="critical",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-01-11T00:00:00Z",
     )
-    fault(seeded, "F-OPEN", asset="BAT-01", detected="2026-03-20T00:00:00Z",
-          severity="minor")
+    fault(seeded, "F-OPEN", asset="BAT-01", detected="2026-03-20T00:00:00Z", severity="minor")
     status, report, _ = aging(seeded)
     assert status == 0  # a resolved critical fault never fails, however old
     assert [entry["code"] for entry in report["faults"]] == ["F-OPEN"]
@@ -377,13 +417,34 @@ def test_resolved_faults_leave_the_open_list(seeded: Runner, db_path: Path) -> N
 
 
 def test_mean_time_to_close_in_window(seeded: Runner, db_path: Path) -> None:
-    fault(seeded, "F-C1", detected="2026-03-01T00:00:00Z", severity="minor",
-          status="resolved", db_path=db_path, resolved_at="2026-03-03T00:00:00Z")  # 2d
-    fault(seeded, "F-C2", asset="BAT-01", detected="2026-03-01T00:00:00Z",
-          severity="major", status="resolved", db_path=db_path,
-          resolved_at="2026-03-05T00:00:00Z")  # 4d
-    fault(seeded, "F-C3", detected="2026-02-01T00:00:00Z", severity="critical",
-          status="resolved", db_path=db_path, resolved_at="2026-02-10T00:00:00Z")  # 9d
+    fault(
+        seeded,
+        "F-C1",
+        detected="2026-03-01T00:00:00Z",
+        severity="minor",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-03T00:00:00Z",
+    )  # 2d
+    fault(
+        seeded,
+        "F-C2",
+        asset="BAT-01",
+        detected="2026-03-01T00:00:00Z",
+        severity="major",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-05T00:00:00Z",
+    )  # 4d
+    fault(
+        seeded,
+        "F-C3",
+        detected="2026-02-01T00:00:00Z",
+        severity="critical",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-02-10T00:00:00Z",
+    )  # 9d
     status, report, _ = aging(seeded)
     assert status == 0
     closed = report["closed"]
@@ -411,11 +472,25 @@ def test_mean_time_to_close_in_window(seeded: Runner, db_path: Path) -> None:
 
 
 def test_close_time_uses_exact_seconds(seeded: Runner, db_path: Path) -> None:
-    fault(seeded, "F-H1", detected="2026-03-01T00:00:00Z", severity="minor",
-          status="resolved", db_path=db_path, resolved_at="2026-03-01T12:00:00Z")  # 12h
-    fault(seeded, "F-H2", asset="BAT-01", detected="2026-03-01T00:00:00Z",
-          severity="minor", status="resolved", db_path=db_path,
-          resolved_at="2026-03-02T12:00:00Z")  # 36h
+    fault(
+        seeded,
+        "F-H1",
+        detected="2026-03-01T00:00:00Z",
+        severity="minor",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-01T12:00:00Z",
+    )  # 12h
+    fault(
+        seeded,
+        "F-H2",
+        asset="BAT-01",
+        detected="2026-03-01T00:00:00Z",
+        severity="minor",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-02T12:00:00Z",
+    )  # 36h
     _, report, _ = aging(seeded)
     closed = report["closed"]
     assert closed["mean_close_seconds"] == 86400
@@ -430,22 +505,57 @@ def test_close_time_uses_exact_seconds(seeded: Runner, db_path: Path) -> None:
 
 def test_closed_window_boundaries(seeded: Runner, db_path: Path) -> None:
     # Resolved exactly at the window start: inside.
-    fault(seeded, "F-AT-START", detected="2025-12-20T00:00:00Z", severity="minor",
-          status="resolved", db_path=db_path, resolved_at="2025-12-29T00:00:00Z")
+    fault(
+        seeded,
+        "F-AT-START",
+        detected="2025-12-20T00:00:00Z",
+        severity="minor",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2025-12-29T00:00:00Z",
+    )
     # Resolved one second before the window: outside.
-    fault(seeded, "F-BEFORE", asset="BAT-01", detected="2025-12-20T00:00:00Z",
-          severity="minor", status="resolved", db_path=db_path,
-          resolved_at="2025-12-28T23:59:59Z")
+    fault(
+        seeded,
+        "F-BEFORE",
+        asset="BAT-01",
+        detected="2025-12-20T00:00:00Z",
+        severity="minor",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2025-12-28T23:59:59Z",
+    )
     # Resolved exactly at the as-of bound: outside (half-open).
-    fault(seeded, "F-AT-BOUND", detected="2026-03-01T00:00:00Z", severity="minor",
-          status="resolved", db_path=db_path, resolved_at="2026-03-29T00:00:00Z")
+    fault(
+        seeded,
+        "F-AT-BOUND",
+        detected="2026-03-01T00:00:00Z",
+        severity="minor",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-29T00:00:00Z",
+    )
     # Resolved after the bound: outside, and not open either (current status).
-    fault(seeded, "F-AFTER", asset="BAT-01", detected="2026-03-01T00:00:00Z",
-          severity="critical", status="resolved", db_path=db_path,
-          resolved_at="2026-04-10T00:00:00Z")
+    fault(
+        seeded,
+        "F-AFTER",
+        asset="BAT-01",
+        detected="2026-03-01T00:00:00Z",
+        severity="critical",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-04-10T00:00:00Z",
+    )
     # Detected long before the window but resolved inside it: inside.
-    fault(seeded, "F-LONG", detected="2025-06-01T00:00:00Z", severity="major",
-          status="resolved", db_path=db_path, resolved_at="2026-03-28T00:00:00Z")
+    fault(
+        seeded,
+        "F-LONG",
+        detected="2025-06-01T00:00:00Z",
+        severity="major",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-28T00:00:00Z",
+    )
     status, report, _ = aging(seeded)
     assert status == 0
     codes = [entry["code"] for entry in report["closed"]["faults"]]
@@ -456,11 +566,25 @@ def test_closed_window_boundaries(seeded: Runner, db_path: Path) -> None:
 
 
 def test_custom_window_days(seeded: Runner, db_path: Path) -> None:
-    fault(seeded, "F-RECENT", detected="2026-03-20T00:00:00Z", severity="minor",
-          status="resolved", db_path=db_path, resolved_at="2026-03-22T00:00:00Z")
-    fault(seeded, "F-OLDER", asset="BAT-01", detected="2026-02-01T00:00:00Z",
-          severity="minor", status="resolved", db_path=db_path,
-          resolved_at="2026-02-05T00:00:00Z")
+    fault(
+        seeded,
+        "F-RECENT",
+        detected="2026-03-20T00:00:00Z",
+        severity="minor",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-22T00:00:00Z",
+    )
+    fault(
+        seeded,
+        "F-OLDER",
+        asset="BAT-01",
+        detected="2026-02-01T00:00:00Z",
+        severity="minor",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-02-05T00:00:00Z",
+    )
     _, wide, _ = aging(seeded)
     assert wide["closed"]["count"] == 2
     status, narrow, _ = aging(seeded, AS_OF, "--window-days", "7")
@@ -471,23 +595,45 @@ def test_custom_window_days(seeded: Runner, db_path: Path) -> None:
     assert narrow["closed"]["mean_close_days"] == 2.0
 
 
-def test_inconsistent_resolved_rows_are_flagged_and_excluded(
-    seeded: Runner, db_path: Path
-) -> None:
-    fault(seeded, "F-NOSTAMP", detected="2026-03-01T00:00:00Z", severity="major",
-          status="resolved", db_path=db_path, clear_resolved=True)
-    fault(seeded, "F-EARLY", asset="BAT-01", detected="2026-03-10T00:00:00Z",
-          severity="major", status="resolved", db_path=db_path,
-          resolved_at="2026-03-01T00:00:00Z")
-    fault(seeded, "F-GOOD", detected="2026-03-01T00:00:00Z", severity="minor",
-          status="resolved", db_path=db_path, resolved_at="2026-03-04T00:00:00Z")
+def test_inconsistent_resolved_rows_are_flagged_and_excluded(seeded: Runner, db_path: Path) -> None:
+    fault(
+        seeded,
+        "F-NOSTAMP",
+        detected="2026-03-01T00:00:00Z",
+        severity="major",
+        status="resolved",
+        db_path=db_path,
+        clear_resolved=True,
+    )
+    fault(
+        seeded,
+        "F-EARLY",
+        asset="BAT-01",
+        detected="2026-03-10T00:00:00Z",
+        severity="major",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-01T00:00:00Z",
+    )
+    fault(
+        seeded,
+        "F-GOOD",
+        detected="2026-03-01T00:00:00Z",
+        severity="minor",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-04T00:00:00Z",
+    )
     status, report, _ = aging(seeded)
     assert status == 0
     assert report["inconsistent_resolved"] == [
-        {"code": "F-NOSTAMP", "site": "SITE-01", "asset": "PV-01",
-         "reason": "missing_resolved_at"},
-        {"code": "F-EARLY", "site": "SITE-01", "asset": "BAT-01",
-         "reason": "resolved_before_detected"},
+        {"code": "F-NOSTAMP", "site": "SITE-01", "asset": "PV-01", "reason": "missing_resolved_at"},
+        {
+            "code": "F-EARLY",
+            "site": "SITE-01",
+            "asset": "BAT-01",
+            "reason": "resolved_before_detected",
+        },
     ]
     assert report["rollup"]["inconsistent_resolved"] == 2
     assert [entry["code"] for entry in report["closed"]["faults"]] == ["F-GOOD"]
@@ -495,8 +641,14 @@ def test_inconsistent_resolved_rows_are_flagged_and_excluded(
 
 
 def test_open_fault_with_resolved_stamp_is_flagged(seeded: Runner, db_path: Path) -> None:
-    fault(seeded, "F-STAMPED", detected="2026-03-01T00:00:00Z", severity="major",
-          db_path=db_path, resolved_at="2026-03-05T00:00:00Z")
+    fault(
+        seeded,
+        "F-STAMPED",
+        detected="2026-03-01T00:00:00Z",
+        severity="major",
+        db_path=db_path,
+        resolved_at="2026-03-05T00:00:00Z",
+    )
     status, report, _ = aging(seeded)
     assert status == 0
     found = item(report, "F-STAMPED")
@@ -507,13 +659,18 @@ def test_open_fault_with_resolved_stamp_is_flagged(seeded: Runner, db_path: Path
 
 
 def test_repeat_fault_assets(seeded: Runner, db_path: Path) -> None:
-    fault(seeded, "F-R1", detected="2026-02-01T00:00:00Z", severity="critical",
-          status="resolved", db_path=db_path, resolved_at="2026-02-03T00:00:00Z")
-    fault(seeded, "F-R2", detected="2026-02-20T00:00:00Z", severity="major",
-          status="acknowledged")
+    fault(
+        seeded,
+        "F-R1",
+        detected="2026-02-01T00:00:00Z",
+        severity="critical",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-02-03T00:00:00Z",
+    )
+    fault(seeded, "F-R2", detected="2026-02-20T00:00:00Z", severity="major", status="acknowledged")
     fault(seeded, "F-R3", detected="2026-03-10T00:00:00Z", severity="critical")
-    fault(seeded, "F-SOLO", asset="BAT-01", detected="2026-03-10T00:00:00Z",
-          severity="minor")
+    fault(seeded, "F-SOLO", asset="BAT-01", detected="2026-03-10T00:00:00Z", severity="minor")
     status, report, _ = aging(seeded)
     assert status == 0  # F-R3 is 19 days old: inside the allowance
     assert report["rollup"]["repeat_assets"] == 1
@@ -545,10 +702,10 @@ def test_repeat_window_boundaries(seeded: Runner) -> None:
     # Detected exactly at the window start counts; before it does not.
     fault(seeded, "F-W1", detected="2025-12-29T00:00:00Z", severity="minor")
     fault(seeded, "F-W2", detected="2025-12-28T23:59:59Z", severity="minor")
-    fault(seeded, "F-W3", asset="BAT-01", detected="2026-03-28T00:00:00Z",
-          severity="minor")
-    fault(seeded, "F-W4", asset="BAT-01", detected="2026-03-29T00:00:00Z",
-          severity="minor")  # at the bound: outside the half-open window
+    fault(seeded, "F-W3", asset="BAT-01", detected="2026-03-28T00:00:00Z", severity="minor")
+    fault(
+        seeded, "F-W4", asset="BAT-01", detected="2026-03-29T00:00:00Z", severity="minor"
+    )  # at the bound: outside the half-open window
     _, report, _ = aging(seeded)
     assert report["repeat_assets"] == []
     fault(seeded, "F-W5", detected="2026-03-01T00:00:00Z", severity="minor")
@@ -562,14 +719,22 @@ def test_repeat_sorting_by_count_then_critical(seeded: Runner) -> None:
     for index, severity in enumerate(("minor", "minor", "minor")):
         fault(seeded, f"F-P{index}", detected="2026-03-01T00:00:00Z", severity=severity)
     for index, severity in enumerate(("critical", "minor")):
-        fault(seeded, f"F-B{index}", asset="BAT-01",
-              detected="2026-03-02T00:00:00Z", severity=severity)
+        fault(
+            seeded,
+            f"F-B{index}",
+            asset="BAT-01",
+            detected="2026-03-02T00:00:00Z",
+            severity=severity,
+        )
     for index, severity in enumerate(("minor", "minor")):
-        fault(seeded, f"F-W{index}", asset="WT-01",
-              detected="2026-03-03T00:00:00Z", severity=severity)
+        fault(
+            seeded, f"F-W{index}", asset="WT-01", detected="2026-03-03T00:00:00Z", severity=severity
+        )
     _, report, _ = aging(seeded)
     assert [entry["asset"] for entry in report["repeat_assets"]] == [
-        "PV-01", "BAT-01", "WT-01",
+        "PV-01",
+        "BAT-01",
+        "WT-01",
     ]
     assert report["repeat_assets"][1]["critical"] == 1
 
@@ -579,11 +744,17 @@ def test_per_site_rollup_includes_empty_sites(seeded: Runner, db_path: Path) -> 
     add_asset(seeded, "PV-02", site="SITE-02")
     add_site(seeded, "SITE-03")  # no assets, no faults: still in the rollup
     fault(seeded, "F-A", detected="2026-01-01T00:00:00Z", severity="critical")
-    fault(seeded, "F-B", asset="PV-02", detected="2026-03-20T00:00:00Z",
-          severity="minor")
-    fault(seeded, "F-C", asset="PV-02", detected="2026-03-01T00:00:00Z",
-          severity="major", status="resolved", db_path=db_path,
-          resolved_at="2026-03-06T00:00:00Z")
+    fault(seeded, "F-B", asset="PV-02", detected="2026-03-20T00:00:00Z", severity="minor")
+    fault(
+        seeded,
+        "F-C",
+        asset="PV-02",
+        detected="2026-03-01T00:00:00Z",
+        severity="major",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-06T00:00:00Z",
+    )
     status, report, _ = aging(seeded)
     assert status == 1
     sites = {row["site"]: row for row in report["sites"]}
@@ -613,11 +784,17 @@ def test_site_scope_filters_everything(seeded: Runner, db_path: Path) -> None:
     add_site(seeded, "SITE-02")
     add_asset(seeded, "PV-02", site="SITE-02")
     fault(seeded, "F-A", detected="2026-01-01T00:00:00Z", severity="critical")
-    fault(seeded, "F-B", asset="PV-02", detected="2026-03-20T00:00:00Z",
-          severity="minor")
-    fault(seeded, "F-C", asset="PV-02", detected="2026-03-01T00:00:00Z",
-          severity="major", status="resolved", db_path=db_path,
-          resolved_at="2026-03-06T00:00:00Z")
+    fault(seeded, "F-B", asset="PV-02", detected="2026-03-20T00:00:00Z", severity="minor")
+    fault(
+        seeded,
+        "F-C",
+        asset="PV-02",
+        detected="2026-03-01T00:00:00Z",
+        severity="major",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-06T00:00:00Z",
+    )
     # Scoped to the clean site, the old critical elsewhere is out of scope.
     status, scoped, _ = aging(seeded, AS_OF, "--site", "SITE-02")
     assert status == 0
@@ -638,8 +815,7 @@ def test_site_scope_filters_everything(seeded: Runner, db_path: Path) -> None:
 
 def test_oldest_limit(seeded: Runner) -> None:
     for index in range(5):
-        fault(seeded, f"F-O{index}", detected=f"2026-03-0{index + 1}T00:00:00Z",
-              severity="minor")
+        fault(seeded, f"F-O{index}", detected=f"2026-03-0{index + 1}T00:00:00Z", severity="minor")
     _, report, _ = aging(seeded)
     assert len(report["oldest_items"]) == 5
     _, limited, _ = aging(seeded, AS_OF, "--oldest", "2")
@@ -651,14 +827,15 @@ def test_oldest_limit(seeded: Runner) -> None:
 
 def test_open_sorting_ties_break_by_severity_then_code(seeded: Runner) -> None:
     fault(seeded, "F-Z-MIN", detected="2026-03-01T00:00:00Z", severity="minor")
-    fault(seeded, "F-A-MIN", asset="BAT-01", detected="2026-03-01T00:00:00Z",
-          severity="minor")
+    fault(seeded, "F-A-MIN", asset="BAT-01", detected="2026-03-01T00:00:00Z", severity="minor")
     fault(seeded, "F-M-CRIT", detected="2026-03-01T00:00:00Z", severity="critical")
-    fault(seeded, "F-B-MAJ", asset="BAT-01", detected="2026-03-01T00:00:00Z",
-          severity="major")
+    fault(seeded, "F-B-MAJ", asset="BAT-01", detected="2026-03-01T00:00:00Z", severity="major")
     _, report, _ = aging(seeded)
     assert [entry["code"] for entry in report["faults"]] == [
-        "F-M-CRIT", "F-B-MAJ", "F-A-MIN", "F-Z-MIN",
+        "F-M-CRIT",
+        "F-B-MAJ",
+        "F-A-MIN",
+        "F-Z-MIN",
     ]
 
 
@@ -704,9 +881,16 @@ def test_missing_as_of_is_an_argparse_error(seeded: Runner) -> None:
 
 def test_report_is_read_only_and_repeatable(seeded: Runner, db_path: Path) -> None:
     fault(seeded, "F-OPEN", detected="2026-03-01T00:00:00Z", severity="major")
-    fault(seeded, "F-DONE", asset="BAT-01", detected="2026-03-01T00:00:00Z",
-          severity="minor", status="resolved", db_path=db_path,
-          resolved_at="2026-03-04T00:00:00Z")
+    fault(
+        seeded,
+        "F-DONE",
+        asset="BAT-01",
+        detected="2026-03-01T00:00:00Z",
+        severity="minor",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-04T00:00:00Z",
+    )
     first_status, first, _ = aging(seeded)
     second_status, second, _ = aging(seeded)
     assert first_status == second_status == 0
@@ -721,9 +905,16 @@ def test_report_is_read_only_and_repeatable(seeded: Runner, db_path: Path) -> No
 def test_text_rendering_names_the_chase_lists(seeded: Runner, db_path: Path) -> None:
     fault(seeded, "F-CRIT-OLD", detected="2026-01-01T00:00:00Z", severity="critical")
     fault(seeded, "F-REP", detected="2026-03-10T00:00:00Z", severity="minor")
-    fault(seeded, "F-DONE", asset="BAT-01", detected="2026-03-01T00:00:00Z",
-          severity="major", status="resolved", db_path=db_path,
-          resolved_at="2026-03-06T00:00:00Z")
+    fault(
+        seeded,
+        "F-DONE",
+        asset="BAT-01",
+        detected="2026-03-01T00:00:00Z",
+        severity="major",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-06T00:00:00Z",
+    )
     status, _, text = seeded("fault", "aging", "--as-of", AS_OF, as_json=False)
     assert status == 1
     assert "fleet fault aging as of 2026-03-28: 2 open" in text
@@ -749,9 +940,7 @@ def test_text_rendering_empty_fleet(seeded: Runner) -> None:
 
 def test_text_rendering_site_scope(seeded: Runner) -> None:
     fault(seeded, "F-OPEN", detected="2026-03-20T00:00:00Z", severity="minor")
-    status, _, text = seeded(
-        "fault", "aging", "--as-of", AS_OF, "--site", "SITE-01", as_json=False
-    )
+    status, _, text = seeded("fault", "aging", "--as-of", AS_OF, "--site", "SITE-01", as_json=False)
     assert status == 0
     assert "SITE-01 fault aging as of 2026-03-28: 1 open" in text
 
@@ -781,9 +970,7 @@ def test_leap_day_ages_exactly(seeded: Runner) -> None:
     ("severity", "expected_status"),
     [("minor", 0), ("major", 0), ("critical", 1)],
 )
-def test_only_critical_severity_fails(
-    seeded: Runner, severity: str, expected_status: int
-) -> None:
+def test_only_critical_severity_fails(seeded: Runner, severity: str, expected_status: int) -> None:
     fault(seeded, "F-OLD", detected="2025-12-01T00:00:00Z", severity=severity)
     status, report, _ = aging(seeded)
     assert status == expected_status
@@ -794,8 +981,7 @@ def test_only_critical_severity_fails(
 
 @pytest.mark.parametrize("status_name", ["open", "acknowledged"])
 def test_every_open_status_ages(seeded: Runner, status_name: str) -> None:
-    fault(seeded, "F-ONE", detected="2026-03-01T00:00:00Z", severity="major",
-          status=status_name)
+    fault(seeded, "F-ONE", detected="2026-03-01T00:00:00Z", severity="major", status=status_name)
     status, report, _ = aging(seeded)
     assert status == 0
     assert item(report, "F-ONE")["status"] == status_name
@@ -806,8 +992,7 @@ def test_every_open_status_ages(seeded: Runner, status_name: str) -> None:
 def test_asset_kind_and_status_are_reported(seeded: Runner) -> None:
     # PV-01 is operating in the seeded fleet; recording a fault faults it.
     fault(seeded, "F-ONE", detected="2026-03-01T00:00:00Z", severity="major")
-    fault(seeded, "F-TWO", asset="BAT-01", detected="2026-03-02T00:00:00Z",
-          severity="minor")
+    fault(seeded, "F-TWO", asset="BAT-01", detected="2026-03-02T00:00:00Z", severity="minor")
     _, report, _ = aging(seeded)
     assert item(report, "F-ONE")["asset_kind"] == "solar_array"
     assert item(report, "F-ONE")["asset_status"] == "faulted"
@@ -815,15 +1000,27 @@ def test_asset_kind_and_status_are_reported(seeded: Runner) -> None:
     assert item(report, "F-TWO")["asset_status"] == "faulted"
 
 
-def test_close_mean_rounding_is_half_up_on_seconds(
-    seeded: Runner, db_path: Path
-) -> None:
+def test_close_mean_rounding_is_half_up_on_seconds(seeded: Runner, db_path: Path) -> None:
     # Durations of 1s and 2s: mean 1.5s rounds half-up to 2s, median too.
-    fault(seeded, "F-S1", detected="2026-03-01T00:00:00Z", severity="minor",
-          status="resolved", db_path=db_path, resolved_at="2026-03-01T00:00:01Z")
-    fault(seeded, "F-S2", asset="BAT-01", detected="2026-03-01T00:00:00Z",
-          severity="minor", status="resolved", db_path=db_path,
-          resolved_at="2026-03-01T00:00:02Z")
+    fault(
+        seeded,
+        "F-S1",
+        detected="2026-03-01T00:00:00Z",
+        severity="minor",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-01T00:00:01Z",
+    )
+    fault(
+        seeded,
+        "F-S2",
+        asset="BAT-01",
+        detected="2026-03-01T00:00:00Z",
+        severity="minor",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-01T00:00:02Z",
+    )
     _, report, _ = aging(seeded)
     assert report["closed"]["mean_close_seconds"] == 2
     assert report["closed"]["median_close_seconds"] == 2
@@ -844,14 +1041,35 @@ def test_repeat_uses_the_same_custom_window(seeded: Runner) -> None:
 def test_closed_means_split_by_site(seeded: Runner, db_path: Path) -> None:
     add_site(seeded, "SITE-02")
     add_asset(seeded, "PV-02", site="SITE-02")
-    fault(seeded, "F-A1", detected="2026-03-01T00:00:00Z", severity="minor",
-          status="resolved", db_path=db_path, resolved_at="2026-03-03T00:00:00Z")  # 2d
-    fault(seeded, "F-A2", asset="BAT-01", detected="2026-03-01T00:00:00Z",
-          severity="minor", status="resolved", db_path=db_path,
-          resolved_at="2026-03-05T00:00:00Z")  # 4d
-    fault(seeded, "F-B1", asset="PV-02", detected="2026-03-01T00:00:00Z",
-          severity="critical", status="resolved", db_path=db_path,
-          resolved_at="2026-03-10T00:00:00Z")  # 9d
+    fault(
+        seeded,
+        "F-A1",
+        detected="2026-03-01T00:00:00Z",
+        severity="minor",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-03T00:00:00Z",
+    )  # 2d
+    fault(
+        seeded,
+        "F-A2",
+        asset="BAT-01",
+        detected="2026-03-01T00:00:00Z",
+        severity="minor",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-05T00:00:00Z",
+    )  # 4d
+    fault(
+        seeded,
+        "F-B1",
+        asset="PV-02",
+        detected="2026-03-01T00:00:00Z",
+        severity="critical",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-10T00:00:00Z",
+    )  # 9d
     _, report, _ = aging(seeded)
     sites = {row["site"]: row for row in report["sites"]}
     assert sites["SITE-01"]["mean_close_days"] == 3.0
@@ -866,15 +1084,17 @@ def test_rollup_cross_foots_with_detail(seeded: Runner, db_path: Path) -> None:
     add_site(seeded, "SITE-02")
     add_asset(seeded, "WT-02", site="SITE-02", kind="wind_turbine")
     severities = ("minor", "major", "critical")
-    detected_days = ("2026-03-25", "2026-03-10", "2026-02-15", "2026-01-20",
-                     "2025-12-01")
+    detected_days = ("2026-03-25", "2026-03-10", "2026-02-15", "2026-01-20", "2025-12-01")
     assets = ("PV-01", "BAT-01", "WT-02")
     for index in range(15):
         status_name = ("open", "acknowledged", "resolved")[index % 3]
         fault(
-            seeded, f"F-X{index:02d}", asset=assets[index % 3],
+            seeded,
+            f"F-X{index:02d}",
+            asset=assets[index % 3],
             detected=f"{detected_days[index % 5]}T00:00:00Z",
-            severity=severities[index % 3], status=status_name,
+            severity=severities[index % 3],
+            status=status_name,
             db_path=db_path,
             resolved_at="2026-03-27T00:00:00Z" if status_name == "resolved" else None,
         )
@@ -887,14 +1107,10 @@ def test_rollup_cross_foots_with_detail(seeded: Runner, db_path: Path) -> None:
     assert sum(rollup["open_by_severity"].values()) == 10
     assert sum(rollup["buckets"].values()) == 10
     assert sum(band["count"] for band in report["bands"]) == 10
-    assert sum(
-        report["by_severity"][sev]["count"] for sev in severities
-    ) == 10
+    assert sum(report["by_severity"][sev]["count"] for sev in severities) == 10
     assert sum(row["total"] for row in report["sites"]) == 15
     assert sum(row["open"] for row in report["sites"]) == 10
-    assert sum(row["closed_in_window"] for row in report["sites"]) == (
-        report["closed"]["count"]
-    )
+    assert sum(row["closed_in_window"] for row in report["sites"]) == (report["closed"]["count"])
     assert rollup["critical_old"] == len(report["critical_old"])
     assert rollup["beyond_max_age"] == len(report["beyond_max_age"])
     for band in report["bands"]:
@@ -910,10 +1126,8 @@ def test_by_severity_age_statistics(seeded: Runner) -> None:
         ("2026-03-26T00:00:00Z", "2026-03-19T00:00:00Z", "2026-03-05T00:00:00Z")
     ):  # ages 3, 10, 24
         fault(seeded, f"F-M{index}", detected=detected, severity="major")
-    fault(seeded, "F-N1", asset="BAT-01", detected="2026-03-24T00:00:00Z",
-          severity="minor")  # 5d
-    fault(seeded, "F-N2", asset="BAT-01", detected="2026-03-16T00:00:00Z",
-          severity="minor")  # 13d
+    fault(seeded, "F-N1", asset="BAT-01", detected="2026-03-24T00:00:00Z", severity="minor")  # 5d
+    fault(seeded, "F-N2", asset="BAT-01", detected="2026-03-16T00:00:00Z", severity="minor")  # 13d
     _, report, _ = aging(seeded)
     major = report["by_severity"]["major"]
     assert major["mean_age_days"] == 12.33
@@ -932,11 +1146,25 @@ def test_help_lists_the_new_leaf(seeded: Runner) -> None:
 
 
 def test_one_day_window(seeded: Runner, db_path: Path) -> None:
-    fault(seeded, "F-IN", detected="2026-03-27T00:00:00Z", severity="minor",
-          status="resolved", db_path=db_path, resolved_at="2026-03-28T12:00:00Z")
-    fault(seeded, "F-OUT", asset="BAT-01", detected="2026-03-20T00:00:00Z",
-          severity="minor", status="resolved", db_path=db_path,
-          resolved_at="2026-03-27T23:59:59Z")
+    fault(
+        seeded,
+        "F-IN",
+        detected="2026-03-27T00:00:00Z",
+        severity="minor",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-28T12:00:00Z",
+    )
+    fault(
+        seeded,
+        "F-OUT",
+        asset="BAT-01",
+        detected="2026-03-20T00:00:00Z",
+        severity="minor",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-27T23:59:59Z",
+    )
     _, report, _ = aging(seeded, AS_OF, "--window-days", "1")
     assert report["window_start"] == "2026-03-28T00:00:00Z"
     assert [entry["code"] for entry in report["closed"]["faults"]] == ["F-IN"]
@@ -955,22 +1183,45 @@ def test_repeat_span_same_day_is_zero(seeded: Runner) -> None:
 
 
 def test_closed_sorting_ties_break_by_code(seeded: Runner, db_path: Path) -> None:
-    fault(seeded, "F-ZED", detected="2026-03-01T00:00:00Z", severity="minor",
-          status="resolved", db_path=db_path, resolved_at="2026-03-04T00:00:00Z")
-    fault(seeded, "F-ALPHA", asset="BAT-01", detected="2026-03-02T00:00:00Z",
-          severity="minor", status="resolved", db_path=db_path,
-          resolved_at="2026-03-05T00:00:00Z")
+    fault(
+        seeded,
+        "F-ZED",
+        detected="2026-03-01T00:00:00Z",
+        severity="minor",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-04T00:00:00Z",
+    )
+    fault(
+        seeded,
+        "F-ALPHA",
+        asset="BAT-01",
+        detected="2026-03-02T00:00:00Z",
+        severity="minor",
+        status="resolved",
+        db_path=db_path,
+        resolved_at="2026-03-05T00:00:00Z",
+    )
     _, report, _ = aging(seeded)
     assert [entry["code"] for entry in report["closed"]["faults"]] == [
-        "F-ALPHA", "F-ZED",
+        "F-ALPHA",
+        "F-ZED",
     ]
 
 
 def test_inconsistent_rows_respect_site_scope(seeded: Runner, db_path: Path) -> None:
     add_site(seeded, "SITE-02")
     add_asset(seeded, "PV-02", site="SITE-02")
-    fault(seeded, "F-BAD", asset="PV-02", detected="2026-03-01T00:00:00Z",
-          severity="major", status="resolved", db_path=db_path, clear_resolved=True)
+    fault(
+        seeded,
+        "F-BAD",
+        asset="PV-02",
+        detected="2026-03-01T00:00:00Z",
+        severity="major",
+        status="resolved",
+        db_path=db_path,
+        clear_resolved=True,
+    )
     _, scoped, _ = aging(seeded, AS_OF, "--site", "SITE-01")
     assert scoped["inconsistent_resolved"] == []
     assert scoped["rollup"]["inconsistent_resolved"] == 0
@@ -978,15 +1229,12 @@ def test_inconsistent_rows_respect_site_scope(seeded: Runner, db_path: Path) -> 
     assert [entry["code"] for entry in scoped["inconsistent_resolved"]] == ["F-BAD"]
 
 
-def test_acknowledged_then_resolved_counts_once_closed(
-    seeded: Runner, db_path: Path
-) -> None:
+def test_acknowledged_then_resolved_counts_once_closed(seeded: Runner, db_path: Path) -> None:
     fault(seeded, "F-LIFE", detected="2026-03-01T00:00:00Z", severity="critical")
     assert seeded("fault", "status", "F-LIFE", "acknowledged")[0] == 0
     _, report, _ = aging(seeded)
     assert report["by_status"]["acknowledged"]["count"] == 1
-    assert seeded("fault", "status", "F-LIFE", "resolved",
-                  "--resolution", "replaced")[0] == 0
+    assert seeded("fault", "status", "F-LIFE", "resolved", "--resolution", "replaced")[0] == 0
     set_resolved_at(db_path, "F-LIFE", "2026-03-11T00:00:00Z")
     status, report, _ = aging(seeded)
     assert status == 0
