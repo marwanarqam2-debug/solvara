@@ -19,6 +19,7 @@ from solvara import (
     cli_asset_life,
     cli_assets,
     cli_battery,
+    cli_bessfire,
     cli_blackstart,
     cli_budget,
     cli_carbon,
@@ -173,6 +174,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_desal.register,
     cli_geoheat.register,
     cli_windrec.register,
+    cli_bessfire.register,
 )
 
 
