@@ -5,12 +5,14 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from solvara import battery
+from solvara import battery, battery_health, battery_health_report
+from solvara.cli_battery_health_views import battery_health_lines
 from solvara.cli_common import Columns, arg, cmd, command_group
 from solvara.cli_fields import (
     REQ,
     entity_command,
     field,
+    lines_report_command,
     list_command,
     or_empty,
     percent,
@@ -149,5 +151,35 @@ def register(sub: Any) -> None:
                 (_F("code"),),
             ),
             cmd("soc", "state-of-charge and throughput report", _soc, arg("asset")),
+            lines_report_command(
+                "health",
+                "fleet health: estimated state of health, cycles, idle/deep flags",
+                "battery_health",
+                battery_health_report.health_report,
+                (
+                    _F("--as-of", **REQ),
+                    _F("--site", kw="site_code"),
+                    _F(
+                        "--min-soh-bp",
+                        type=int,
+                        default=battery_health.DEFAULT_MIN_SOH_BP,
+                    ),
+                    _F(
+                        "--idle-days",
+                        type=int,
+                        default=battery_health.DEFAULT_IDLE_DAYS,
+                    ),
+                    _F(
+                        "--deep-discharge-bp",
+                        type=int,
+                        default=battery_health.DEFAULT_DEEP_DISCHARGE_BP,
+                    ),
+                ),
+                battery_health_lines,
+                # Exit 1 only on a known estimated SoH below the
+                # floor; unknown SoH, idle and deep-discharge flags
+                # warn at 0 (nothing proves an unknown battery bad).
+                lambda report: bool(report["attention_required"]),
+            ),
         ),
     )

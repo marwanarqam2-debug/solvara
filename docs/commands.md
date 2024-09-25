@@ -120,6 +120,30 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   stored-energy movement, lifetime charged/discharged watt-hours and
   equivalent full cycles. Exits `1` while no plan has completed yet,
   because the state of charge is then unknown rather than zero.
+- `battery health --as-of DATE [--site CODE] [--min-soh-bp BP]
+  [--idle-days N] [--deep-discharge-bp BP]` — read-only fleet health
+  report. No measured capacity or state of health (SoH) is stored, so
+  SoH is *estimated* from completed dispatch plans ending on or
+  before the as-of day: per plan, implied capacity is
+  `|stored Wh| / |final − initial SoC|` and implied SoH that over
+  nameplate; the headline is the median of usable plans (SoC swing at
+  least 500bp in the stored-energy direction; smaller or wrong-signed
+  swings are counted unusable, never averaged). The estimate inherits
+  each plan's efficiency assumption and SoC reporting error and is
+  reported unclamped — above 100% is flagged, not trimmed. Per
+  battery: nameplate/rated capacity, estimated SoH with sample count
+  and min/max/latest, charged/discharged watt-hours, equivalent
+  cycles (discharged over nameplate, as in `battery soc`), last known
+  SoC, days since last dispatch, and flags; rollups by SoH band and
+  by site (empty sites included). Defaults: `--min-soh-bp 8000`,
+  `--idle-days 90` (operating/curtailed battery with no completed
+  dispatch ending within that many days; exactly at the allowance
+  passes, never dispatched is its own flag), `--deep-discharge-bp
+  1000` (completed discharge ending at or below that SoC). Exits `1`
+  only when a known estimated SoH is below `--min-soh-bp` (exactly at
+  the floor passes); unknown SoH (no usable plan), idle and
+  deep-discharge flags warn at `0`. An unknown `--site` is an error,
+  not an empty report.
 
 ## Meters and readings
 
