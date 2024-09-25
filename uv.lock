@@ -992,7 +992,7 @@ requires-dist = [
     { name = "pip-audit", marker = "extra == 'dev'", specifier = "==2.7.3" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=7.4" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = "==6.0.0" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.3" },
+    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.0.254" },
     { name = "sentry-sdk", marker = "extra == 'dev'", specifier = "==2.19.2" },
     { name = "sentry-sdk", marker = "extra == 'observability'", specifier = "==2.19.2" },
     { name = "structlog", marker = "extra == 'dev'", specifier = "==24.4.0" },
