@@ -426,6 +426,23 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
   generation (the interval ending at `valid_to` counts): mean absolute
   error and bias in Wh, mean absolute percentage error in basis
   points. Exits `1` when metering is partial or no forecast matched.
+- `forecast accuracy-report --from DATE --to DATE [--site SITE] [--source NAME] [--include-superseded] [--max-error-bp BP] [--min-coverage-bp BP] [--worst-days N]`
+  — read-only fleet report over whole UTC days, both dates inclusive.
+  Forecasts fully inside the period score against generation intervals
+  ending in `(valid_from, valid_to]`, as `forecast accuracy` does;
+  estimated, reset or window-spanning intervals and unmetered windows
+  are partial. The rollup and the per-site, per-asset-kind and
+  worst-day (by window-start date, default 5) rows carry expected and
+  actual Wh, MAE and bias in Wh, bias bp, mean absolute error bp and
+  energy-weighted absolute error bp, all exact. Site-level expected
+  energy is allocated across asset kinds holding generation meters at
+  the site pro-rata to rated watts (`unmetered` when none), against
+  that kind's metered actual. Coverage is the union of forecast
+  windows per site over the period in bp, with horizon-length buckets
+  and mean lead/horizon seconds. Every site in scope is listed, even
+  with no forecast. Exits `1` when partial (including no forecast
+  matched), when weighted error bp exceeds `--max-error-bp`, or when
+  coverage bp is below `--min-coverage-bp`.
 
 ## Grid agreements, instructions, compliance
 

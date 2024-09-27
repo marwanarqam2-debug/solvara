@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from solvara import forecasting
+from solvara import forecast_accuracy, forecasting
 from solvara.cli_common import (
     CODE_ARG,
     FROM_ARG,
@@ -17,12 +17,14 @@ from solvara.cli_common import (
     cmd,
     command_group,
     entity_handler,
+    lines_handler,
     list_handler,
     show_handler,
     window_lines_handler,
 )
 from solvara.render import Payload, table
 from solvara.store import Store
+from solvara.timeutil import parse_day
 from solvara.units import parse_energy_wh, parse_percent_bp, parse_power_w
 
 _KEYS: Columns = [
@@ -111,6 +113,82 @@ _accuracy = window_lines_handler(
 )
 
 
+def _report_lines(report: Payload) -> list[str]:
+    rollup = report["rollup"]
+    lines = [
+        f"forecast accuracy {report['from_date']}..{report['to_date']}:"
+        f" {rollup['forecasts']} forecasts at {rollup['sites_with_forecasts']}"
+        f"/{rollup['sites']} sites, MAE {rollup['mean_abs_error_wh']} Wh,"
+        f" bias {rollup['bias_wh']} Wh ({rollup['bias_bp']} bp),"
+        f" weighted error {rollup['weighted_abs_error_bp']} bp"
+        f" ({rollup['weighted_abs_error_percent']}),"
+        f" coverage {rollup['coverage_bp']} bp ({rollup['coverage_percent']})"
+        + (", ATTENTION REQUIRED" if report["attention_required"] else "")
+    ]
+    lines += table(
+        list(report["by_site"]),
+        [
+            "site",
+            "forecasts",
+            ("expected_wh", "expected Wh"),
+            ("actual_wh", "actual Wh"),
+            ("mean_abs_error_wh", "MAE Wh"),
+            ("bias_wh", "bias Wh"),
+            ("weighted_abs_error_bp", "error bp"),
+            ("coverage_bp", "coverage bp"),
+            "partial",
+        ],
+    )
+    lines += table(
+        list(report["by_asset_kind"]),
+        [
+            "asset_kind",
+            "forecasts",
+            ("expected_allocated_wh", "allocated Wh"),
+            ("actual_wh", "actual Wh"),
+            ("mean_abs_error_wh", "MAE Wh"),
+            ("bias_bp", "bias bp"),
+            ("weighted_abs_error_bp", "error bp"),
+            ("actual_share_bp", "share bp"),
+        ],
+    )
+    lines += table(
+        list(report["worst_days"]),
+        [
+            "rank",
+            "date",
+            "forecasts",
+            ("expected_wh", "expected Wh"),
+            ("actual_wh", "actual Wh"),
+            ("mean_abs_error_wh", "MAE Wh"),
+            ("weighted_abs_error_bp", "error bp"),
+        ],
+    )
+    lines += table(
+        list(report["horizon_buckets"]),
+        ["bucket", "forecasts", ("weighted_abs_error_bp", "error bp")],
+    )
+    return lines
+
+
+_accuracy_report = lines_handler(
+    "forecast_accuracy",
+    lambda a, s: forecast_accuracy.forecast_accuracy_report(
+        s,
+        from_day=parse_day(a.from_at, "from"),
+        to_day=parse_day(a.to_at, "to"),
+        site_code=a.site,
+        source=a.source,
+        include_superseded=bool(a.include_superseded),
+        max_error_bp=a.max_error_bp,
+        min_coverage_bp=a.min_coverage_bp,
+        worst_days=a.worst_days,
+    ),
+    _report_lines,
+    "attention_required",
+)
+
+
 def register(sub: Any) -> None:
     command_group(
         sub,
@@ -157,6 +235,19 @@ def register(sub: Any) -> None:
                 TO_ARG,
                 arg("--source"),
                 arg("--include-superseded", action="store_true"),
+            ),
+            cmd(
+                "accuracy-report",
+                "fleet forecast accuracy by site and asset kind over whole days",
+                _accuracy_report,
+                FROM_ARG,
+                TO_ARG,
+                arg("--site"),
+                arg("--source"),
+                arg("--include-superseded", action="store_true"),
+                arg("--max-error-bp", type=int),
+                arg("--min-coverage-bp", type=int),
+                arg("--worst-days", type=int, default=5),
             ),
         ),
     )
