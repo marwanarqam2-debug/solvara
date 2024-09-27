@@ -1942,3 +1942,119 @@ def wr_approved_campaign(run: Runner, code: str = "RC-01", **over: str) -> dict:
     return ok(run, f"repaircampaign status {code} approved --on 2026-02-01", actor="ops.two")[
         "repair_campaign"
     ]
+
+
+# BESS fire safety (round 67): seeded BAT-01 is 1000 kWh at SITE-01.
+bf_add_enclosure = entity_factory(
+    ("bfenclosure", "add"),
+    {
+        "--asset": "BAT-01",
+        "--name": "Container1",
+        "--chemistry": "lfp",
+        "--rack-count": "10",
+        "--capacity-kwh": "800",
+        "--separation-m": "3.5",
+        "--fire-rating-minutes": "60",
+        "--commissioned-on": "2025-06-01",
+    },
+    "bf_enclosure",
+    "ENC-01",
+)
+
+bf_add_suppression = entity_factory(
+    ("bfsuppression", "add"),
+    {
+        "--enclosure": "ENC-01",
+        "--kind": "clean_agent",
+        "--agent-kg": "120",
+        "--coverage-percent": "95",
+        "--discharge-seconds": "30",
+        "--installed-on": "2025-06-15",
+        "--last-test-on": "2026-01-15",
+    },
+    "bf_suppression",
+    "SUP-01",
+)
+
+bf_add_thermal = entity_factory(
+    ("bfthermal", "add"),
+    {
+        "--enclosure": "ENC-01",
+        "--source": "cell_sensor",
+        "--detected-on": "2026-02-01",
+        "--rack-ref": "RACK-3",
+        "--peak-temp-c": "92.5",
+        "--rise-c-min": "3.0",
+        "--severity": "major",
+    },
+    "bf_thermal_event",
+    "TH-01",
+)
+
+bf_add_gas = entity_factory(
+    ("bfgas", "add"),
+    {
+        "--enclosure": "ENC-01",
+        "--gas": "hydrogen",
+        "--sensor": "GS-1",
+        "--sampled-on": "2026-02-01",
+        "--concentration-ppm": "450",
+        "--threshold-ppm": "1000",
+    },
+    "bf_gas_reading",
+    "GAS-01",
+)
+
+bf_add_drill = entity_factory(
+    ("bfdrill", "add"),
+    {
+        "--enclosure": "ENC-01",
+        "--kind": "evacuation",
+        "--scheduled-on": "2026-03-01",
+        "--participants": "12",
+        "--duration-minutes": "45",
+        "--evacuation-seconds": "240",
+        "--outcome": "pass",
+    },
+    "bf_drill",
+    "DR-01",
+)
+
+bf_add_incident = entity_factory(
+    ("bfincident", "add"),
+    {
+        "--enclosure": "ENC-01",
+        "--occurred-on": "2026-02-02",
+        "--cause": "cell_failure",
+        "--severity": "major",
+        "--damage-usd": "25000",
+        "--downtime-h": "72.5",
+    },
+    "bf_incident",
+    "INC-01",
+)
+
+bf_add_insurance = entity_factory(
+    ("bfinsurance", "add"),
+    {
+        "--enclosure": "ENC-01",
+        "--insurer": "AcmeMutual",
+        "--inspected-on": "2026-01-20",
+        "--score-percent": "82",
+        "--findings-count": "5",
+        "--critical-count": "1",
+        "--premium-usd": "18000",
+    },
+    "bf_insurance_inspection",
+    "INS-01",
+)
+
+
+def bf_active_enclosure(run: Runner, code: str = "ENC-01", **over: str) -> dict:  # type: ignore[type-arg]
+    bf_add_enclosure(run, code, **over)
+    return ok(run, f"bfenclosure status {code} active")["bf_enclosure"]
+
+
+def bf_active_suppression(run: Runner, code: str = "SUP-01", **over: str) -> dict:  # type: ignore[type-arg]
+    bf_add_suppression(run, code, **over)
+    return ok(run, f"bfsuppression status {code} active")["bf_suppression"]
