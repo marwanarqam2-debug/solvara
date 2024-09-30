@@ -4273,6 +4273,86 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   second-person; approved never exceeds claimed, settled never
   exceeds approved or the warranty limit.
 
+## BESS fire safety
+
+- `bfenclosure add CODE --asset ASSET --name NAME
+  --chemistry lfp|nmc|nca|lto|sodium_ion --rack-count N
+  --capacity-kwh KWH --separation-m M --fire-rating-minutes N
+  --commissioned-on DATE` — one containerised battery unit on a
+  battery asset; capacity past the asset refused, not clamped.
+- `bfenclosure list [--asset CODE] [--site SITE]
+  [--chemistry CHEMISTRY] [--status STATUS]`,
+  `bfenclosure show CODE` — active suppression, unverified and
+  critical thermal events, gas exceedances, open incidents,
+  latest insurance and drill.
+- `bfenclosure status CODE planned|active|maintenance|retired` —
+  retiring refused under live suppression, open incidents or
+  unverified thermal events.
+- `bfenclosure report [--site SITE] [--as-of DATE]` — exits `1`
+  on an active enclosure unprotected, suppression test overdue,
+  open incidents, verified gas exceedances, insurance overdue or
+  no completed drill inside a year.
+- `bfsuppression add CODE --enclosure CODE
+  --kind clean_agent|aerosol|water_mist|co2|dry_chemical
+  --agent-kg KG --coverage-percent PCT --discharge-seconds N
+  --installed-on DATE --last-test-on DATE` — coverage past 100%
+  refused; one live system of a kind per enclosure; next test
+  derives twelve months from the last.
+- `bfsuppression list [--enclosure CODE] [--kind KIND]
+  [--status STATUS]`, `bfsuppression show CODE`.
+- `bfsuppression status CODE draft|active|suspended|retired`.
+- `bfthermal add CODE --enclosure CODE
+  --source cell_sensor|bms|thermal_camera|gas_sensor|manual
+  --detected-on DATE --rack-ref REF --peak-temp-c C
+  --rise-c-min C --severity minor|major|critical` —
+  classification (watch/alarm/runaway) derives from peak and
+  rise; severity below the derived floor refused.
+- `bfthermal list [--enclosure CODE] [--source SOURCE]
+  [--severity SEVERITY] [--status STATUS]`, `bfthermal show CODE`.
+- `bfthermal status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `bfgas add CODE --enclosure CODE
+  --gas hydrogen|carbon_monoxide|hydrogen_fluoride|voc|methane
+  --sensor SENSOR --sampled-on DATE --concentration-ppm N
+  --threshold-ppm N` — exceedance and threshold ratio derive;
+  one live reading per sensor, gas and day.
+- `bfgas list [--enclosure CODE] [--gas GAS] [--status STATUS]`,
+  `bfgas show CODE`.
+- `bfgas status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `bfdrill add CODE --enclosure CODE
+  --kind evacuation|suppression|isolation|thermal
+  --scheduled-on DATE --participants N --duration-minutes N
+  --evacuation-seconds N --outcome pass|partial|fail` — an
+  evacuation drill records its evacuation time, never past the
+  drill duration.
+- `bfdrill list [--enclosure CODE] [--kind KIND]
+  [--status STATUS]`, `bfdrill show CODE`.
+- `bfdrill status CODE planned|completed|cancelled [--on DATE]` —
+  completion is second-person.
+- `bfincident add CODE --enclosure CODE [--thermal-event CODE]
+  --occurred-on DATE
+  --cause cell_failure|cooling_failure|electrical|external|maintenance|unknown
+  --severity minor|major|critical --damage-usd USD
+  --downtime-h H` — the thermal event must belong to the same
+  enclosure and predate the incident.
+- `bfincident list [--enclosure CODE] [--cause CAUSE]
+  [--severity SEVERITY] [--status STATUS]`,
+  `bfincident show CODE`.
+- `bfincident status CODE reported|investigating|closed
+  [--on DATE]` — closing is second-person.
+- `bfincident report [--as-of DATE]` — exits `1` while any
+  incident is open; stale past ninety days, by cause.
+- `bfinsurance add CODE --enclosure CODE --insurer NAME
+  --inspected-on DATE --score-percent PCT --findings-count N
+  --critical-count N --premium-usd USD` — critical findings never
+  past total; score below the insurable floor flagged; next due
+  derives twelve months out.
+- `bfinsurance list [--enclosure CODE] [--status STATUS]`,
+  `bfinsurance show CODE`.
+- `bfinsurance status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,
