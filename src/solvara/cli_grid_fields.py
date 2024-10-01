@@ -10,7 +10,7 @@ from __future__ import annotations
 import argparse
 
 from solvara import cli_common as cc
-from solvara import grid, grid_limits, grid_ops
+from solvara import curtailment_loss, grid, grid_limits, grid_ops
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 from solvara.timeutil import parse_instant
@@ -109,6 +109,56 @@ def _curtailment_estimate(args: argparse.Namespace, store: Store) -> tuple[Paylo
         f" {report['estimated_curtailed_kwh']} kWh (upper bound)"
     ]
     return {"estimate": report}, lines, 0
+
+
+def _curtailment_loss(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    report = curtailment_loss.curtailment_loss_report(
+        store,
+        start_text=args.from_at,
+        end_text=args.to_at,
+        site_code=args.site,
+        max_loss_bp=args.max_loss_bp,
+        top=args.top,
+    )
+    rollup = report["rollup"]
+    lines = [
+        f"curtailment loss {report['from']}..{report['to']}:"
+        f" {rollup['curtailed_kwh']} kWh curtailed (estimate),"
+        f" {rollup['loss_bp']} bp of potential, value"
+        f" {rollup['estimated_value_cents']} cents, unpriced {rollup['unpriced_wh']} Wh"
+        + (" ATTENTION REQUIRED" if report["attention_required"] else "")
+    ]
+    lines += table(
+        list(report["by_site"]),
+        [
+            "site",
+            "event_count",
+            ("curtailed_wh", "curtailed Wh"),
+            ("loss_bp", "loss bp"),
+            ("estimated_value_cents", "value cents"),
+            ("unpriced_wh", "unpriced Wh"),
+        ],
+    )
+    lines += table(
+        list(report["by_cause"]),
+        [
+            "cause",
+            "event_count",
+            ("curtailed_wh", "curtailed Wh"),
+            ("estimated_value_cents", "value cents"),
+        ],
+    )
+    lines += table(
+        list(report["longest_events"]),
+        [
+            "curtailment",
+            "site",
+            "cause",
+            ("duration_seconds", "seconds"),
+            ("attributed_curtailed_wh", "curtailed Wh"),
+        ],
+    )
+    return {"curtailment_loss": report}, lines, 1 if report["attention_required"] else 0
 
 
 def _limit(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:

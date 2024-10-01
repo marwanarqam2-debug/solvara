@@ -495,6 +495,27 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
 - `curtailment estimate CODE` — upper-bound curtailed energy
   (operating rated power above the limit, times duration), labelled
   as an estimate.
+- `curtailment loss --from DATE --to DATE [--site CODE]
+  [--max-loss-bp N] [--top N]` — read-only loss over the half-open
+  window `[from, to)` (dates are midnight UTC, full timestamps also
+  parse). Active windows are clipped to it and swept per site, each
+  segment binding at the lowest active limit so overlaps never
+  double-count; curtailed energy is the `estimate` upper bound
+  (operating rated above the binding limit, current snapshot) and is
+  attributed to the binding event, grouped by site, by cause (the
+  reason normalised for case/whitespace, blank as `unspecified`) and
+  by site/cause. Cancelled windows are only counted. Reports
+  curtailed Wh/kWh, estimated value cents priced segment-by-segment
+  at the export tariff valid on the segment (no tariff, or several
+  overlapping, leaves that energy unpriced rather than guessed;
+  invalid tariff validity is named), potential generation (operating
+  rated over the whole window) with `loss_bp` as the curtailed share
+  of it plus `window_loss_bp` against potential during loss segments
+  only, and the longest clipped events (`--top`, default 10) with
+  their attributed loss. Sites with no loss still appear; an unknown
+  `--site` is an error. Exits `1` when the overall `loss_bp` is
+  strictly above `--max-loss-bp` (sites over the same bar are named);
+  without the flag it always exits `0`.
 - `settlement create CODE --site SITE --from TIMESTAMP --to TIMESTAMP`
   — interval-level pricing at the tariff valid at each interval end,
   lines per tariff, half-up cents per line; overlapping non-void
