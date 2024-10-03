@@ -17,6 +17,7 @@ from solvara.cli_grid_fields import (
     _issue as _issue,
     _verify as _verify,
     _curtailment_estimate as _curtailment_estimate,
+    _curtailment_loss as _curtailment_loss,
     _limit as _limit,
     _headroom as _headroom,
     _compliance as _compliance,
@@ -263,6 +264,18 @@ def register(sub: Any) -> None:
                 (cc.CODE_ARG,),
             ),
             ("estimate", "upper-bound curtailed energy", _curtailment_estimate, (cc.CODE_ARG,)),
+            (
+                "loss",
+                "curtailed energy and estimated value over a window",
+                _curtailment_loss,
+                (
+                    cc.FROM_ARG,
+                    cc.TO_ARG,
+                    cc.arg("--site"),
+                    cc.arg("--max-loss-bp", type=int),
+                    cc.arg("--top", type=int, default=10),
+                ),
+            ),
         ),
     )
     cc.single_command(
