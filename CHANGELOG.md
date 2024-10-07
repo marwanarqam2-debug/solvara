@@ -11,6 +11,17 @@ Keep a Changelog; versions follow semantic versioning.
   priority with per-site/asset rollups and estimated cost
   exposure, exiting 1 on work older than ``--max-age-days``.
 
+## [1.46.0] - 2023-12-25
+
+### Added
+
+- ``battery health``: estimated state of health from dispatch
+  plans, idle and deep-discharge flags.
+- ``forecast accuracy``: forecast versus actual error by site
+  and asset kind.
+- ``curtailment loss``: curtailed energy and value by site and
+  cause with loss-share threshold.
+
 ## [1.45.0] - 2023-12-25
 
 ### Added
