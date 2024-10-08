@@ -15,6 +15,7 @@ from pathlib import Path
 from types import TracebackType
 from typing import Any
 
+from solvara import sqlident
 from solvara.errors import EnvironmentError_, ValidationError
 from solvara.schema import MIGRATIONS, SCHEMA_VERSION
 from solvara.timeutil import now_stamp
@@ -125,7 +126,7 @@ class Store:
         """Row count for a table named by sqlite_master, never by a user."""
         if table not in self.table_names():
             raise ValidationError(f"unknown table: {table}", code="unknown_table")
-        row = self.fetch_one(f"SELECT COUNT(*) AS n FROM {table}")  # noqa: S608
+        row = self.fetch_one(sqlident.count_sql(table))
         return int(row["n"]) if row else 0
 
     def table_names(self) -> list[str]:

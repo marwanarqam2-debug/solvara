@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import timedelta
 
-from solvara import entity, validate, validity
+from solvara import entity, sqlident, validate, validity
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -27,6 +27,10 @@ CONTRACTOR_STATUSES = ("active", "suspended", "terminated")
 CONTRACTOR_TRANSITIONS = entity.ACTIVE_SUSPENDED_LIFECYCLE
 ASSIGNMENT_ROLES = ("lead", "support", "specialist", "supervisor")
 ASSIGNMENT_STATUSES = ("active", "completed", "cancelled")
+_UPDATABLE = frozenset(
+    {"contact_email", "day_rate_cents", "hourly_rate_cents",
+     "insurance_expiry_on", "rating_bp", "updated_at"}
+)
 
 _SELECT = "SELECT contractors.* FROM contractors"
 _SPEC: entity.Spec = (
@@ -210,9 +214,10 @@ def update_contractor(
         row = contractor_row(store, code)
         if row["status"] == "terminated":
             raise ConflictError(f"contractor {code} is terminated", code="contractor_terminated")
-        assignments = ", ".join(f"{field} = ?" for field in changes)
         store.execute(
-            f"UPDATE contractors SET {assignments}, updated_at = ? WHERE id = ?",  # noqa: S608
+            sqlident.update_by_id_sql(
+                "contractors", [*changes, "updated_at"], allowed_columns=_UPDATABLE
+            ),
             (*changes.values(), now_stamp(), row["id"]),
         )
         store.audit(actor, "contractor.update", "contractor", code, ",".join(sorted(changes)))

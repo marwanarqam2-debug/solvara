@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from solvara import csp, entity, errors, validate
+from solvara import csp, entity, errors, sqlident, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.units import format_kwh, ratio_bp, require_non_negative, require_positive
@@ -252,9 +252,11 @@ def _retire_guard(
             )
         if target == "retired":
             found = store.fetch_one(
-                f"SELECT code FROM thermal_dispatches WHERE {table} = ?"  # noqa: S608
-                " AND status IN ('draft','approved') ORDER BY code LIMIT 1",
-                (row["id"],),
+                sqlident.first_child_code_sql(
+                    "thermal_dispatches", table, ("draft", "approved"),
+                    allowed_fk=("receiver_id", "storage_id"),
+                ),
+                (row["id"], "draft", "approved"),
             )
             if found is not None:
                 raise errors.ConflictError(
