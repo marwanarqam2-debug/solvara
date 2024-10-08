@@ -11,10 +11,12 @@ from solvara import ccus_capture as capture
 from solvara import ccus_credits as credits
 from solvara import ccus_storage as storage
 from solvara import ccus_transport as transport
+from datetime import date, timedelta
+
 from solvara import entity, sites
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import day_or_today
+from solvara.timeutil import day_or_today, now_utc
 
 
 def capture_report(
@@ -56,9 +58,45 @@ def storage_report(
     store: Store, *, site_code: str | None = None, as_of: str | None = None
 ) -> Payload:
     sites.require_site_filter(store, site_code)
+    # One batched scan for every monitor's latest reading, grouped in
+    # Python by storage site: the per-site list_monitors call this
+    # replaces re-presented each well (and its latest reading) once
+    # per site, an N+1 the report only needs two counts from.
+    monitor_counts: dict[str, dict[str, int]] = {}
+    today = now_utc().date()
+    for m in store.fetch_all(
+        "SELECT s.code AS storage_code, w.status AS well_status,"
+        " w.sampling_interval_days AS interval_days,"
+        " s.max_pressure_milli_bar AS max_pressure,"
+        " r.read_on AS read_on, r.pressure_milli_bar AS pressure"
+        " FROM ccus_monitoring_wells w"
+        " JOIN ccus_storage_sites s ON s.id = w.storage_id"
+        " LEFT JOIN ("
+        "   SELECT well_id, read_on, pressure_milli_bar,"
+        "     ROW_NUMBER() OVER (PARTITION BY well_id"
+        "       ORDER BY read_on DESC, code DESC) AS rn"
+        "   FROM ccus_monitoring_readings WHERE status != 'void'"
+        " ) r ON r.well_id = w.id AND r.rn = 1"
+        " WHERE (? IS NULL OR s.code = ?)",
+        (site_code, site_code),
+    ):
+        counts = monitor_counts.setdefault(
+            str(m["storage_code"]), {"overdue_monitors": 0, "pressure_exceedances": 0}
+        )
+        if m["read_on"] is not None and int(m["pressure"]) > int(m["max_pressure"]):
+            counts["pressure_exceedances"] += 1
+        due = (
+            None
+            if m["read_on"] is None
+            else date.fromisoformat(str(m["read_on"])) + timedelta(days=int(m["interval_days"]))
+        )
+        if m["well_status"] == "active" and (due is None or due < today):
+            counts["overdue_monitors"] += 1
     rows: list[Payload] = []
     for s in storage.list_storage(store, site_code=site_code):
-        monitors = storage.list_monitors(store, storage_code=str(s["code"]))
+        counts = monitor_counts.get(
+            str(s["code"]), {"overdue_monitors": 0, "pressure_exceedances": 0}
+        )
         rows.append(
             {
                 "storage": s["code"],
@@ -69,8 +107,8 @@ def storage_report(
                 "headroom_grams": s["headroom_grams"],
                 "open_leakage_events": s["open_leakage_events"],
                 "open_serious_leaks": s["open_serious_leaks"],
-                "overdue_monitors": entity.count_flag(monitors, "overdue"),
-                "pressure_exceedances": entity.count_flag(monitors, "pressure_exceedance"),
+                "overdue_monitors": counts["overdue_monitors"],
+                "pressure_exceedances": counts["pressure_exceedances"],
             }
         )
     concern = any(
