@@ -704,3 +704,26 @@ claims. The same round split second-life contracts/warranties/
 claims into `secondlife_contracts.py`, grading/modules into
 `secondlife_grading.py`, and FPV moorings/inverters into
 `fpv_moorings.py`, each re-exported from its original.
+
+BESS fire safety (`bessfire_enclosures.py`,
+`bessfire_detection.py`, `bessfire_response.py`,
+`bessfire_reports.py`, schema v61) registers containerised
+battery enclosures on battery assets (capacity bounded by the
+asset, retiring refused under live suppression, open incidents
+or unverified thermal events) and suppression systems (coverage
+refused past 100%, one live kind per enclosure, proof-test date
+derived). Thermal-runaway detection events derive their
+watch/alarm/runaway classification from peak temperature and
+rate of rise and refuse a severity below that floor; off-gas
+readings derive exceedance against threshold; both verify
+second-person. Fire drills complete second-person with
+evacuation times bounded by drill duration, incident
+investigations anchor to a same-enclosure thermal event and
+close second-person, and insurance inspections flag scores
+below the insurable floor with the next due date derived.
+Reports exit 1 on unprotected or overdue enclosures and on open
+incidents. The same round removed production assert guards
+behind a shared typed actuals check and split desalination
+offtake into `desal_offtake.py`, storage tanks/moves into
+`desal_storage.py` and retrofit incentives into
+`retrofit_incentives.py`, each re-exported from its original.

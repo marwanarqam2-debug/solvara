@@ -217,17 +217,12 @@ def _completion_extra(
         "reflectivity_before_percent": reflectivity_before_bp,
         "reflectivity_after_percent": reflectivity_after_bp,
     }
-    missing = [name for name, value in actuals.items() if value is None]
-    if missing:
-        raise errors.ValidationError(
-            f"completing a wash records its actuals; missing {', '.join(missing)}",
-            code="actuals_required",
-        )
-    assert washed_mirrors is not None  # noqa: S101 - checked above
-    assert water_milli_l is not None  # noqa: S101
-    assert cost_cents is not None  # noqa: S101
-    assert reflectivity_before_bp is not None  # noqa: S101
-    assert reflectivity_after_bp is not None  # noqa: S101
+    present = validate.require_actuals("completing a wash records its actuals", actuals)
+    washed_mirrors = present["washed_mirrors"]
+    water_milli_l = present["water_l"]
+    cost_cents = present["cost"]
+    reflectivity_before_bp = present["reflectivity_before_percent"]
+    reflectivity_after_bp = present["reflectivity_after_percent"]
     require_positive(washed_mirrors, "washed_mirrors")
     require_non_negative(water_milli_l, "water")
     require_non_negative(cost_cents, "cost")

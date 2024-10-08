@@ -370,6 +370,13 @@ TABLE_ORDER = (
     "wr_life_assessments",
     "wr_warranties",
     "wr_warranty_claims",
+    "bf_enclosures",
+    "bf_suppression",
+    "bf_thermal_events",
+    "bf_gas_readings",
+    "bf_drills",
+    "bf_incidents",
+    "bf_insurance_inspections",
     "users",
     "audit_log",
 )

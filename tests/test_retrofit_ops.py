@@ -302,8 +302,8 @@ def test_portfolio_report_concerns(seeded: Runner) -> None:
 
 
 def test_surface_schema_and_export(seeded: Runner, tmp_path: Path) -> None:
-    assert SCHEMA_VERSION == 60
-    assert SCHEMA_VERSION == 60
+    assert SCHEMA_VERSION == 61
+    assert SCHEMA_VERSION == 61
     assert set(TABLE_ORDER) >= _RB_TABLES
     ordered = [name for name in TABLE_ORDER if name in _RB_TABLES]
     assert ordered.index("retrofit_buildings") < ordered.index("retrofit_audits")

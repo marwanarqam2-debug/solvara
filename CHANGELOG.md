@@ -5,6 +5,36 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.67.0] - 2023-12-24
+
+### Added
+
+- BESS fire-safety operations (schema v61): containerised battery
+  enclosures on battery assets with capacity bounded by the asset
+  and retirement refused under live suppression, open incidents
+  or unverified thermal events; suppression systems with coverage
+  refused past 100%, one live kind per enclosure and derived
+  proof-test dates; thermal-runaway detection events whose
+  watch/alarm/runaway classification derives from peak
+  temperature and rate of rise, severity below the derived floor
+  refused, verified second-person; off-gas monitoring with
+  derived threshold exceedance; fire drills completed
+  second-person with evacuation times bounded by drill duration;
+  incident investigations anchored to a same-enclosure thermal
+  event and closed second-person; insurance inspections flagging
+  scores below the insurable floor with derived next-due dates;
+  and enclosure and incident reporting that exits 1 on concern.
+
+### Changed
+
+- Removed production `assert` guards (cleaning campaigns, CSP
+  mirror washes, blade warranty claims) behind a shared typed
+  actuals check in `validate.py`.
+- Split desalination offtake/deliveries into `desal_offtake.py`,
+  storage tanks/moves into `desal_storage.py` and retrofit
+  incentives into `retrofit_incentives.py`, each re-exported from
+  its original. Schema-version test asserts now pin v61.
+
 ## [0.64.0] - 2023-12-24
 
 ### Added
