@@ -24,6 +24,7 @@ from solvara.cli_grid_fields import (
     _outlook as _outlook,
     _agreement_status as _agreement_status,
     _agreement_show as _agreement_show,
+    _instruction_compliance as _instruction_compliance,
     _instruction_show as _instruction_show,
 )
 
@@ -209,6 +210,17 @@ def register(sub: Any) -> None:
                     lambda item: f"{item['code']} cancelled",
                 ),
                 (cc.CODE_ARG,),
+            ),
+            (
+                "compliance",
+                "operator instructions against metered export",
+                _instruction_compliance,
+                (
+                    cc.FROM_ARG,
+                    cc.TO_ARG,
+                    cc.arg("--site"),
+                    cc.arg("--top", type=int, default=10),
+                ),
             ),
         ),
     )

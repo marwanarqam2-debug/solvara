@@ -496,6 +496,35 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
 - `instruction reject CODE --reason TEXT`, `instruction cancel CODE`,
   `instruction list [--site SITE] [--status S] [--kind K]`,
   `instruction show CODE`
+- `instruction compliance --from DATE --to DATE [--site CODE]
+  [--top N]` — read-only operator-instruction compliance over the
+  half-open window `[from, to)` (dates are midnight UTC, full
+  timestamps also parse), fleet-wide or for one site. Where
+  `compliance` replays one site against the effective ceiling from
+  every source, this attributes metered export to the instructions
+  themselves: binding orders (issued, acknowledged, complied or
+  verified, including a disconnect's zero ceiling) are clipped to the
+  window and swept segment by segment against the summed average
+  power of the site's export-meter intervals, so a limit tightening
+  or an interval boundary mid-window is never averaged away.
+  Rejected/cancelled orders are excluded and reconnect orders are
+  not applicable; both are counted, never assessed. Each instruction
+  reports assessed/unassessed/violation seconds, contiguous violation
+  episodes, attributed excess Wh/kWh against its own ceiling, metered
+  and allowed energy, peak average power and headroom, time-weighted
+  `compliance_bp`, concurrent instructions, response latencies, and
+  whether a recorded verification peak disagrees with the metered
+  verdict. Per-site and fleet rollups carry the physical excess
+  (binding at the tightest concurrent ceiling, so overlapping orders
+  never double-count) beside the attributed sum, violation counts,
+  worst instruction and sites with violations; `--top` (default 10)
+  caps the worst-episodes list only. Binding time with no covering
+  export interval is unassessed, and estimated/reset intervals or a
+  silent export meter make the answer partial. Exits `1` on any
+  violation, unassessed binding time, partial metering, or an
+  instruction still unanswered after its window started, or a
+  verification peak that disagrees with the metered verdict; an unknown
+  `--site` is an error.
 - `limit --site SITE --at TIMESTAMP` — effective export ceiling: the
   minimum of the site grid limit, the active agreement, covering
   schedules and active curtailments, with every source listed.
