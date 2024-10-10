@@ -377,6 +377,13 @@ TABLE_ORDER = (
     "bf_drills",
     "bf_incidents",
     "bf_insurance_inspections",
+    "ix_requests",
+    "ix_studies",
+    "ix_deposits",
+    "ix_upgrades",
+    "ix_agreements",
+    "ix_milestones",
+    "ix_withdrawals",
     "users",
     "audit_log",
 )
