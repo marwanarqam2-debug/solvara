@@ -10,7 +10,7 @@ from __future__ import annotations
 import argparse
 
 from solvara import cli_common as cc
-from solvara import curtailment_loss, grid, grid_limits, grid_ops
+from solvara import curtailment_loss, grid, grid_limits, grid_ops, instruction_compliance
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 from solvara.timeutil import parse_instant
@@ -222,6 +222,64 @@ def _outlook(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str]
         ],
     )
     return {"outlook": report}, lines, 1 if report["uncovered_count"] else 0
+
+
+def _instruction_compliance(
+    args: argparse.Namespace, store: Store
+) -> tuple[Payload, list[str], int]:
+    report = instruction_compliance.instruction_compliance_report(
+        store, start_text=args.from_at, end_text=args.to_at, site_code=args.site, top=args.top
+    )
+    rollup = report["rollup"]
+    lines = [
+        f"instruction compliance {report['from']}..{report['to']}:"
+        f" {rollup['violation_count']} violations"
+        f" ({rollup['physical_violation_episodes']} physical episodes),"
+        f" excess {rollup['excess_kwh']} kWh,"
+        f" compliance {rollup['compliance_percent']},"
+        f" unassessed {rollup['unassessed_seconds']}s, partial={report['partial']}"
+        + (" ATTENTION REQUIRED" if report["attention_required"] else "")
+    ]
+    lines += table(
+        list(report["by_site"]),
+        [
+            "site",
+            "verdict",
+            "instruction_count",
+            "violation_count",
+            ("excess_wh", "excess Wh"),
+            ("compliance_percent", "compliance"),
+            ("unassessed_seconds", "unassessed s"),
+            "worst_instruction",
+        ],
+    )
+    lines += table(
+        list(report["violations"]),
+        [
+            "instruction",
+            "site",
+            "from",
+            "to",
+            ("seconds", "seconds"),
+            ("limit_w", "limit W"),
+            ("peak_average_w", "peak avg W"),
+            ("excess_wh", "excess Wh"),
+        ],
+    )
+    lines += table(
+        list(report["instructions"]),
+        [
+            "instruction",
+            "site",
+            "kind",
+            "status",
+            "verdict",
+            ("limit_w", "limit W"),
+            ("peak_average_w", "peak avg W"),
+            ("excess_wh", "excess Wh"),
+        ],
+    )
+    return {"instruction_compliance": report}, lines, 1 if report["attention_required"] else 0
 
 
 _agreement_status = cc.status_handler("grid_agreement", grid.set_agreement_status)
