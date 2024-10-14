@@ -4353,6 +4353,77 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
 - `bfinsurance status CODE recorded|verified|void [--on DATE]` —
   verification is second-person.
 
+## Grid interconnection queue
+
+- `ixrequest add CODE --site SITE --applicant NAME
+  --technology solar|wind|storage|hybrid|hydro|geothermal|other
+  --capacity-kw KW --export-kw KW --voltage-kv KV --poi NAME
+  --cluster NAME --submitted-on DATE --target-cod-on DATE` — export
+  above nameplate refused, never clamped; one live request per
+  site/cluster/point of interconnection.
+- `ixrequest list [--site SITE] [--cluster NAME] [--status STATUS]
+  [--technology KIND]`, `ixrequest show CODE` — derived queue
+  position and export queued ahead within the cluster, study,
+  deposit, upgrade and milestone totals.
+- `ixrequest status CODE
+  draft|submitted|in_study|agreement|connected|withdrawn|rejected`
+  — submitted needs a paid application deposit, in_study a
+  feasibility study, agreement an executed agreement, connected no
+  open milestones or upgrades; withdrawn only via `ixwithdrawal`.
+- `ixrequest report [--site SITE] [--cluster NAME] [--as-of DATE]`
+  — queued requests with positions, overdue deposits/milestones,
+  stale studies and withdrawn requests still holding deposits;
+  exits `1` on any concern.
+- `ixstudy add CODE --request CODE
+  --kind feasibility|system_impact|facilities --started-on DATE
+  --due-on DATE --cost-usd USD [--estimated-upgrade-usd USD]
+  [--max-export-kw KW]` — studies open in order: system-impact
+  after feasibility, facilities after system-impact, each
+  completed or waived; max export never above the request.
+- `ixstudy list [--request CODE] [--kind KIND] [--status STATUS]`,
+  `ixstudy show CODE`.
+- `ixstudy status CODE planned|in_progress|completed|waived|cancelled
+  [--on DATE]` — completion is second-person and dated.
+- `ixdeposit add CODE --request CODE
+  --kind application|study|security --amount-usd USD --due-on DATE`.
+- `ixdeposit list [--request CODE] [--kind KIND] [--status STATUS]`,
+  `ixdeposit show CODE`.
+- `ixdeposit status CODE due|paid|refunded|forfeited|waived
+  [--on DATE]` — waive, refund and forfeit are second-person.
+- `ixupgrade add CODE --request CODE
+  --kind network|distribution|protection|metering|communications
+  --name NAME --estimated-usd USD --share-percent PCT
+  --responsible applicant|utility|shared` — share and responsible
+  party must agree (100/0/between).
+- `ixupgrade list [--request CODE] [--kind KIND] [--status STATUS]`,
+  `ixupgrade show CODE` — applicant share of estimate and actual.
+- `ixupgrade status CODE planned|in_progress|completed|cancelled
+  [--on DATE] [--actual-usd USD]` — completion records the actual.
+- `ixagreement add CODE --request CODE
+  --kind interconnection|facilities_service|engineering_procurement
+  --signed-on DATE --effective-on DATE --expires-on DATE
+  --export-limit-kw KW` — limit never above the requested export.
+- `ixagreement list [--request CODE] [--kind KIND]
+  [--status STATUS]`, `ixagreement show CODE`.
+- `ixagreement status CODE draft|executed|suspended|expired|terminated`
+  — execution needs a completed facilities study, no open studies,
+  no due deposits, and moves the request to agreement atomically.
+- `ixmilestone add CODE --request CODE
+  --kind site_control|permits|equipment|construction|commissioning|commercial_operation
+  --due-on DATE` — one live milestone per kind per request.
+- `ixmilestone list [--request CODE] [--kind KIND]
+  [--status STATUS]`, `ixmilestone show CODE`.
+- `ixmilestone status CODE pending|completed|missed|waived
+  [--on DATE]` — completion is second-person; early is allowed.
+- `ixwithdrawal add CODE --request CODE --requested-on DATE
+  --reason TEXT --refund-usd USD` — refund never above paid
+  deposits still held.
+- `ixwithdrawal list [--request CODE] [--status STATUS]`,
+  `ixwithdrawal show CODE`.
+- `ixwithdrawal status CODE requested|approved|rejected|processed
+  [--on DATE]` — decision is second-person; approval withdraws the
+  request and frees its queue position in the same transaction.
+
 ## Reports, transfer, health, users
 
 - `report site --site SITE --from TIMESTAMP --to TIMESTAMP` — generation,

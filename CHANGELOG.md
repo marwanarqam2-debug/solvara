@@ -5,6 +5,43 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.68.0] - 2023-12-24
+
+### Added
+
+- Grid interconnection queue operations (schema v62): applicant
+  requests per site, study cluster and point of interconnection
+  with export refused above nameplate and queue positions derived
+  from submission order, never stored; feasibility, system-impact
+  and facilities studies opening only in order and completing
+  second-person; application, study and security deposits whose
+  waive/refund/forfeit decisions are second-person; network
+  upgrades whose applicant share must agree with the responsible
+  party and whose actual cost lands only on completion;
+  agreements executing only past a completed facilities study
+  with no open studies or due deposits, moving the request to the
+  agreement state in the same transaction; dated milestones
+  gating connection; withdrawals capped at paid deposits held,
+  whose approval withdraws the request and frees its queue
+  position atomically; and a batched queue report exiting 1 on
+  overdue deposits or milestones, stale studies, or withdrawn
+  requests still holding deposits.
+
+### Changed
+
+- Dynamic SQL identifiers now pass through one validated
+  chokepoint (`sqlident.py`: registry tables, pattern-plus-
+  allowlist columns, validated ORDER BY); entity, entity
+  lifecycle, transfer, store, contractors, portfolio and the CSP
+  guards build statements only there, dropping their duplicated
+  checks and S608 suppressions. The CCUS storage report batches
+  its per-site monitor queries into one scan with each well's
+  latest reading. Split desalination offtake/deliveries into
+  `desal_offtake.py`, desalination quality samples into
+  `desal_quality.py` and retrofit incentives into
+  `retrofit_incentives.py`, each re-exported from its original.
+  Schema-version test asserts now pin v62.
+
 ## [0.67.0] - 2023-12-24
 
 ### Added

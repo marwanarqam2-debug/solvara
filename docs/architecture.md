@@ -727,3 +727,23 @@ behind a shared typed actuals check and split desalination
 offtake into `desal_offtake.py`, storage tanks/moves into
 `desal_storage.py` and retrofit incentives into
 `retrofit_incentives.py`, each re-exported from its original.
+Grid interconnection queue (`interconnect_requests.py`,
+`interconnect_studies.py`, `interconnect_agreements.py`,
+`interconnect_milestones.py`, `interconnect_reports.py`,
+schema v62) registers applicant requests per site, cluster and
+point of interconnection with derived queue positions (submission
+order within a cluster, never a stored counter), feasibility /
+system-impact / facilities studies that open only in order and
+complete second-person, application/study/security deposits,
+network upgrades whose applicant share must agree with the
+responsible party, agreements that execute only past a completed
+facilities study with no open studies or due deposits and move
+the request atomically, dated milestones gating connection, and
+withdrawals whose second-person approval withdraws the request
+and frees its position in the same transaction. The queue report
+batches its overdue/stale counts in SQL and exits 1 on concern.
+The same round routed dynamic SQL in entity, transfer,
+contractors, portfolio and CSP through one validated identifier
+chokepoint (`sqlident.py`), batched the CCUS storage report's
+per-site monitor queries into one scan, and split desalination
+quality samples out of desal_water, re-exported from it.
