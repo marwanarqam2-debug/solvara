@@ -182,7 +182,7 @@ def test_viewer_cannot_mutate_interconnect(run: Runner) -> None:
         actor="VIEWER1",
     )
     assert status == 1
-    assert payload["error"] == "permission_denied"  # type: ignore[index]
+    assert payload["error"] == "viewer_read_only"  # type: ignore[index]
     # Reads stay open to viewers.
     shown = ok(run, "ixrequest show IX-01", actor="VIEWER1")
     assert shown["ix_request"]["code"] == "IX-01"
