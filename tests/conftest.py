@@ -2058,3 +2058,71 @@ def bf_active_enclosure(run: Runner, code: str = "ENC-01", **over: str) -> dict:
 def bf_active_suppression(run: Runner, code: str = "SUP-01", **over: str) -> dict:  # type: ignore[type-arg]
     bf_add_suppression(run, code, **over)
     return ok(run, f"bfsuppression status {code} active")["bf_suppression"]
+
+
+# Grid interconnection queue (round 68): one solar site, queued requests.
+def ix_site(run: Runner) -> None:
+    ok(run, "site add SOL-01 --name Field --kind solar --grid-limit-kw 10000")
+
+
+ix_add_request = entity_factory(
+    ("ixrequest", "add"),
+    {
+        "--site": "SOL-01",
+        "--applicant": "Acme",
+        "--technology": "solar",
+        "--capacity-kw": "5000",
+        "--export-kw": "4500",
+        "--voltage-kv": "33",
+        "--poi": "NorthGate",
+        "--cluster": "C1",
+        "--submitted-on": "2026-01-05",
+        "--target-cod-on": "2027-06-01",
+    },
+    "ix_request",
+    "IX-01",
+)
+
+ix_add_deposit = entity_factory(
+    ("ixdeposit", "add"),
+    {
+        "--request": "IX-01",
+        "--kind": "application",
+        "--amount-usd": "10000",
+        "--due-on": "2026-01-20",
+    },
+    "ix_deposit",
+    "DEP-01",
+)
+
+ix_add_study = entity_factory(
+    ("ixstudy", "add"),
+    {
+        "--request": "IX-01",
+        "--kind": "feasibility",
+        "--started-on": "2026-02-01",
+        "--due-on": "2026-03-01",
+        "--cost-usd": "25000",
+    },
+    "ix_study",
+    "ST-01",
+)
+
+
+def ix_queued_request(run: Runner, code: str = "IX-01", **over: str) -> dict:  # type: ignore[type-arg]
+    """Site + request with paid application deposit, submitted."""
+    ix_site(run)
+    ix_add_request(run, code, **over)
+    ix_add_deposit(run, f"DEP-{code[-2:]}", **{"--request": code})
+    ok(run, f"ixdeposit status DEP-{code[-2:]} paid --on 2026-01-15")
+    return ok(run, f"ixrequest status {code} submitted")["ix_request"]
+
+
+def ix_completed_study(
+    run: Runner, code: str, kind: str, request: str = "IX-01"
+) -> dict:  # type: ignore[type-arg]
+    ix_add_study(run, code, **{"--request": request, "--kind": kind})
+    ok(run, f"ixstudy status {code} in_progress")
+    return ok(run, f"ixstudy status {code} completed --on 2026-02-20", actor="ops.two")[
+        "ix_study"
+    ]
