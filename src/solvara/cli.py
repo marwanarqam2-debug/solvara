@@ -52,6 +52,7 @@ from solvara import (
     cli_hydrogen,
     cli_indexation,
     cli_insurance,
+    cli_interconnect,
     cli_land,
     cli_ldes,
     cli_lease,
@@ -175,6 +176,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_geoheat.register,
     cli_windrec.register,
     cli_bessfire.register,
+    cli_interconnect.register,
 )
 
 
