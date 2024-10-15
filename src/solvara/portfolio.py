@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from solvara import competency_matrix
+from solvara import competency_matrix, sqlident
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import parse_day, window_stamps
@@ -255,8 +255,7 @@ def audit_slice(store: Store, *, start: datetime, end: datetime) -> Payload:
     grouped: dict[str, list[Payload]] = {}
     for dimension in ("actor", "action", "entity"):
         rows = store.fetch_all(
-            f"SELECT {dimension} AS name, COUNT(*) AS n FROM audit_log"  # noqa: S608
-            " WHERE at >= ? AND at < ? GROUP BY name ORDER BY n DESC, name",
+            sqlident.grouped_count_sql("audit_log", dimension, ("actor", "action", "entity")),
             bounds,
         )
         grouped[dimension] = [{"name": row["name"], "count": int(row["n"])} for row in rows]

@@ -20,7 +20,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from solvara import __version__
+from solvara import __version__, sqlident
 from solvara.errors import EnvironmentError_, ValidationError
 from solvara.render import Payload
 from solvara.schema import SCHEMA_VERSION
@@ -39,7 +39,7 @@ def export_document(store: Store) -> Payload:
     tables: dict[str, list[Payload]] = {}
     for name in TABLE_ORDER:
         if name in store.table_names():
-            tables[name] = [dict(row) for row in store.fetch_all(f"SELECT * FROM {name}")]  # noqa: S608
+            tables[name] = [dict(row) for row in store.fetch_all(sqlident.select_all_sql(name))]
     return {
         "solvara_version": __version__,
         "schema_version": store.schema_version(),
@@ -67,7 +67,7 @@ def write_export(store: Store, path: Path) -> Payload:
 
 
 def _column_info(store: Store, table: str) -> list[Row]:
-    return store.fetch_all(f"PRAGMA table_info({table})")
+    return store.fetch_all(sqlident.pragma_table_info_sql(table))
 
 
 def _type_ok(declared: str, value: object) -> bool:
@@ -217,8 +217,7 @@ def _import_document(store: Store, actor: str, document: dict[str, Any]) -> Payl
                     )
                     continue
                 present = [column for column in columns if column in row]
-                placeholders = ", ".join("?" for _ in present)
-                sql = f"INSERT INTO {table}({', '.join(present)}) VALUES ({placeholders})"  # noqa: S608
+                sql = sqlident.insert_sql(table, present, allowed_columns=columns)
                 store.conn.execute("SAVEPOINT import_row")
                 try:
                     store.execute(sql, [row[column] for column in present])

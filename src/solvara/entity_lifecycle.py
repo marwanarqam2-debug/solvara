@@ -7,22 +7,20 @@ same message shape and stable error codes, enforced here once.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
 from solvara.entity_present import Spec, present
 from solvara.errors import ConflictError, ValidationError
+from solvara import sqlident
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.tables import CODED_TABLES
 from solvara.timeutil import now_stamp, now_utc, parse_day
 
 
 def _require_coded_table(table: str) -> None:
     """Refuse a table name outside the coded-table allowlist."""
-    if table not in CODED_TABLES:
-        raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
+    sqlident.coded_table(table)
 
 
 def require_row_status(
@@ -82,9 +80,6 @@ def check_transition(
             f"{label} {code} cannot move from {current} to {target}",
             code="bad_transition",
         )
-
-
-_COLUMN_RE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$")
 
 
 def _update_status(
@@ -405,17 +400,11 @@ def update_row(
     for tables that carry it.
     """
     _require_coded_table(table)
-    if not values or not all(_COLUMN_RE.match(column) for column in values):
+    if not values:
         raise ValidationError("unknown update column", code="unknown_column")
-    assignments = [f"{column} = ?" for column in values]
-    params: list[object] = list(values.values())
-    if touch:
-        assignments.append("updated_at = ?")
-        params.append(now_stamp())
-    store.execute(
-        f"UPDATE {table} SET {', '.join(assignments)} WHERE id = ?",  # noqa: S608
-        (*params, row_id),
-    )
+    columns = [*values, *(["updated_at"] if touch else [])]
+    params: list[object] = [*values.values(), *([now_stamp()] if touch else [])]
+    store.execute(sqlident.update_by_id_sql(table, columns), (*params, row_id))
 
 
 # Lifecycle shared by draft-first agreements: contracts and grid

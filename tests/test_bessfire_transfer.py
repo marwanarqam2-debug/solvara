@@ -41,7 +41,7 @@ def test_export_carries_every_bessfire_table(seeded: Runner, tmp_path: Path) -> 
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 61
+    assert document["schema_version"] == 62
     tables = document["tables"]
     expected = {
         "bf_enclosures": ["ENC-01"],
@@ -91,7 +91,7 @@ def test_audit_and_health_with_bessfire(seeded: Runner, tmp_path: Path) -> None:
     assert thermal[-1]["actor"] == "ops.two"
     status, payload, _ = seeded("health")
     assert status == 0 and payload["health"]["integrity"] == "ok"  # type: ignore[index]
-    assert payload["health"]["schema_version"] == 61  # type: ignore[index]
+    assert payload["health"]["schema_version"] == 62  # type: ignore[index]
     status, payload, _ = seeded("status")
     counts = payload["counts"]  # type: ignore[index]
     assert counts["bf_enclosures"] == 1

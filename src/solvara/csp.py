@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from solvara import entity, errors, sites, validate
+from solvara import entity, errors, sites, sqlident, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.units import (
@@ -246,9 +246,8 @@ def _set_plant_status_guard(store: Store, code: str, target: str) -> Callable[[R
                 ("csp_receivers", "active receiver", "no_active_receiver"),
             ):
                 found = store.fetch_one(
-                    f"SELECT code FROM {table} WHERE plant_id = ?"  # noqa: S608
-                    " AND status = 'active' ORDER BY code LIMIT 1",
-                    (row["id"],),
+                    sqlident.first_child_code_sql(table, "plant_id", ("active",)),
+                    (row["id"], "active"),
                 )
                 if found is None:
                     raise errors.ConflictError(f"csp plant {code} has no {label}", code=error)

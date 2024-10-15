@@ -9,7 +9,6 @@ with the same message shape and stable error codes.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable, Sequence
 
 from solvara.entity_decisions import (
@@ -172,19 +171,16 @@ from solvara.entity_present import (
     tonnes_field as tonnes_field,
 )
 from solvara.errors import ConflictError, NotFoundError, ValidationError
+from solvara import sqlident
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.tables import CODED_TABLES
 from solvara.timeutil import now_stamp
 from solvara.validate import require_code
 
-_COLUMN_RE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$")
-
-
 def _require_coded_table(table: str) -> None:
     """Refuse a table name outside the coded-table allowlist."""
-    if table not in CODED_TABLES:
-        raise ValidationError(f"unknown coded table: {table}", code="unknown_table")
+    sqlident.coded_table(table)
 
 
 def row_lookup(
@@ -200,7 +196,7 @@ def row_lookup(
         raise ValueError(f"table {table} is not a coded table")
 
     def lookup(store: Store, code: str) -> Row:
-        row = store.fetch_one(f"{select} WHERE {table}.code = ?", (require_code(code),))
+        row = store.fetch_one(sqlident.code_lookup_sql(select, table), (require_code(code),))
         return require_row(row, label, code, error_code)
 
     return lookup
@@ -241,7 +237,7 @@ def optional_fault_id(store: Store, fault_code: str | None) -> int | None:
 def require_unique_code(store: Store, table: str, code: str, label: str) -> None:
     """Refuse a code that already exists in ``table`` (allowlisted)."""
     _require_coded_table(table)
-    if store.fetch_one(f"SELECT id FROM {table} WHERE code = ?", (code,)) is not None:  # noqa: S608
+    if store.fetch_one(sqlident.code_exists_sql(table), (code,)) is not None:
         raise ConflictError(f"{label} code already exists: {code}", code="duplicate_code")
 
 
@@ -262,14 +258,6 @@ def overlapping_code(
     column pattern; every value is a bound parameter.
     """
     _require_coded_table(table)
-    columns = [*equals, start_column, end_column]
-    if not all(_COLUMN_RE.match(column) for column in columns):
-        raise ValidationError("unknown overlap column", code="unknown_column")
-    clauses = [f"{column} = ?" for column in equals]
-    placeholders = ", ".join("?" for _ in statuses)
-    clauses.append(f"status IN ({placeholders})")
-    clauses.append(f"{start_column} < ? AND ? < {end_column}")
-    clauses.append("id != ?")
     params: list[object] = [
         *equals.values(),
         *statuses,
@@ -278,7 +266,10 @@ def overlapping_code(
         row["id"],
     ]
     found = store.fetch_one(
-        f"SELECT code FROM {table} WHERE {' AND '.join(clauses)} LIMIT 1",  # noqa: S608
+        sqlident.overlap_sql(
+            table, list(equals), len(statuses),
+            start_column=start_column, end_column=end_column,
+        ),
         params,
     )
     return str(found["code"]) if found is not None else None
@@ -304,13 +295,10 @@ def insert_coded_row(
     the table carries (some registers have ``created_at`` only).
     """
     _require_coded_table(table)
-    if not all(_COLUMN_RE.match(column) for column in (*values, *stamps)):
-        raise ValidationError("unknown insert column", code="unknown_column")
     stamp = now_stamp()
     columns = [*values, *stamps]
-    placeholders = ", ".join("?" for _ in columns)
     store.execute(
-        f"INSERT INTO {table}({', '.join(columns)}) VALUES ({placeholders})",  # noqa: S608
+        sqlident.insert_sql(table, columns),
         (*values.values(), *(stamp for _ in stamps)),
     )
     store.audit(actor, audit_action, entity, str(values["code"]), detail)
@@ -370,15 +358,12 @@ def list_filtered(
     parameter idiom. ``select`` and ``order_by`` are fixed literals in
     the calling module, never user input.
     """
-    clauses: list[str] = []
     params: list[object] = []
-    for column, value in filters:
-        if not _COLUMN_RE.match(column):
-            raise ValidationError(f"unknown filter column: {column}", code="unknown_column")
-        clauses.append(f"(? IS NULL OR {column} = ?)")
+    for _column, value in filters:
         params.extend((value, value))
-    where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
-    rows = store.fetch_all(f"{select}{where} ORDER BY {order_by}", params)
+    rows = store.fetch_all(
+        sqlident.filtered_sql(select, [column for column, _ in filters], order_by), params
+    )
     return present_all(rows, spec)
 
 
@@ -456,13 +441,7 @@ ASSET_TABLES = frozenset({"work_orders", "permits", "inspections", "faults", "ou
 
 def asset_entity_row(store: Store, table: str, code: str, label: str) -> Row:
     """Fetch an asset-owned row by code, or raise its not-found error."""
-    if table not in ASSET_TABLES:
-        raise ValidationError(f"unknown asset table: {table}", code="unknown_table")
-    row = store.fetch_one(
-        f"SELECT {table}.*, assets.code AS asset_code FROM {table}"  # noqa: S608
-        f" JOIN assets ON assets.id = {table}.asset_id WHERE {table}.code = ?",
-        (require_code(code),),
-    )
+    row = store.fetch_one(sqlident.asset_row_sql(table, ASSET_TABLES), (require_code(code),))
     return require_row(row, label, code, f"{label}_not_found")
 
 
