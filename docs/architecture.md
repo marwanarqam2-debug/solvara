@@ -746,4 +746,6 @@ The same round routed dynamic SQL in entity, transfer,
 contractors, portfolio and CSP through one validated identifier
 chokepoint (`sqlident.py`), batched the CCUS storage report's
 per-site monitor queries into one scan, and split desalination
-quality samples out of desal_water, re-exported from it.
+quality samples out of desal_water, SMR outages out of
+smr_fuel, membrane cleanings out of desal_trains and CCUS MRV
+reports out of ccus_credits, each re-exported from its original.
