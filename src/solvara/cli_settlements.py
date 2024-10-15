@@ -5,7 +5,13 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from solvara import reconciliation, settlement_aging, settlements, tariff_coverage
+from solvara import (
+    reconciliation,
+    settlement_aging,
+    settlement_variance,
+    settlements,
+    tariff_coverage,
+)
 from solvara.cli_common import (
     CODE_ARG,
     FROM_ARG,
@@ -93,6 +99,104 @@ def _settlement_reconcile(args: argparse.Namespace, store: Store) -> tuple[Paylo
         for link in report["billing_periods"]
     ]
     return {"reconciliation": report}, lines, 0 if report["reconciled"] else 1
+
+
+def _settlement_variance(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    report = settlement_variance.settlement_variance(
+        store,
+        start_text=args.from_at,
+        end_text=args.to_at,
+        site_code=args.site,
+        max_variance_bp=args.max_variance_bp,
+        top=args.top,
+    )
+    rollup = report["rollup"]
+    lines = [
+        f"settlement variance {report['from']}..{report['to']}:"
+        f" metered {rollup['metered_cents']} cents, settled"
+        f" {rollup['settled_cents']} cents, invoiced"
+        f" {rollup['invoiced_settlement_cents']} cents, unexplained"
+        f" {rollup['unexplained_cents']} cents ({rollup['unexplained_percent']},"
+        f" {rollup['unexplained_bp']} bp of gross metered)"
+        + (", ATTENTION REQUIRED" if report["attention_required"] else "")
+    ]
+    lines += table(
+        list(report["by_site"]),
+        [
+            "site",
+            ("settlement_count", "settlements"),
+            ("metered_cents", "metered cents"),
+            ("settled_cents", "settled cents"),
+            ("draft_cents", "draft cents"),
+            ("invoiced_settlement_cents", "invoiced cents"),
+            ("uncovered_net_cents", "uncovered cents"),
+            ("unbilled_finalized_cents", "unbilled cents"),
+            ("unexplained_cents", "unexplained cents"),
+            ("unexplained_bp", "bp"),
+            ("over_max_variance", "over"),
+        ],
+    )
+    lines += table(
+        list(report["periods"]),
+        [
+            "settlement",
+            "site",
+            "status",
+            ("period_start", "from"),
+            ("period_end", "to"),
+            ("metered_net_cents", "metered cents"),
+            ("settled_cents", "settled cents"),
+            ("invoiced_cents", "invoiced cents"),
+            ("unexplained_cents", "unexplained cents"),
+            ("unexplained_bp", "bp"),
+            "flags",
+        ],
+    )
+    lines += table(
+        list(report["billing_periods"]),
+        [
+            "billing_period",
+            "site",
+            "status",
+            ("invoiced_settlement_cents", "invoiced cents"),
+            ("expected_settlement_cents", "expected cents"),
+            ("discrepancy_cents", "discrepancy cents"),
+            ("discrepancy_bp", "bp"),
+            "flags",
+        ],
+    )
+    lines += table(
+        list(report["by_tariff"]),
+        [
+            "site",
+            "kind",
+            "tariff",
+            ("settled_cents", "settled cents"),
+            ("metered_cents", "metered cents"),
+            ("variance_cents", "variance cents"),
+            ("uncovered_wh", "uncovered Wh"),
+        ],
+    )
+    lines += table(
+        list(report["by_meter"]),
+        [
+            "meter",
+            "site",
+            "kind",
+            ("settlement_wh", "settlement Wh"),
+            ("uncovered_wh", "uncovered Wh"),
+            ("unpriced_wh", "unpriced Wh"),
+        ],
+    )
+    if report["periods_over_max_variance"]:
+        lines.append("periods over max variance: " + ", ".join(report["periods_over_max_variance"]))
+    if report["sites_over_max_variance"]:
+        lines.append("sites over max variance: " + ", ".join(report["sites_over_max_variance"]))
+    if report["invalid_tariffs"]:
+        lines.append(f"invalid tariffs: {', '.join(report['invalid_tariffs'])}")
+    if report["overlapping_tariffs"]:
+        lines.append(f"overlapping tariffs: {', '.join(report['overlapping_tariffs'])}")
+    return {"settlement_variance": report}, lines, 1 if report["attention_required"] else 0
 
 
 def _settlement_aging(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
@@ -332,6 +436,22 @@ def register(sub: Any) -> None:
                 ),
             ),
             ("reconcile", "reconcile lines and billing", _settlement_reconcile, (CODE_ARG,)),
+            (
+                "variance",
+                "settled vs metered vs invoiced variance over a window",
+                _settlement_variance,
+                (
+                    FROM_ARG,
+                    TO_ARG,
+                    arg("--site"),
+                    arg(
+                        "--max-variance-bp",
+                        type=int,
+                        default=settlement_variance.DEFAULT_MAX_VARIANCE_BP,
+                    ),
+                    arg("--top", type=int, default=10),
+                ),
+            ),
             (
                 "aging",
                 "unsettled and disputed amounts by age band",

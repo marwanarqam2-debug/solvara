@@ -599,6 +599,33 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
   lines (each line recomputed), plus billing periods overlapping the
   settlement and whether its net cents reached an invoice; exits `1`
   on any discrepancy or a finalized-but-unbilled settlement.
+- `settlement variance --from DATE --to DATE [--site CODE]
+  [--max-variance-bp N] [--top N]` — read-only settled vs metered vs
+  invoiced depth over the half-open window `[from, to)` (dates are
+  midnight UTC, full timestamps also parse). Every non-void settlement
+  overlapping the window is a period: its stored net is compared with
+  metering recomputed from today's readings and tariffs over its exact
+  period (interval deltas priced at the tariff valid at each interval
+  end, grouped per tariff, half-up per line, as at creation) and with
+  the invoiced/paid billing periods containing it. Draft money,
+  finalized-but-unbilled money and metered energy no settlement covers
+  are explained timing/coverage components; the unexplained residual
+  is settled amounts metering no longer supports plus invoiced
+  settlement cents disagreeing with the finalized settlements a
+  billing period contains, reported in cents and signed bp of gross
+  metered cents per period, per site and overall, with export/import
+  Wh and cents variance, header/line discrepancies, billing amount
+  mismatches and orphan invoiced periods, double billing (with the
+  invoiced bridge residual), unresolved disputes, applied adjustments,
+  partial/reset/negative/unpriced intervals (no tariff or overlapping
+  tariffs leaves energy unpriced, invalid tariff validity is named),
+  rounding difference against per-interval pricing, and tariff/meter
+  rollups. Sites with nothing still appear; an unknown `--site` is an
+  error. Exits `1` when unexplained variance at rollup, site, period
+  or billing-period level is strictly above `--max-variance-bp`
+  (default 100; a nonzero residual on a zero gross base always counts);
+  explained timing money never triggers it. `--top` (default 10) sizes
+  the largest-variances list.
 - `settlement aging --as-of DATE [--site SITE] [--disputed-threshold-days N]`
   — read-only aging of money that has not reached an invoice plus
   contested money: draft and finalized-but-unbilled settlements aged
