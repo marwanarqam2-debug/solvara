@@ -5,8 +5,9 @@ from __future__ import annotations
 from typing import Any
 
 from solvara import parts as c
-from solvara import stock
+from solvara import stock, stock_health_report
 from solvara.cli_common import (
+    AS_OF_ARG,
     CODE_ARG,
     NOTE_ARG,
     PART_ARG,
@@ -17,6 +18,7 @@ from solvara.cli_common import (
     command_group,
     entity_handler,
     list_handler,
+    report_handler,
 )
 
 # Consume and return share one work-order/part/quantity shape.
@@ -111,6 +113,13 @@ _part_consume = entity_handler(
     [],
     lambda a, s, actor: c.consume_part(s, actor, **_work_part_kwargs(a)),
 )
+_part_stock_health = report_handler(
+    "stock_health",
+    lambda a, s: stock_health_report.stock_health(
+        s, as_of=a.as_of, site_code=a.site, dead_days=a.dead_days, window_days=a.window_days
+    ),
+    negative="critical_count",
+)
 _part_report = list_handler(
     "consumption",
     [
@@ -190,6 +199,17 @@ def register(sub: Any) -> None:
                 "stock balances by part and site",
                 _part_stock,
                 (arg("--site"), arg("--part"), arg("--low", action="store_true")),
+            ),
+            (
+                "stock-health",
+                "stock health by part and site; exits 1 when any line is critical",
+                _part_stock_health,
+                (
+                    AS_OF_ARG,
+                    arg("--site"),
+                    arg("--dead-days", type=int, default=180),
+                    arg("--window-days", type=int, default=90),
+                ),
             ),
             (
                 "movements",

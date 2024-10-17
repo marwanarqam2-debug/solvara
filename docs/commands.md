@@ -2014,6 +2014,37 @@ restoration to a declared target use, and survey proof.
 - `part reorder --part PART --reorder-point N`
 - `part stock [--site SITE] [--part PART] [--low]` — balances derived
   from the movement ledger, flagged at or below the reorder point.
+- `part stock-health --as-of DATE [--site SITE] [--dead-days N]
+  [--window-days N]` — read-only stock health per tracked part/site
+  line (defaults: dead after 180 days, demand window 90 days). The
+  balance is rebuilt from movements stamped on or before `--as-of`
+  (later movements are counted in `movements_after_as_of`, never
+  included) and judged against the reorder point: `stockout` (zero
+  with a reorder point), `critical` (below it), `low` (exactly on
+  it), `empty` (zero, no reorder point) or `healthy`, with deficit,
+  surplus and cover in basis points. Demand is net outflow (issues
+  minus returns) over the trailing window `(as-of - window-days,
+  as-of]`; `cover_milli_days` is how long the balance lasts at that
+  rate, and `stockout_risk` is `stockout`/`high` (critical, or cover
+  within the replenishment lead — 14 days when no active supplier
+  catalogues the part)/`medium` (low, or cover within 45 days)/`low`.
+  Dead stock is a positive balance whose last movement is at least
+  `--dead-days` old. Value tied up (`value_cents`, plus dead and
+  excess-over-reorder shares) prices the balance at the cheapest
+  active catalogue row, the same basis as `purchase reorder`;
+  unpriced lines report `value_cents: null`, are counted in
+  `unpriced_count` and make `value_complete` false rather than
+  valuing at zero. Open orders (placed or partially received,
+  ordered on or before `--as-of`) add `on_order_quantity`,
+  `projected_balance` and `covered_by_open_order`. Lines sort
+  worst-first; `dead_stock` repeats the dead lines by dead value;
+  `sites` rolls lines up per site (a filtered site appears even when
+  empty, and an unknown `--site` is refused); `untracked_parts`
+  lists parts that existed by `--as-of` with no movement in scope.
+  Catalogue prices and order states are current records — only the
+  movement ledger is rewound. Exits `1` when any line is critical
+  (strictly below its reorder point, stockouts included); low, empty
+  or dead lines alone exit `0`.
 - `part movements [--site SITE] [--part PART] [--kind K]` — the ledger.
 - `part report [--work-order WO]` — net consumption (consumed minus
   returned) per work order and part.
