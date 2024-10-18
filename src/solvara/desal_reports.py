@@ -10,7 +10,8 @@ or an active offtake with no confirmed delivery.
 from __future__ import annotations
 
 from solvara import entity, sites
-from solvara.desal_energy import list_offtakes, list_production
+from solvara.desal_energy import list_production
+from solvara.desal_offtake import list_offtakes
 from solvara.desal_plants import list_plants, plant_row
 from solvara.render import Payload
 from solvara.store import Store

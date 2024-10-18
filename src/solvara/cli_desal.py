@@ -6,6 +6,7 @@ from typing import Any
 
 from solvara import cli_fields as _cf
 from solvara import desal_energy as energy
+from solvara import desal_offtake as offtake
 from solvara import desal_plants as plants
 from solvara import desal_reports as reports
 from solvara import desal_trains as trains
@@ -488,12 +489,12 @@ def register(sub: SubParsers) -> None:
         "des_offtake",
         ["code", "plant", "buyer", "kind", "contracted_m3_day", "delivered_bp", "status"],
         add=(
-            energy.add_offtake,
+            offtake.add_offtake,
             (
                 _F("code"),
                 _PLANT_REQ,
                 _r("--buyer"),
-                _c("--kind", energy.OFFTAKE_KINDS),
+                _c("--kind", offtake.OFFTAKE_KINDS),
                 _r("--contracted-m3-day", type=int),
                 _F("--price-usd-per-m3", kw="price_cents_per_m3", conv=_cf.money("price"), **REQ),
                 _r("--starts-on"),
@@ -503,12 +504,12 @@ def register(sub: SubParsers) -> None:
         ),
         list_filters=(
             _PLANT_FILTER,
-            _f("--status", energy.OFFTAKE_STATUSES),
-            _f("--kind", energy.OFFTAKE_KINDS),
+            _f("--status", offtake.OFFTAKE_STATUSES),
+            _f("--kind", offtake.OFFTAKE_KINDS),
         ),
-        get_one=energy.get_offtake,
-        list_fn=energy.list_offtakes,
-        status=(energy.set_offtake_status, energy.OFFTAKE_STATUSES, ()),
+        get_one=offtake.get_offtake,
+        list_fn=offtake.list_offtakes,
+        status=(offtake.set_offtake_status, offtake.OFFTAKE_STATUSES, ()),
         extra=(
             _cf.lines_report_command(
                 "report",
@@ -528,7 +529,7 @@ def register(sub: SubParsers) -> None:
         "des_delivery",
         ["code", "offtake", "buyer", "delivered_on", "volume_m3", "amount_cents", "status"],
         add=(
-            energy.add_delivery,
+            offtake.add_delivery,
             (
                 _F("code"),
                 _OFFTAKE_REQ,
@@ -537,9 +538,9 @@ def register(sub: SubParsers) -> None:
                 _NOTE,
             ),
         ),
-        list_filters=(_OFFTAKE_FILTER, _PLANT_FILTER, _f("--status", energy.DELIVERY_STATUSES)),
-        get_one=energy.get_delivery,
-        list_fn=energy.list_deliveries,
-        status=(energy.set_delivery_status, energy.DELIVERY_STATUSES, (_ON,)),
+        list_filters=(_OFFTAKE_FILTER, _PLANT_FILTER, _f("--status", offtake.DELIVERY_STATUSES)),
+        get_one=offtake.get_delivery,
+        list_fn=offtake.list_deliveries,
+        status=(offtake.set_delivery_status, offtake.DELIVERY_STATUSES, (_ON,)),
         list_key="des_deliveries",
     )
