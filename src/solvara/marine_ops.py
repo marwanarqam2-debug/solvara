@@ -22,6 +22,36 @@ expiry only once validity has actually run out.
 from __future__ import annotations
 
 from solvara import entity, errors, marine, validate
+from solvara.marine_permits import (
+    PERMIT_KINDS as PERMIT_KINDS,
+)
+from solvara.marine_permits import (
+    PERMIT_STATUSES as PERMIT_STATUSES,
+)
+from solvara.marine_permits import (
+    PERMIT_TRANSITIONS as PERMIT_TRANSITIONS,
+)
+from solvara.marine_permits import (
+    VESSEL_PERMIT_KINDS as VESSEL_PERMIT_KINDS,
+)
+from solvara.marine_permits import (
+    add_permit as add_permit,
+)
+from solvara.marine_permits import (
+    get_permit as get_permit,
+)
+from solvara.marine_permits import (
+    list_permits as list_permits,
+)
+from solvara.marine_permits import (
+    permit_row as permit_row,
+)
+from solvara.marine_permits import (
+    present_permit as present_permit,
+)
+from solvara.marine_permits import (
+    set_permit_status as set_permit_status,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, parse_instant, period_seconds
@@ -261,18 +291,6 @@ def set_port_call_status(
 
 # Permit register, split into marine_permits.py; re-exported so
 # callers keep the single ``marine_ops`` surface.
-from solvara.marine_permits import (  # noqa: E402
-    PERMIT_KINDS,
-    PERMIT_STATUSES,
-    PERMIT_TRANSITIONS,
-    VESSEL_PERMIT_KINDS,
-    add_permit,
-    get_permit,
-    list_permits,
-    permit_row,
-    present_permit,
-    set_permit_status,
-)
 
 __all__ = [
     "PERMIT_KINDS",

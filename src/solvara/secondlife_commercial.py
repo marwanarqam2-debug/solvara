@@ -383,105 +383,41 @@ set_contract_status = entity.status_setter(
 # warranty seam) and are re-exported here for existing callers.
 # Incidents and dispositions live in secondlife_outcomes (split at
 # the aftercare seam) and are re-exported here for existing callers.
-from solvara.secondlife_outcomes import (  # noqa: E402
+from solvara.secondlife_outcomes import (  # noqa: E402, I001
     DISPOSITION_METHODS as DISPOSITION_METHODS,
-)
-from solvara.secondlife_outcomes import (  # noqa: E402
     DISPOSITION_STATUSES as DISPOSITION_STATUSES,
-)
-from solvara.secondlife_outcomes import (  # noqa: E402
     DISPOSITION_TRANSITIONS as DISPOSITION_TRANSITIONS,
-)
-from solvara.secondlife_outcomes import (  # noqa: E402
     INCIDENT_KINDS as INCIDENT_KINDS,
-)
-from solvara.secondlife_outcomes import (  # noqa: E402
     INCIDENT_SEVERITIES as INCIDENT_SEVERITIES,
-)
-from solvara.secondlife_outcomes import (  # noqa: E402
     INCIDENT_STATUSES as INCIDENT_STATUSES,
-)
-from solvara.secondlife_outcomes import (  # noqa: E402
     INCIDENT_TRANSITIONS as INCIDENT_TRANSITIONS,
-)
-from solvara.secondlife_outcomes import (  # noqa: E402
     add_disposition as add_disposition,
-)
-from solvara.secondlife_outcomes import (  # noqa: E402
     add_incident as add_incident,
-)
-from solvara.secondlife_outcomes import (  # noqa: E402
     disposition_row as disposition_row,
-)
-from solvara.secondlife_outcomes import (  # noqa: E402
     get_disposition as get_disposition,
-)
-from solvara.secondlife_outcomes import (  # noqa: E402
     get_incident as get_incident,
-)
-from solvara.secondlife_outcomes import (  # noqa: E402
     incident_row as incident_row,
-)
-from solvara.secondlife_outcomes import (  # noqa: E402
     list_dispositions as list_dispositions,
-)
-from solvara.secondlife_outcomes import (  # noqa: E402
     list_incidents as list_incidents,
-)
-from solvara.secondlife_outcomes import (  # noqa: E402
     present_disposition as present_disposition,
-)
-from solvara.secondlife_outcomes import (  # noqa: E402
     set_disposition_status as set_disposition_status,
-)
-from solvara.secondlife_outcomes import (  # noqa: E402
     set_incident_status as set_incident_status,
 )
 from solvara.secondlife_warranty import (  # noqa: E402
     CLAIM_KINDS as CLAIM_KINDS,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
     CLAIM_STATUSES as CLAIM_STATUSES,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
     CLAIM_TRANSITIONS as CLAIM_TRANSITIONS,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
     WARRANTY_STATUSES as WARRANTY_STATUSES,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
     WARRANTY_TRANSITIONS as WARRANTY_TRANSITIONS,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
     add_claim as add_claim,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
     add_warranty as add_warranty,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
     claim_row as claim_row,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
     get_claim as get_claim,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
     get_warranty as get_warranty,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
     list_claims as list_claims,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
     list_warranties as list_warranties,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
     present_warranty as present_warranty,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
     set_claim_status as set_claim_status,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
     set_warranty_status as set_warranty_status,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
     warranty_row as warranty_row,
 )

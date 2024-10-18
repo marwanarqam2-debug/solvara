@@ -452,28 +452,14 @@ def set_grade_status(
 
 # Modules live in secondlife_modules (split at the module seam)
 # and are re-exported here for existing callers.
-from solvara.secondlife_modules import (  # noqa: E402
+from solvara.secondlife_modules import (  # noqa: E402, I001
     MODULE_STATUSES as MODULE_STATUSES,
-)
-from solvara.secondlife_modules import (  # noqa: E402
     MODULE_TRANSITIONS as MODULE_TRANSITIONS,
-)
-from solvara.secondlife_modules import (  # noqa: E402
     add_module as add_module,
-)
-from solvara.secondlife_modules import (  # noqa: E402
     get_module as get_module,
-)
-from solvara.secondlife_modules import (  # noqa: E402
     list_modules as list_modules,
-)
-from solvara.secondlife_modules import (  # noqa: E402
     module_row as module_row,
-)
-from solvara.secondlife_modules import (  # noqa: E402
     present_module as present_module,
-)
-from solvara.secondlife_modules import (  # noqa: E402
     set_module_status as set_module_status,
 )
 
@@ -481,28 +467,12 @@ from solvara.secondlife_modules import (  # noqa: E402
 # and are re-exported here for existing callers.
 from solvara.secondlife_tests import (  # noqa: E402
     TEST_KINDS as TEST_KINDS,
-)
-from solvara.secondlife_tests import (  # noqa: E402
     TEST_STATUSES as TEST_STATUSES,
-)
-from solvara.secondlife_tests import (  # noqa: E402
     TEST_TRANSITIONS as TEST_TRANSITIONS,
-)
-from solvara.secondlife_tests import (  # noqa: E402
     add_test as add_test,
-)
-from solvara.secondlife_tests import (  # noqa: E402
     get_test as get_test,
-)
-from solvara.secondlife_tests import (  # noqa: E402
     list_tests as list_tests,
-)
-from solvara.secondlife_tests import (  # noqa: E402
     present_test as present_test,
-)
-from solvara.secondlife_tests import (  # noqa: E402
     set_test_status as set_test_status,
-)
-from solvara.secondlife_tests import (  # noqa: E402
     test_row as test_row,
 )

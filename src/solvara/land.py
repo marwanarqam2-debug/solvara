@@ -250,16 +250,16 @@ set_parcel_status = entity.status_setter(
 
 # Survey register, split into land_surveys.py; re-exported so callers
 # keep the single ``land`` import surface they already use.
-from solvara.land_surveys import (  # noqa: E402
-    SURVEY_METHODS,
-    SURVEY_STATUSES,
-    SURVEY_TRANSITIONS,
-    add_survey,
-    get_survey,
-    list_surveys,
-    present_survey,
-    set_survey_status,
-    survey_row,
+from solvara.land_surveys import (  # noqa: E402, I001
+    SURVEY_METHODS as SURVEY_METHODS,
+    SURVEY_STATUSES as SURVEY_STATUSES,
+    SURVEY_TRANSITIONS as SURVEY_TRANSITIONS,
+    add_survey as add_survey,
+    get_survey as get_survey,
+    list_surveys as list_surveys,
+    present_survey as present_survey,
+    set_survey_status as set_survey_status,
+    survey_row as survey_row,
 )
 
 __all__ = [
