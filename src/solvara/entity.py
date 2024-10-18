@@ -1,8 +1,9 @@
 """Shared entity helpers: lookup, uniqueness, listing, insertion.
 
-Presentation lives in entity_present and lifecycle transitions in
-entity_lifecycle; both are re-exported here so domain modules keep a
-single import surface. Lookup, duplicate-code and listing checks live
+Presentation lives in entity_present, lifecycle transitions in
+entity_lifecycle and dated decisions in entity_decisions; the names
+domain modules use through this module are re-exported grouped by
+defining module below, not one import statement per name. Lookup, duplicate-code and listing checks live
 here once, so every entity reports missing rows and duplicate codes
 with the same message shape and stable error codes.
 """
@@ -13,163 +14,36 @@ import re
 from collections.abc import Callable, Sequence
 
 from solvara.entity_decisions import (
-    DatedDecision as DatedDecision,
-)
-from solvara.entity_decisions import (
-    activation_guard as activation_guard,
-)
-from solvara.entity_decisions import (
-    confirmed_lifecycle as confirmed_lifecycle,
-)
-from solvara.entity_decisions import (
-    count_flag as count_flag,
-)
-from solvara.entity_decisions import (
-    count_where as count_where,
-)
-from solvara.entity_decisions import (
-    grouped_rows as grouped_rows,
-)
-from solvara.entity_decisions import (
+    DatedDecision as DatedDecision, activation_guard as activation_guard,
+    confirmed_lifecycle as confirmed_lifecycle, count_flag as count_flag,
+    count_where as count_where, grouped_rows as grouped_rows,
     lifecycle_status as lifecycle_status,
-)
-from solvara.entity_decisions import (
-    second_person_dated_status as second_person_dated_status,
-)
-from solvara.entity_decisions import (
-    status_guard as status_guard,
-)
-from solvara.entity_decisions import (
-    status_setter as status_setter,
-)
-from solvara.entity_decisions import (
-    total_of as total_of,
-)
-from solvara.entity_decisions import (
-    two_state_status as two_state_status,
+    second_person_dated_status as second_person_dated_status, status_guard as status_guard,
+    status_setter as status_setter, total_of as total_of, two_state_status as two_state_status,
 )
 from solvara.entity_lifecycle import (
     ACTIVE_SUSPENDED_LIFECYCLE as ACTIVE_SUSPENDED_LIFECYCLE,
-)
-from solvara.entity_lifecycle import (
     CONFIRMED_LOCKED_LIFECYCLE as CONFIRMED_LOCKED_LIFECYCLE,
-)
-from solvara.entity_lifecycle import (
     CONFIRMED_SETTLED_LIFECYCLE as CONFIRMED_SETTLED_LIFECYCLE,
-)
-from solvara.entity_lifecycle import (
     CONFIRMED_VOID_LIFECYCLE as CONFIRMED_VOID_LIFECYCLE,
-)
-from solvara.entity_lifecycle import (
-    DRAFT_ACTIVE_LIFECYCLE as DRAFT_ACTIVE_LIFECYCLE,
-)
-from solvara.entity_lifecycle import (
-    DRAFT_LIFECYCLE as DRAFT_LIFECYCLE,
-)
-from solvara.entity_lifecycle import (
+    DRAFT_ACTIVE_LIFECYCLE as DRAFT_ACTIVE_LIFECYCLE, DRAFT_LIFECYCLE as DRAFT_LIFECYCLE,
     PLANNED_ACTIVE_LIFECYCLE as PLANNED_ACTIVE_LIFECYCLE,
-)
-from solvara.entity_lifecycle import (
     PLANNED_WORK_LIFECYCLE as PLANNED_WORK_LIFECYCLE,
-)
-from solvara.entity_lifecycle import (
-    RECORDED_VERIFIED_LIFECYCLE as RECORDED_VERIFIED_LIFECYCLE,
-)
-from solvara.entity_lifecycle import (
-    TransitionSpec as TransitionSpec,
-)
-from solvara.entity_lifecycle import (
-    apply_status_change as apply_status_change,
-)
-from solvara.entity_lifecycle import (
-    approve_row as approve_row,
-)
-from solvara.entity_lifecycle import (
-    check_transition as check_transition,
-)
-from solvara.entity_lifecycle import (
-    require_row_status as require_row_status,
-)
-from solvara.entity_lifecycle import (
+    RECORDED_VERIFIED_LIFECYCLE as RECORDED_VERIFIED_LIFECYCLE, TransitionSpec as TransitionSpec,
+    apply_status_change as apply_status_change, approve_row as approve_row,
+    check_transition as check_transition, require_row_status as require_row_status,
     require_second_person as require_second_person,
-)
-from solvara.entity_lifecycle import (
-    require_status_change as require_status_change,
-)
-from solvara.entity_lifecycle import (
-    second_person as second_person,
-)
-from solvara.entity_lifecycle import (
-    set_status as set_status,
-)
-from solvara.entity_lifecycle import (
-    transition_binder as transition_binder,
-)
-from solvara.entity_lifecycle import (
-    transitioned as transitioned,
-)
-from solvara.entity_lifecycle import (
-    transitioner as transitioner,
-)
-from solvara.entity_lifecycle import (
-    update_row as update_row,
+    require_status_change as require_status_change, second_person as second_person,
+    set_status as set_status, transition_binder as transition_binder,
+    transitioned as transitioned, transitioner as transitioner, update_row as update_row,
 )
 from solvara.entity_present import (
-    Field as Field,
-)
-from solvara.entity_present import (
-    Spec as Spec,
-)
-from solvara.entity_present import (
-    bool_field as bool_field,
-)
-from solvara.entity_present import (
-    bp_field as bp_field,
-)
-from solvara.entity_present import (
-    cents_field as cents_field,
-)
-from solvara.entity_present import (
-    derived_presenter as derived_presenter,
-)
-from solvara.entity_present import (
-    formatted_field as formatted_field,
-)
-from solvara.entity_present import (
-    int_totals as int_totals,
-)
-from solvara.entity_present import (
-    kg_field as kg_field,
-)
-from solvara.entity_present import (
-    kw_field as kw_field,
-)
-from solvara.entity_present import (
-    kwh_field as kwh_field,
-)
-from solvara.entity_present import (
-    milli_field as milli_field,
-)
-from solvara.entity_present import (
-    present as present,
-)
-from solvara.entity_present import (
-    present_all as present_all,
-)
-from solvara.entity_present import (
-    presenter as presenter,
-)
-from solvara.entity_present import (
-    price_field as price_field,
-)
-from solvara.entity_present import (
-    row_presenter as row_presenter,
-)
-from solvara.entity_present import (
-    tenths_field as tenths_field,
-)
-from solvara.entity_present import (
-    tonnes_field as tonnes_field,
+    Field as Field, Spec as Spec, bool_field as bool_field, bp_field as bp_field,
+    cents_field as cents_field, derived_presenter as derived_presenter,
+    int_totals as int_totals, kg_field as kg_field,
+    kw_field as kw_field, kwh_field as kwh_field, milli_field as milli_field, present as present,
+    present_all as present_all, presenter as presenter, price_field as price_field,
+    row_presenter as row_presenter, tenths_field as tenths_field, tonnes_field as tonnes_field,
 )
 from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
