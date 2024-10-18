@@ -8,6 +8,7 @@ from solvara import cli_fields as _cf
 from solvara import desal_energy as energy
 from solvara import desal_offtake as offtake
 from solvara import desal_plants as plants
+from solvara import desal_quality as quality
 from solvara import desal_reports as reports
 from solvara import desal_trains as trains
 from solvara import desal_water as water
@@ -459,11 +460,11 @@ def register(sub: SubParsers) -> None:
         "des_quality",
         ["code", "plant", "point", "sampled_on", "tds_mg_l", "ph", "within_limits", "status"],
         add=(
-            water.add_quality,
+            quality.add_quality,
             (
                 _F("code"),
                 _PLANT_REQ,
-                _c("--point", water.QUALITY_POINTS),
+                _c("--point", quality.QUALITY_POINTS),
                 _r("--sampled-on"),
                 _r("--tds-mg-l", type=int),
                 _F("--ph", kw="ph_tenths", conv=_cf.tenths("ph"), **REQ),
@@ -475,11 +476,11 @@ def register(sub: SubParsers) -> None:
         list_filters=(
             _PLANT_FILTER,
             _f("--status", water.RECORD_STATUSES),
-            _f("--point", water.QUALITY_POINTS),
+            _f("--point", quality.QUALITY_POINTS),
         ),
-        get_one=water.get_quality,
-        list_fn=water.list_quality,
-        status=(water.set_quality_status, water.RECORD_STATUSES, (_ON,)),
+        get_one=quality.get_quality,
+        list_fn=quality.list_quality,
+        status=(quality.set_quality_status, water.RECORD_STATUSES, (_ON,)),
         list_key="des_quality_samples",
     )
     _cf.register_group(
