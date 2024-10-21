@@ -370,6 +370,12 @@ TABLE_ORDER = (
     "wr_life_assessments",
     "wr_warranties",
     "wr_warranty_claims",
+    "cpp_buyers",
+    "cpp_contracts",
+    "cpp_hours",
+    "cpp_evidence",
+    "cpp_recs",
+    "cpp_settlements",
     "users",
     "audit_log",
 )
