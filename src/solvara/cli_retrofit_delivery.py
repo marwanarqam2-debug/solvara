@@ -9,7 +9,7 @@ through cli_retrofit.register.
 from __future__ import annotations
 
 from solvara import cli_fields as _cf
-from solvara import retrofit_delivery, retrofit_mv, retrofit_reports
+from solvara import retrofit_delivery, retrofit_incentives, retrofit_mv, retrofit_reports
 from solvara.cli_common import Columns, SubParsers, command_group
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
@@ -217,13 +217,13 @@ def _incentive_group(sub: SubParsers) -> None:
                 "add",
                 "record an incentive application",
                 *unit,
-                retrofit_delivery.add_incentive,
+                retrofit_incentives.add_incentive,
                 (
                     _F("code"),
                     _BUILDING_REQ,
                     _PACKAGE_FILTER,
                     _F("--programme", **REQ),
-                    _F("--kind", choices=retrofit_delivery.INCENTIVE_KINDS, **REQ),
+                    _F("--kind", choices=retrofit_incentives.INCENTIVE_KINDS, **REQ),
                     _F(
                         "--applied-usd",
                         kw="applied_cents",
@@ -239,26 +239,26 @@ def _incentive_group(sub: SubParsers) -> None:
                 "list incentives with applied/approved/paid money",
                 "retrofit_incentives",
                 _INCENTIVE,
-                retrofit_delivery.list_incentives,
+                retrofit_incentives.list_incentives,
                 (
                     _BUILDING_FILTER,
-                    _F("--status", choices=retrofit_delivery.INCENTIVE_STATUSES),
-                    _F("--kind", choices=retrofit_delivery.INCENTIVE_KINDS),
+                    _F("--status", choices=retrofit_incentives.INCENTIVE_STATUSES),
+                    _F("--kind", choices=retrofit_incentives.INCENTIVE_KINDS),
                 ),
             ),
             _R(
                 "show",
                 "show one incentive",
                 *unit,
-                retrofit_delivery.get_incentive,
+                retrofit_incentives.get_incentive,
                 _CODE_ONLY,
             ),
             _cf.status_leaf(
                 "status",
                 "applied/approved (second person)/paid/rejected/expired",
                 "retrofit_incentive",
-                retrofit_delivery.set_incentive_status,
-                retrofit_delivery.INCENTIVE_STATUSES,
+                retrofit_incentives.set_incentive_status,
+                retrofit_incentives.INCENTIVE_STATUSES,
                 (
                     _ON,
                     _F(
