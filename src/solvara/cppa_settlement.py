@@ -235,7 +235,7 @@ _SETTLEMENT_SPEC: entity.Spec = (
     "confirmed_on",
     *entity.SPEC_TAIL,
 )
-settlement_row = entity.row_lookup(_SETTLEMENT_SELECT, "cpp_settlements", "PPA settlement")
+settlement_row = entity.row_lookup(_SETTLEMENT_SELECT, "cpp_settlements", "corporate settlement")
 
 
 def present_settlement(_store: Store, row: Row) -> Payload:
@@ -338,7 +338,7 @@ def add_settlement(
             store,
             actor,
             table="cpp_settlements",
-            label="PPA settlement",
+            label="corporate settlement",
             values={
                 "code": code,
                 "contract_id": contract["id"],
@@ -373,7 +373,7 @@ def set_settlement_status(
         target=target,
         transitions=SETTLEMENT_TRANSITIONS,
         table="cpp_settlements",
-        label="PPA settlement",
+        label="corporate settlement",
         entity="cpp_settlement",
         audit_action="cppasettle.status",
         present_row=get_settlement,
