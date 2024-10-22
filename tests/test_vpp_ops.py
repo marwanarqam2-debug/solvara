@@ -282,9 +282,9 @@ def test_dispatch_report_below_target_and_overdue(seeded: Runner) -> None:
 
 
 def test_schema_cli_surface_and_export(seeded: Runner, tmp_path: Path) -> None:
-    assert SCHEMA_VERSION == 60
+    assert SCHEMA_VERSION == 63
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 60
+    assert status == 0 and payload["schema_version"] == 63
     vpp_ready(seeded)
     groups = (
         "vppportfolio",
@@ -307,7 +307,7 @@ def test_schema_cli_surface_and_export(seeded: Runner, tmp_path: Path) -> None:
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 60
+    assert document["schema_version"] == 63
     tables = document["tables"]
     assert [row["code"] for row in tables["vpp_portfolios"]] == ["VPP-01"]
     assert [row["code"] for row in tables["vpp_enrollments"]] == ["ENR-01"]

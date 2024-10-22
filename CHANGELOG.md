@@ -5,6 +5,31 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.69.0] - 2023-12-24
+
+### Added
+
+- Corporate renewable PPA procurement (schema v63): buyers with
+  annual load and 24/7 CFE targets; physical contracts delivering
+  in the buyer's region and virtual contracts settling as a signed
+  contract for difference, annual volume bounded by capacity;
+  hourly matching deriving matched energy as the lesser of load
+  and generation, verified second-person; additionality evidence
+  (new-build, repowering, tenor, financial close) that must verify
+  before a promising contract activates; REC serial blocks with
+  overlap refusal and retirement capped at verified generation;
+  period settlement over verified hours without overlap; and
+  portfolio/contract reporting that exits 1 on concern.
+
+### Changed
+
+- Grouped the entity re-export wall by defining module (480 to 354
+  lines, unused re-export dropped), grouped 149 late one-per-line
+  re-export imports into 19 (top-level where acyclic), and split
+  desalination offtake/quality and retrofit incentives out of
+  their >500-line parents with callers pointed at the defining
+  modules. Schema-version test asserts now pin v63.
+
 ## [0.64.0] - 2023-12-24
 
 ### Added
