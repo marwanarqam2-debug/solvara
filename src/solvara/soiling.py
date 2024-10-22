@@ -277,16 +277,16 @@ set_station_status = entity.status_setter(
 
 # Measurement register, split into soiling_measurements.py;
 # re-exported so callers keep the single ``soiling`` surface.
-from solvara.soiling_measurements import (  # noqa: E402
-    MEASUREMENT_METHODS,
-    MEASUREMENT_STATUSES,
-    MEASUREMENT_TRANSITIONS,
-    add_measurement,
-    get_measurement,
-    list_measurements,
-    measurement_row,
-    present_measurement,
-    set_measurement_status,
+from solvara.soiling_measurements import (  # noqa: E402, I001
+    MEASUREMENT_METHODS as MEASUREMENT_METHODS,
+    MEASUREMENT_STATUSES as MEASUREMENT_STATUSES,
+    MEASUREMENT_TRANSITIONS as MEASUREMENT_TRANSITIONS,
+    add_measurement as add_measurement,
+    get_measurement as get_measurement,
+    list_measurements as list_measurements,
+    measurement_row as measurement_row,
+    present_measurement as present_measurement,
+    set_measurement_status as set_measurement_status,
 )
 
 __all__ = [

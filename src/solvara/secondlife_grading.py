@@ -23,6 +23,33 @@ from solvara.secondlife_packs import (
     pack_row,
     require_live_pack,
 )
+from solvara.secondlife_tests import (
+    TEST_KINDS as TEST_KINDS,
+)
+from solvara.secondlife_tests import (
+    TEST_STATUSES as TEST_STATUSES,
+)
+from solvara.secondlife_tests import (
+    TEST_TRANSITIONS as TEST_TRANSITIONS,
+)
+from solvara.secondlife_tests import (
+    add_test as add_test,
+)
+from solvara.secondlife_tests import (
+    get_test as get_test,
+)
+from solvara.secondlife_tests import (
+    list_tests as list_tests,
+)
+from solvara.secondlife_tests import (
+    present_test as present_test,
+)
+from solvara.secondlife_tests import (
+    set_test_status as set_test_status,
+)
+from solvara.secondlife_tests import (
+    test_row as test_row,
+)
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
 from solvara.units import ratio_bp, require_non_negative, require_positive
@@ -372,30 +399,3 @@ set_module_status = entity.status_setter(
 
 # Module tests live in secondlife_tests (split at the test seam)
 # and are re-exported here for existing callers.
-from solvara.secondlife_tests import (  # noqa: E402
-    TEST_KINDS as TEST_KINDS,
-)
-from solvara.secondlife_tests import (  # noqa: E402
-    TEST_STATUSES as TEST_STATUSES,
-)
-from solvara.secondlife_tests import (  # noqa: E402
-    TEST_TRANSITIONS as TEST_TRANSITIONS,
-)
-from solvara.secondlife_tests import (  # noqa: E402
-    add_test as add_test,
-)
-from solvara.secondlife_tests import (  # noqa: E402
-    get_test as get_test,
-)
-from solvara.secondlife_tests import (  # noqa: E402
-    list_tests as list_tests,
-)
-from solvara.secondlife_tests import (  # noqa: E402
-    present_test as present_test,
-)
-from solvara.secondlife_tests import (  # noqa: E402
-    set_test_status as set_test_status,
-)
-from solvara.secondlife_tests import (  # noqa: E402
-    test_row as test_row,
-)

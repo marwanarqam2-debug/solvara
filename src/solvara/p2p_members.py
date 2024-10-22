@@ -257,12 +257,14 @@ def set_member_status(
         return get_member(store, code)
 
 
-from solvara.p2p_meters import METER_DIRECTIONS as METER_DIRECTIONS  # noqa: E402
-from solvara.p2p_meters import METER_STATUSES as METER_STATUSES  # noqa: E402
-from solvara.p2p_meters import METER_TRANSITIONS as METER_TRANSITIONS  # noqa: E402
-from solvara.p2p_meters import add_meter as add_meter  # noqa: E402
-from solvara.p2p_meters import covering_meter as covering_meter  # noqa: E402
-from solvara.p2p_meters import get_meter as get_meter  # noqa: E402
-from solvara.p2p_meters import list_meters as list_meters  # noqa: E402
-from solvara.p2p_meters import meter_row as meter_row  # noqa: E402
-from solvara.p2p_meters import set_meter_status as set_meter_status  # noqa: E402
+from solvara.p2p_meters import (  # noqa: E402, I001
+    METER_DIRECTIONS as METER_DIRECTIONS,
+    METER_STATUSES as METER_STATUSES,
+    METER_TRANSITIONS as METER_TRANSITIONS,
+    add_meter as add_meter,
+    covering_meter as covering_meter,
+    get_meter as get_meter,
+    list_meters as list_meters,
+    meter_row as meter_row,
+    set_meter_status as set_meter_status,
+)

@@ -4464,3 +4464,61 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
 
 Set `SOLVARA_LOG=json` for one structured JSON log line per command on
 stderr (command, actor, status, duration).
+
+## Corporate renewable PPA procurement
+
+- `cppabuyer add CODE --name NAME --sector SECTOR --region REGION
+  --annual-load-kwh KWH --target-cfe-percent PCT --target-year YEAR`
+  — corporate buyer with a 24/7 carbon-free-energy target.
+- `cppabuyer list [--status STATUS] [--sector SECTOR]`,
+  `cppabuyer show CODE`.
+- `cppabuyer status CODE draft|active|suspended|retired` — retirement
+  is refused under live contracts.
+- `cppabuyer report [--as-of DATE]` — portfolio CFE against targets;
+  exits `1` when an active buyer is below target or uncovered.
+- `cppacontract add CODE --buyer BUYER --seller NAME
+  --kind physical|virtual --technology TECH --region REGION
+  --signed-on DATE --starts-on DATE --ends-on DATE --capacity-kw KW
+  --annual-volume-kwh KWH --price-usd-per-kwh PRICE
+  --escalation-percent PCT [--rec-included]
+  [--additionality-required]` — physical delivery must land in the
+  buyer's region; annual volume may not exceed a year at capacity.
+- `cppacontract list [--buyer BUYER] [--status STATUS] [--kind KIND]
+  [--technology TECH]`, `cppacontract show CODE`.
+- `cppacontract status CODE draft|active|suspended|expired|terminated`
+  — activation needs an active buyer and, when promised, verified
+  additionality evidence.
+- `cppacontract report [--buyer BUYER] [--as-of DATE]` — CFE, REC and
+  settlement position; exits `1` on draft settlements or silent
+  active contracts.
+- `cppahour add CODE --contract CONTRACT --hour-start TIMESTAMP
+  --load-kwh KWH --generation-kwh KWH` — one clock hour of load and
+  contracted generation; matched energy derives as the lesser.
+- `cppahour list [--contract CONTRACT] [--status STATUS]`,
+  `cppahour show CODE`.
+- `cppahour status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `cppaevidence add CODE --contract CONTRACT --kind KIND
+  --project-cod-on DATE --reference REF` — additionality evidence;
+  new-build/repowering/financial-close dates may not precede signing.
+- `cppaevidence list [--contract CONTRACT] [--status STATUS]
+  [--kind KIND]`, `cppaevidence show CODE`.
+- `cppaevidence status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `cpparec add CODE --contract CONTRACT --registry REGISTRY
+  --serial-start N --serial-end N --vintage-year YEAR
+  --issued-on DATE` — REC serial block, one certificate per MWh;
+  serials may not overlap a live block in the registry.
+- `cpparec list [--contract CONTRACT] [--status STATUS]
+  [--registry REGISTRY]`, `cpparec show CODE`.
+- `cpparec status CODE issued|held|retired|cancelled|expired
+  [--on DATE]` — retirement is second-person and capped at verified
+  generation.
+- `cppasettle add CODE --contract CONTRACT --period-start DATE
+  --period-end DATE --market-price-usd-per-kwh PRICE --due-on DATE`
+  — physical settles at strike, virtual settles strike less market
+  (signed) over verified hours; periods may not overlap.
+- `cppasettle list [--contract CONTRACT] [--status STATUS]`,
+  `cppasettle show CODE`.
+- `cppasettle status CODE draft|confirmed|settled|void [--on DATE]` —
+  confirmation is second-person.

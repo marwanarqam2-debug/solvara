@@ -253,7 +253,9 @@ def _retire_guard(
         if target == "retired":
             found = store.fetch_one(
                 sqlident.first_child_code_sql(
-                    "thermal_dispatches", table, ("draft", "approved"),
+                    "thermal_dispatches",
+                    table,
+                    ("draft", "approved"),
                     allowed_fk=("receiver_id", "storage_id"),
                 ),
                 (row["id"], "draft", "approved"),

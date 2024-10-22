@@ -1,4 +1,4 @@
-"""Retrofit installations (incentives in retrofit_incentives).
+"""Retrofit installations.
 
 An installation is one contractor delivering one approved package
 over a dated window. The contractor must be active with insurance
@@ -10,22 +10,13 @@ verification is second-person — the same transaction completes the
 package and marks its measures installed, so the three records can
 never disagree.
 
-Incentive funding lives in retrofit_incentives, re-exported here.
+Incentive funding lives in retrofit_incentives.
 """
 
 from __future__ import annotations
 
 from solvara import contractors, entity, errors, validate
 from solvara.render import Payload
-from solvara.retrofit_incentives import INCENTIVE_KINDS as INCENTIVE_KINDS
-from solvara.retrofit_incentives import INCENTIVE_STATUSES as INCENTIVE_STATUSES
-from solvara.retrofit_incentives import INCENTIVE_TRANSITIONS as INCENTIVE_TRANSITIONS
-from solvara.retrofit_incentives import add_incentive as add_incentive
-from solvara.retrofit_incentives import get_incentive as get_incentive
-from solvara.retrofit_incentives import incentive_row as incentive_row
-from solvara.retrofit_incentives import list_incentives as list_incentives
-from solvara.retrofit_incentives import present_incentive as present_incentive
-from solvara.retrofit_incentives import set_incentive_status as set_incentive_status
 from solvara.retrofit_packages import package_row, package_totals
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, now_stamp, parse_day
@@ -350,21 +341,3 @@ def set_installation_status(
         if target == "verified":
             _complete_package(store, actor, row, day)
         return get_installation(store, code)
-
-
-__all__ = [
-    "INCENTIVE_KINDS",
-    "INCENTIVE_STATUSES",
-    "INSTALLATION_STATUSES",
-    "add_incentive",
-    "add_installation",
-    "get_incentive",
-    "get_installation",
-    "incentive_row",
-    "installation_row",
-    "list_incentives",
-    "list_installations",
-    "record_progress",
-    "set_incentive_status",
-    "set_installation_status",
-]

@@ -240,27 +240,31 @@ def set_unit_status(
         return get_unit(store, code)
 
 
-from solvara.ccus_records import RECORD_STATUSES as RECORD_STATUSES  # noqa: E402
-from solvara.ccus_records import RECORD_TRANSITIONS as RECORD_TRANSITIONS  # noqa: E402
-from solvara.ccus_records import add_record as add_record  # noqa: E402
-from solvara.ccus_records import get_record as get_record  # noqa: E402
-from solvara.ccus_records import list_records as list_records  # noqa: E402
-from solvara.ccus_records import present_record as present_record  # noqa: E402
-from solvara.ccus_records import record_row as record_row  # noqa: E402
-from solvara.ccus_records import set_record_status as set_record_status  # noqa: E402
-from solvara.ccus_solvent import MOVE_KINDS as MOVE_KINDS  # noqa: E402
-from solvara.ccus_solvent import MOVE_STATUSES as MOVE_STATUSES  # noqa: E402
-from solvara.ccus_solvent import MOVE_TRANSITIONS as MOVE_TRANSITIONS  # noqa: E402
-from solvara.ccus_solvent import SOLVENT_KINDS as SOLVENT_KINDS  # noqa: E402
-from solvara.ccus_solvent import add_move as add_move  # noqa: E402
-from solvara.ccus_solvent import add_stock as add_stock  # noqa: E402
-from solvara.ccus_solvent import get_move as get_move  # noqa: E402
-from solvara.ccus_solvent import get_stock as get_stock  # noqa: E402
-from solvara.ccus_solvent import list_moves as list_moves  # noqa: E402
-from solvara.ccus_solvent import list_stocks as list_stocks  # noqa: E402
-from solvara.ccus_solvent import move_row as move_row  # noqa: E402
-from solvara.ccus_solvent import present_stock as present_stock  # noqa: E402
-from solvara.ccus_solvent import require_active_stock as require_active_stock  # noqa: E402
-from solvara.ccus_solvent import set_move_status as set_move_status  # noqa: E402
-from solvara.ccus_solvent import set_stock_status as set_stock_status  # noqa: E402
-from solvara.ccus_solvent import stock_row as stock_row  # noqa: E402
+from solvara.ccus_records import (  # noqa: E402, I001
+    RECORD_STATUSES as RECORD_STATUSES,
+    RECORD_TRANSITIONS as RECORD_TRANSITIONS,
+    add_record as add_record,
+    get_record as get_record,
+    list_records as list_records,
+    present_record as present_record,
+    record_row as record_row,
+    set_record_status as set_record_status,
+)
+from solvara.ccus_solvent import (  # noqa: E402
+    MOVE_KINDS as MOVE_KINDS,
+    MOVE_STATUSES as MOVE_STATUSES,
+    MOVE_TRANSITIONS as MOVE_TRANSITIONS,
+    SOLVENT_KINDS as SOLVENT_KINDS,
+    add_move as add_move,
+    add_stock as add_stock,
+    get_move as get_move,
+    get_stock as get_stock,
+    list_moves as list_moves,
+    list_stocks as list_stocks,
+    move_row as move_row,
+    present_stock as present_stock,
+    require_active_stock as require_active_stock,
+    set_move_status as set_move_status,
+    set_stock_status as set_stock_status,
+    stock_row as stock_row,
+)

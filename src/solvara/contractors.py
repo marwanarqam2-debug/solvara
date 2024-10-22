@@ -28,8 +28,14 @@ CONTRACTOR_TRANSITIONS = entity.ACTIVE_SUSPENDED_LIFECYCLE
 ASSIGNMENT_ROLES = ("lead", "support", "specialist", "supervisor")
 ASSIGNMENT_STATUSES = ("active", "completed", "cancelled")
 _UPDATABLE = frozenset(
-    {"contact_email", "day_rate_cents", "hourly_rate_cents",
-     "insurance_expiry_on", "rating_bp", "updated_at"}
+    {
+        "contact_email",
+        "day_rate_cents",
+        "hourly_rate_cents",
+        "insurance_expiry_on",
+        "rating_bp",
+        "updated_at",
+    }
 )
 
 _SELECT = "SELECT contractors.* FROM contractors"

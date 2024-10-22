@@ -1,25 +1,27 @@
-"""Desalination water-quality samples, split from desal_water.
+"""Desalination water-quality samples.
 
-Samples verify second-person and product-water limits are derived
-flags, not edits to readings. Re-exported from desal_water.
+Split from desal_water at the quality seam: brine and tanks stay
+there; samples verify second-person and product-water limits are
+derived flags, not edits to readings.
 """
 
 from __future__ import annotations
 
 from solvara import entity, errors, validate
-from solvara.desal_plants import require_live_plant
+from solvara.desal_plants import (
+    require_live_plant,
+)
+from solvara.desal_water import RECORD_STATUSES, RECORD_TRANSITIONS
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.units import require_non_negative
 
 QUALITY_POINTS = ("feed", "permeate", "product", "brine", "distribution")
-RECORD_STATUSES = ("recorded", "verified", "void")
-RECORD_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
-# Product-water limits the within_limits flag is judged against.
 MAX_PRODUCT_TDS_MG_L = 500
-PH_MIN_TENTHS, PH_MAX_TENTHS = 65, 85
 MAX_TURBIDITY_MILLI_NTU = 1000
+PH_MIN_TENTHS, PH_MAX_TENTHS = 65, 85
+
 
 _QUALITY_SELECT = (
     "SELECT des_quality.*, des_plants.code AS plant_code FROM des_quality"

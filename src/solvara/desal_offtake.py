@@ -1,8 +1,9 @@
-"""Water offtake contracts and deliveries, split from desal_energy.
+"""Desalination water offtake contracts and deliveries.
 
-Offtake contracts may not contract past design capacity in total
-or overlap per buyer; deliveries confirm second-person inside the
-contract window and price from volume, refused whole past either.
+Split from desal_energy at the offtake seam: energy links and
+production days stay there; offtake contracts may not contract past
+design capacity in total, and deliveries confirm second-person
+inside the contract window and price from volume.
 """
 
 from __future__ import annotations
@@ -10,7 +11,9 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, validate
-from solvara.desal_plants import require_live_plant
+from solvara.desal_plants import (
+    require_live_plant,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -21,6 +24,7 @@ OFFTAKE_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
 OFFTAKE_TRANSITIONS = entity.DRAFT_LIFECYCLE
 DELIVERY_STATUSES = ("draft", "confirmed", "void")
 DELIVERY_TRANSITIONS = entity.CONFIRMED_VOID_LIFECYCLE
+
 
 _OFFTAKE_SELECT = (
     "SELECT des_offtakes.*, des_plants.code AS plant_code,"

@@ -264,6 +264,8 @@ def add_event(
 
 # Event dispatch, split into flex_event_dispatch.py; re-exported
 # so callers keep the single ``flex_events`` surface.
-from solvara.flex_event_dispatch import set_event_status  # noqa: E402
+from solvara.flex_event_dispatch import (  # noqa: E402
+    set_event_status as set_event_status,
+)
 
 __all__ = ["set_event_status"]

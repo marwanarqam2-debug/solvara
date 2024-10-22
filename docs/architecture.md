@@ -749,3 +749,17 @@ per-site monitor queries into one scan, and split desalination
 quality samples out of desal_water, SMR outages out of
 smr_fuel, membrane cleanings out of desal_trains and CCUS MRV
 reports out of ccus_credits, each re-exported from its original.
+Corporate renewable PPA procurement (`cppa.py`, `cppa_matching.py`,
+`cppa_settlement.py`, `cppa_reports.py`, schema v63) is the buyer
+side: buyers declare load and a 24/7 CFE target, physical contracts
+deliver in the buyer's region while virtual contracts settle as a
+signed contract for difference, hourly matched energy derives as
+the lesser of load and generation so surplus never covers another
+hour's shortfall, additionality evidence must verify before a
+promising contract activates, REC serial blocks retire
+second-person capped at verified generation, and settlements
+aggregate verified hours without overlapping. The same round
+grouped the entity re-export wall by defining module, grouped late
+re-export imports (top-level where acyclic), and split desalination
+offtake/quality and retrofit incentives out of their >500-line
+parents, pointing callers at the defining modules.

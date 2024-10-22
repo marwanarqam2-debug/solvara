@@ -1,4 +1,4 @@
-"""Energy coupling and daily production (offtake in desal_offtake).
+"""Energy coupling, daily production and water offtake.
 
 An energy link contracts power and a daily energy cap no larger
 than a day at that power. A production day records feed, permeate
@@ -6,7 +6,7 @@ and brine with total and renewable energy; recovery, specific
 energy and renewable share derive in presentation, permeate is
 refused past train or plant capacity and energy past the link cap,
 and confirmation is second-person. Offtake contracts and
-deliveries live in desal_offtake, re-exported here.
+deliveries live in desal_offtake.
 """
 
 from __future__ import annotations
@@ -14,24 +14,6 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, validate
-from solvara.desal_offtake import DELIVERY_STATUSES as DELIVERY_STATUSES
-from solvara.desal_offtake import DELIVERY_TRANSITIONS as DELIVERY_TRANSITIONS
-from solvara.desal_offtake import OFFTAKE_KINDS as OFFTAKE_KINDS
-from solvara.desal_offtake import OFFTAKE_STATUSES as OFFTAKE_STATUSES
-from solvara.desal_offtake import OFFTAKE_TRANSITIONS as OFFTAKE_TRANSITIONS
-from solvara.desal_offtake import add_delivery as add_delivery
-from solvara.desal_offtake import add_offtake as add_offtake
-from solvara.desal_offtake import delivery_row as delivery_row
-from solvara.desal_offtake import get_delivery as get_delivery
-from solvara.desal_offtake import get_offtake as get_offtake
-from solvara.desal_offtake import list_deliveries as list_deliveries
-from solvara.desal_offtake import list_offtakes as list_offtakes
-from solvara.desal_offtake import offtake_row as offtake_row
-from solvara.desal_offtake import present_delivery as present_delivery
-from solvara.desal_offtake import present_offtake as present_offtake
-from solvara.desal_offtake import require_active_offtake as require_active_offtake
-from solvara.desal_offtake import set_delivery_status as set_delivery_status
-from solvara.desal_offtake import set_offtake_status as set_offtake_status
 from solvara.desal_plants import (
     GEAR_STATUSES,
     GEAR_TRANSITIONS,

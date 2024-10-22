@@ -349,15 +349,13 @@ def set_move_status(
         return get_move(store, code)
 
 
-from solvara.dh_peak import (  # noqa: E402
+from solvara.dh_peak import (  # noqa: E402, I001
     PEAK_STATUSES as PEAK_STATUSES,
-)
-from solvara.dh_peak import (  # noqa: E402
     PEAK_TRANSITIONS as PEAK_TRANSITIONS,
+    add_peak as add_peak,
+    get_peak as get_peak,
+    list_peaks as list_peaks,
+    peak_row as peak_row,
+    present_peak as present_peak,
+    set_peak_status as set_peak_status,
 )
-from solvara.dh_peak import add_peak as add_peak  # noqa: E402
-from solvara.dh_peak import get_peak as get_peak  # noqa: E402
-from solvara.dh_peak import list_peaks as list_peaks  # noqa: E402
-from solvara.dh_peak import peak_row as peak_row  # noqa: E402
-from solvara.dh_peak import present_peak as present_peak  # noqa: E402
-from solvara.dh_peak import set_peak_status as set_peak_status  # noqa: E402

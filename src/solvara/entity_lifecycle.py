@@ -10,9 +10,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from solvara import sqlident
 from solvara.entity_present import Spec, present
 from solvara.errors import ConflictError, ValidationError
-from solvara import sqlident
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_stamp, now_utc, parse_day

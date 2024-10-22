@@ -384,6 +384,12 @@ TABLE_ORDER = (
     "ix_agreements",
     "ix_milestones",
     "ix_withdrawals",
+    "cpp_buyers",
+    "cpp_contracts",
+    "cpp_hours",
+    "cpp_evidence",
+    "cpp_recs",
+    "cpp_settlements",
     "users",
     "audit_log",
 )

@@ -30,6 +30,7 @@ from solvara import (
     cli_contracts,
     cli_core,
     cli_costing,
+    cli_cppa,
     cli_crew,
     cli_csp,
     cli_cyber,
@@ -177,6 +178,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_windrec.register,
     cli_bessfire.register,
     cli_interconnect.register,
+    cli_cppa.register,
 )
 
 

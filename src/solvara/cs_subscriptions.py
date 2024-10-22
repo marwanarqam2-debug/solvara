@@ -381,16 +381,16 @@ def transfer_subscription(
 
 # Waitlist register, split into cs_waitlist.py; re-exported so callers
 # keep the single ``cs_subscriptions`` import surface they already use.
-from solvara.cs_waitlist import (  # noqa: E402
-    WAITLIST_STATUSES,
-    WAITLIST_TRANSITIONS,
-    accept_waitlist,
-    add_waitlist,
-    get_waitlist,
-    list_waitlist,
-    present_waitlist,
-    set_waitlist_status,
-    waitlist_row,
+from solvara.cs_waitlist import (  # noqa: E402, I001
+    WAITLIST_STATUSES as WAITLIST_STATUSES,
+    WAITLIST_TRANSITIONS as WAITLIST_TRANSITIONS,
+    accept_waitlist as accept_waitlist,
+    add_waitlist as add_waitlist,
+    get_waitlist as get_waitlist,
+    list_waitlist as list_waitlist,
+    present_waitlist as present_waitlist,
+    set_waitlist_status as set_waitlist_status,
+    waitlist_row as waitlist_row,
 )
 
 __all__ = [

@@ -64,7 +64,9 @@ def require_order_by(order_by: str) -> str:
     for term in order_by.split(","):
         parts = term.strip().split()
         if len(parts) == 1:
-            terms.append(require_qualified(parts[0]) if "." in parts[0] else require_column(parts[0]))
+            terms.append(
+                require_qualified(parts[0]) if "." in parts[0] else require_column(parts[0])
+            )
         elif len(parts) == 2 and parts[1].upper() in ("ASC", "DESC"):
             head = require_qualified(parts[0]) if "." in parts[0] else require_column(parts[0])
             terms.append(f"{head} {parts[1].upper()}")
@@ -92,7 +94,7 @@ def insert_sql(
     names = _columns(columns, allowed_columns)
     placeholders = ", ".join("?" for _ in names)
     return (
-        f"INSERT INTO {require_table(table, allowed_tables)}"
+        f"INSERT INTO {require_table(table, allowed_tables)}"  # noqa: S608 - identifiers validated by this module
         f"({', '.join(names)}) VALUES ({placeholders})"
     )
 
@@ -107,11 +109,11 @@ def update_by_id_sql(
     """UPDATE ... SET col = ? ... WHERE id = ? with validated names."""
     names = _columns(columns, allowed_columns)
     assignments = ", ".join(f"{name} = ?" for name in names)
-    return f"UPDATE {require_table(table, allowed_tables)} SET {assignments} WHERE id = ?"
+    return f"UPDATE {require_table(table, allowed_tables)} SET {assignments} WHERE id = ?"  # noqa: S608 - identifiers validated by this module
 
 
 def select_all_sql(table: str) -> str:
-    return f"SELECT * FROM {require_table(table)}"
+    return f"SELECT * FROM {require_table(table)}"  # noqa: S608 - identifiers validated by this module
 
 
 def pragma_table_info_sql(table: str) -> str:
@@ -119,11 +121,11 @@ def pragma_table_info_sql(table: str) -> str:
 
 
 def count_sql(table: str) -> str:
-    return f"SELECT COUNT(*) AS n FROM {require_table(table)}"
+    return f"SELECT COUNT(*) AS n FROM {require_table(table)}"  # noqa: S608 - identifiers validated by this module
 
 
 def code_exists_sql(table: str) -> str:
-    return f"SELECT id FROM {coded_table(table)} WHERE code = ?"
+    return f"SELECT id FROM {coded_table(table)} WHERE code = ?"  # noqa: S608 - identifiers validated by this module
 
 
 def code_lookup_sql(select: str, table: str) -> str:
@@ -143,11 +145,9 @@ def overlap_sql(
     clauses = [f"{require_column(column)} = ?" for column in equals]
     placeholders = ", ".join("?" for _ in range(status_count))
     clauses.append(f"status IN ({placeholders})")
-    clauses.append(
-        f"{require_column(start_column)} < ? AND ? < {require_column(end_column)}"
-    )
+    clauses.append(f"{require_column(start_column)} < ? AND ? < {require_column(end_column)}")
     clauses.append("id != ?")
-    return f"SELECT code FROM {coded_table(table)} WHERE {' AND '.join(clauses)} LIMIT 1"
+    return f"SELECT code FROM {coded_table(table)} WHERE {' AND '.join(clauses)} LIMIT 1"  # noqa: S608 - identifiers validated by this module
 
 
 def filtered_sql(select: str, filter_columns: Sequence[str], order_by: str) -> str:
@@ -161,7 +161,7 @@ def asset_row_sql(table: str, allowed: Iterable[str]) -> str:
     """Asset-owned coded row joined to its asset code."""
     name = require_table(table, allowed)
     return (
-        f"SELECT {name}.*, assets.code AS asset_code FROM {name}"
+        f"SELECT {name}.*, assets.code AS asset_code FROM {name}"  # noqa: S608 - identifiers validated by this module
         f" JOIN assets ON assets.id = {name}.asset_id WHERE {name}.code = ?"
     )
 
@@ -170,7 +170,7 @@ def grouped_count_sql(table: str, dimension: str, allowed_dimensions: Iterable[s
     """Count rows grouped by one allowlisted dimension column."""
     column = require_column(dimension, allowed_dimensions)
     return (
-        f"SELECT {column} AS name, COUNT(*) AS n FROM {require_table(table)}"
+        f"SELECT {column} AS name, COUNT(*) AS n FROM {require_table(table)}"  # noqa: S608 - identifiers validated by this module
         " WHERE at >= ? AND at < ? GROUP BY name ORDER BY n DESC, name"
     )
 
@@ -186,7 +186,7 @@ def first_child_code_sql(
     """First child code for a parent id in one of ``statuses``."""
     placeholders = ", ".join("?" for _ in statuses)
     return (
-        f"SELECT code FROM {require_table(table)}"
+        f"SELECT code FROM {require_table(table)}"  # noqa: S608 - identifiers validated by this module
         f" WHERE {require_column(fk_column, allowed_fk)} = ?"
         f" AND {require_column(status_column)} IN ({placeholders})"
         " ORDER BY code LIMIT 1"

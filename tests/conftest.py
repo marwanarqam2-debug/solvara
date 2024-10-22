@@ -2118,11 +2118,7 @@ def ix_queued_request(run: Runner, code: str = "IX-01", **over: str) -> dict:  #
     return ok(run, f"ixrequest status {code} submitted")["ix_request"]
 
 
-def ix_completed_study(
-    run: Runner, code: str, kind: str, request: str = "IX-01"
-) -> dict:  # type: ignore[type-arg]
+def ix_completed_study(run: Runner, code: str, kind: str, request: str = "IX-01") -> dict:  # type: ignore[type-arg]
     ix_add_study(run, code, **{"--request": request, "--kind": kind})
     ok(run, f"ixstudy status {code} in_progress")
-    return ok(run, f"ixstudy status {code} completed --on 2026-02-20", actor="ops.two")[
-        "ix_study"
-    ]
+    return ok(run, f"ixstudy status {code} completed --on 2026-02-20", actor="ops.two")["ix_study"]

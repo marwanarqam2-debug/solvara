@@ -1,173 +1,77 @@
 """Shared entity helpers: lookup, uniqueness, listing, insertion.
 
-Presentation lives in entity_present and lifecycle transitions in
-entity_lifecycle; both are re-exported here so domain modules keep a
-single import surface. Lookup, duplicate-code and listing checks live
+Presentation lives in entity_present, lifecycle transitions in
+entity_lifecycle and dated decisions in entity_decisions; the names
+domain modules use through this module are re-exported grouped by
+defining module below, not one import statement per name.
+Lookup, duplicate-code and listing checks live
 here once, so every entity reports missing rows and duplicate codes
 with the same message shape and stable error codes.
 """
 
-from __future__ import annotations
+# Grouped re-exports below are kept
+# grouped by defining module; isort would split aliased imports
+# back into one statement per name.
+from __future__ import annotations  # noqa: I001
 
 from collections.abc import Callable, Sequence
 
 from solvara.entity_decisions import (
     DatedDecision as DatedDecision,
-)
-from solvara.entity_decisions import (
     activation_guard as activation_guard,
-)
-from solvara.entity_decisions import (
     confirmed_lifecycle as confirmed_lifecycle,
-)
-from solvara.entity_decisions import (
     count_flag as count_flag,
-)
-from solvara.entity_decisions import (
     count_where as count_where,
-)
-from solvara.entity_decisions import (
     grouped_rows as grouped_rows,
-)
-from solvara.entity_decisions import (
     lifecycle_status as lifecycle_status,
-)
-from solvara.entity_decisions import (
     second_person_dated_status as second_person_dated_status,
-)
-from solvara.entity_decisions import (
     status_guard as status_guard,
-)
-from solvara.entity_decisions import (
     status_setter as status_setter,
-)
-from solvara.entity_decisions import (
     total_of as total_of,
-)
-from solvara.entity_decisions import (
     two_state_status as two_state_status,
 )
 from solvara.entity_lifecycle import (
     ACTIVE_SUSPENDED_LIFECYCLE as ACTIVE_SUSPENDED_LIFECYCLE,
-)
-from solvara.entity_lifecycle import (
     CONFIRMED_LOCKED_LIFECYCLE as CONFIRMED_LOCKED_LIFECYCLE,
-)
-from solvara.entity_lifecycle import (
     CONFIRMED_SETTLED_LIFECYCLE as CONFIRMED_SETTLED_LIFECYCLE,
-)
-from solvara.entity_lifecycle import (
     CONFIRMED_VOID_LIFECYCLE as CONFIRMED_VOID_LIFECYCLE,
-)
-from solvara.entity_lifecycle import (
     DRAFT_ACTIVE_LIFECYCLE as DRAFT_ACTIVE_LIFECYCLE,
-)
-from solvara.entity_lifecycle import (
     DRAFT_LIFECYCLE as DRAFT_LIFECYCLE,
-)
-from solvara.entity_lifecycle import (
     PLANNED_ACTIVE_LIFECYCLE as PLANNED_ACTIVE_LIFECYCLE,
-)
-from solvara.entity_lifecycle import (
     PLANNED_WORK_LIFECYCLE as PLANNED_WORK_LIFECYCLE,
-)
-from solvara.entity_lifecycle import (
     RECORDED_VERIFIED_LIFECYCLE as RECORDED_VERIFIED_LIFECYCLE,
-)
-from solvara.entity_lifecycle import (
     TransitionSpec as TransitionSpec,
-)
-from solvara.entity_lifecycle import (
     apply_status_change as apply_status_change,
-)
-from solvara.entity_lifecycle import (
     approve_row as approve_row,
-)
-from solvara.entity_lifecycle import (
     check_transition as check_transition,
-)
-from solvara.entity_lifecycle import (
     require_row_status as require_row_status,
-)
-from solvara.entity_lifecycle import (
     require_second_person as require_second_person,
-)
-from solvara.entity_lifecycle import (
     require_status_change as require_status_change,
-)
-from solvara.entity_lifecycle import (
     second_person as second_person,
-)
-from solvara.entity_lifecycle import (
     set_status as set_status,
-)
-from solvara.entity_lifecycle import (
     transition_binder as transition_binder,
-)
-from solvara.entity_lifecycle import (
     transitioned as transitioned,
-)
-from solvara.entity_lifecycle import (
     transitioner as transitioner,
-)
-from solvara.entity_lifecycle import (
     update_row as update_row,
 )
 from solvara.entity_present import (
     Field as Field,
-)
-from solvara.entity_present import (
     Spec as Spec,
-)
-from solvara.entity_present import (
     bool_field as bool_field,
-)
-from solvara.entity_present import (
     bp_field as bp_field,
-)
-from solvara.entity_present import (
     cents_field as cents_field,
-)
-from solvara.entity_present import (
     derived_presenter as derived_presenter,
-)
-from solvara.entity_present import (
-    formatted_field as formatted_field,
-)
-from solvara.entity_present import (
     int_totals as int_totals,
-)
-from solvara.entity_present import (
     kg_field as kg_field,
-)
-from solvara.entity_present import (
     kw_field as kw_field,
-)
-from solvara.entity_present import (
     kwh_field as kwh_field,
-)
-from solvara.entity_present import (
     milli_field as milli_field,
-)
-from solvara.entity_present import (
     present as present,
-)
-from solvara.entity_present import (
     present_all as present_all,
-)
-from solvara.entity_present import (
     presenter as presenter,
-)
-from solvara.entity_present import (
     price_field as price_field,
-)
-from solvara.entity_present import (
     row_presenter as row_presenter,
-)
-from solvara.entity_present import (
     tenths_field as tenths_field,
-)
-from solvara.entity_present import (
     tonnes_field as tonnes_field,
 )
 from solvara.errors import ConflictError, NotFoundError, ValidationError
@@ -177,6 +81,7 @@ from solvara.store import Row, Store
 from solvara.tables import CODED_TABLES
 from solvara.timeutil import now_stamp
 from solvara.validate import require_code
+
 
 def _require_coded_table(table: str) -> None:
     """Refuse a table name outside the coded-table allowlist."""
@@ -267,8 +172,11 @@ def overlapping_code(
     ]
     found = store.fetch_one(
         sqlident.overlap_sql(
-            table, list(equals), len(statuses),
-            start_column=start_column, end_column=end_column,
+            table,
+            list(equals),
+            len(statuses),
+            start_column=start_column,
+            end_column=end_column,
         ),
         params,
     )

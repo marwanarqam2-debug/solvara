@@ -1,10 +1,11 @@
-"""Retrofit incentive funding, split from retrofit_delivery.
+"""Retrofit incentive funding.
 
-An incentive is grant, rebate, tax-credit, loan or subsidy money
-applied for against a building (and optionally its package).
-Approval is a second-person decision capped at the amount applied
-for, payment is capped at the amount approved: funding can shrink
-at each step, never grow.
+Split from retrofit_delivery at the incentive seam: installations
+stay there; an incentive is grant, rebate, tax-credit, loan or
+subsidy money applied for against a building (and optionally its
+package). Approval is second-person capped at the amount applied
+for, payment capped at the amount approved: funding can shrink at
+each step, never grow.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ INCENTIVE_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "rejected": (),
     "expired": (),
 }
+
 
 _INCENTIVE_SELECT = (
     "SELECT retrofit_incentives.*, retrofit_buildings.code AS building_code,"
@@ -234,6 +236,7 @@ def set_incentive_status(
 __all__ = [
     "INCENTIVE_KINDS",
     "INCENTIVE_STATUSES",
+    "INCENTIVE_TRANSITIONS",
     "add_incentive",
     "get_incentive",
     "incentive_row",
