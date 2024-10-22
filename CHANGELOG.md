@@ -23,7 +23,7 @@ Keep a Changelog; versions follow semantic versioning.
 
 ### Changed
 
-- Grouped the entity re-export wall by defining module (480 to 354
+- Grouped the entity re-export wall by defining module (480 to 384
   lines, unused re-export dropped), grouped 149 late one-per-line
   re-export imports into 19 (top-level where acyclic), and split
   desalination offtake/quality and retrofit incentives out of
