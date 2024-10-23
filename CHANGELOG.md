@@ -11,6 +11,17 @@ Keep a Changelog; versions follow semantic versioning.
   priority with per-site/asset rollups and estimated cost
   exposure, exiting 1 on work older than ``--max-age-days``.
 
+## [1.47.0] - 2023-12-25
+
+### Added
+
+- ``instruction compliance``: grid instruction compliance
+  against metered export with violation reporting.
+- ``settlement reconcile``: settled versus metered versus
+  invoiced variance attribution by site and period.
+- ``part stock-health``: spare-parts reorder, dead-stock and
+  stockout-risk reporting.
+
 ## [1.46.0] - 2023-12-25
 
 ### Added
