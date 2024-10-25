@@ -5,7 +5,14 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from solvara import battery, battery_health, battery_health_report
+from solvara import (
+    battery,
+    battery_adherence,
+    battery_adherence_report,
+    battery_health,
+    battery_health_report,
+)
+from solvara.cli_battery_adherence_views import battery_adherence_lines
 from solvara.cli_battery_health_views import battery_health_lines
 from solvara.cli_common import Columns, arg, cmd, command_group
 from solvara.cli_fields import (
@@ -179,6 +186,32 @@ def register(sub: Any) -> None:
                 # Exit 1 only on a known estimated SoH below the
                 # floor; unknown SoH, idle and deep-discharge flags
                 # warn at 0 (nothing proves an unknown battery bad).
+                lambda report: bool(report["attention_required"]),
+            ),
+            lines_report_command(
+                "adherence",
+                "dispatch-plan adherence: planned vs actual stored energy/SoC",
+                "battery_adherence",
+                battery_adherence_report.adherence_report,
+                (
+                    _F("--from", dest="from_on", kw="from_on", **REQ),
+                    _F("--to", dest="to_on", kw="to_on", **REQ),
+                    _F("--site", kw="site_code"),
+                    _F(
+                        "--min-adherence-bp",
+                        type=int,
+                        default=battery_adherence.DEFAULT_MIN_ADHERENCE_BP,
+                    ),
+                    _F(
+                        "--tolerance-bp",
+                        type=int,
+                        default=battery_adherence.DEFAULT_TOLERANCE_BP,
+                    ),
+                ),
+                battery_adherence_lines,
+                # Exit 1 when a battery's known adherence or
+                # completion is below the floor; no due plan is
+                # unknown and warns at 0.
                 lambda report: bool(report["attention_required"]),
             ),
         ),

@@ -144,6 +144,38 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   the floor passes); unknown SoH (no usable plan), idle and
   deep-discharge flags warn at `0`. An unknown `--site` is an error,
   not an empty report.
+- `battery adherence --from DATE --to DATE [--site CODE]
+  [--min-adherence-bp BP] [--tolerance-bp BP]` — read-only
+  dispatch-plan adherence report over the inclusive date window (a
+  plan counts in the window its scheduled start falls in, whatever
+  its end; status is the current snapshot). Where `battery health`
+  estimates SoH, this asks whether plans landed where scheduled:
+  per plan, planned stored Wh and projected SoC against actual
+  stored Wh *inferred* from the SoC endpoints over nameplate
+  capacity (`(final − initial) × capacity / 10000`, half-up per
+  plan — not metered, and inheriting SoC reporting error and
+  nameplate fade) and the measured final SoC. Variance Wh is actual
+  minus planned (sums reconcile); variance bp is final minus
+  projected SoC, differing by the projection's rounding. Headline
+  adherence is energy-weighted over completed plans,
+  `10000 − Σ|variance Wh| / Σ|planned stored Wh|` bp, floored at 0
+  with the unclamped `error_bp` beside it; the on-target rate counts
+  completed plans ending within `--tolerance-bp` (default `200`) of
+  projection, beyond which direction decides under- versus
+  over-delivery (ending high over-delivers a charge but
+  under-delivers a discharge), and wrong-signed or zero actual
+  delivery is flagged. Completion is completed over due (completed
+  plus still-scheduled; cancelled plans were withdrawn, are rated
+  separately, and never count as due — run it over an elapsed
+  period, as scheduled plans count uncompleted). Rollups per
+  battery (plan-less batteries included), per site (empty sites
+  included) and by direction, with off-target, uncompleted,
+  cancelled, wrong-signed, below-threshold and no-due-plan chase
+  lists. Exits `1` when a battery's known adherence or completion
+  is below `--min-adherence-bp` (default `9000`; exactly at it
+  passes, and the fleet aggregate cannot dilute a failing
+  battery); no due plan is unknown and warns at `0`. An unknown
+  `--site` is an error, not an empty report.
 
 ## Meters and readings
 
