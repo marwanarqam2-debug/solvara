@@ -6,11 +6,11 @@ import argparse
 from typing import Any
 
 from solvara import cli_common as cc
-from solvara import weather, weather_agg, weather_quality
+from solvara import weather, weather_agg, weather_impact, weather_quality
 from solvara.cli_fields import report_lines
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import parse_instant
+from solvara.timeutil import parse_day, parse_instant
 from solvara.units import parse_milliunits, parse_percent_bp
 from solvara.validate import require_actor
 
@@ -197,6 +197,69 @@ def _flag_suspects(args: argparse.Namespace, store: Store) -> tuple[Payload, lis
     return {"suspects": report}, lines, 1 if report["partial"] else 0
 
 
+_impact_lines = report_lines(
+    "weather impact {from_date}..{to_date}: {rollup[assessable_days]}/{rollup[site_days]} "
+    "assessable site-days, {rollup[underperforming_days]} underperforming, "
+    "capacity factor {rollup[capacity_factor_bp]} bp, partial {partial}",
+    (
+        "by_site",
+        [
+            "site",
+            "days",
+            "assessable_days",
+            "partial_days",
+            "underperforming_days",
+            "generation_wh",
+            "capacity_factor_bp",
+            "mean_irradiance_milli",
+            "mean_wind_speed_milli",
+            "mean_ambient_temp_milli",
+        ],
+    ),
+    (
+        "bands",
+        [
+            "covariate",
+            "band",
+            "unit",
+            "site_days",
+            "assessable_days",
+            "generation_wh",
+            "capacity_factor_bp",
+            "mean_covariate_milli",
+        ],
+    ),
+    (
+        "underperforming",
+        [
+            "site",
+            "date",
+            "primary_covariate",
+            "band",
+            "capacity_factor_bp",
+            "expected_capacity_factor_bp",
+            "band_ratio_bp",
+            "peer_days",
+        ],
+    ),
+)
+
+
+_impact = cc.lines_handler(
+    "weather_impact",
+    lambda a, s: weather_impact.weather_impact_report(
+        s,
+        from_day=parse_day(str(a.from_at), "from"),
+        to_day=parse_day(str(a.to_at), "to"),
+        site_code=a.site,
+        min_band_ratio_bp=parse_percent_bp(a.min_band_ratio_percent, "min_band_ratio_percent"),
+        worst_days=a.worst_days,
+    ),
+    _impact_lines,
+    "attention_required",
+)
+
+
 _STATION_ARG = cc.arg("--station", required=True)
 _THRESHOLD_ARG = cc.arg("--threshold-percent", default="20")
 
@@ -335,6 +398,16 @@ def register(sub: Any) -> None:
                 cc.FROM_ARG,
                 cc.TO_ARG,
                 _THRESHOLD_ARG,
+            ),
+            cmd(
+                "impact",
+                "generation and capacity factor by weather band over whole days",
+                _impact,
+                cc.FROM_ARG,
+                cc.TO_ARG,
+                arg("--site"),
+                arg("--min-band-ratio-percent", default="80"),
+                arg("--worst-days", type=int, default=5),
             ),
         ),
     )

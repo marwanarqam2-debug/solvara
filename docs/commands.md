@@ -400,6 +400,29 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
   — marks the flagged observations `suspect`, audited per row;
   values stay recorded and re-running flags nothing new. Exits `1`
   when observations were flagged.
+- `weather impact --from DATE --to DATE [--site SITE] [--min-band-ratio-percent PCT] [--worst-days N]`
+  — read-only generation against weather over whole UTC days, both
+  dates inclusive, one row per site-day. Generation sums
+  generation-meter intervals wholly inside the day (an interval ending
+  at midnight closes that day); spanning intervals are counted and
+  partial, never prorated. Weather means pool non-suspect observations
+  from active stations (suspect excluded and counted, estimated
+  included and partial); completeness is measured against the declared
+  sample intervals. Capacity factor divides by the current rated watts
+  of assets holding generation meters, with unmetered solar/wind
+  capacity reported and partial. Site-days are grouped into fixed
+  irradiance (`<100`, `100-300`, `300-500`, `500-700`, `>=700` W/m2),
+  wind-speed (`<3`, `3-6`, `6-9`, `9-12`, `12-25`, `>=25` m/s) and
+  ambient-temperature (`<-10`, `-10-0`, `0-10`, `10-20`, `20-30`,
+  `>=30` degC) bands carrying observed generation and capacity factor,
+  with Pearson correlation of capacity factor against each covariate
+  over assessable (non-partial) days and a per-site rollup. No physical
+  model is fitted: an assessable day is underperforming when its
+  capacity factor is below `--min-band-ratio-percent` (default 80) of
+  the leave-one-out median capacity factor of at least three peer
+  assessable days in the same primary-covariate band (irradiance or
+  wind, whichever metered capacity dominates). Exits `1` when partial
+  or any day underperforms.
 - `performance ratio --site SITE --from TIMESTAMP --to TIMESTAMP [--station STATION] [--min-pr-percent PCT]`
   — performance ratio: metered generation against the energy the
   recorded irradiance implies for installed solar capacity. Mean
