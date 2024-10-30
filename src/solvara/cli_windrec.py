@@ -1,4 +1,8 @@
-"""CLI for wind turbine blade repair and life-extension operations."""
+"""CLI for wind turbine blade repair and life-extension operations.
+
+Field specs live in cli_windrec_fields; the remaining command
+groups register from cli_windrec_ops, in the original order.
+"""
 
 from __future__ import annotations
 
@@ -6,95 +10,31 @@ from solvara import cli_fields as _cf
 from solvara import windrec_blades as blades
 from solvara import windrec_campaigns as campaigns
 from solvara import windrec_damage as damage
-from solvara import windrec_life as life
 from solvara import windrec_reports as reports
-from solvara import windrec_warranty as warranty
 from solvara.cli_common import SubParsers
-
-_F = _cf.field
-REQ = _cf.REQ
-milli, money, percent, tenths = _cf.milli, _cf.money, _cf.percent, _cf.tenths
-lines_report_command = _cf.lines_report_command
-
-_NOTE = _cf.NOTE_FIELD
-_ON = _cf.ON_FIELD
-_SITE_FILTER = _cf.SITE_FILTER_FIELD
-_ASSET_REQ, _ASSET_FILTER = _cf.ref_fields("asset")
-_BLADE_REQ, _BLADE_FILTER = _cf.ref_fields("blade")
-_CAMPAIGN_REQ, _CAMPAIGN_FILTER = _cf.ref_fields("campaign")
-_DAMAGE_REQ, _DAMAGE_FILTER = _cf.ref_fields("damage")
-_WARRANTY_REQ, _WARRANTY_FILTER = _cf.ref_fields("warranty")
-
-_blade_lines = _cf.report_lines(
-    "{blade_count} blades as of {as_of}: {active_count} active, "
-    "{serious_damage} serious open damage, {overdue_damage_count} overdue, "
-    "{never_inspected_count} never inspected",
-    (
-        "blades",
-        [
-            "blade",
-            "asset",
-            "position",
-            "status",
-            "extended_end_on",
-            "open_damage",
-            "serious_damage",
-            "latest_inspection_on",
-        ],
-    ),
+from solvara.cli_windrec_fields import (
+    _ASSET_FILTER,
+    _ASSET_REQ,
+    _BLADE_FILTER,
+    _BLADE_REQ,
+    _CAMPAIGN_FILTER,
+    _CAMPAIGN_REQ,
+    _DAMAGE_FILTER,
+    _DAMAGE_REQ,
+    _F,
+    _NOTE,
+    _ON,
+    _SITE_FILTER,
+    REQ,
+    _blade_lines,
+    _campaign_lines,
+    lines_report_command,
+    milli,
+    money,
+    percent,
+    tenths,
 )
-_campaign_lines = _cf.report_lines(
-    "{campaign_count} campaigns as of {as_of}: {in_progress_count} in progress, "
-    "spent {spent_cents} of {budget_cents} cents, "
-    "{over_budget_count} over budget, {open_jobs} open jobs",
-    (
-        "campaigns",
-        [
-            "campaign",
-            "site",
-            "kind",
-            "status",
-            "spent_cents",
-            "budget_cents",
-            "open_jobs",
-            "over_budget",
-        ],
-    ),
-)
-_life_lines = _cf.report_lines(
-    "{blade_count} blades as of {as_of}: {ends_within_horizon_count} end by "
-    "{horizon_on}, {past_extended_end_count} past extended end, "
-    "{unassessed_count} unassessed, {extended_count} extended",
-    (
-        "blades",
-        [
-            "blade",
-            "asset",
-            "status",
-            "design_end_on",
-            "extended_end_on",
-            "latest_recommendation",
-            "unassessed",
-        ],
-    ),
-)
-_warranty_lines = _cf.report_lines(
-    "{warranty_count} warranties as of {as_of}: {active_count} active, "
-    "{expiring_within_year_count} expiring within a year, "
-    "{open_claims} open claims, settled {settled_cents} cents",
-    (
-        "warranties",
-        [
-            "warranty",
-            "blade",
-            "kind",
-            "status",
-            "ends_on",
-            "remaining_limit_cents",
-            "open_claims",
-        ],
-    ),
-)
+from solvara.cli_windrec_ops import register_ops
 
 
 def register(sub: SubParsers) -> None:
@@ -350,211 +290,4 @@ def register(sub: SubParsers) -> None:
             ),
         ),
     )
-    _cf.register_group(
-        sub,
-        "bladelep",
-        "leading edge protection",
-        "blade_lep",
-        [
-            "code",
-            "blade",
-            "product",
-            "applied_on",
-            "coverage_m",
-            "coverage_bp",
-            "warranty_ends_on",
-            "status",
-        ],
-        add=(
-            life.add_lep,
-            (
-                _F("code"),
-                _BLADE_REQ,
-                _F("--product", choices=life.LEP_PRODUCTS, **REQ),
-                _F("--applied-on", **REQ),
-                _F("--coverage-m", kw="coverage_milli_m", conv=milli("coverage"), **REQ),
-                _F(
-                    "--thickness-mm",
-                    kw="thickness_milli_mm",
-                    conv=milli("thickness"),
-                    **REQ,
-                ),
-                _F("--warranty-months", type=int, **REQ),
-                _NOTE,
-            ),
-        ),
-        list_filters=(
-            _BLADE_FILTER,
-            _F("--product", choices=life.LEP_PRODUCTS),
-            _F("--status", choices=life.LEP_STATUSES),
-        ),
-        get_one=life.get_lep,
-        list_fn=life.list_lep,
-        status=(life.set_lep_status, life.LEP_STATUSES, (_ON,)),
-    )
-    _cf.register_group(
-        sub,
-        "bladelife",
-        "life-extension assessment",
-        "blade_life_assessment",
-        [
-            "code",
-            "blade",
-            "assessed_on",
-            "method",
-            "remaining_years",
-            "extension_years",
-            "recommendation",
-            "extended_end_on",
-            "status",
-        ],
-        add=(
-            life.add_assessment,
-            (
-                _F("code"),
-                _BLADE_REQ,
-                _F("--assessed-on", **REQ),
-                _F("--method", choices=life.ASSESSMENT_METHODS, **REQ),
-                _F(
-                    "--remaining-years",
-                    kw="remaining_tenths_years",
-                    conv=tenths("remaining_years"),
-                    **REQ,
-                ),
-                _F(
-                    "--extension-years",
-                    kw="extension_tenths_years",
-                    conv=tenths("extension_years"),
-                    **REQ,
-                ),
-                _F(
-                    "--confidence-percent",
-                    kw="confidence_bp",
-                    conv=percent("confidence"),
-                    **REQ,
-                ),
-                _F("--recommendation", choices=life.RECOMMENDATIONS, **REQ),
-                _NOTE,
-            ),
-        ),
-        list_filters=(
-            _BLADE_FILTER,
-            _F("--recommendation", choices=life.RECOMMENDATIONS),
-            _F("--status", choices=life.ASSESSMENT_STATUSES),
-        ),
-        get_one=life.get_assessment,
-        list_fn=life.list_assessments,
-        status=(life.set_assessment_status, life.ASSESSMENT_STATUSES, (_ON,)),
-        extra=(
-            lines_report_command(
-                "report",
-                "design-life horizon and assessment cover",
-                "blade_life_report",
-                reports.life_report,
-                (_SITE_FILTER, _F("--as-of")),
-                _life_lines,
-                negative="has_life_concern",
-            ),
-        ),
-    )
-    _cf.register_group(
-        sub,
-        "bladewarranty",
-        "blade warranty",
-        "blade_warranty",
-        [
-            "code",
-            "blade",
-            "provider",
-            "kind",
-            "starts_on",
-            "ends_on",
-            "remaining_limit_cents",
-            "open_claims",
-            "status",
-        ],
-        add=(
-            warranty.add_warranty,
-            (
-                _F("code"),
-                _BLADE_REQ,
-                _F("--provider", **REQ),
-                _F("--kind", choices=warranty.WARRANTY_KINDS, **REQ),
-                _F("--starts-on", **REQ),
-                _F("--ends-on", **REQ),
-                _F("--limit-usd", kw="limit_cents", conv=money("limit"), **REQ),
-                _F(
-                    "--deductible-usd",
-                    kw="deductible_cents",
-                    conv=money("deductible"),
-                    **REQ,
-                ),
-                _NOTE,
-            ),
-        ),
-        list_filters=(
-            _BLADE_FILTER,
-            _F("--kind", choices=warranty.WARRANTY_KINDS),
-            _F("--status", choices=warranty.WARRANTY_STATUSES),
-        ),
-        get_one=warranty.get_warranty,
-        list_fn=warranty.list_warranties,
-        status=(warranty.set_warranty_status, warranty.WARRANTY_STATUSES, ()),
-        extra=(
-            lines_report_command(
-                "report",
-                "expiry, remaining limit and open claims",
-                "blade_warranty_report",
-                reports.warranty_report,
-                (_F("--as-of"),),
-                _warranty_lines,
-                negative="has_warranty_concern",
-            ),
-        ),
-    )
-    _cf.register_group(
-        sub,
-        "bladeclaim",
-        "blade warranty claim",
-        "blade_warranty_claim",
-        [
-            "code",
-            "warranty",
-            "blade",
-            "damage",
-            "claimed_cents",
-            "approved_cents",
-            "settled_cents",
-            "status",
-        ],
-        add=(
-            warranty.add_claim,
-            (
-                _F("code"),
-                _WARRANTY_REQ,
-                _F("--damage", kw="damage_code"),
-                _F("--claimed-usd", kw="claimed_cents", conv=money("claimed"), **REQ),
-                _F("--reported-on", **REQ),
-                _NOTE,
-            ),
-        ),
-        list_filters=(
-            _WARRANTY_FILTER,
-            _BLADE_FILTER,
-            _F("--status", choices=warranty.CLAIM_STATUSES),
-        ),
-        get_one=warranty.get_claim,
-        list_fn=warranty.list_claims,
-        status=(
-            warranty.set_claim_status,
-            warranty.CLAIM_STATUSES,
-            (
-                _ON,
-                _F(
-                    "--amount-usd",
-                    kw="amount_cents",
-                    conv=_cf.opt(money("amount"), None),
-                ),
-            ),
-        ),
-    )
+    register_ops(sub)
