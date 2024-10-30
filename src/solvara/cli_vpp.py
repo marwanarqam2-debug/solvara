@@ -1,101 +1,39 @@
-"""CLI for virtual power plant aggregation operations."""
+"""CLI for virtual power plant aggregation operations.
+
+Field specs live in cli_vpp_fields; the remaining command
+groups register from cli_vpp_ops, in the original order.
+"""
 
 from __future__ import annotations
 
 from solvara import cli_fields as _cf
-from solvara import vpp_availability as availability
-from solvara import vpp_baselines as baselines
 from solvara import vpp_dispatch as dispatch
 from solvara import vpp_enrollments as enrollments
 from solvara import vpp_market as market
 from solvara import vpp_portfolios as portfolios
 from solvara import vpp_reports as reports
-from solvara import vpp_settlements as settlements
 from solvara.cli_common import SubParsers
-
-_F = _cf.field
-REQ = _cf.REQ
-energy, money, percent, power, price = _cf.energy, _cf.money, _cf.percent, _cf.power, _cf.price
-lines_report_command = _cf.lines_report_command
-
-_NOTE = _cf.NOTE_FIELD
-_ON = _cf.ON_FIELD
-_SITE_REQ, _SITE_FILTER = _cf.SITE_FIELD, _cf.SITE_FILTER_FIELD
-_PORTFOLIO_REQ, _PORTFOLIO_FILTER = _cf.ref_fields("portfolio")
-_ASSET_REQ, _ASSET_FILTER = _cf.ref_fields("asset")
-_ENROLLMENT_REQ, _ENROLLMENT_FILTER = _cf.ref_fields("enrollment")
-
-_portfolio_lines = _cf.report_lines(
-    "{portfolio_count} portfolios as of {as_of}: {active_count} active, "
-    "capacity {active_capacity_w} W of {target_capacity_w} W target, "
-    "{below_target_count} below target, {failed_signals} failed signals",
-    (
-        "portfolios",
-        [
-            "portfolio",
-            "site",
-            "market_zone",
-            "status",
-            "active_capacity_w",
-            "target_cover_bp",
-            "meets_target",
-            "failed_signals",
-        ],
-    ),
+from solvara.cli_vpp_fields import (
+    _ASSET_FILTER,
+    _ASSET_REQ,
+    _F,
+    _NOTE,
+    _ON,
+    _PORTFOLIO_FILTER,
+    _PORTFOLIO_REQ,
+    _SITE_FILTER,
+    _SITE_REQ,
+    REQ,
+    _dispatch_lines,
+    _market_lines,
+    _portfolio_lines,
+    energy,
+    lines_report_command,
+    percent,
+    power,
+    price,
 )
-_dispatch_lines = _cf.report_lines(
-    "{signal_count} signals as of {as_of}: {completed_count} completed, "
-    "{failed_count} failed, performance {overall_performance_bp} bp, "
-    "{below_target_count} below target, {overdue_open_count} overdue open",
-    (
-        "signals",
-        [
-            "signal",
-            "portfolio",
-            "kind",
-            "dispatch_on",
-            "status",
-            "performance_bp",
-            "below_target",
-        ],
-    ),
-)
-_market_lines = _cf.report_lines(
-    "{bid_count} bids as of {as_of}: {accepted_count} accepted worth "
-    "{accepted_value_cents} cents, {settled_count} settlements net "
-    "{settled_net_cents} cents, {unsettled_accepted_count} unsettled",
-    (
-        "bids",
-        [
-            "bid",
-            "portfolio",
-            "market",
-            "delivery_on",
-            "status",
-            "acceptance_bp",
-            "accepted_value_cents",
-        ],
-    ),
-)
-
-
-_availability_lines = _cf.report_lines(
-    "{declaration_count} declarations as of {as_of}: {verified_count} verified, "
-    "available {available_power_w} W of {contracted_power_w} W contracted, "
-    "{below_target_count} below target, {overdue_unverified_count} overdue unverified",
-    (
-        "declarations",
-        [
-            "declaration",
-            "portfolio",
-            "asset",
-            "declared_on",
-            "status",
-            "availability_bp",
-            "below_target",
-        ],
-    ),
-)
+from solvara.cli_vpp_ops import register_ops
 
 
 def register(sub: SubParsers) -> None:
@@ -351,167 +289,4 @@ def register(sub: SubParsers) -> None:
             ),
         ),
     )
-    _cf.register_group(
-        sub,
-        "vppbaseline",
-        "performance baseline",
-        "vpp_baseline",
-        [
-            "code",
-            "portfolio",
-            "baseline_on",
-            "method",
-            "baseline_power_kw",
-            "confidence_percent",
-            "low_confidence",
-            "status",
-        ],
-        add=(
-            baselines.add_baseline,
-            (
-                _F("code"),
-                _PORTFOLIO_REQ,
-                _F("--baseline-on", **REQ),
-                _F("--method", choices=baselines.BASELINE_METHODS, **REQ),
-                _F(
-                    "--baseline-power-kw",
-                    kw="baseline_power_w",
-                    conv=power("baseline_power"),
-                    **REQ,
-                ),
-                _F("--sample-count", type=int, **REQ),
-                _F(
-                    "--confidence-percent",
-                    kw="confidence_bp",
-                    conv=percent("confidence"),
-                    **REQ,
-                ),
-                _NOTE,
-            ),
-        ),
-        list_filters=(
-            _PORTFOLIO_FILTER,
-            _F("--status", choices=baselines.BASELINE_STATUSES),
-            _F("--method", choices=baselines.BASELINE_METHODS),
-        ),
-        get_one=baselines.get_baseline,
-        list_fn=baselines.list_baselines,
-        status=(baselines.set_baseline_status, baselines.BASELINE_STATUSES, (_ON,)),
-    )
-    _cf.register_group(
-        sub,
-        "vppavailability",
-        "availability declaration",
-        "vpp_availability",
-        [
-            "code",
-            "enrollment",
-            "portfolio",
-            "asset",
-            "declared_on",
-            "available_power_kw",
-            "availability_bp",
-            "fully_available",
-            "status",
-        ],
-        add=(
-            availability.add_availability,
-            (
-                _F("code"),
-                _ENROLLMENT_REQ,
-                _F("--declared-on", **REQ),
-                _F(
-                    "--available-power-kw",
-                    kw="available_power_w",
-                    conv=power("available_power"),
-                    **REQ,
-                ),
-                _F(
-                    "--available-energy-kwh",
-                    kw="available_energy_wh",
-                    conv=_cf.opt(energy("available_energy"), 0),
-                ),
-                _NOTE,
-            ),
-        ),
-        list_filters=(
-            _ENROLLMENT_FILTER,
-            _PORTFOLIO_FILTER,
-            _F("--status", choices=availability.AVAILABILITY_STATUSES),
-        ),
-        get_one=availability.get_availability,
-        list_fn=availability.list_availability,
-        list_key="vpp_availabilities",
-        status=(
-            availability.set_availability_status,
-            availability.AVAILABILITY_STATUSES,
-            (_ON,),
-        ),
-        extra=(
-            lines_report_command(
-                "report",
-                "declared availability against contracted capacity and target",
-                "vpp_availability_report",
-                reports.availability_report,
-                (_F("--as-of"),),
-                _availability_lines,
-                negative="has_availability_concern",
-            ),
-        ),
-    )
-    _cf.register_group(
-        sub,
-        "vppsettlement",
-        "VPP settlement",
-        "vpp_settlement",
-        [
-            "code",
-            "portfolio",
-            "period_start",
-            "period_end",
-            "delivered_energy_kwh",
-            "gross_usd",
-            "net_usd",
-            "status",
-        ],
-        add=(
-            settlements.add_settlement,
-            (
-                _F("code"),
-                _PORTFOLIO_REQ,
-                _F("--period-start", **REQ),
-                _F("--period-end", **REQ),
-                _F(
-                    "--delivered-energy-kwh",
-                    kw="delivered_energy_wh",
-                    conv=energy("delivered_energy"),
-                    **REQ,
-                ),
-                _F(
-                    "--energy-price-usd-per-kwh",
-                    kw="energy_price_micro_cents_per_kwh",
-                    conv=price("energy_price"),
-                    **REQ,
-                ),
-                _F(
-                    "--capacity-payment-usd",
-                    kw="capacity_payment_cents",
-                    conv=money("capacity_payment"),
-                    **REQ,
-                ),
-                _F(
-                    "--penalty-usd",
-                    kw="penalty_cents",
-                    conv=_cf.opt(money("penalty"), 0),
-                ),
-                _NOTE,
-            ),
-        ),
-        list_filters=(
-            _PORTFOLIO_FILTER,
-            _F("--status", choices=settlements.SETTLEMENT_STATUSES),
-        ),
-        get_one=settlements.get_settlement,
-        list_fn=settlements.list_settlements,
-        status=(settlements.set_settlement_status, settlements.SETTLEMENT_STATUSES, (_ON,)),
-    )
+    register_ops(sub)
