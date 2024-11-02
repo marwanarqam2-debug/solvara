@@ -7,19 +7,29 @@ Peak shaving lives in dh_peak, re-exported at the foot of this
 module; the whole register is re-exported from dh_supply.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from collections.abc import Callable
 
 from solvara import district_heat as dh
 from solvara import entity, errors, validate
+from solvara.dh_peak import (
+    PEAK_STATUSES as PEAK_STATUSES,
+    PEAK_TRANSITIONS as PEAK_TRANSITIONS,
+    add_peak as add_peak,
+    get_peak as get_peak,
+    list_peaks as list_peaks,
+    peak_row as peak_row,
+    present_peak as present_peak,
+    set_peak_status as set_peak_status,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_utc, parse_day
 from solvara.units import format_kwh, ratio_bp, require_positive
 
 MOVE_KINDS = ("charge", "discharge")
-MOVE_STATUSES = ("draft", "confirmed", "void")
+MOVE_STATUSES = entity.CONFIRMED_VOID_STATUSES
 MOVE_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "draft": ("confirmed", "void"),
     "confirmed": (),
@@ -347,15 +357,3 @@ def set_move_status(
             extra=extra,
         )
         return get_move(store, code)
-
-
-from solvara.dh_peak import (  # noqa: E402, I001
-    PEAK_STATUSES as PEAK_STATUSES,
-    PEAK_TRANSITIONS as PEAK_TRANSITIONS,
-    add_peak as add_peak,
-    get_peak as get_peak,
-    list_peaks as list_peaks,
-    peak_row as peak_row,
-    present_peak as present_peak,
-    set_peak_status as set_peak_status,
-)

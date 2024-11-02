@@ -16,10 +16,21 @@ date: an offer may not jump an earlier entry that would fit the
 shares actually available to its class.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from solvara import community_solar as cs
 from solvara import entity, errors, validate
+from solvara.cs_waitlist import (
+    WAITLIST_STATUSES as WAITLIST_STATUSES,
+    WAITLIST_TRANSITIONS as WAITLIST_TRANSITIONS,
+    accept_waitlist as accept_waitlist,
+    add_waitlist as add_waitlist,
+    get_waitlist as get_waitlist,
+    list_waitlist as list_waitlist,
+    present_waitlist as present_waitlist,
+    set_waitlist_status as set_waitlist_status,
+    waitlist_row as waitlist_row,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -381,17 +392,6 @@ def transfer_subscription(
 
 # Waitlist register, split into cs_waitlist.py; re-exported so callers
 # keep the single ``cs_subscriptions`` import surface they already use.
-from solvara.cs_waitlist import (  # noqa: E402, I001
-    WAITLIST_STATUSES as WAITLIST_STATUSES,
-    WAITLIST_TRANSITIONS as WAITLIST_TRANSITIONS,
-    accept_waitlist as accept_waitlist,
-    add_waitlist as add_waitlist,
-    get_waitlist as get_waitlist,
-    list_waitlist as list_waitlist,
-    present_waitlist as present_waitlist,
-    set_waitlist_status as set_waitlist_status,
-    waitlist_row as waitlist_row,
-)
 
 __all__ = [
     "WAITLIST_STATUSES",

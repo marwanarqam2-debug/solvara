@@ -28,7 +28,7 @@ from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.units import ratio_bp, require_positive
 
-PLANNED_STATUSES = ("planned", "active", "maintenance", "retired")
+PLANNED_STATUSES = entity.PLANNED_STATUSES
 PLANNED_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
 SEGMENT_MATERIALS = ("carbon_steel", "stainless_steel", "composite", "lined")
 

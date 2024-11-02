@@ -11,12 +11,23 @@ Leaving is refused while orders, unpaid settlements or disputes
 are live, so obligations never outlive the member.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from collections.abc import Callable
 
 from solvara import entity, errors, validate
 from solvara.p2p_communities import require_active_community, require_live_community
+from solvara.p2p_meters import (
+    METER_DIRECTIONS as METER_DIRECTIONS,
+    METER_STATUSES as METER_STATUSES,
+    METER_TRANSITIONS as METER_TRANSITIONS,
+    add_meter as add_meter,
+    covering_meter as covering_meter,
+    get_meter as get_meter,
+    list_meters as list_meters,
+    meter_row as meter_row,
+    set_meter_status as set_meter_status,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today
@@ -255,16 +266,3 @@ def set_member_status(
             extra=extra,
         )
         return get_member(store, code)
-
-
-from solvara.p2p_meters import (  # noqa: E402, I001
-    METER_DIRECTIONS as METER_DIRECTIONS,
-    METER_STATUSES as METER_STATUSES,
-    METER_TRANSITIONS as METER_TRANSITIONS,
-    add_meter as add_meter,
-    covering_meter as covering_meter,
-    get_meter as get_meter,
-    list_meters as list_meters,
-    meter_row as meter_row,
-    set_meter_status as set_meter_status,
-)

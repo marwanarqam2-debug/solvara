@@ -19,8 +19,8 @@ from solvara.store import Row, Store
 from solvara.timeutil import optional_day, parse_day, today_iso
 from solvara.units import energy_value_cents, ratio_bp, require_non_negative, require_positive
 
-OUTPUT_STATUSES = ("draft", "confirmed", "void")
-SALE_STATUSES = ("draft", "confirmed", "settled", "void")
+OUTPUT_STATUSES = entity.CONFIRMED_VOID_STATUSES
+SALE_STATUSES = entity.CONFIRMED_SETTLED_STATUSES
 _OUTPUT_TRANSITIONS = entity.CONFIRMED_VOID_LIFECYCLE
 _SALE_TRANSITIONS = entity.CONFIRMED_SETTLED_LIFECYCLE
 

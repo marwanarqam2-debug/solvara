@@ -20,7 +20,7 @@ from solvara.store import Row, Store
 from solvara.units import ratio_bp, require_positive
 
 WELL_KINDS = ("production", "reinjection", "observation")
-WELL_STATUSES = ("planned", "active", "maintenance", "retired")
+WELL_STATUSES = entity.PLANNED_STATUSES
 WELL_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
 EXCHANGER_KINDS = ("plate", "shell_tube", "spiral", "downhole")
 EXCHANGER_STATUSES = WELL_STATUSES

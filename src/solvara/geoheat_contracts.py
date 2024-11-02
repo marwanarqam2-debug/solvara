@@ -27,9 +27,9 @@ from solvara.units import (
     require_positive,
 )
 
-CONTRACT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
+CONTRACT_STATUSES = entity.DRAFT_STATUSES
 CONTRACT_TRANSITIONS = entity.DRAFT_LIFECYCLE
-DELIVERY_STATUSES = ("draft", "confirmed", "locked")
+DELIVERY_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
 DELIVERY_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
 
 _CONTRACT_SELECT = (

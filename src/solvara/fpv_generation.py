@@ -17,7 +17,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.units import half_up_div, ratio_bp, require_non_negative
 
-GENERATION_STATUSES = ("draft", "confirmed", "locked")
+GENERATION_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
 GENERATION_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
 
 _GENERATION_SELECT = (

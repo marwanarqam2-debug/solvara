@@ -18,7 +18,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
 from solvara.units import require_bp, require_positive
 
-WARRANTY_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
+WARRANTY_STATUSES = entity.DRAFT_STATUSES
 WARRANTY_TRANSITIONS = entity.DRAFT_LIFECYCLE
 CLAIM_KINDS = ("capacity_shortfall", "defect", "safety")
 CLAIM_STATUSES = ("reported", "under_review", "approved", "rejected", "paid", "closed")

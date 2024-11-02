@@ -45,7 +45,7 @@ INCIDENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "closed": (),
 }
 FUEL_KINDS = ("marine_diesel", "hvo", "methanol", "lng")
-FUEL_STATUSES = ("recorded", "verified", "void")
+FUEL_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 # Tank-to-wake CO2 factors, grams per litre burned.
 CO2_GRAMS_PER_LITRE: dict[str, int] = {
     "marine_diesel": 2680,

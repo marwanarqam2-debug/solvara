@@ -32,7 +32,7 @@ SHIFT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "cancelled": (),
 }
 MAX_SHIFT_SECONDS = 16 * 3600
-GENERATION_STATUSES = ("draft", "confirmed", "locked")
+GENERATION_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
 GENERATION_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
 
 _SHIFT_SELECT = (

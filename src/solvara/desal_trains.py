@@ -8,11 +8,21 @@ active train. Cleanings move planned to completed second-person
 with the measured flux recovery recorded, never assumed.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from collections.abc import Callable
 
 from solvara import entity, errors, validate
+from solvara.desal_cleanings import (
+    CLEANING_KINDS as CLEANING_KINDS,
+    CLEANING_STATUSES as CLEANING_STATUSES,
+    CLEANING_TRANSITIONS as CLEANING_TRANSITIONS,
+    add_cleaning as add_cleaning,
+    cleaning_row as cleaning_row,
+    get_cleaning as get_cleaning,
+    list_cleanings as list_cleanings,
+    set_cleaning_status as set_cleaning_status,
+)
 from solvara.desal_plants import GEAR_STATUSES, GEAR_TRANSITIONS, require_live_plant
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -376,13 +386,3 @@ set_membrane_status = entity.status_setter(
     get_one=get_membrane,
     guard_factory=_membrane_guard,
 )
-
-
-from solvara.desal_cleanings import CLEANING_KINDS as CLEANING_KINDS  # noqa: E402
-from solvara.desal_cleanings import CLEANING_STATUSES as CLEANING_STATUSES  # noqa: E402
-from solvara.desal_cleanings import CLEANING_TRANSITIONS as CLEANING_TRANSITIONS  # noqa: E402
-from solvara.desal_cleanings import add_cleaning as add_cleaning  # noqa: E402
-from solvara.desal_cleanings import cleaning_row as cleaning_row  # noqa: E402
-from solvara.desal_cleanings import get_cleaning as get_cleaning  # noqa: E402
-from solvara.desal_cleanings import list_cleanings as list_cleanings  # noqa: E402
-from solvara.desal_cleanings import set_cleaning_status as set_cleaning_status  # noqa: E402

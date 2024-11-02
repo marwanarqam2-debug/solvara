@@ -21,7 +21,7 @@ from solvara.timeutil import day_or_today, parse_day
 from solvara.units import energy_value_cents, format_cents, require_non_negative
 from solvara.vpp_portfolios import require_live_portfolio
 
-SETTLEMENT_STATUSES = ("draft", "confirmed", "settled", "void")
+SETTLEMENT_STATUSES = entity.CONFIRMED_SETTLED_STATUSES
 SETTLEMENT_TRANSITIONS = entity.CONFIRMED_SETTLED_LIFECYCLE
 
 _SELECT = (

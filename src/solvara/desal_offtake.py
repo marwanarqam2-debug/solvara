@@ -20,9 +20,9 @@ from solvara.timeutil import parse_day
 from solvara.units import half_up_div, ratio_bp, require_non_negative, require_positive
 
 OFFTAKE_KINDS = ("municipal", "industrial", "agricultural", "mining", "utility")
-OFFTAKE_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
+OFFTAKE_STATUSES = entity.DRAFT_STATUSES
 OFFTAKE_TRANSITIONS = entity.DRAFT_LIFECYCLE
-DELIVERY_STATUSES = ("draft", "confirmed", "void")
+DELIVERY_STATUSES = entity.CONFIRMED_VOID_STATUSES
 DELIVERY_TRANSITIONS = entity.CONFIRMED_VOID_LIFECYCLE
 
 

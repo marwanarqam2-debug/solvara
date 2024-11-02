@@ -22,7 +22,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_stamp, parse_day, parse_instant, require_period
 from solvara.units import require_non_negative
 
-AGREEMENT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
+AGREEMENT_STATUSES = entity.DRAFT_STATUSES
 INSTRUCTION_KINDS = ("curtailment", "limit_change", "disconnect", "reconnect")
 INSTRUCTION_STATUSES = (
     "issued",

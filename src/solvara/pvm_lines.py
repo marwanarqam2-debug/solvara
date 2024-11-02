@@ -27,7 +27,7 @@ from solvara.timeutil import day_or_today
 from solvara.units import ratio_bp, require_bp, require_positive
 
 TECHNOLOGIES = ("mono_perc", "topcon", "hjt", "backcontact", "thin_film")
-LINE_STATUSES = ("draft", "active", "suspended", "retired")
+LINE_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 LINE_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 STATION_KINDS = (
     "cell_sorting",
@@ -40,7 +40,7 @@ STATION_KINDS = (
     "el_inspection",
     "packing",
 )
-STATION_STATUSES = ("planned", "active", "maintenance", "retired")
+STATION_STATUSES = entity.PLANNED_STATUSES
 STATION_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
 
 _LINE_SELECT = (

@@ -22,7 +22,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
 from solvara.units import require_positive
 
-INJECTION_STATUSES = ("draft", "confirmed", "locked")
+INJECTION_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
 INJECTION_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
 LEAK_SOURCES = ("injection_well", "monitoring_well", "caprock", "pipeline", "unknown")
 LEAK_SEVERITIES = ("minor", "major", "critical")

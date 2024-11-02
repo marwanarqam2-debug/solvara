@@ -31,7 +31,7 @@ FOULING_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "closed": (),
 }
 INSPECTION_RESULTS = ("pass", "fail")
-INSPECTION_STATUSES = ("recorded", "verified", "void")
+INSPECTION_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 INSPECTION_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 
 _FOULING_SELECT = (

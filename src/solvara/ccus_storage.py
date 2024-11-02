@@ -16,16 +16,43 @@ and readings live in ccus_monitoring, re-exported at the foot
 of this module.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from solvara import entity, errors, sites, validate
+from solvara.ccus_monitoring import (
+    MONITORING_KINDS as MONITORING_KINDS,
+    READING_STATUSES as READING_STATUSES,
+    READING_TRANSITIONS as READING_TRANSITIONS,
+    add_monitor as add_monitor,
+    add_reading as add_reading,
+    get_monitor as get_monitor,
+    get_reading as get_reading,
+    list_monitors as list_monitors,
+    list_readings as list_readings,
+    monitor_row as monitor_row,
+    present_monitor as present_monitor,
+    present_reading as present_reading,
+    reading_row as reading_row,
+    require_active_monitor as require_active_monitor,
+    set_monitor_status as set_monitor_status,
+    set_reading_status as set_reading_status,
+)
+from solvara.ccus_wells import (
+    add_well as add_well,
+    get_well as get_well,
+    list_wells as list_wells,
+    present_well as present_well,
+    require_active_well as require_active_well,
+    set_well_status as set_well_status,
+    well_row as well_row,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
 from solvara.units import format_tonnes, ratio_bp, require_positive
 
 GEOLOGIES = ("saline_aquifer", "depleted_gas", "depleted_oil", "basalt", "coal_seam")
-STORAGE_STATUSES = ("draft", "active", "suspended", "retired")
+STORAGE_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 STORAGE_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 
 
@@ -256,32 +283,3 @@ def set_storage_status(
             extra=extra,
         )
         return get_storage(store, code)
-
-
-from solvara.ccus_monitoring import (  # noqa: E402, I001
-    MONITORING_KINDS as MONITORING_KINDS,
-    READING_STATUSES as READING_STATUSES,
-    READING_TRANSITIONS as READING_TRANSITIONS,
-    add_monitor as add_monitor,
-    add_reading as add_reading,
-    get_monitor as get_monitor,
-    get_reading as get_reading,
-    list_monitors as list_monitors,
-    list_readings as list_readings,
-    monitor_row as monitor_row,
-    present_monitor as present_monitor,
-    present_reading as present_reading,
-    reading_row as reading_row,
-    require_active_monitor as require_active_monitor,
-    set_monitor_status as set_monitor_status,
-    set_reading_status as set_reading_status,
-)
-from solvara.ccus_wells import (  # noqa: E402
-    add_well as add_well,
-    get_well as get_well,
-    list_wells as list_wells,
-    present_well as present_well,
-    require_active_well as require_active_well,
-    set_well_status as set_well_status,
-    well_row as well_row,
-)

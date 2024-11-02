@@ -24,7 +24,7 @@ from solvara.timeutil import day_or_today, parse_day
 from solvara.units import mass_value_cents, ratio_bp, require_non_negative, require_positive
 
 BOOKING_KINDS = ("firm", "interruptible")
-BOOKING_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
+BOOKING_STATUSES = entity.DRAFT_STATUSES
 BOOKING_TRANSITIONS = entity.DRAFT_LIFECYCLE
 NOMINATION_STATUSES = ("draft", "submitted", "confirmed", "rejected", "cancelled")
 NOMINATION_TRANSITIONS: dict[str, tuple[str, ...]] = {

@@ -27,7 +27,7 @@ from solvara.store import Row, Store
 from solvara.units import format_milliunits, ratio_bp, require_bp, require_positive
 
 PLOT_KINDS = ("crop", "livestock", "mixed")
-PLOT_STATUSES = ("draft", "active", "suspended", "retired")
+PLOT_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 CYCLE_STATUSES = ("planned", "sown", "growing", "harvested", "failed", "cancelled")
 LIVE_CYCLE_STATUSES = ("planned", "sown", "growing")
 

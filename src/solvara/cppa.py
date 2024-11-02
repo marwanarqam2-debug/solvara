@@ -22,11 +22,11 @@ from solvara.timeutil import parse_day
 from solvara.units import ratio_bp, require_positive
 
 SECTORS = ("technology", "manufacturing", "retail", "finance", "healthcare", "public", "other")
-BUYER_STATUSES = ("draft", "active", "suspended", "retired")
+BUYER_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 BUYER_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 CONTRACT_KINDS = ("physical", "virtual")
 TECHNOLOGIES = ("solar", "wind", "hydro", "geothermal", "storage_hybrid")
-CONTRACT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
+CONTRACT_STATUSES = entity.DRAFT_STATUSES
 CONTRACT_TRANSITIONS = entity.DRAFT_LIFECYCLE
 MIN_TERM_DAYS = 365
 

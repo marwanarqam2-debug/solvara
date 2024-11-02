@@ -29,7 +29,7 @@ from solvara.timeutil import day_or_today, parse_day
 from solvara.units import format_cents, format_kw, ratio_bp, require_bp, require_positive
 
 MARKETS = ("capacity", "balancing", "wholesale", "distribution", "ancillary")
-CONTRACT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
+CONTRACT_STATUSES = entity.DRAFT_STATUSES
 CONTRACT_TRANSITIONS = entity.DRAFT_LIFECYCLE
 
 _SELECT = (

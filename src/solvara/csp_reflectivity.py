@@ -14,7 +14,7 @@ from solvara.timeutil import parse_day
 from solvara.units import require_bp, require_positive
 
 READING_METHODS = ("portable_reflectometer", "lab_sample", "visual_estimate")
-READING_STATUSES = ("recorded", "verified", "void")
+READING_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 
 
 READING_TRANSITIONS: dict[str, tuple[str, ...]] = {

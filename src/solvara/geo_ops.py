@@ -21,7 +21,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, optional_day, parse_day
 from solvara.units import ratio_bp, require_non_negative, require_positive
 
-REINJECTION_STATUSES = ("draft", "confirmed", "void")
+REINJECTION_STATUSES = entity.CONFIRMED_VOID_STATUSES
 WORKOVER_KINDS = (
     "scale_removal",
     "pump_replacement",
@@ -30,7 +30,7 @@ WORKOVER_KINDS = (
     "inspection",
     "other",
 )
-WORKOVER_STATUSES = ("planned", "approved", "in_progress", "completed", "cancelled")
+WORKOVER_STATUSES = entity.PLANNED_WORK_STATUSES
 _REINJECTION_TRANSITIONS = entity.CONFIRMED_VOID_LIFECYCLE
 _WORKOVER_TRANSITIONS = entity.PLANNED_WORK_LIFECYCLE
 OPEN_WORKOVER_STATUSES = ("planned", "approved", "in_progress")

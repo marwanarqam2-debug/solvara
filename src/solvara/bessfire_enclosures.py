@@ -23,10 +23,10 @@ from solvara.timeutil import add_months, parse_day
 from solvara.units import require_non_negative, require_positive
 
 CHEMISTRIES = ("lfp", "nmc", "nca", "lto", "sodium_ion")
-ENCLOSURE_STATUSES = ("planned", "active", "maintenance", "retired")
+ENCLOSURE_STATUSES = entity.PLANNED_STATUSES
 ENCLOSURE_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
 SUPPRESSION_KINDS = ("clean_agent", "aerosol", "water_mist", "co2", "dry_chemical")
-SUPPRESSION_STATUSES = ("draft", "active", "suspended", "retired")
+SUPPRESSION_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 SUPPRESSION_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 # Suppression proof-test interval; next_test_on derives from it.
 TEST_INTERVAL_MONTHS = 12

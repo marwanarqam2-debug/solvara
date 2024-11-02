@@ -27,10 +27,10 @@ from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
 from solvara.units import require_bp, require_non_negative, require_positive
 
-CONTRACT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
+CONTRACT_STATUSES = entity.DRAFT_STATUSES
 CONTRACT_TRANSITIONS = entity.DRAFT_LIFECYCLE
 AUGMENTATION_KINDS = ("augmentation", "refurbishment", "capacity_test", "degradation_assessment")
-AUGMENTATION_STATUSES = ("planned", "approved", "in_progress", "completed", "cancelled")
+AUGMENTATION_STATUSES = entity.PLANNED_WORK_STATUSES
 AUGMENTATION_TRANSITIONS = entity.PLANNED_WORK_LIFECYCLE
 
 _CONTRACT_SELECT = (

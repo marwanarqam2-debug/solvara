@@ -22,7 +22,7 @@ from solvara.store import Store
 from solvara.timeutil import format_instant, now_stamp, parse_instant
 from solvara.units import ratio_bp
 
-READING_STATUSES = ("recorded", "verified", "void")
+READING_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 READING_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 
 

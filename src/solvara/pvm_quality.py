@@ -25,7 +25,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
 from solvara.units import ratio_bp, require_non_negative, require_positive
 
-FLASH_STATUSES = ("recorded", "verified", "void")
+FLASH_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 FLASH_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 DEFECT_CLASSES = (
     "microcrack",

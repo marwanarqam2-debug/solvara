@@ -10,11 +10,39 @@ locking final. All masses are integer grams, energy watt-hours,
 shares basis points; nothing is clamped.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
+from solvara.ccus_records import (
+    RECORD_STATUSES as RECORD_STATUSES,
+    RECORD_TRANSITIONS as RECORD_TRANSITIONS,
+    add_record as add_record,
+    get_record as get_record,
+    list_records as list_records,
+    present_record as present_record,
+    record_row as record_row,
+    set_record_status as set_record_status,
+)
+from solvara.ccus_solvent import (
+    MOVE_KINDS as MOVE_KINDS,
+    MOVE_STATUSES as MOVE_STATUSES,
+    MOVE_TRANSITIONS as MOVE_TRANSITIONS,
+    SOLVENT_KINDS as SOLVENT_KINDS,
+    add_move as add_move,
+    add_stock as add_stock,
+    get_move as get_move,
+    get_stock as get_stock,
+    list_moves as list_moves,
+    list_stocks as list_stocks,
+    move_row as move_row,
+    present_stock as present_stock,
+    require_active_stock as require_active_stock,
+    set_move_status as set_move_status,
+    set_stock_status as set_stock_status,
+    stock_row as stock_row,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today
@@ -33,10 +61,10 @@ TECHNOLOGIES = (
     "direct_air",
     "solid_sorbent",
 )
-UNIT_STATUSES = ("draft", "active", "suspended", "retired")
+UNIT_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 UNIT_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 # Planned equipment lifecycle shared with stocks, wells and routes.
-PLANNED_STATUSES: tuple[str, ...] = ("planned", "active", "maintenance", "retired")
+PLANNED_STATUSES: tuple[str, ...] = entity.PLANNED_STATUSES
 PLANNED_TRANSITIONS: dict[str, tuple[str, ...]] = entity.PLANNED_ACTIVE_LIFECYCLE
 
 _UNIT_SELECT = (
@@ -238,33 +266,3 @@ def set_unit_status(
             extra=extra,
         )
         return get_unit(store, code)
-
-
-from solvara.ccus_records import (  # noqa: E402, I001
-    RECORD_STATUSES as RECORD_STATUSES,
-    RECORD_TRANSITIONS as RECORD_TRANSITIONS,
-    add_record as add_record,
-    get_record as get_record,
-    list_records as list_records,
-    present_record as present_record,
-    record_row as record_row,
-    set_record_status as set_record_status,
-)
-from solvara.ccus_solvent import (  # noqa: E402
-    MOVE_KINDS as MOVE_KINDS,
-    MOVE_STATUSES as MOVE_STATUSES,
-    MOVE_TRANSITIONS as MOVE_TRANSITIONS,
-    SOLVENT_KINDS as SOLVENT_KINDS,
-    add_move as add_move,
-    add_stock as add_stock,
-    get_move as get_move,
-    get_stock as get_stock,
-    list_moves as list_moves,
-    list_stocks as list_stocks,
-    move_row as move_row,
-    present_stock as present_stock,
-    require_active_stock as require_active_stock,
-    set_move_status as set_move_status,
-    set_stock_status as set_stock_status,
-    stock_row as stock_row,
-)

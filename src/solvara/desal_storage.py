@@ -19,7 +19,7 @@ from solvara.units import ratio_bp, require_positive
 
 TANK_KINDS = ("product", "permeate", "feed", "brine")
 MOVE_KINDS = ("fill", "draw")
-MOVE_STATUSES = ("draft", "confirmed", "void")
+MOVE_STATUSES = entity.CONFIRMED_VOID_STATUSES
 MOVE_TRANSITIONS = entity.CONFIRMED_VOID_LIFECYCLE
 
 _TANK_SELECT = (

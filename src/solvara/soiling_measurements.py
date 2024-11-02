@@ -15,7 +15,7 @@ from solvara.timeutil import parse_day
 from solvara.units import format_kwh, require_non_negative, require_positive
 
 MEASUREMENT_METHODS = ("paired_reference", "iv_curve", "optical", "manual")
-MEASUREMENT_STATUSES = ("recorded", "verified", "void")
+MEASUREMENT_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 
 MEASUREMENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "recorded": ("verified", "void"),

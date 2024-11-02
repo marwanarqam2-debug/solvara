@@ -27,7 +27,7 @@ from solvara.units import (
     require_positive,
 )
 
-LEASE_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
+LEASE_STATUSES = entity.DRAFT_STATUSES
 PAYMENT_FREQUENCIES = ("monthly", "quarterly", "annual")
 PAYMENT_STATUSES = ("scheduled", "paid", "waived", "overdue")
 

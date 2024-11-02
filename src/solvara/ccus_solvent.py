@@ -11,8 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from solvara import entity, errors, validate
-from solvara.ccus_capture import PLANNED_STATUSES, PLANNED_TRANSITIONS, require_live_unit
+from solvara import ccus_capture, entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -26,7 +25,7 @@ SOLVENT_KINDS = (
     "catalyst",
 )
 MOVE_KINDS = ("receipt", "consume", "reclaim", "dispose")
-MOVE_STATUSES = ("draft", "confirmed", "void")
+MOVE_STATUSES = entity.CONFIRMED_VOID_STATUSES
 MOVE_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "draft": ("confirmed", "void"),
     "confirmed": (),
@@ -86,7 +85,7 @@ list_stocks = entity.presenting_lister(
         (
             "status",
             "ccus_solvent_stocks.status",
-            validate.choice_filter(PLANNED_STATUSES, "status"),
+            validate.choice_filter(entity.PLANNED_STATUSES, "status"),
         ),
         ("kind", "ccus_solvent_stocks.kind", validate.choice_filter(SOLVENT_KINDS, "kind")),
     ),
@@ -119,7 +118,7 @@ def add_stock(
     require_non_negative(cost_cents_per_tonne, "cost")
     note = validate.optional_text(note, "note")
     with store.transaction():
-        unit = require_live_unit(store, unit_code)
+        unit = ccus_capture.require_live_unit(store, unit_code)
         return entity.create_row(
             store,
             actor,
@@ -172,11 +171,11 @@ def _stock_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
 
 
 set_stock_status = entity.status_setter(
-    PLANNED_STATUSES,
+    entity.PLANNED_STATUSES,
     table="ccus_solvent_stocks",
     label="solvent stock",
     lookup=stock_row,
-    transitions=PLANNED_TRANSITIONS,
+    transitions=entity.PLANNED_TRANSITIONS,
     audit_action="ccussolvent.status",
     entity="ccus_solvent_stock",
     get_one=get_stock,

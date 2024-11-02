@@ -33,7 +33,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import parse_day, parse_month
 from solvara.units import format_cents, format_milliunits, half_up_div, ratio_bp, require_positive
 
-CONTRACT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
+CONTRACT_STATUSES = entity.DRAFT_STATUSES
 # Deliveries that count toward a month's offtake fulfilment.
 FULFILLED_STATUSES = ("delivered", "invoiced")
 

@@ -29,9 +29,9 @@ LOAD_KINDS = (
     "process",
     "snow_melting",
 )
-LOAD_STATUSES = ("draft", "active", "suspended", "retired")
+LOAD_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 LOAD_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
-LINK_STATUSES = ("planned", "active", "maintenance", "retired")
+LINK_STATUSES = entity.PLANNED_STATUSES
 LINK_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
 
 _LOAD_SELECT = (

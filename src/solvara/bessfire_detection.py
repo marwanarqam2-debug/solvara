@@ -22,7 +22,7 @@ from solvara.units import ratio_bp, require_non_negative, require_positive
 
 THERMAL_SOURCES = ("cell_sensor", "bms", "thermal_camera", "gas_sensor", "manual")
 SEVERITIES = ("minor", "major", "critical")
-RECORD_STATUSES = ("recorded", "verified", "void")
+RECORD_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 RECORD_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 GASES = ("hydrogen", "carbon_monoxide", "hydrogen_fluoride", "voc", "methane")
 # Classification floors, tenths of a degree (rate per minute).

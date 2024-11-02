@@ -8,9 +8,8 @@ callers keep one import surface.
 
 from __future__ import annotations
 
-from solvara import entity
+from solvara import entity, ev_fleet
 from solvara.errors import ConflictError, ValidationError
-from solvara.ev_fleet import charger_row
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -103,7 +102,7 @@ def report_fault(
     reported = parse_day(reported_on, "reported_on").isoformat()
     text = require_name(description, "description", max_len=500)
     with store.transaction():
-        charger = charger_row(store, charger_code)
+        charger = ev_fleet.charger_row(store, charger_code)
         if charger["status"] == "decommissioned":
             raise ConflictError(
                 f"ev charger {charger_code} is decommissioned; faults are moot",
@@ -182,7 +181,7 @@ def set_fault_status(
             extra=extra,
         )
         if target == "resolved":
-            charger = charger_row(store, str(row["charger_code"]))
+            charger = ev_fleet.charger_row(store, str(row["charger_code"]))
             remaining = store.fetch_one(
                 "SELECT code FROM charger_faults WHERE charger_id = ?"
                 " AND status != 'resolved' ORDER BY code LIMIT 1",

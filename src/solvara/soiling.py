@@ -17,12 +17,23 @@ second-person decision dated no earlier than the measurement, so a
 loss figure that can trigger spending always passes two hands.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
 from solvara.render import Payload
+from solvara.soiling_measurements import (
+    MEASUREMENT_METHODS as MEASUREMENT_METHODS,
+    MEASUREMENT_STATUSES as MEASUREMENT_STATUSES,
+    MEASUREMENT_TRANSITIONS as MEASUREMENT_TRANSITIONS,
+    add_measurement as add_measurement,
+    get_measurement as get_measurement,
+    list_measurements as list_measurements,
+    measurement_row as measurement_row,
+    present_measurement as present_measurement,
+    set_measurement_status as set_measurement_status,
+)
 from solvara.store import Row, Store
 from solvara.units import (
     ratio_bp,
@@ -31,7 +42,7 @@ from solvara.units import (
 )
 
 STATION_KINDS = ("reference_cell", "paired_module", "dust_sensor", "optical")
-STATION_STATUSES = ("draft", "active", "suspended", "retired")
+STATION_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 
 STATION_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 
@@ -277,17 +288,6 @@ set_station_status = entity.status_setter(
 
 # Measurement register, split into soiling_measurements.py;
 # re-exported so callers keep the single ``soiling`` surface.
-from solvara.soiling_measurements import (  # noqa: E402, I001
-    MEASUREMENT_METHODS as MEASUREMENT_METHODS,
-    MEASUREMENT_STATUSES as MEASUREMENT_STATUSES,
-    MEASUREMENT_TRANSITIONS as MEASUREMENT_TRANSITIONS,
-    add_measurement as add_measurement,
-    get_measurement as get_measurement,
-    list_measurements as list_measurements,
-    measurement_row as measurement_row,
-    present_measurement as present_measurement,
-    set_measurement_status as set_measurement_status,
-)
 
 __all__ = [
     "MEASUREMENT_METHODS",

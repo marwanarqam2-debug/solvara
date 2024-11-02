@@ -21,7 +21,7 @@ from solvara.timeutil import day_or_today
 from solvara.units import format_kw, ratio_bp, require_bp, require_positive
 
 PORTFOLIO_KINDS = ("residential", "commercial", "industrial", "mixed")
-PORTFOLIO_STATUSES = ("draft", "active", "suspended", "retired")
+PORTFOLIO_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 PORTFOLIO_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 
 _SELECT = (

@@ -10,11 +10,22 @@ decay-heat limit whole — an assembly that does not fit is refused,
 never clamped or split. Enrichment is capped at 20% (HALEU).
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from solvara import entity, errors, validate
 from solvara.render import Payload
 from solvara.smr_modules import require_live_module
+from solvara.smr_outages import (
+    OUTAGE_KINDS as OUTAGE_KINDS,
+    OUTAGE_STATUSES as OUTAGE_STATUSES,
+    OUTAGE_TRANSITIONS as OUTAGE_TRANSITIONS,
+    add_outage as add_outage,
+    get_outage as get_outage,
+    list_outages as list_outages,
+    outage_row as outage_row,
+    present_outage as present_outage,
+    set_outage_status as set_outage_status,
+)
 from solvara.smr_waste import cask_load, require_loading_cask
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today
@@ -404,14 +415,3 @@ def set_assembly_status(
             extra=extra,
         )
         return get_assembly(store, code)
-
-
-from solvara.smr_outages import OUTAGE_KINDS as OUTAGE_KINDS  # noqa: E402
-from solvara.smr_outages import OUTAGE_STATUSES as OUTAGE_STATUSES  # noqa: E402
-from solvara.smr_outages import OUTAGE_TRANSITIONS as OUTAGE_TRANSITIONS  # noqa: E402
-from solvara.smr_outages import add_outage as add_outage  # noqa: E402
-from solvara.smr_outages import get_outage as get_outage  # noqa: E402
-from solvara.smr_outages import list_outages as list_outages  # noqa: E402
-from solvara.smr_outages import outage_row as outage_row  # noqa: E402
-from solvara.smr_outages import present_outage as present_outage  # noqa: E402
-from solvara.smr_outages import set_outage_status as set_outage_status  # noqa: E402

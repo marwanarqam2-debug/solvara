@@ -14,7 +14,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day, today_iso
 
 OUTAGE_KINDS = ("refuelling", "maintenance", "forced", "regulatory")
-OUTAGE_STATUSES = ("planned", "approved", "in_progress", "completed", "cancelled")
+OUTAGE_STATUSES = entity.PLANNED_WORK_STATUSES
 OUTAGE_TRANSITIONS = entity.PLANNED_WORK_LIFECYCLE
 
 _OUTAGE_SELECT = (

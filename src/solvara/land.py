@@ -18,22 +18,35 @@ Habitat units live in ``land_habitat`` and biodiversity surveys in
 ``land_surveys``; both are re-exported here; only verified and locked surveys count as evidence.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
-from solvara.land_habitat import HABITAT_CONDITIONS as HABITAT_CONDITIONS
-from solvara.land_habitat import HABITAT_STATUSES as HABITAT_STATUSES
-from solvara.land_habitat import HABITAT_TRANSITIONS as HABITAT_TRANSITIONS
-from solvara.land_habitat import HABITAT_TYPES as HABITAT_TYPES
-from solvara.land_habitat import add_habitat as add_habitat
-from solvara.land_habitat import get_habitat as get_habitat
-from solvara.land_habitat import habitat_row as habitat_row
-from solvara.land_habitat import list_habitats as list_habitats
-from solvara.land_habitat import present_habitat as present_habitat
-from solvara.land_habitat import progress_bp as progress_bp
-from solvara.land_habitat import set_habitat_status as set_habitat_status
+from solvara.land_habitat import (
+    HABITAT_CONDITIONS as HABITAT_CONDITIONS,
+    HABITAT_STATUSES as HABITAT_STATUSES,
+    HABITAT_TRANSITIONS as HABITAT_TRANSITIONS,
+    HABITAT_TYPES as HABITAT_TYPES,
+    add_habitat as add_habitat,
+    get_habitat as get_habitat,
+    habitat_row as habitat_row,
+    list_habitats as list_habitats,
+    present_habitat as present_habitat,
+    progress_bp as progress_bp,
+    set_habitat_status as set_habitat_status,
+)
+from solvara.land_surveys import (
+    SURVEY_METHODS as SURVEY_METHODS,
+    SURVEY_STATUSES as SURVEY_STATUSES,
+    SURVEY_TRANSITIONS as SURVEY_TRANSITIONS,
+    add_survey as add_survey,
+    get_survey as get_survey,
+    list_surveys as list_surveys,
+    present_survey as present_survey,
+    set_survey_status as set_survey_status,
+    survey_row as survey_row,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -250,17 +263,6 @@ set_parcel_status = entity.status_setter(
 
 # Survey register, split into land_surveys.py; re-exported so callers
 # keep the single ``land`` import surface they already use.
-from solvara.land_surveys import (  # noqa: E402, I001
-    SURVEY_METHODS as SURVEY_METHODS,
-    SURVEY_STATUSES as SURVEY_STATUSES,
-    SURVEY_TRANSITIONS as SURVEY_TRANSITIONS,
-    add_survey as add_survey,
-    get_survey as get_survey,
-    list_surveys as list_surveys,
-    present_survey as present_survey,
-    set_survey_status as set_survey_status,
-    survey_row as survey_row,
-)
 
 __all__ = [
     "HABITAT_CONDITIONS",

@@ -11,17 +11,35 @@ refused. Inverter capacity on floats may not exceed the array's
 DC rating in total.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from collections.abc import Callable
 
 from solvara import entity, errors, validate
+from solvara.fpv_equipment import (
+    ANCHOR_TYPES as ANCHOR_TYPES,
+    INVERTER_PLATFORMS as INVERTER_PLATFORMS,
+    MOORING_KINDS as MOORING_KINDS,
+    add_inverter as add_inverter,
+    add_mooring as add_mooring,
+    get_inverter as get_inverter,
+    get_mooring as get_mooring,
+    inverter_row as inverter_row,
+    list_inverters as list_inverters,
+    list_moorings as list_moorings,
+    mooring_row as mooring_row,
+    present_inverter as present_inverter,
+    present_mooring as present_mooring,
+    require_live_mooring as require_live_mooring,
+    set_inverter_status as set_inverter_status,
+    set_mooring_status as set_mooring_status,
+)
 from solvara.fpv_reservoirs import coverage_limit_m2, require_live_reservoir
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.units import format_kw, ratio_bp, require_positive
 
-ARRAY_STATUSES = ("planned", "active", "maintenance", "retired")
+ARRAY_STATUSES = entity.PLANNED_STATUSES
 ARRAY_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
 _ARRAY_SELECT = (
     "SELECT fpv_arrays.*, fpv_reservoirs.code AS reservoir_code,"
@@ -276,21 +294,3 @@ set_array_status = entity.status_setter(
 
 # Moorings and inverters live in fpv_equipment (split at the
 # equipment seam) and are re-exported here for existing callers.
-from solvara.fpv_equipment import (  # noqa: E402, I001
-    ANCHOR_TYPES as ANCHOR_TYPES,
-    INVERTER_PLATFORMS as INVERTER_PLATFORMS,
-    MOORING_KINDS as MOORING_KINDS,
-    add_inverter as add_inverter,
-    add_mooring as add_mooring,
-    get_inverter as get_inverter,
-    get_mooring as get_mooring,
-    inverter_row as inverter_row,
-    list_inverters as list_inverters,
-    list_moorings as list_moorings,
-    mooring_row as mooring_row,
-    present_inverter as present_inverter,
-    present_mooring as present_mooring,
-    require_live_mooring as require_live_mooring,
-    set_inverter_status as set_inverter_status,
-    set_mooring_status as set_mooring_status,
-)

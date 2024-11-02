@@ -35,7 +35,7 @@ from solvara.validate import (
 )
 
 TARIFF_KINDS = ("retail", "fleet", "roaming")
-TARIFF_STATUSES = ("draft", "active", "suspended", "retired")
+TARIFF_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 BAND_STATUSES = ("active", "retired")
 
 TARIFF_TRANSITIONS: dict[str, tuple[str, ...]] = {

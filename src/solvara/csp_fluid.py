@@ -30,9 +30,9 @@ from solvara.timeutil import optional_day, parse_day
 from solvara.units import format_cents, ratio_bp, require_non_negative, require_positive
 
 FLUID_KINDS = ("nitrate_salt", "synthetic_oil", "silicone_oil", "steam_water")
-STOCK_STATUSES = ("draft", "active", "suspended", "retired")
+STOCK_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 MOVEMENT_KINDS = ("receipt", "issue", "return", "loss")
-MOVEMENT_STATUSES = ("recorded", "verified", "void")
+MOVEMENT_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 # Signed inventory effect of each movement kind, applied at verify.
 MOVEMENT_SIGNS = {"receipt": 1, "return": 1, "issue": -1, "loss": -1}
 

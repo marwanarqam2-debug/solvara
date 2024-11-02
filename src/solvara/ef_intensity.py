@@ -22,7 +22,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_month
 from solvara.units import half_up_div, ratio_bp, require_non_negative, require_positive
 
-INTENSITY_STATUSES = ("recorded", "verified", "void")
+INTENSITY_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 INTENSITY_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 
 _INTENSITY_SELECT = (

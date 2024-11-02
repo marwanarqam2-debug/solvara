@@ -27,7 +27,7 @@ from solvara.timeutil import parse_day
 from solvara.units import half_up_div, ratio_bp, require_non_negative, require_positive
 
 LINK_SOURCES = ("solar_pv", "wind", "csp", "battery", "grid", "hybrid")
-PRODUCTION_STATUSES = ("draft", "confirmed", "locked")
+PRODUCTION_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
 PRODUCTION_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
 
 _LINK_SELECT = (

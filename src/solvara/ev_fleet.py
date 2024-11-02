@@ -13,12 +13,32 @@ Session, dispatch and fault totals are derived at presentation time
 from the child registers, never stored redundantly on the parent.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from collections.abc import Callable
 
 from solvara import entity
 from solvara.errors import ConflictError, ValidationError
+from solvara.ev_faults import (
+    FAULT_SEVERITIES as FAULT_SEVERITIES,
+    FAULT_STATUSES as FAULT_STATUSES,
+    FAULT_TRANSITIONS as FAULT_TRANSITIONS,
+    fault_row as fault_row,
+    get_fault as get_fault,
+    list_faults as list_faults,
+    report_fault as report_fault,
+    set_fault_status as set_fault_status,
+)
+from solvara.ev_vehicles import (
+    VEHICLE_STATUSES as VEHICLE_STATUSES,
+    VEHICLE_TRANSITIONS as VEHICLE_TRANSITIONS,
+    add_vehicle as add_vehicle,
+    get_vehicle as get_vehicle,
+    list_vehicles as list_vehicles,
+    record_odometer as record_odometer,
+    set_vehicle_status as set_vehicle_status,
+    vehicle_row as vehicle_row,
+)
 from solvara.render import Payload
 from solvara.sites import require_open_site
 from solvara.store import Row, Store
@@ -264,26 +284,6 @@ set_charger_status = entity.status_setter(
 # Vehicles and charger faults, split into ev_vehicles.py and
 # ev_faults.py; re-exported so callers keep the single ``ev_fleet``
 # import surface they already use.
-from solvara.ev_faults import (  # noqa: E402, I001
-    FAULT_SEVERITIES as FAULT_SEVERITIES,
-    FAULT_STATUSES as FAULT_STATUSES,
-    FAULT_TRANSITIONS as FAULT_TRANSITIONS,
-    fault_row as fault_row,
-    get_fault as get_fault,
-    list_faults as list_faults,
-    report_fault as report_fault,
-    set_fault_status as set_fault_status,
-)
-from solvara.ev_vehicles import (  # noqa: E402
-    VEHICLE_STATUSES as VEHICLE_STATUSES,
-    VEHICLE_TRANSITIONS as VEHICLE_TRANSITIONS,
-    add_vehicle as add_vehicle,
-    get_vehicle as get_vehicle,
-    list_vehicles as list_vehicles,
-    record_odometer as record_odometer,
-    set_vehicle_status as set_vehicle_status,
-    vehicle_row as vehicle_row,
-)
 
 __all__ = [
     "FAULT_SEVERITIES",

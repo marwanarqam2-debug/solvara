@@ -37,9 +37,9 @@ TEST_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "cancelled": (),
 }
 MONITOR_KINDS = ("area", "stack", "liquid_effluent", "groundwater")
-MONITOR_STATUSES = ("planned", "active", "maintenance", "retired")
+MONITOR_STATUSES = entity.PLANNED_STATUSES
 MONITOR_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
-READING_STATUSES = ("recorded", "verified", "void")
+READING_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 READING_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 
 _TEST_SELECT = (

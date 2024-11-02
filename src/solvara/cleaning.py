@@ -36,7 +36,7 @@ from solvara.units import (
 )
 
 ROBOT_KINDS = ("dry_brush", "wet_wash", "hybrid", "tractor_mounted")
-ROBOT_STATUSES = ("planned", "active", "maintenance", "retired")
+ROBOT_STATUSES = entity.PLANNED_STATUSES
 ROBOT_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
 _ROBOT_SELECT = (
     "SELECT cleaning_robots.*, sites.code AS site_code FROM cleaning_robots"

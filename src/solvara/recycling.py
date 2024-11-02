@@ -41,7 +41,7 @@ from solvara.units import (
 )
 
 CONTRACT_SCOPES = ("panel", "turbine", "both")
-CONTRACT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
+CONTRACT_STATUSES = entity.DRAFT_STATUSES
 SOURCE_KINDS = (
     "panel",
     "turbine_blade",

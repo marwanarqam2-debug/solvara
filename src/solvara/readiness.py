@@ -25,7 +25,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import optional_day, parse_day, today_iso
 from solvara.units import format_kwh, require_bp, require_non_negative
 
-CHECK_STATUSES = ("recorded", "verified", "void")
+CHECK_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 CHECK_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "recorded": ("verified", "void"),
     "verified": ("void",),

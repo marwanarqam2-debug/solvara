@@ -45,10 +45,10 @@ HEATING_FUELS = (
     "biomass",
     "other",
 )
-BUILDING_STATUSES = ("draft", "active", "suspended", "retired")
+BUILDING_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 BUILDING_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 AUDIT_LEVELS = ("walkthrough", "detailed", "investment_grade")
-AUDIT_STATUSES = ("recorded", "verified", "void")
+AUDIT_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 AUDIT_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 
 _BUILDING_SELECT = (

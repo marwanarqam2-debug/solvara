@@ -22,7 +22,7 @@ from solvara.windrec_blades import require_live_blade
 from solvara.windrec_damage import damage_row
 
 WARRANTY_KINDS = ("blade", "leading_edge", "repair", "full_service")
-WARRANTY_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
+WARRANTY_STATUSES = entity.DRAFT_STATUSES
 WARRANTY_TRANSITIONS = entity.DRAFT_LIFECYCLE
 CLAIM_STATUSES = ("reported", "submitted", "approved", "rejected", "settled", "withdrawn")
 CLAIM_TRANSITIONS: dict[str, tuple[str, ...]] = {

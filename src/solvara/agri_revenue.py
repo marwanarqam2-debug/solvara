@@ -20,7 +20,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import optional_day, parse_day
 from solvara.units import half_up_div, require_non_negative
 
-SHARE_STATUSES = ("draft", "confirmed", "settled", "void")
+SHARE_STATUSES = entity.CONFIRMED_SETTLED_STATUSES
 SHARE_TRANSITIONS = entity.CONFIRMED_SETTLED_LIFECYCLE
 
 _SELECT = (

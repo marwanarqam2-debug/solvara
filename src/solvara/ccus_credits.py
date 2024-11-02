@@ -10,11 +10,21 @@ beside it, variance is exact basis points, and verification is
 second-person and refused while variance sits beyond tolerance.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from collections.abc import Callable
 
 from solvara import entity, errors, validate
+from solvara.ccus_mrv import (
+    MRV_STATUSES as MRV_STATUSES,
+    MRV_TRANSITIONS as MRV_TRANSITIONS,
+    add_mrv as add_mrv,
+    get_mrv as get_mrv,
+    list_mrv as list_mrv,
+    mrv_row as mrv_row,
+    present_mrv as present_mrv,
+    set_mrv_status as set_mrv_status,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -35,7 +45,7 @@ CREDIT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "cancelled": (),
 }
 CREDIT_MOVE_KINDS = ("surrender", "sale")
-CREDIT_MOVE_STATUSES = ("draft", "confirmed", "void")
+CREDIT_MOVE_STATUSES = entity.CONFIRMED_VOID_STATUSES
 CREDIT_MOVE_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "draft": ("confirmed", "void"),
     "confirmed": (),
@@ -346,13 +356,3 @@ def set_credit_move_status(
             extra=extra,
         )
         return get_credit_move(store, code)
-
-
-from solvara.ccus_mrv import MRV_STATUSES as MRV_STATUSES  # noqa: E402
-from solvara.ccus_mrv import MRV_TRANSITIONS as MRV_TRANSITIONS  # noqa: E402
-from solvara.ccus_mrv import add_mrv as add_mrv  # noqa: E402
-from solvara.ccus_mrv import get_mrv as get_mrv  # noqa: E402
-from solvara.ccus_mrv import list_mrv as list_mrv  # noqa: E402
-from solvara.ccus_mrv import mrv_row as mrv_row  # noqa: E402
-from solvara.ccus_mrv import present_mrv as present_mrv  # noqa: E402
-from solvara.ccus_mrv import set_mrv_status as set_mrv_status  # noqa: E402
