@@ -11,9 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import date, timedelta
 
-from solvara import entity, errors, validate
-from solvara.ccus_capture import PLANNED_STATUSES, PLANNED_TRANSITIONS
-from solvara.ccus_storage import require_live_storage
+from solvara import ccus_storage, entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_utc, parse_day
@@ -89,7 +87,7 @@ list_monitors = entity.presenting_lister(
         (
             "status",
             "ccus_monitoring_wells.status",
-            validate.choice_filter(PLANNED_STATUSES, "status"),
+            validate.choice_filter(entity.PLANNED_STATUSES, "status"),
         ),
         ("kind", "ccus_monitoring_wells.kind", validate.choice_filter(MONITORING_KINDS, "kind")),
     ),
@@ -119,7 +117,7 @@ def add_monitor(
         )
     note = validate.optional_text(note, "note")
     with store.transaction():
-        storage = require_live_storage(store, storage_code)
+        storage = ccus_storage.require_live_storage(store, storage_code)
         return entity.create_row(
             store,
             actor,
@@ -165,11 +163,11 @@ def _monitor_guard(store: Store, code: str, target: str) -> Callable[[Row], None
 
 
 set_monitor_status = entity.status_setter(
-    PLANNED_STATUSES,
+    entity.PLANNED_STATUSES,
     table="ccus_monitoring_wells",
     label="monitoring well",
     lookup=monitor_row,
-    transitions=PLANNED_TRANSITIONS,
+    transitions=entity.PLANNED_TRANSITIONS,
     audit_action="ccusmonwell.status",
     entity="ccus_monitoring_well",
     get_one=get_monitor,

@@ -9,8 +9,7 @@ so existing imports are unchanged.
 
 from __future__ import annotations
 
-from solvara import entity, errors, validate
-from solvara.ccus_capture import require_active_unit
+from solvara import ccus_capture, entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -109,7 +108,7 @@ def add_record(
         )
     note = validate.optional_text(note, "note")
     with store.transaction():
-        unit = require_active_unit(store, unit_code)
+        unit = ccus_capture.require_active_unit(store, unit_code)
         if captured_grams > int(unit["capacity_grams_per_day"]):
             raise errors.ValidationError(
                 f"captured {captured_grams} g exceeds unit {unit_code} daily"

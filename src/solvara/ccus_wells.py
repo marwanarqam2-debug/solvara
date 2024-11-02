@@ -10,9 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from solvara import entity, errors, validate
-from solvara.ccus_capture import PLANNED_STATUSES, PLANNED_TRANSITIONS
-from solvara.ccus_storage import require_live_storage
+from solvara import ccus_storage, entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.units import format_tonnes, require_positive
@@ -75,7 +73,7 @@ list_wells = entity.presenting_lister(
         (
             "status",
             "ccus_injection_wells.status",
-            validate.choice_filter(PLANNED_STATUSES, "status"),
+            validate.choice_filter(entity.PLANNED_STATUSES, "status"),
         ),
     ),
     get_well,
@@ -101,7 +99,7 @@ def add_well(
     require_positive(depth_milli_m, "depth")
     note = validate.optional_text(note, "note")
     with store.transaction():
-        storage = require_live_storage(store, storage_code)
+        storage = ccus_storage.require_live_storage(store, storage_code)
         if max_rate_grams_per_day > int(storage["max_injection_grams_per_day"]):
             raise errors.ValidationError(
                 f"max_rate exceeds storage {storage_code} injection cap"
@@ -177,11 +175,11 @@ def _well_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
 
 
 set_well_status = entity.status_setter(
-    PLANNED_STATUSES,
+    entity.PLANNED_STATUSES,
     table="ccus_injection_wells",
     label="injection well",
     lookup=well_row,
-    transitions=PLANNED_TRANSITIONS,
+    transitions=entity.PLANNED_TRANSITIONS,
     audit_action="ccuswell.status",
     entity="ccus_injection_well",
     get_one=get_well,

@@ -12,8 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from solvara import entity, errors, validate
-from solvara.ccus_capture import PLANNED_STATUSES, PLANNED_TRANSITIONS, require_live_unit
+from solvara import ccus_capture, entity, errors, validate
 from solvara.ccus_storage import require_live_storage
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -127,7 +126,7 @@ list_routes = entity.presenting_lister(
         (
             "status",
             "ccus_transport_routes.status",
-            validate.choice_filter(PLANNED_STATUSES, "status"),
+            validate.choice_filter(entity.PLANNED_STATUSES, "status"),
         ),
         ("kind", "ccus_transport_routes.kind", validate.choice_filter(ROUTE_KINDS, "kind")),
     ),
@@ -162,7 +161,7 @@ def add_route(
         )
     note = validate.optional_text(note, "note")
     with store.transaction():
-        unit = require_live_unit(store, unit_code) if unit_code else None
+        unit = ccus_capture.require_live_unit(store, unit_code) if unit_code else None
         storage = require_live_storage(store, storage_code)
         return entity.create_row(
             store,
@@ -213,11 +212,11 @@ def _route_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
 
 
 set_route_status = entity.status_setter(
-    PLANNED_STATUSES,
+    entity.PLANNED_STATUSES,
     table="ccus_transport_routes",
     label="transport route",
     lookup=route_row,
-    transitions=PLANNED_TRANSITIONS,
+    transitions=entity.PLANNED_TRANSITIONS,
     audit_action="ccusroute.status",
     entity="ccus_transport_route",
     get_one=get_route,
