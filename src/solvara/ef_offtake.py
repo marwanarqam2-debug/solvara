@@ -27,9 +27,9 @@ from solvara.units import half_up_div, require_bp, require_non_negative, require
 from solvara.validity import require_window
 
 TERMINAL_MODES = ("marine", "rail", "road", "pipeline")
-TERMINAL_STATUSES = ("draft", "active", "suspended", "retired")
+TERMINAL_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 TERMINAL_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
-CONTRACT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
+CONTRACT_STATUSES = entity.DRAFT_STATUSES
 CONTRACT_TRANSITIONS = entity.DRAFT_LIFECYCLE
 # Shipment states that promise tonnes against a contract.
 PROMISED_SHIPMENT_STATUSES = ("planned", "loading", "loaded", "in_transit", "delivered")

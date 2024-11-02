@@ -18,10 +18,10 @@ from solvara.store import Row, Store
 from solvara.timeutil import add_months, day_or_today, parse_day
 from solvara.units import require_non_negative, require_positive
 
-BLADE_STATUSES = ("planned", "active", "maintenance", "retired")
+BLADE_STATUSES = entity.PLANNED_STATUSES
 BLADE_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
 INSPECTION_METHODS = ("drone", "rope", "platform", "ground", "internal")
-INSPECTION_STATUSES = ("recorded", "verified", "void")
+INSPECTION_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 INSPECTION_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 # Drone inspection wind limit: 15.0 m/s in tenths.
 DRONE_WIND_LIMIT_TENTHS_MS = 150

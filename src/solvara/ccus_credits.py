@@ -35,7 +35,7 @@ CREDIT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "cancelled": (),
 }
 CREDIT_MOVE_KINDS = ("surrender", "sale")
-CREDIT_MOVE_STATUSES = ("draft", "confirmed", "void")
+CREDIT_MOVE_STATUSES = entity.CONFIRMED_VOID_STATUSES
 CREDIT_MOVE_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "draft": ("confirmed", "void"),
     "confirmed": (),

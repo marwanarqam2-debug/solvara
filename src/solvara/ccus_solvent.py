@@ -26,7 +26,7 @@ SOLVENT_KINDS = (
     "catalyst",
 )
 MOVE_KINDS = ("receipt", "consume", "reclaim", "dispose")
-MOVE_STATUSES = ("draft", "confirmed", "void")
+MOVE_STATUSES = entity.CONFIRMED_VOID_STATUSES
 MOVE_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "draft": ("confirmed", "void"),
     "confirmed": (),

@@ -31,7 +31,7 @@ from solvara.timeutil import now_utc, parse_day
 from solvara.units import format_kwh, ratio_bp, require_non_negative, require_positive
 
 GENERATIONS = ("2g", "3g", "4g", "5g")
-NETWORK_STATUSES = ("draft", "active", "suspended", "retired")
+NETWORK_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 NETWORK_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "draft": ("active", "retired"),
     "active": ("suspended", "retired"),
@@ -39,7 +39,7 @@ NETWORK_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "retired": (),
 }
 # Planned equipment lifecycle shared with exchangers, sources, tanks.
-PLANNED_STATUSES = ("planned", "active", "maintenance", "retired")
+PLANNED_STATUSES = entity.PLANNED_STATUSES
 PLANNED_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
 SEASONS = ("heating", "shoulder", "summer")
 

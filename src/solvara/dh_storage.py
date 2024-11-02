@@ -19,7 +19,7 @@ from solvara.timeutil import now_utc, parse_day
 from solvara.units import format_kwh, ratio_bp, require_positive
 
 MOVE_KINDS = ("charge", "discharge")
-MOVE_STATUSES = ("draft", "confirmed", "void")
+MOVE_STATUSES = entity.CONFIRMED_VOID_STATUSES
 MOVE_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "draft": ("confirmed", "void"),
     "confirmed": (),

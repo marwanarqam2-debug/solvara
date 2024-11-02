@@ -22,7 +22,7 @@ from solvara.timeutil import day_or_today
 from solvara.units import require_positive
 
 PRICING_MODELS = ("midpoint", "seller", "buyer")
-COMMUNITY_STATUSES = ("draft", "active", "suspended", "retired")
+COMMUNITY_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 COMMUNITY_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 MAX_FEE_BP = 2000
 

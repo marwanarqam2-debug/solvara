@@ -28,7 +28,7 @@ BASELINE_METHODS = (
     "meter_before_after",
     "control_group",
 )
-BASELINE_STATUSES = ("recorded", "verified", "void")
+BASELINE_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 BASELINE_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 # Below this confidence a verified baseline is flagged, not hidden.
 LOW_CONFIDENCE_BP = 7000

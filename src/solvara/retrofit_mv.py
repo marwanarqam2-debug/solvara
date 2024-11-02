@@ -44,9 +44,9 @@ MV_METHODS = (
     "deemed",
     "metered",
 )
-MV_STATUSES = ("recorded", "verified", "void")
+MV_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 MV_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
-EPC_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
+EPC_STATUSES = entity.DRAFT_STATUSES
 EPC_TRANSITIONS = entity.DRAFT_LIFECYCLE
 
 _MV_SELECT = (

@@ -23,7 +23,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import format_instant, parse_day, parse_instant, period_seconds
 from solvara.units import format_kwh, ratio_bp, require_non_negative
 
-OUTPUT_STATUSES = ("recorded", "verified", "void")
+OUTPUT_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 OUTPUT_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 
 _SELECT = (

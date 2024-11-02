@@ -22,7 +22,7 @@ from solvara.validate import (
     require_code,
 )
 
-PRODUCTION_STATUSES = ("draft", "confirmed", "locked")
+PRODUCTION_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
 
 PRODUCTION_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "draft": ("confirmed",),

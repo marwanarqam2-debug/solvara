@@ -21,7 +21,7 @@ from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.units import format_kw, ratio_bp, require_positive
 
-ARRAY_STATUSES = ("planned", "active", "maintenance", "retired")
+ARRAY_STATUSES = entity.PLANNED_STATUSES
 ARRAY_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
 _ARRAY_SELECT = (
     "SELECT fpv_arrays.*, fpv_reservoirs.code AS reservoir_code,"

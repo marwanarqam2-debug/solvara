@@ -23,7 +23,7 @@ OUTFALL_KINDS = (
     "evaporation_pond",
     "deep_well",
 )
-GEAR_STATUSES = ("planned", "active", "maintenance", "retired")
+GEAR_STATUSES = entity.PLANNED_STATUSES
 GEAR_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
 
 

@@ -33,7 +33,7 @@ from solvara.store import Row, Store
 from solvara.units import ratio_bp, require_bp, require_positive
 
 PLANT_KINDS = ("flash", "binary", "dry_steam", "enhanced")
-PLANT_STATUSES = ("draft", "active", "suspended", "retired")
+PLANT_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 PLANT_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 
 _PLANT_SELECT = (

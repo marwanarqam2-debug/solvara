@@ -17,7 +17,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import parse_month
 from solvara.units import ratio_bp, require_bp, require_non_negative, require_positive
 
-SCORECARD_STATUSES = ("draft", "confirmed", "locked")
+SCORECARD_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
 SCORECARD_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
 MAX_DEFECT_PPM = 1_000_000
 

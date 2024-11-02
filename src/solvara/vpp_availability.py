@@ -19,7 +19,7 @@ from solvara.timeutil import day_or_today, parse_day
 from solvara.units import ratio_bp, require_non_negative
 from solvara.vpp_enrollments import enrollment_row
 
-AVAILABILITY_STATUSES = ("recorded", "verified", "void")
+AVAILABILITY_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 AVAILABILITY_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 
 _SELECT = (

@@ -16,7 +16,7 @@ from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.units import ratio_bp, require_positive
 
-EQUIPMENT_STATUSES = ("planned", "active", "maintenance", "retired")
+EQUIPMENT_STATUSES = entity.PLANNED_STATUSES
 EQUIPMENT_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
 MOORING_KINDS = ("anchor_line", "elastic_line", "pile", "shore_line")
 ANCHOR_TYPES = ("deadweight", "screw", "drag_embedment", "pile", "shore")

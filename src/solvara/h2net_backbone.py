@@ -22,7 +22,7 @@ from solvara.units import (
     require_positive,
 )
 
-PIPELINE_STATUSES = ("draft", "active", "suspended", "retired")
+PIPELINE_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 PIPELINE_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 
 _PIPELINE_SELECT = (

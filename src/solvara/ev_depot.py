@@ -26,7 +26,7 @@ from solvara.validate import (
     require_code,
 )
 
-DEPOT_STATUSES = ("draft", "confirmed", "locked")
+DEPOT_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
 DEPOT_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
 
 _SELECT = (

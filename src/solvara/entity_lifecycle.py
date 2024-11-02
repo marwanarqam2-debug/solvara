@@ -466,3 +466,18 @@ PLANNED_WORK_LIFECYCLE: dict[str, tuple[str, ...]] = {
     "completed": (),
     "cancelled": (),
 }
+
+# Status tuples derived from the lifecycle maps above, so a register
+# that promises one of these lifecycles declares its statuses once
+# here instead of repeating the literal tuple in every domain module;
+# deriving from the map keys keeps tuple and transitions in sync.
+DRAFT_STATUSES: tuple[str, ...] = tuple(DRAFT_LIFECYCLE)
+DRAFT_ACTIVE_STATUSES: tuple[str, ...] = tuple(DRAFT_ACTIVE_LIFECYCLE)
+RECORDED_VERIFIED_STATUSES: tuple[str, ...] = tuple(RECORDED_VERIFIED_LIFECYCLE)
+PLANNED_STATUSES: tuple[str, ...] = tuple(PLANNED_ACTIVE_LIFECYCLE)
+PLANNED_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
+ACTIVE_SUSPENDED_STATUSES: tuple[str, ...] = tuple(ACTIVE_SUSPENDED_LIFECYCLE)
+CONFIRMED_LOCKED_STATUSES: tuple[str, ...] = tuple(CONFIRMED_LOCKED_LIFECYCLE)
+CONFIRMED_SETTLED_STATUSES: tuple[str, ...] = tuple(CONFIRMED_SETTLED_LIFECYCLE)
+CONFIRMED_VOID_STATUSES: tuple[str, ...] = tuple(CONFIRMED_VOID_LIFECYCLE)
+PLANNED_WORK_STATUSES: tuple[str, ...] = tuple(PLANNED_WORK_LIFECYCLE)

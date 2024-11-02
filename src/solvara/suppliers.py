@@ -23,7 +23,7 @@ from solvara.units import (
 )
 
 SUPPLIER_KINDS = ("oem", "distributor", "manufacturer")
-SUPPLIER_STATUSES = ("active", "suspended", "terminated")
+SUPPLIER_STATUSES = entity.ACTIVE_SUSPENDED_STATUSES
 SUPPLIER_TRANSITIONS = entity.ACTIVE_SUSPENDED_LIFECYCLE
 MAX_LEAD_DAYS = 3650
 

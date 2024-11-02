@@ -25,7 +25,7 @@ from solvara.timeutil import day_or_today, parse_day
 from solvara.units import format_tonnes, ratio_bp, require_positive
 
 GEOLOGIES = ("saline_aquifer", "depleted_gas", "depleted_oil", "basalt", "coal_seam")
-STORAGE_STATUSES = ("draft", "active", "suspended", "retired")
+STORAGE_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 STORAGE_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 
 

@@ -30,7 +30,7 @@ from solvara.timeutil import format_instant, parse_instant
 from solvara.units import format_kwh, half_up_div, ratio_bp, require_non_negative, require_positive
 
 AXIS_KINDS = ("single_axis", "dual_axis")
-FLEET_STATUSES = ("planned", "active", "maintenance", "retired")
+FLEET_STATUSES = entity.PLANNED_STATUSES
 STOW_REASONS = ("wind", "hail", "snow", "maintenance", "grid")
 STOW_STATUSES = ("active", "completed", "cancelled")
 

@@ -17,8 +17,8 @@ from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_stamp, parse_day, parse_instant
 from solvara.units import ratio_bp, require_non_negative, require_positive
 
-READING_STATUSES = ("recorded", "verified", "void")
-SAMPLE_STATUSES = ("recorded", "verified", "void")
+READING_STATUSES = entity.RECORDED_VERIFIED_STATUSES
+SAMPLE_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 _TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 _MEASURABLE = ("completed", "active", "shut_in", "workover")
 

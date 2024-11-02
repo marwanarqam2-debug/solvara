@@ -19,7 +19,7 @@ from solvara.timeutil import day_or_today
 from solvara.units import require_positive
 
 METER_DIRECTIONS = ("import", "export", "bidirectional")
-METER_STATUSES = ("planned", "active", "maintenance", "retired")
+METER_STATUSES = entity.PLANNED_STATUSES
 METER_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
 
 

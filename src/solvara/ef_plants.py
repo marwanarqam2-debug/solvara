@@ -44,7 +44,7 @@ ENERGY_CONTENT_TENTHS_MJ_PER_KG = {
     "e_methane": 500,
     "e_kerosene": 430,
 }
-PLANT_STATUSES = ("draft", "active", "suspended", "retired")
+PLANT_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 PLANT_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 LOOP_KINDS = (
     "synthesis",
@@ -54,7 +54,7 @@ LOOP_KINDS = (
     "purification",
     "cracking",
 )
-LOOP_STATUSES = ("planned", "active", "maintenance", "retired")
+LOOP_STATUSES = entity.PLANNED_STATUSES
 LOOP_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
 
 _PLANT_SELECT = (

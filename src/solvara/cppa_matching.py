@@ -22,7 +22,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, format_instant, parse_day, parse_instant
 from solvara.units import ratio_bp, require_non_negative, require_positive
 
-HOUR_STATUSES = ("recorded", "verified", "void")
+HOUR_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 HOUR_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 EVIDENCE_KINDS = ("new_build", "repowering", "tenor", "financial_close", "merchant_tail")
 EVIDENCE_STATUSES = HOUR_STATUSES

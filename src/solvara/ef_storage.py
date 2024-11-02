@@ -23,10 +23,10 @@ from solvara.timeutil import day_or_today, parse_day
 from solvara.units import ratio_bp, require_non_negative, require_positive
 
 TANK_KINDS = ("refrigerated", "pressurised", "cryogenic", "ambient")
-TANK_STATUSES = ("planned", "active", "maintenance", "retired")
+TANK_STATUSES = entity.PLANNED_STATUSES
 TANK_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
 MOVE_KINDS = ("fill", "draw")
-MOVE_STATUSES = ("recorded", "verified", "void")
+MOVE_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 MOVE_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 # Shipment states that promise tonnes against tank availability.
 PROMISED_SHIPMENT_STATUSES = ("planned", "loading")

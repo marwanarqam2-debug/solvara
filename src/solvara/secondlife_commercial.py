@@ -34,7 +34,7 @@ DEPLOYMENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "returned": (),
 }
 CONTRACT_KINDS = ("sale", "lease")
-CONTRACT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
+CONTRACT_STATUSES = entity.DRAFT_STATUSES
 CONTRACT_TRANSITIONS = entity.DRAFT_LIFECYCLE
 _DEPLOYMENT_SELECT = (
     "SELECT sl_deployments.*, sl_batches.code AS batch_code,"

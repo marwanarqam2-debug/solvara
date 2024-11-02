@@ -20,7 +20,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.units import format_bp, format_kw, ratio_bp, require_bp, require_positive
 
-ENROLLMENT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
+ENROLLMENT_STATUSES = entity.DRAFT_STATUSES
 _LIVE = ("draft", "active", "suspended")
 
 _ENROLLMENT_SELECT = (

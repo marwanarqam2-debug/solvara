@@ -38,7 +38,7 @@ DEVICE_KINDS = (
     "wave_oscillating_column",
     "wave_attenuator",
 )
-DEVICE_STATUSES = ("planned", "active", "maintenance", "retired")
+DEVICE_STATUSES = entity.PLANNED_STATUSES
 DEVICE_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
 CABLE_KINDS = ("export_cable", "array_cable", "mooring_line", "umbilical")
 CABLE_STATUSES = ("planned", "active", "faulted", "retired")

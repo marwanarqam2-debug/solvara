@@ -43,7 +43,7 @@ PLANT_KINDS = (
     "electrodialysis",
 )
 FEED_SOURCES = ("sea", "estuary", "borehole", "river", "wastewater")
-PLANT_STATUSES = ("draft", "active", "suspended", "retired")
+PLANT_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 PLANT_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 
 _FEED_BY_KIND = {

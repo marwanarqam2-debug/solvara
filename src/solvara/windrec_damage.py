@@ -45,7 +45,7 @@ DAMAGE_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "closed": (),
 }
 CAMPAIGN_KINDS = ("repair", "leading_edge", "life_extension", "mixed")
-CAMPAIGN_STATUSES = ("planned", "approved", "in_progress", "completed", "cancelled")
+CAMPAIGN_STATUSES = entity.PLANNED_WORK_STATUSES
 CAMPAIGN_TRANSITIONS = entity.PLANNED_WORK_LIFECYCLE
 TECHNIQUES = (
     "scarf_patch",

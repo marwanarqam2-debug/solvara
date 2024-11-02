@@ -21,10 +21,10 @@ from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
 from solvara.units import format_kg, ratio_bp, require_non_negative, require_positive
 
-CAVERN_STATUSES = ("draft", "active", "suspended", "retired")
+CAVERN_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 CAVERN_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 MOVE_KINDS = ("injection", "withdrawal")
-MOVE_STATUSES = ("draft", "confirmed", "locked")
+MOVE_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
 MOVE_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
 
 

@@ -23,7 +23,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.units import energy_value_cents, format_kwh, require_non_negative
 
-READING_STATUSES = ("recorded", "verified", "void")
+READING_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 READING_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "recorded": ("verified", "void"),
     "verified": (),

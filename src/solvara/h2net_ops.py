@@ -21,7 +21,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
 from solvara.units import ratio_bp, require_non_negative, require_positive
 
-READING_STATUSES = ("recorded", "verified", "void")
+READING_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 READING_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 LEAK_SOURCES = ("joint", "valve", "corrosion", "third_party", "wellhead", "unknown")
 LEAK_SEVERITIES = ("minor", "major", "critical")

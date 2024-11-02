@@ -46,7 +46,7 @@ REGIME_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "active": ("retired",),
     "retired": (),
 }
-DAILY_STATUSES = ("draft", "confirmed", "locked")
+DAILY_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
 DAILY_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
 
 _REGIME_SELECT = (

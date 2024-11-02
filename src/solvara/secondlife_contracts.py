@@ -29,7 +29,7 @@ from solvara.timeutil import parse_day, whole_months_between
 from solvara.units import require_bp, require_non_negative, require_positive
 
 CONTRACT_KINDS = ("sale", "lease")
-CONTRACT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
+CONTRACT_STATUSES = entity.DRAFT_STATUSES
 CONTRACT_TRANSITIONS = entity.DRAFT_LIFECYCLE
 WARRANTY_STATUSES = CONTRACT_STATUSES
 WARRANTY_TRANSITIONS = entity.DRAFT_LIFECYCLE

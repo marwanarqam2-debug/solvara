@@ -22,7 +22,7 @@ from solvara.timeutil import add_months, now_stamp, parse_day
 from solvara.units import escalated_cents, escalation_bp, require_non_negative
 
 CONTRACT_KINDS = ("ppa", "offtake", "lease", "service")
-CONTRACT_STATUSES = ("draft", "active", "suspended", "expired", "terminated")
+CONTRACT_STATUSES = entity.DRAFT_STATUSES
 BILLING_CYCLES = ("monthly", "quarterly", "annual")
 CYCLE_MONTHS = {"monthly": 1, "quarterly": 3, "annual": 12}
 

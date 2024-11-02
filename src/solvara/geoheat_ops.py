@@ -17,7 +17,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.units import ratio_bp, require_non_negative, require_positive
 
-REINJECTION_STATUSES = ("recorded", "verified", "void")
+REINJECTION_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 REINJECTION_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 SCALING_STATUSES = REINJECTION_STATUSES
 SCALING_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE

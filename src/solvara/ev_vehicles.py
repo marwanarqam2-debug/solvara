@@ -237,7 +237,7 @@ def record_odometer(store: Store, actor: str, code: str, *, odometer_milli_km: i
 # nameplate, verified second-person. State of health is derived,
 # never stored, and a verified reading above nameplate is refused
 # rather than clamped to 100%.
-HEALTH_STATUSES = ("recorded", "verified", "void")
+HEALTH_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 HEALTH_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "recorded": ("verified", "void"),
     "verified": (),

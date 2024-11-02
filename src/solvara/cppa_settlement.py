@@ -32,7 +32,7 @@ REC_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "cancelled": (),
     "expired": (),
 }
-SETTLEMENT_STATUSES = ("draft", "confirmed", "settled", "void")
+SETTLEMENT_STATUSES = entity.CONFIRMED_SETTLED_STATUSES
 SETTLEMENT_TRANSITIONS = entity.CONFIRMED_SETTLED_LIFECYCLE
 
 _REC_SELECT = (

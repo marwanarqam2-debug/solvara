@@ -20,7 +20,7 @@ from solvara.timeutil import now_utc, parse_day
 from solvara.units import require_non_negative, require_positive
 
 MONITORING_KINDS = ("pressure", "groundwater", "soil_gas", "temperature")
-READING_STATUSES = ("recorded", "verified", "void")
+READING_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 READING_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 
 

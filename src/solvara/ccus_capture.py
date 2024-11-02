@@ -33,10 +33,10 @@ TECHNOLOGIES = (
     "direct_air",
     "solid_sorbent",
 )
-UNIT_STATUSES = ("draft", "active", "suspended", "retired")
+UNIT_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 UNIT_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 # Planned equipment lifecycle shared with stocks, wells and routes.
-PLANNED_STATUSES: tuple[str, ...] = ("planned", "active", "maintenance", "retired")
+PLANNED_STATUSES: tuple[str, ...] = entity.PLANNED_STATUSES
 PLANNED_TRANSITIONS: dict[str, tuple[str, ...]] = entity.PLANNED_ACTIVE_LIFECYCLE
 
 _UNIT_SELECT = (

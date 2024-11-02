@@ -31,7 +31,7 @@ from solvara.units import (
 )
 
 STATION_KINDS = ("reference_cell", "paired_module", "dust_sensor", "optical")
-STATION_STATUSES = ("draft", "active", "suspended", "retired")
+STATION_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 
 STATION_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 

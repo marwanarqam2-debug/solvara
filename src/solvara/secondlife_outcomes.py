@@ -26,7 +26,7 @@ INCIDENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "closed": (),
 }
 DISPOSITION_METHODS = ("recycling", "energy_recovery", "hazardous_disposal")
-DISPOSITION_STATUSES = ("draft", "confirmed", "void")
+DISPOSITION_STATUSES = entity.CONFIRMED_VOID_STATUSES
 DISPOSITION_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "draft": ("confirmed", "void"),
     "confirmed": (),

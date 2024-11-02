@@ -28,7 +28,7 @@ from solvara.timeutil import day_or_today
 from solvara.units import format_kwh, ratio_bp, require_bp, require_positive
 
 PROCESSES = ("disassembly", "testing", "reassembly", "full")
-LINE_STATUSES = ("planned", "active", "maintenance", "retired")
+LINE_STATUSES = entity.PLANNED_STATUSES
 LINE_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
 MIN_GRADES = ("A", "B", "C", "D")
 APPLICATIONS = (

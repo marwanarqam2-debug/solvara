@@ -25,7 +25,7 @@ from solvara.units import require_bp, require_non_negative
 TRACKER_MODES = ("fixed", "single_axis", "dual_axis", "stow")
 LIGHT_STATUSES = ("draft", "active", "superseded", "cancelled")
 SOIL_METHODS = ("probe", "manual", "satellite")
-SOIL_STATUSES = ("recorded", "verified", "void")
+SOIL_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 ROTATION_STATUSES = ("planned", "active", "completed", "cancelled")
 
 LIGHT_TRANSITIONS: dict[str, tuple[str, ...]] = {

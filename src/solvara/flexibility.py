@@ -30,7 +30,7 @@ from solvara.store import Row, Store
 from solvara.units import format_kw, ratio_bp, require_bp
 
 BASELINE_METHODS = ("rolling_average", "x_of_y", "meter_before_after")
-PORTFOLIO_STATUSES = ("draft", "active", "suspended", "retired")
+PORTFOLIO_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 DIRECTIONS = ("reduce", "increase", "shift")
 
 PORTFOLIO_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
