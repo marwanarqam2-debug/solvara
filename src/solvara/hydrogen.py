@@ -20,12 +20,22 @@ Records move draft -> confirmed (second person) -> locked; only
 confirmed and locked production counts toward report totals.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from collections.abc import Callable
 
 from solvara import entity, sites
 from solvara.errors import ConflictError, ValidationError
+from solvara.hydrogen_production import (
+    PRODUCTION_STATUSES as PRODUCTION_STATUSES,
+    PRODUCTION_TRANSITIONS as PRODUCTION_TRANSITIONS,
+    add_production as add_production,
+    get_production as get_production,
+    list_production as list_production,
+    present_production as present_production,
+    production_row as production_row,
+    set_production_status as set_production_status,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import optional_day
@@ -249,16 +259,6 @@ set_electrolyser_status = entity.status_setter(
 
 # Production register, split into hydrogen_production.py;
 # re-exported so callers keep the single ``hydrogen`` surface.
-from solvara.hydrogen_production import (  # noqa: E402, I001
-    PRODUCTION_STATUSES as PRODUCTION_STATUSES,
-    PRODUCTION_TRANSITIONS as PRODUCTION_TRANSITIONS,
-    add_production as add_production,
-    get_production as get_production,
-    list_production as list_production,
-    present_production as present_production,
-    production_row as production_row,
-    set_production_status as set_production_status,
-)
 
 __all__ = [
     "PRODUCTION_STATUSES",

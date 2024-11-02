@@ -10,8 +10,7 @@ one import surface.
 
 from __future__ import annotations
 
-from solvara import entity, errors, validate
-from solvara.land import require_live_parcel, require_not_before_acquisition
+from solvara import entity, errors, land, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -105,8 +104,8 @@ def add_survey(
     notable = validate.optional_text(notable_species, "notable_species")
     note = validate.optional_text(note, "note")
     with store.transaction():
-        parcel = require_live_parcel(store, parcel_code)
-        require_not_before_acquisition(parcel, day, "survey_on", "survey_before_acquisition")
+        parcel = land.require_live_parcel(store, parcel_code)
+        land.require_not_before_acquisition(parcel, day, "survey_on", "survey_before_acquisition")
         return entity.create_row(
             store,
             actor,

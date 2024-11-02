@@ -11,8 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from solvara import entity, errors, validate
-from solvara.p2p_members import member_row
+from solvara import entity, errors, p2p_members, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today
@@ -90,7 +89,7 @@ def add_meter(
     require_positive(capacity_w, "capacity")
     note = validate.optional_text(note, "note")
     with store.transaction():
-        member = member_row(store, member_code)
+        member = p2p_members.member_row(store, member_code)
         if member["status"] == "left":
             raise errors.ConflictError(
                 f"community member {member_code} has left", code="member_left"

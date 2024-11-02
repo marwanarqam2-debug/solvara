@@ -12,9 +12,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from solvara import entity
+from solvara import entity, ev_fleet
 from solvara.errors import ConflictError, ValidationError
-from solvara.ev_fleet import live_blocker, session_aggregates
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_utc, parse_day
@@ -63,7 +62,7 @@ vehicle_row = entity.row_lookup("SELECT * FROM ev_vehicles", "ev_vehicles", "ev 
 
 
 def _vehicle_totals(store: Store, vehicle_id: object) -> Payload:
-    sessions = session_aggregates(store, "vehicle_id", vehicle_id)
+    sessions = ev_fleet.session_aggregates(store, "vehicle_id", vehicle_id)
     dispatches = entity.require_written(
         store.fetch_one(
             "SELECT COUNT(*) AS dispatches,"
@@ -182,7 +181,7 @@ def add_vehicle(
 def _set_vehicle_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
         if target in ("maintenance", "retired"):
-            blocker = live_blocker(store, "vehicle_id", row["id"])
+            blocker = ev_fleet.live_blocker(store, "vehicle_id", row["id"])
             if blocker is not None:
                 raise ConflictError(
                     f"ev vehicle {code} is pinned by live commitment {blocker}",
