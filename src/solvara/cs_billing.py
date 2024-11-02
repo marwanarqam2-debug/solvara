@@ -16,10 +16,19 @@ cents use the snapshotted rate; the fee prorates over a 30-day
 month. Net credit may be negative and is never clamped to zero.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from solvara import community_solar as cs
 from solvara import entity, errors, validate
+from solvara.cs_credits import (
+    CREDIT_STATUSES as CREDIT_STATUSES,
+    apply_credit as apply_credit,
+    credit_row as credit_row,
+    get_credit as get_credit,
+    list_credits as list_credits,
+    present_credit as present_credit,
+    void_credit as void_credit,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, now_stamp, parse_day
@@ -345,15 +354,6 @@ def set_period_status(
 
 # Bill-credit register, split into cs_credits.py; re-exported so
 # callers keep the single ``cs_billing`` import surface they already use.
-from solvara.cs_credits import (  # noqa: E402, I001
-    CREDIT_STATUSES as CREDIT_STATUSES,
-    apply_credit as apply_credit,
-    credit_row as credit_row,
-    get_credit as get_credit,
-    list_credits as list_credits,
-    present_credit as present_credit,
-    void_credit as void_credit,
-)
 
 __all__ = [
     "CREDIT_STATUSES",

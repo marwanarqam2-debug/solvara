@@ -12,9 +12,8 @@ never promised twice. Re-exported from dh_storage.
 
 from __future__ import annotations
 
+from solvara import dh_storage, entity, errors, validate
 from solvara import district_heat as dh
-from solvara import entity, errors, validate
-from solvara.dh_storage import require_active_tank
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_utc, parse_day
@@ -113,7 +112,7 @@ def add_peak(
     note = validate.optional_text(note, "note")
     with store.transaction():
         network = dh.require_active_network(store, network_code)
-        tank = require_active_tank(store, tank_code)
+        tank = dh_storage.require_active_tank(store, tank_code)
         if int(tank["network_id"]) != int(network["id"]):
             raise errors.ValidationError(
                 f"tank {tank_code} does not belong to network {network_code}",
@@ -229,7 +228,7 @@ def set_peak_status(
                     f" {row['starts_on']}..{row['ends_on']}",
                     code="executed_outside_window",
                 )
-            tank = require_active_tank(store, str(row["tank_code"]))
+            tank = dh_storage.require_active_tank(store, str(row["tank_code"]))
             if actual_wh > int(tank["stored_wh"]):
                 raise errors.ConflictError(
                     f"actual discharge {actual_wh} Wh exceeds tank {row['tank_code']}"

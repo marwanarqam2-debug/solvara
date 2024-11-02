@@ -22,6 +22,9 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.flex_contracts import contract_row
 from solvara.flex_dispatch import duration_minutes as duration_minutes
 from solvara.flex_dispatch import whole_minutes as whole_minutes
+from solvara.flex_event_dispatch import (
+    set_event_status as set_event_status,
+)
 from solvara.flexibility import DIRECTIONS, active_capacity_w
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -264,8 +267,5 @@ def add_event(
 
 # Event dispatch, split into flex_event_dispatch.py; re-exported
 # so callers keep the single ``flex_events`` surface.
-from solvara.flex_event_dispatch import (  # noqa: E402
-    set_event_status as set_event_status,
-)
 
 __all__ = ["set_event_status"]
