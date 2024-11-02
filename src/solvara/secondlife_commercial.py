@@ -13,14 +13,52 @@ claims must actually measure below the warranted floor, and
 approval is second-person.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
 from solvara.render import Payload
 from solvara.secondlife_ops import batch_row, batch_totals
+from solvara.secondlife_outcomes import (
+    DISPOSITION_METHODS as DISPOSITION_METHODS,
+    DISPOSITION_STATUSES as DISPOSITION_STATUSES,
+    DISPOSITION_TRANSITIONS as DISPOSITION_TRANSITIONS,
+    INCIDENT_KINDS as INCIDENT_KINDS,
+    INCIDENT_SEVERITIES as INCIDENT_SEVERITIES,
+    INCIDENT_STATUSES as INCIDENT_STATUSES,
+    INCIDENT_TRANSITIONS as INCIDENT_TRANSITIONS,
+    add_disposition as add_disposition,
+    add_incident as add_incident,
+    disposition_row as disposition_row,
+    get_disposition as get_disposition,
+    get_incident as get_incident,
+    incident_row as incident_row,
+    list_dispositions as list_dispositions,
+    list_incidents as list_incidents,
+    present_disposition as present_disposition,
+    set_disposition_status as set_disposition_status,
+    set_incident_status as set_incident_status,
+)
 from solvara.secondlife_packs import open_critical_incident
+from solvara.secondlife_warranty import (
+    CLAIM_KINDS as CLAIM_KINDS,
+    CLAIM_STATUSES as CLAIM_STATUSES,
+    CLAIM_TRANSITIONS as CLAIM_TRANSITIONS,
+    WARRANTY_STATUSES as WARRANTY_STATUSES,
+    WARRANTY_TRANSITIONS as WARRANTY_TRANSITIONS,
+    add_claim as add_claim,
+    add_warranty as add_warranty,
+    claim_row as claim_row,
+    get_claim as get_claim,
+    get_warranty as get_warranty,
+    list_claims as list_claims,
+    list_warranties as list_warranties,
+    present_warranty as present_warranty,
+    set_claim_status as set_claim_status,
+    set_warranty_status as set_warranty_status,
+    warranty_row as warranty_row,
+)
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day, whole_months_between
 from solvara.units import format_kwh, require_non_negative, require_positive
@@ -383,41 +421,3 @@ set_contract_status = entity.status_setter(
 # warranty seam) and are re-exported here for existing callers.
 # Incidents and dispositions live in secondlife_outcomes (split at
 # the aftercare seam) and are re-exported here for existing callers.
-from solvara.secondlife_outcomes import (  # noqa: E402, I001
-    DISPOSITION_METHODS as DISPOSITION_METHODS,
-    DISPOSITION_STATUSES as DISPOSITION_STATUSES,
-    DISPOSITION_TRANSITIONS as DISPOSITION_TRANSITIONS,
-    INCIDENT_KINDS as INCIDENT_KINDS,
-    INCIDENT_SEVERITIES as INCIDENT_SEVERITIES,
-    INCIDENT_STATUSES as INCIDENT_STATUSES,
-    INCIDENT_TRANSITIONS as INCIDENT_TRANSITIONS,
-    add_disposition as add_disposition,
-    add_incident as add_incident,
-    disposition_row as disposition_row,
-    get_disposition as get_disposition,
-    get_incident as get_incident,
-    incident_row as incident_row,
-    list_dispositions as list_dispositions,
-    list_incidents as list_incidents,
-    present_disposition as present_disposition,
-    set_disposition_status as set_disposition_status,
-    set_incident_status as set_incident_status,
-)
-from solvara.secondlife_warranty import (  # noqa: E402
-    CLAIM_KINDS as CLAIM_KINDS,
-    CLAIM_STATUSES as CLAIM_STATUSES,
-    CLAIM_TRANSITIONS as CLAIM_TRANSITIONS,
-    WARRANTY_STATUSES as WARRANTY_STATUSES,
-    WARRANTY_TRANSITIONS as WARRANTY_TRANSITIONS,
-    add_claim as add_claim,
-    add_warranty as add_warranty,
-    claim_row as claim_row,
-    get_claim as get_claim,
-    get_warranty as get_warranty,
-    list_claims as list_claims,
-    list_warranties as list_warranties,
-    present_warranty as present_warranty,
-    set_claim_status as set_claim_status,
-    set_warranty_status as set_warranty_status,
-    warranty_row as warranty_row,
-)

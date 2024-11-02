@@ -12,12 +12,33 @@ capacity test, never from its nominal rating. All capacities are
 integer watt-hours, shares basis points; nothing is clamped.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
 from solvara.render import Payload
+from solvara.secondlife_modules import (
+    MODULE_STATUSES as MODULE_STATUSES,
+    MODULE_TRANSITIONS as MODULE_TRANSITIONS,
+    add_module as add_module,
+    get_module as get_module,
+    list_modules as list_modules,
+    module_row as module_row,
+    present_module as present_module,
+    set_module_status as set_module_status,
+)
+from solvara.secondlife_tests import (
+    TEST_KINDS as TEST_KINDS,
+    TEST_STATUSES as TEST_STATUSES,
+    TEST_TRANSITIONS as TEST_TRANSITIONS,
+    add_test as add_test,
+    get_test as get_test,
+    list_tests as list_tests,
+    present_test as present_test,
+    set_test_status as set_test_status,
+    test_row as test_row,
+)
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
 from solvara.units import format_bp, format_kwh, ratio_bp, require_non_negative, require_positive
@@ -452,27 +473,6 @@ def set_grade_status(
 
 # Modules live in secondlife_modules (split at the module seam)
 # and are re-exported here for existing callers.
-from solvara.secondlife_modules import (  # noqa: E402, I001
-    MODULE_STATUSES as MODULE_STATUSES,
-    MODULE_TRANSITIONS as MODULE_TRANSITIONS,
-    add_module as add_module,
-    get_module as get_module,
-    list_modules as list_modules,
-    module_row as module_row,
-    present_module as present_module,
-    set_module_status as set_module_status,
-)
 
 # Module tests live in secondlife_tests (split at the test seam)
 # and are re-exported here for existing callers.
-from solvara.secondlife_tests import (  # noqa: E402
-    TEST_KINDS as TEST_KINDS,
-    TEST_STATUSES as TEST_STATUSES,
-    TEST_TRANSITIONS as TEST_TRANSITIONS,
-    add_test as add_test,
-    get_test as get_test,
-    list_tests as list_tests,
-    present_test as present_test,
-    set_test_status as set_test_status,
-    test_row as test_row,
-)
