@@ -41,9 +41,7 @@ LOGGER_NAME = "solvara"
 # longer correlates with the system that minted it.
 REQUEST_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 
-_request_id: contextvars.ContextVar[str] = contextvars.ContextVar(
-    "solvara_request_id", default=""
-)
+_request_id: contextvars.ContextVar[str] = contextvars.ContextVar("solvara_request_id", default="")
 
 
 def new_request_id() -> str:
