@@ -1,34 +1,116 @@
-"""Structured operational logging.
+"""Structured operational logging with request correlation.
 
 Logging is opt-in through ``SOLVARA_LOG=json`` so normal CLI output
 stays clean for piping. When enabled, every command — success,
 negative answer, or error — emits one JSON object per line to stderr
-with the command path, actor, exit status, duration, and, for errors,
-the stable error code. That is the whole contract: one line per
-command, machine-parseable, no free-text messages to scrape.
+with a timestamp, the command path, actor, exit status, duration,
+and, for errors, the stable error code. That is the whole contract:
+one line per command, machine-parseable, no free-text messages to
+scrape.
+
+Every invocation also carries a request id. A wrapper that already
+has a correlation id (a cron run id, a CI job id, an upstream trace
+id) passes it with ``--request-id`` or ``SOLVARA_REQUEST_ID`` and the
+same value comes back in the log record and in JSON error payloads,
+so one failing invocation can be found in a merged log stream
+without guessing from timestamps. When nobody supplies one, the CLI
+mints a short random id per invocation. The id is held in a context
+variable, so code running inside a command can attach the same id
+to its own structured events through :func:`log_event` without
+threading a parameter through every domain function.
 """
 
 from __future__ import annotations
 
+import contextvars
 import json
 import logging
 import os
+import re
+import secrets
 import sys
 import time
+from datetime import datetime, timezone
 
 LOGGER_NAME = "solvara"
+
+# Operator-supplied ids end up in log files and error payloads, so the
+# accepted shape is deliberately boring: no whitespace, no control
+# characters, bounded length. Anything else is refused at the CLI
+# boundary rather than silently rewritten, because a rewritten id no
+# longer correlates with the system that minted it.
+REQUEST_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+
+_request_id: contextvars.ContextVar[str] = contextvars.ContextVar(
+    "solvara_request_id", default=""
+)
+
+
+def new_request_id() -> str:
+    """Mint a fresh request id: 16 lowercase hex characters.
+
+    Random rather than sequential: invocations are independent
+    processes against a local file, so there is no counter to share,
+    and a timestamp-derived id would collide for commands started in
+    the same second by a wrapper script.
+    """
+    return secrets.token_hex(8)
+
+
+def valid_request_id(value: str) -> bool:
+    """Whether ``value`` is an acceptable operator-supplied id."""
+    return REQUEST_ID_PATTERN.fullmatch(value) is not None
+
+
+def resolve_request_id(explicit: str | None) -> str:
+    """Pick the request id for one invocation.
+
+    Precedence: an explicit ``--request-id`` wins, then the
+    ``SOLVARA_REQUEST_ID`` environment variable, then a freshly
+    minted id. An invalid supplied value raises ``ValueError`` so
+    the CLI can refuse it as unusable input (exit 2) instead of
+    logging under an id the caller will never search for.
+    """
+    candidate = explicit if explicit else os.environ.get("SOLVARA_REQUEST_ID", "")
+    if not candidate:
+        return new_request_id()
+    if not valid_request_id(candidate):
+        raise ValueError(
+            "request id must be 1-64 characters of letters, digits, '.', '_' or '-'"
+            " and start with a letter or digit"
+        )
+    return candidate
+
+
+def set_request_id(value: str) -> contextvars.Token[str]:
+    """Bind ``value`` as the current invocation's request id."""
+    return _request_id.set(value)
+
+
+def current_request_id() -> str:
+    """The bound request id, or ``""`` outside a command."""
+    return _request_id.get()
+
+
+def reset_request_id(token: contextvars.Token[str]) -> None:
+    """Restore the request id binding replaced by :func:`set_request_id`."""
+    _request_id.reset(token)
 
 
 class JsonFormatter(logging.Formatter):
     """Render a log record as one JSON object.
 
     Structured fields ride on the record as ``fields``; the formatter
-    merges them with the level and logger name so callers never build
-    JSON strings by hand.
+    merges them with the timestamp, level and logger name so callers
+    never build JSON strings by hand. The timestamp is UTC ISO-8601
+    with a ``Z`` suffix, matching the format stored in the database,
+    so log lines and audit rows sort together.
     """
 
     def format(self, record: logging.LogRecord) -> str:
+        moment = datetime.fromtimestamp(record.created, tz=timezone.utc)
         payload: dict[str, object] = {
+            "ts": moment.strftime("%Y-%m-%dT%H:%M:%S.") + f"{moment.microsecond // 1000:03d}Z",
             "level": record.levelname.lower(),
             "logger": record.name,
             "event": record.getMessage(),
@@ -41,6 +123,18 @@ class JsonFormatter(logging.Formatter):
 
 def logging_enabled() -> bool:
     return os.environ.get("SOLVARA_LOG") == "json"
+
+
+def _configured_level() -> int:
+    """Level from ``SOLVARA_LOG_LEVEL``, defaulting to INFO.
+
+    An unrecognised value falls back to INFO rather than failing the
+    command: logging is an observability aid, and a typo in its
+    configuration must not take down the operation being observed.
+    """
+    name = os.environ.get("SOLVARA_LOG_LEVEL", "info").strip().upper()
+    level = logging.getLevelName(name)
+    return level if isinstance(level, int) else logging.INFO
 
 
 def configure_logging() -> bool:
@@ -70,9 +164,41 @@ def configure_logging() -> bool:
         handler = logging.StreamHandler(sys.stderr)
         handler.setFormatter(JsonFormatter())
         logger.addHandler(handler)
-    logger.setLevel(logging.INFO)
+    logger.setLevel(_configured_level())
     logger.propagate = False
     return True
+
+
+def _level_for_status(status: int) -> int:
+    """Map the exit-code contract onto log severity.
+
+    ``0`` answered is routine (info), ``1`` is a negative or partial
+    answer an operator may want to notice (warning), and ``2`` is
+    unusable input or environment (error). A wrapper can therefore
+    alert on ``level`` alone without re-deriving the exit contract.
+    """
+    if status == 0:
+        return logging.INFO
+    if status == 1:
+        return logging.WARNING
+    return logging.ERROR
+
+
+def log_event(event: str, *, level: int = logging.INFO, **fields: object) -> None:
+    """Emit one structured event inside the current command.
+
+    The bound request id is attached automatically when present, so
+    an event emitted deep in a command correlates with the command
+    record that closes the invocation. A no-op when structured
+    logging is not enabled, like :func:`log_command`.
+    """
+    if not logging_enabled():
+        return
+    payload: dict[str, object] = dict(fields)
+    request_id = current_request_id()
+    if request_id and "request_id" not in payload:
+        payload["request_id"] = request_id
+    logging.getLogger(LOGGER_NAME).log(level, event, extra={"fields": payload})
 
 
 def log_command(
@@ -82,6 +208,7 @@ def log_command(
     started: float,
     *,
     error_code: str | None = None,
+    request_id: str | None = None,
 ) -> None:
     """Emit the one-line structured record for a finished command."""
     if not logging_enabled():
@@ -92,6 +219,11 @@ def log_command(
         "status": status,
         "duration_ms": round((time.monotonic() - started) * 1000, 3),
     }
+    bound = request_id if request_id is not None else current_request_id()
+    if bound:
+        fields["request_id"] = bound
     if error_code is not None:
         fields["error"] = error_code
-    logging.getLogger(LOGGER_NAME).info("command", extra={"fields": fields})
+    logging.getLogger(LOGGER_NAME).log(
+        _level_for_status(status), "command", extra={"fields": fields}
+    )
