@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 from solvara import cli_common as cc
-from solvara import cost_reports, costing
-from solvara.units import parse_milliunits, parse_money_cents, parse_optional_money_cents
+from solvara import cost_reports, cost_variance, costing
+from solvara.units import (
+    parse_milliunits,
+    parse_money_cents,
+    parse_optional_money_cents,
+    parse_percent_bp,
+)
 
 _COST: cc.Columns = [
     "code",
@@ -136,6 +141,29 @@ def register(sub: cc.SubParsers) -> None:
                     _A("--from", dest="from_on", **_REQ),
                     _A("--to", dest="to_on", **_REQ),
                     _A("--site"),
+                ),
+            ),
+            (
+                "variance",
+                "estimated vs actual variance by kind, contractor and site",
+                cc.report_handler(
+                    "variance",
+                    lambda a, s: cost_variance.cost_variance(
+                        s,
+                        from_on=a.from_on,
+                        to_on=a.to_on,
+                        site_code=a.site,
+                        threshold_bp=parse_percent_bp(a.threshold_percent, "threshold_percent"),
+                        top=a.top,
+                    ),
+                    negative="over_threshold",
+                ),
+                (
+                    _A("--from", dest="from_on", **_REQ),
+                    _A("--to", dest="to_on", **_REQ),
+                    _A("--site"),
+                    _A("--threshold-percent", default="10"),
+                    _A("--top", type=int, default=5),
                 ),
             ),
         ),

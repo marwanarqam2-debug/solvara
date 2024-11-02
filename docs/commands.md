@@ -2299,6 +2299,32 @@ $ solvara --db fleet.db lease expiry-report --as-of 2026-03-15 --within-days 180
   contractor are `internal_cents`. A reversed window is refused
   with `bad_period` (exit `2`), an unknown site with
   `site_not_found` (exit `1`).
+- `cost variance --from DATE --to DATE [--site SITE] [--threshold-percent PCT] [--top N]`
+  — estimated versus actual (actual plus approved) for entries
+  incurred in the window, split by kind (all five kinds, in kind
+  order), contractor (unattributed entries under a `null` contractor,
+  also totalled as `internal_estimated_cents`/`internal_actual_cents`)
+  and site; contractor and site rows order by variance descending,
+  then code. Every row carries estimated/actual/approved/unapproved
+  cents, entry counts, `variance_cents` (actual minus estimated),
+  `variance_bp` (basis points of estimate, `null` when there was no
+  estimate), estimated/actual/approved shares and its own
+  `over_threshold` flag. Void entries enter no split and appear only
+  in `void_cents`/`void_entries`. `top_overruns` lists the `--top`
+  (default `5`, `1`–`100`) work orders with the largest positive
+  variance, ties by work-order code, alongside counts of overrun,
+  underrun, on-estimate, unestimated (spent, never estimated) and
+  estimate-only work orders. A row breaches when its variance
+  exceeds `--threshold-percent` (default `10`) of its estimate —
+  exactly at the threshold does not breach — or when it spent with
+  no estimate at all; `breaches` names every breaching kind,
+  contractor and site row. The command exits `1` when the overall
+  variance breaches or any of those rows does, so an overrun masked
+  by an underrun elsewhere is still bad news, and `0` otherwise.
+  `--threshold-percent 0` therefore flags any overrun. A reversed
+  window is `bad_period`, a negative threshold `negative_value` and
+  an out-of-range `--top` `cost_top_out_of_range` (all exit `2`); an
+  unknown site is `site_not_found` (exit `1`). Read-only.
 
 Worked example, with `WO-01` on `PV-01` at `SITE-01` and `CON-01`
 registered: an estimate of ten crew-days at $50 and an actual of
@@ -2308,13 +2334,17 @@ eight.
 $ solvara --db fleet.db --actor ops.lead cost add CST-01 --work-order WO-01 --kind labour --description CrewDay --quantity 10 --unit-rate-usd 50 --incurred-on 2026-02-01 --contractor CON-01
 $ solvara --db fleet.db --actor ops.lead cost add CST-02 --work-order WO-01 --kind labour --description CrewDay --quantity 8 --unit-rate-usd 50 --incurred-on 2026-02-10 --contractor CON-01 --status actual
 $ solvara --db fleet.db cost report --from 2026-02-01 --to 2026-02-28 --site SITE-01
+$ solvara --db fleet.db cost variance --from 2026-02-01 --to 2026-02-28 --site SITE-01
 $ solvara --db fleet.db contractor performance CON-01 --as-of 2026-07-01
 ```
 
 The report reads `estimated_cents: 50000`, `actual_cents: 40000`
 (all of it `labour`, all of it `CON-01` at `share_bp: 10000`), and
 performance reports the same pair as `cost_variance_cents: -10000`
-(`cost_variance_bp: -2000`): the job came in under estimate.
+(`cost_variance_bp: -2000`): the job came in under estimate. The
+variance report reads the same pair overall and on its `labour`,
+`CON-01` and `SITE-01` rows (`variance_bp: -2000`, no breaches,
+`top_overruns` empty) and exits `0`.
 Insurance expiring on the `--as-of` day itself is not yet expired.
 - `budget add CODE --year YYYY --amount-usd USD [--site SITE]` — a
   draft annual O&M budget; no site means fleet-wide. One budget per
