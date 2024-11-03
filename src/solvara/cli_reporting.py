@@ -150,13 +150,29 @@ def _health(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str],
     lines = [
         f"status {result['status']} schema {result['schema_version']}"
         f" integrity {result['integrity']}"
+        f" tables {result['table_count']} rows {result['total_rows']}"
+        f" bytes {result['database_bytes']}"
+    ]
+    # Passing checks are noise in text mode; warnings and failures
+    # are the reason a human ran the command, so they get a line
+    # each with the detail the JSON payload carries.
+    lines += [
+        f"{check['status']} {check['name']}: {check['detail']}"
+        for check in result["checks"]
+        if check["status"] != "pass"
     ]
     return {"health": result}, lines, 0 if result["status"] == "ok" else 1
 
 
 def _metrics(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     result = transfer.metrics(store)
-    return {"metrics": result}, kv(result, [(key, key) for key in result]), 0
+    flat = {key: value for key, value in result.items() if not isinstance(value, dict)}
+    lines = kv(flat, [(key, key) for key in flat])
+    for key, value in result.items():
+        if isinstance(value, dict):
+            rendered = ", ".join(f"{name} {count}" for name, count in sorted(value.items()))
+            lines.append(f"{key}: {rendered or 'none'}")
+    return {"metrics": result}, lines, 0
 
 
 _user_add = entity_handler(
