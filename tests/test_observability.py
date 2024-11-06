@@ -81,11 +81,11 @@ def test_request_id_correlates_log_and_error_payload(
 ) -> None:
     monkeypatch.setenv("SOLVARA_LOG", "json")
     # The runner puts global options first; a request id is one.
-    status, _, text = seeded("--request-id", "cron-42", "site", "show", "NOPE-01")
+    status, _, text = seeded("--request-id", "cron-42", "site", "show", "NOPE-01", as_json=False)
     assert status == 1
-    # The JSON error payload on stderr carries the same id as the log.
-    assert '"request_id": "cron-42"' in text
-    assert '"error": "site_not_found"' in text
+    # The text error carries the same id as the structured log line.
+    assert "error [site_not_found]" in text
+    assert "(request_id cron-42)" in text
     records = [json.loads(line) for line in text.splitlines() if line.startswith("{")]
     failure = [r for r in records if r["command"] == "site show"][-1]
     assert failure["request_id"] == "cron-42"
@@ -115,9 +115,9 @@ def test_invalid_request_id_refused_before_command(
     seeded: Runner, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("SOLVARA_LOG", "json")
-    status, _, text = seeded("--request-id", "bad id!", "site", "list")
+    status, _, text = seeded("--request-id", "bad id!", "site", "list", as_json=False)
     assert status == 2
-    assert '"error": "bad_request_id"' in text
+    assert "error [bad_request_id]" in text
     records = [json.loads(line) for line in text.splitlines() if line.startswith("{")]
     assert records[-1]["level"] == "error"
     assert records[-1]["error"] == "bad_request_id"

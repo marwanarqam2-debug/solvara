@@ -21,7 +21,13 @@ def emit_error(payload: Payload, *, as_json: bool) -> None:
     if as_json:
         sys.stderr.write(json.dumps(payload, indent=2, sort_keys=True) + "\n")
     else:
-        sys.stderr.write(f"error [{payload['error']}]: {payload['message']}\n")
+        line = f"error [{payload['error']}]: {payload['message']}"
+        if payload.get("request_id"):
+            # Same correlation id as the structured log line, so a
+            # human reading terminal output can find the invocation
+            # in a merged log stream without re-running with --json.
+            line += f" (request_id {payload['request_id']})"
+        sys.stderr.write(line + "\n")
 
 
 # A column is either a bare key (heading equals the key) or a
