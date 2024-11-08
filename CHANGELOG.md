@@ -11,6 +11,17 @@ Keep a Changelog; versions follow semantic versioning.
   priority with per-site/asset rollups and estimated cost
   exposure, exiting 1 on work older than ``--max-age-days``.
 
+## [1.48.0] - 2023-12-25
+
+### Added
+
+- ``battery adherence``: dispatch-plan adherence with planned
+  versus actual stored-energy variance.
+- ``weather impact``: generation by weather band with
+  capacity-factor reporting.
+- ``cost variance``: estimated versus actual cost variance by
+  kind, contractor and site.
+
 ## [1.47.0] - 2023-12-25
 
 ### Added
