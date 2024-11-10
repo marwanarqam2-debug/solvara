@@ -194,3 +194,38 @@ def test_metrics_depth(seeded: Runner) -> None:
     assert metrics["database_bytes"] > 0
     assert metrics["schema_version"] > 0
     assert metrics["total_rows"] > 0
+
+
+def test_health_strict_promotes_warnings(seeded: Runner) -> None:
+    # The seeded fleet is healthy with no warnings, so strict passes.
+    status, payload, _ = seeded("health", "--strict")
+    assert status == 0
+    assert payload["health"]["warnings"] == []  # type: ignore[index]
+
+
+def test_metrics_prometheus_exposition(seeded: Runner) -> None:
+    status, _, text = seeded("metrics", "--prometheus", as_json=False)
+    assert status == 0
+    assert "# TYPE solvara_sites_operating gauge" in text
+    assert "solvara_sites_operating 1" in text
+    assert 'solvara_assets{status="operating"} 2' in text
+    assert "solvara_operating_rated_w 750000" in text
+
+
+def test_prometheus_text_skips_non_numeric() -> None:
+    from solvara.ops_health import prometheus_text
+
+    text = prometheus_text(
+        {"open_faults": 2, "note": "hi", "sites_by_status": {"operating": 1, "planned": 0}}
+    )
+    assert "solvara_open_faults 2" in text
+    assert "note" not in text
+    assert 'solvara_sites{status="planned"} 0' in text
+    assert text.endswith("\n")
+
+
+def test_error_payload_carries_request_id(seeded: Runner) -> None:
+    status, payload, _ = seeded("--request-id", "req-9", "site", "show", "NOPE-01")
+    assert status == 1
+    assert payload["request_id"] == "req-9"  # type: ignore[index]
+    assert payload["error"] == "site_not_found"  # type: ignore[index]
