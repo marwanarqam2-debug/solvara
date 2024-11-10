@@ -246,3 +246,31 @@ def metrics(store: Store) -> Payload:
         "table_count": len(counts),
         "total_rows": sum(counts.values()),
     }
+
+
+def prometheus_text(metrics_payload: Payload) -> str:
+    """Render metrics as Prometheus text exposition format.
+
+    Flat numeric counters become ``solvara_<name>`` gauges; the
+    ``*_by_status`` groupings become one series per status with a
+    ``status`` label. A wrapper can therefore scrape
+    ``solvara metrics --prometheus`` from a textfile collector or a
+    tiny HTTP shim without parsing JSON, while the JSON payload
+    remains the richer contract. Non-numeric values are skipped
+    rather than coerced: a gauge that silently reads zero is worse
+    than a missing series an alert can notice.
+    """
+    lines: list[str] = []
+    for key in sorted(metrics_payload):
+        value = metrics_payload[key]
+        if isinstance(value, dict):
+            base = key.removesuffix("_by_status")
+            lines.append(f"# TYPE solvara_{base} gauge")
+            for status in sorted(value):
+                count = value[status]
+                if isinstance(count, int):
+                    lines.append(f'solvara_{base}{{status="{status}"}} {count}')
+        elif isinstance(value, int) and not isinstance(value, bool):
+            lines.append(f"# TYPE solvara_{key} gauge")
+            lines.append(f"solvara_{key} {value}")
+    return "\n".join(lines) + "\n"

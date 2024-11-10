@@ -6,7 +6,7 @@ import argparse
 from pathlib import Path
 from typing import Any
 
-from solvara import access, reconciliation, reporting, transfer
+from solvara import access, ops_health, reconciliation, reporting, transfer
 from solvara.cli_common import (
     CODE_ARG,
     FROM_ARG,
@@ -161,11 +161,18 @@ def _health(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str],
         for check in result["checks"]
         if check["status"] != "pass"
     ]
-    return {"health": result}, lines, 0 if result["status"] == "ok" else 1
+    degraded = result["status"] != "ok"
+    # --strict promotes warnings (freelist bloat, empty audit trail,
+    # non-durable journal) to a failing exit for cron wrappers that
+    # would rather hear about them than not; the payload is the same.
+    strict = bool(getattr(args, "strict", False)) and bool(result["warnings"])
+    return {"health": result}, lines, 1 if degraded or strict else 0
 
 
 def _metrics(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     result = transfer.metrics(store)
+    if getattr(args, "prometheus", False):
+        return {"metrics": result}, ops_health.prometheus_text(result).splitlines(), 0
     flat = {key: value for key, value in result.items() if not isinstance(value, dict)}
     lines = kv(flat, [(key, key) for key in flat])
     for key, value in result.items():
@@ -243,8 +250,20 @@ def register(sub: Any) -> None:
             arg("--force", action="store_true"),
         ),
     )
-    single_command(sub, "health", "database health", _health, ())
-    single_command(sub, "metrics", "operational metrics", _metrics, ())
+    single_command(
+        sub,
+        "health",
+        "database health",
+        _health,
+        (arg("--strict", action="store_true", help="exit 1 on warnings too"),),
+    )
+    single_command(
+        sub,
+        "metrics",
+        "operational metrics",
+        _metrics,
+        (arg("--prometheus", action="store_true", help="Prometheus text exposition"),),
+    )
     command_group(
         sub,
         "user",
