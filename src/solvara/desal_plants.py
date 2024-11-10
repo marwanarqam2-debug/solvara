@@ -287,6 +287,7 @@ from solvara.desal_gear import (  # noqa: E402,F401
     list_intakes,
     list_outfalls,
     outfall_row,
+    require_live_outfall,
     set_intake_status,
     set_outfall_status,
 )
