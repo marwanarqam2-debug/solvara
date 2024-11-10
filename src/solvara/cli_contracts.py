@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from solvara import billing, contract_horizon, contracts
+from solvara import billing, contract_horizon, contracts, sla_attainment
 from solvara import cli_common as cc
 from solvara import cli_fields as cf
 from solvara.render import Payload, table
@@ -141,6 +141,70 @@ def _horizon(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str]
     return {"contract_horizon": report}, lines, 0 if report["compliant"] else 1
 
 
+def _sla(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    report = sla_attainment.sla_report(
+        store, from_on=args.from_on, to_on=args.to_on, site_code=args.site
+    )
+    response = report["response"]
+    scope = report["site"] or "fleet"
+    lines = [
+        f"{scope} SLA attainment {report['from']}..{report['to']}:"
+        f" {report['contracts_in_scope']} contracts"
+        f" ({report['breached_contracts']} breached),"
+        f" {report['guarantees_evaluated']} guarantees"
+        f" ({report['breached_guarantees']} breached,"
+        f" {report['unmeasurable_guarantees']} unmeasurable),"
+        f" credit exposure {report['credit_exposure_cents']} cents,"
+        f" ack {response['ack_on_time']}/{response['ack_evaluated']},"
+        f" resolve {response['resolve_on_time']}/{response['resolve_evaluated']},"
+        f" {report['breach_count']} breaches"
+    ]
+    lines += table(
+        list(report["contracts"]),
+        [
+            "contract",
+            "site",
+            "kind",
+            "status",
+            ("overlap_days", "overlap d"),
+            ("guarantee_count", "guarantees"),
+            ("breached_guarantees", "breached"),
+            ("worst_shortfall_bp", "worst shortfall bp"),
+            ("credit_exposure_cents", "credit cents"),
+            "compliant",
+        ],
+    )
+    lines += table(
+        list(report["sites"]),
+        [
+            "site",
+            "contracts",
+            ("breached_contracts", "breached contracts"),
+            "guarantees",
+            ("breached_guarantees", "breached guarantees"),
+            ("credit_exposure_cents", "credit cents"),
+            "compliant",
+        ],
+    )
+    for breach in report["breaches"]:
+        if breach["type"] == "availability":
+            lines.append(
+                f"availability breach {breach['guarantee']} at {breach['site']}"
+                f" ({breach['contractor']}): measured {breach['measured_bp']} bp"
+                f" vs {breach['guaranteed_bp']} bp guaranteed,"
+                f" shortfall {breach['shortfall_bp']} bp,"
+                f" credit {breach['credit_cents']} cents"
+            )
+        else:
+            lines.append(
+                f"{breach['type']} breach {breach['complaint']} at {breach['site']}"
+                f" ({breach['severity']}): due {breach['due_on']},"
+                f" actual {breach['actual_on'] or 'none in window'},"
+                f" {breach['days_late']}d late"
+            )
+    return {"contract_sla": report}, lines, 0 if report["compliant"] else 1
+
+
 def _aging(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     report = billing.aging_report(store, as_of=parse_day(args.as_of, "as_of"))
     lines = [
@@ -249,6 +313,17 @@ def register(sub: Any) -> None:
                     ),
                     cc.arg("--site"),
                     cc.arg("--kind", choices=contracts.CONTRACT_KINDS),
+                ),
+            ),
+            (
+                "sla",
+                "SLA attainment vs availability guarantees and complaint"
+                " response deadlines (exit 1 on any breach)",
+                _sla,
+                (
+                    cc.arg("--from", dest="from_on", required=True, help="window start DATE"),
+                    cc.arg("--to", dest="to_on", required=True, help="window end DATE (exclusive)"),
+                    cc.arg("--site"),
                 ),
             ),
         ),

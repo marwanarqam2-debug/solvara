@@ -722,6 +722,35 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
   expiring within `--warn-days` (default 90) without covering
   evidence; `--within-days` (default 365) bounds the expiring list.
   An unknown `--site` is an error, not an empty report.
+- `contract sla --from DATE --to DATE [--site SITE]` — read-only SLA
+  attainment over the half-open window `[from, to)`. Contracts carry
+  no SLA terms, so the report joins the commitments at each
+  contract's site: availability guarantees (guaranteed percent with
+  LD rate/cap) and complaint response deadlines (acknowledge in 2
+  days, resolve in 7/14/30 days by severity). In scope are contracts
+  overlapping the window that are active, suspended or expired;
+  overlapping drafts and terminated contracts are counted as
+  excluded. Availability is measured guarantee-grade
+  (capacity-weighted, overlapping unplanned outages unioned, planned
+  outages reported but never charged) over guarantee period ∩ window
+  ∩ contract overlap, so a window slicing a guarantee period measures
+  that slice and flags it partial; a site with no installed capacity
+  is unmeasurable, not a breach. Credits exposure is the LD formula
+  (shortfall bp × rate, capped) on the measured slice — for a settled
+  guarantee measured over its full period it reproduces the settled
+  LD. Response is judged as of the window end: action on/after `--to`
+  had not happened in the window, so a deadline before `--to` with no
+  in-window action breaches, while a deadline on/after `--to` is
+  pending; rejected complaints are counted but excluded from response
+  denominators. A guarantee or complaint at a site with several
+  in-scope contracts is attributed to each (flagged shared); site and
+  fleet rollups deduplicate — a shared guarantee is measured once
+  over the union of its contract overlaps — so rollup credits never
+  double-count. Per-contract rows carry overlap days, worst
+  shortfall, attributed credit exposure and its share of the
+  annualised fixed fee, plus ack/resolve attainment; breaches list
+  availability first (by credit), then response (by days late).
+  Exits `1` on any breach. An unknown `--site` is an error.
 - `billing generate CONTRACT [--prefix PREFIX]` — creates missing
   billing periods anchored on the contract start day (Jan 31 monthly
   gives Feb 28, then Mar 31); idempotent, existing periods are kept.
