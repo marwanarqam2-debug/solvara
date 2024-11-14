@@ -67,6 +67,46 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   `--warn-bp` (default 1000 bp, i.e. 10%; exactly at the band passes);
   a pipeline that would exceed the limit is listed but exits `0`.
   An unknown `--site` is an error, never an empty report.
+- `site balance --from DATE --to DATE [--site CODE]
+  [--max-residual-bp BP] [--top N]` — read-only energy-balance closure
+  per site over meter intervals ending in `(from, to]` (dates are
+  midnight UTC; full instants with offsets also work), so readings
+  taken exactly on both bounds measure exactly the window. Per site:
+  generated, exported, imported, battery charge and discharge Wh/kWh
+  summed over every meter of each kind (multipliers applied; retired
+  meters' history still counts), sources (generated + imported +
+  discharge), metered sinks (exported + charge), and the closure
+  residual `sources - sinks` in Wh and bp of sources. The residual is
+  the energy no meter accounts for — auxiliary consumption plus
+  losses combined. No auxiliary meter kind exists in the schema, so
+  the two are never split or invented: `auxiliary_wh` and `losses_wh`
+  are always `null` and the residual is reported whole as
+  `unaccounted_wh`. Curtailed energy never entered the site, so it is
+  a memo estimate only (the `curtailment loss` upper bound, overlaps
+  swept at the binding ceiling) beside `potential_wh` (generated +
+  curtailed) and its bp share; it never enters the closure. A site
+  with no generation or no export interval in the window, or with a
+  negative non-reset interval (excluded, never netted), has no honest
+  residual: it is `complete: false` with `residual_wh: null`, listed
+  in `incomplete_sites`, and excluded from the rollup residual (flow
+  totals still include it). Estimated, reset or window-spanning
+  intervals count whole and mark the site `partial`. Sites rank by
+  absolute residual bp, worst first (`--top` of them in
+  `worst_sites`, default 5), incomplete sites last; the rollup nets
+  the residual over complete sites only, with per-kind fleet totals
+  in `by_kind`. Exits `1` when any complete site's absolute residual
+  bp is strictly above `--max-residual-bp` (default 500, i.e. 5%;
+  exactly at the threshold passes; a nonzero residual on zero sources
+  has no bp and always breaches). Incomplete and partial sites warn
+  at `0`. An unknown `--site` is an error, never an empty report.
+
+  Example: a hybrid site generating 1000 kWh in February, exporting
+  900, importing 50, charging 100 and discharging 80 has sources of
+  1130 kWh and sinks of 1000 kWh, so
+  `solvara --db fleet.db site balance --from 2026-02-01 --to 2026-03-01 --site SITE-01`
+  reports `residual_wh: 130000` (`residual_bp: 1150`, 11.50% of
+  sources — auxiliary consumption and losses together) and exits `1`
+  at the default threshold; `--max-residual-bp 1150` passes exactly.
 
 ## Assets
 
