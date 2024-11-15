@@ -314,7 +314,7 @@ def restore(source: Path, target: Path, *, force: bool = False) -> Payload:
 
 
 def _pragma(store: Store, name: str) -> object:
-    row = store.fetch_one(f"PRAGMA {name}")
+    row = store.fetch_one(sqlident.pragma_sql(name))
     return next(iter(row.values())) if row else None
 
 

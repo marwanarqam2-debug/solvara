@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from solvara import entity
+from solvara import entity, sqlident
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import require_open_site
@@ -71,34 +71,36 @@ def live_blocker(store: Store, column: str, row_id: object) -> str | None:
     ``column`` is a call-site literal naming the foreign key shared by
     both child tables; anything else is refused before it reaches SQL.
     """
-    if column not in ("charger_id", "vehicle_id"):
-        raise ValidationError(f"unknown commitment column: {column}", code="unknown_column")
     found = store.fetch_one(
-        f"SELECT code FROM charging_sessions WHERE {column} = ?"  # noqa: S608
-        " AND status = 'active'"
-        f" UNION ALL SELECT code FROM v2g_dispatches WHERE {column} = ?"
-        " AND status IN ('scheduled','dispatched') ORDER BY code LIMIT 1",
-        (row_id, row_id),
+        sqlident.first_code_union_sql(
+            (
+                ("charging_sessions", column, ("active",)),
+                ("v2g_dispatches", column, ("scheduled", "dispatched")),
+            ),
+            allowed_fk=("charger_id", "vehicle_id"),
+        ),
+        (row_id, "active", row_id, "scheduled", "dispatched"),
     )
     return str(found["code"]) if found is not None else None
 
 
 def session_aggregates(store: Store, column: str, row_id: object) -> Row:
     """Counted-session aggregates for one charger or vehicle."""
-    if column not in ("charger_id", "vehicle_id"):
-        raise ValidationError(f"unknown totals column: {column}", code="unknown_column")
     return entity.require_written(
         store.fetch_one(
-            "SELECT COUNT(*) AS sessions,"  # noqa: S608
-            " COALESCE(SUM(CASE WHEN status IN ('completed','interrupted')"
-            "   THEN energy_delivered_wh ELSE 0 END), 0) AS delivered_wh,"
-            " COALESCE(SUM(CASE WHEN status IN ('completed','interrupted')"
-            "   THEN energy_exported_wh ELSE 0 END), 0) AS exported_wh,"
-            " COALESCE(SUM(CASE WHEN status IN ('completed','interrupted')"
-            "   THEN cost_milli_cents ELSE 0 END), 0) AS cost_milli_cents,"
-            " COALESCE(SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END), 0)"
-            "   AS active_sessions"
-            f" FROM charging_sessions WHERE {column} = ?",
+            sqlident.where_column_sql(
+                "SELECT COUNT(*) AS sessions,"
+                " COALESCE(SUM(CASE WHEN status IN ('completed','interrupted')"
+                "   THEN energy_delivered_wh ELSE 0 END), 0) AS delivered_wh,"
+                " COALESCE(SUM(CASE WHEN status IN ('completed','interrupted')"
+                "   THEN energy_exported_wh ELSE 0 END), 0) AS exported_wh,"
+                " COALESCE(SUM(CASE WHEN status IN ('completed','interrupted')"
+                "   THEN cost_milli_cents ELSE 0 END), 0) AS cost_milli_cents,"
+                " COALESCE(SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END), 0)"
+                "   AS active_sessions FROM charging_sessions",
+                column,
+                ("charger_id", "vehicle_id"),
+            ),
             (row_id,),
         )
     )

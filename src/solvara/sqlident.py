@@ -348,3 +348,16 @@ def where_column_sql(select: str, column: str, allowed_columns: Iterable[str]) -
     """Caller-literal SELECT plus ``WHERE <allowlisted column> = ?``."""
     _literal_fragment(select, "select")
     return f"{select} WHERE {require_column(column, allowed_columns)} = ?"
+
+
+def in_list_sql(prefix: str, count: int, tail: str = "") -> str:
+    """Caller-literal prefix ending in a column, plus ``IN (?, ...)``.
+
+    For predicates like ``direction IN (...)`` inside an otherwise
+    fixed statement: the fragments are literals in the calling
+    module, refused if they carry statement breaks, and the values
+    themselves stay bound parameters.
+    """
+    _literal_fragment(prefix, "select")
+    _literal_fragment(tail, "tail")
+    return f"{prefix} IN ({placeholders(count)}){tail}"

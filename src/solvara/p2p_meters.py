@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from solvara import entity, errors, validate
+from solvara import entity, errors, sqlident, validate
 from solvara.p2p_members import member_row
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -144,11 +144,13 @@ def _meter_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
                 if row["direction"] == "bidirectional"
                 else (str(row["direction"]), "bidirectional")
             )
-            placeholders = ", ".join("?" for _ in directions)
             clash = store.fetch_one(
-                "SELECT code FROM p2p_member_meters WHERE member_id = ?"  # noqa: S608
-                f" AND status = 'active' AND direction IN ({placeholders})"
-                " AND id != ? ORDER BY code LIMIT 1",
+                sqlident.in_list_sql(
+                    "SELECT code FROM p2p_member_meters WHERE member_id = ?"
+                    " AND status = 'active' AND direction",
+                    len(directions),
+                    " AND id != ? ORDER BY code LIMIT 1",
+                ),
                 (row["member_id"], *directions, row["id"]),
             )
             if clash is not None:
@@ -160,11 +162,13 @@ def _meter_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
         if target in ("maintenance", "retired"):
             side = {"export": "sell", "import": "buy"}.get(str(row["direction"]))
             sides = (side,) if side else ("sell", "buy")
-            placeholders = ", ".join("?" for _ in sides)
             found = store.fetch_one(
-                "SELECT code FROM p2p_orders WHERE member_id = ?"  # noqa: S608
-                f" AND status = 'open' AND side IN ({placeholders})"
-                " ORDER BY code LIMIT 1",
+                sqlident.in_list_sql(
+                    "SELECT code FROM p2p_orders WHERE member_id = ?"
+                    " AND status = 'open' AND side",
+                    len(sides),
+                    " ORDER BY code LIMIT 1",
+                ),
                 (row["member_id"], *sides),
             )
             if found is not None:
