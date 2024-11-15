@@ -94,7 +94,13 @@ from solvara import (
 from solvara.access import authorize
 from solvara.cli_mutating import ADMIN_ONLY, MUTATING
 from solvara.errors import SolvaraError
-from solvara.observability import configure_logging, log_command
+from solvara.observability import (
+    configure_logging,
+    log_command,
+    reset_request_id,
+    resolve_request_id,
+    set_request_id,
+)
 from solvara.render import Payload, emit, emit_error
 from solvara.store import Store
 
@@ -190,6 +196,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--db", default=os.environ.get("SOLVARA_DB", "solvara.db"))
     parser.add_argument("--actor", default=os.environ.get("SOLVARA_ACTOR", ""))
     parser.add_argument("--json", action="store_true", help="emit JSON instead of text")
+    parser.add_argument(
+        "--request-id",
+        default="",
+        help="correlation id for structured logs and error payloads"
+        " (or SOLVARA_REQUEST_ID; minted per invocation when omitted)",
+    )
     parser.add_argument("--version", action="version", version=f"solvara {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
     for register in REGISTRARS:
@@ -241,6 +253,26 @@ def main(argv: list[str] | None = None) -> int:
     started = time.monotonic()
     configure_logging()
     try:
+        request_id = resolve_request_id(str(args.request_id or ""))
+    except ValueError as exc:
+        # A supplied id that cannot be logged verbatim is unusable
+        # input (exit 2); minting a substitute would silently break
+        # the caller's correlation, so refuse before opening the db.
+        log_command(
+            command_path(args), str(args.actor or ""), 2, started, error_code="bad_request_id"
+        )
+        emit_error({"error": "bad_request_id", "message": str(exc)}, as_json=bool(args.json))
+        return 2
+    token = set_request_id(request_id)
+    try:
+        return _run(args, handler, started, request_id)
+    finally:
+        reset_request_id(token)
+
+
+def _run(args: argparse.Namespace, handler: Handler, started: float, request_id: str) -> int:
+    """Execute one parsed command under its bound request id."""
+    try:
         with Store(Path(args.db)) as store:
             store.migrate()
             path = command_path(args)
@@ -259,7 +291,7 @@ def main(argv: list[str] | None = None) -> int:
             started,
             error_code=exc.code,
         )
-        emit_error(exc.payload(), as_json=bool(args.json))
+        emit_error({**exc.payload(), "request_id": request_id}, as_json=bool(args.json))
         return exc.exit_status
     except sqlite3.Error as exc:
         log_command(
@@ -269,7 +301,10 @@ def main(argv: list[str] | None = None) -> int:
             started,
             error_code="database_error",
         )
-        emit_error({"error": "database_error", "message": str(exc)}, as_json=bool(args.json))
+        emit_error(
+            {"error": "database_error", "message": str(exc), "request_id": request_id},
+            as_json=bool(args.json),
+        )
         return 2
     log_command(command_path(args), str(args.actor or ""), status, started)
     emit(payload, lines, as_json=bool(args.json))

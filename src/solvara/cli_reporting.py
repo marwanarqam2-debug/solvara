@@ -6,7 +6,7 @@ import argparse
 from pathlib import Path
 from typing import Any
 
-from solvara import access, reconciliation, reporting, transfer
+from solvara import access, ops_health, reconciliation, reporting, transfer
 from solvara.cli_common import (
     CODE_ARG,
     FROM_ARG,
@@ -146,17 +146,40 @@ def _verify(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str],
 
 
 def _health(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    result = transfer.health(store)
+    result = ops_health.health(store)
     lines = [
         f"status {result['status']} schema {result['schema_version']}"
         f" integrity {result['integrity']}"
+        f" tables {result['table_count']} rows {result['total_rows']}"
+        f" bytes {result['database_bytes']}"
     ]
-    return {"health": result}, lines, 0 if result["status"] == "ok" else 1
+    # Passing checks are noise in text mode; warnings and failures
+    # are the reason a human ran the command, so they get a line
+    # each with the detail the JSON payload carries.
+    lines += [
+        f"{check['status']} {check['name']}: {check['detail']}"
+        for check in result["checks"]
+        if check["status"] != "pass"
+    ]
+    degraded = result["status"] != "ok"
+    # --strict promotes warnings (freelist bloat, empty audit trail,
+    # non-durable journal) to a failing exit for cron wrappers that
+    # would rather hear about them than not; the payload is the same.
+    strict = bool(getattr(args, "strict", False)) and bool(result["warnings"])
+    return {"health": result}, lines, 1 if degraded or strict else 0
 
 
 def _metrics(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    result = transfer.metrics(store)
-    return {"metrics": result}, kv(result, [(key, key) for key in result]), 0
+    result = ops_health.metrics(store)
+    if getattr(args, "prometheus", False):
+        return {"metrics": result}, ops_health.prometheus_text(result).splitlines(), 0
+    flat = {key: value for key, value in result.items() if not isinstance(value, dict)}
+    lines = kv(flat, [(key, key) for key in flat])
+    for key, value in result.items():
+        if isinstance(value, dict):
+            rendered = ", ".join(f"{name} {count}" for name, count in sorted(value.items()))
+            lines.append(f"{key}: {rendered or 'none'}")
+    return {"metrics": result}, lines, 0
 
 
 _user_add = entity_handler(
@@ -227,8 +250,20 @@ def register(sub: Any) -> None:
             arg("--force", action="store_true"),
         ),
     )
-    single_command(sub, "health", "database health", _health, ())
-    single_command(sub, "metrics", "operational metrics", _metrics, ())
+    single_command(
+        sub,
+        "health",
+        "database health",
+        _health,
+        (arg("--strict", action="store_true", help="exit 1 on warnings too"),),
+    )
+    single_command(
+        sub,
+        "metrics",
+        "operational metrics",
+        _metrics,
+        (arg("--prometheus", action="store_true", help="Prometheus text exposition"),),
+    )
     command_group(
         sub,
         "user",
