@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from solvara import entity, errors, sites, validate
+from solvara import entity, errors, sites, sqlident, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today
@@ -242,9 +242,10 @@ def set_plant_status(
                 ("des_energy_links", "energy link"),
             ):
                 found = store.fetch_one(
-                    f"SELECT code FROM {table} WHERE plant_id = ?"  # noqa: S608
-                    " AND status != 'retired' ORDER BY code LIMIT 1",
-                    (row["id"],),
+                    sqlident.first_child_code_sql(
+                        table, "plant_id", ("retired",), negate_status=True
+                    ),
+                    (row["id"], "retired"),
                 )
                 if found is not None:
                     raise errors.ConflictError(

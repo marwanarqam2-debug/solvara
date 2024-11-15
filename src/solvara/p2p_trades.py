@@ -15,7 +15,7 @@ off the trade in p2p_settlement.
 
 from __future__ import annotations
 
-from solvara import entity, errors, validate
+from solvara import entity, errors, sqlident, validate
 from solvara.p2p_communities import require_active_community
 from solvara.p2p_orders import filled_wh
 from solvara.render import Payload
@@ -292,8 +292,7 @@ def set_trade_status(
                 ("p2p_disputes", "dispute"),
             ):
                 found = store.fetch_one(
-                    f"SELECT code FROM {table} WHERE trade_id = ?"  # noqa: S608
-                    " ORDER BY code LIMIT 1",
+                    sqlident.first_child_code_sql(table, "trade_id"),
                     (row["id"],),
                 )
                 if found is not None:

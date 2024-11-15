@@ -13,7 +13,7 @@ open, rather than swept away by the plan.
 
 from __future__ import annotations
 
-from solvara import entity, validate
+from solvara import entity, sqlident, validate
 from solvara.assets import get_asset_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -24,12 +24,13 @@ STEPS = ("isolate", "make_safe", "remove", "dispose_or_recycle", "restore_site")
 PLAN_STATUSES = ("in_progress", "completed", "cancelled")
 
 # Open items that block starting a plan: (table, status clause, label).
-_BLOCKERS = (
-    ("permits", "status = 'active'", "active safety permit"),
-    ("work_orders", "status IN ('open', 'in_progress', 'on_hold')", "open work order"),
-    ("faults", "status IN ('open', 'acknowledged')", "unresolved fault"),
-    ("outages", "ends_at IS NULL", "open outage"),
-    ("dispatch_plans", "status = 'scheduled'", "scheduled dispatch plan"),
+# (table, live statuses, label); outages block while open-ended.
+_BLOCKERS: tuple[tuple[str, tuple[str, ...], str], ...] = (
+    ("permits", ("active",), "active safety permit"),
+    ("work_orders", ("open", "in_progress", "on_hold"), "open work order"),
+    ("faults", ("open", "acknowledged"), "unresolved fault"),
+    ("outages", (), "open outage"),
+    ("dispatch_plans", ("scheduled",), "scheduled dispatch plan"),
 )
 
 _SPEC: entity.Spec = (
@@ -88,10 +89,15 @@ def start_plan(store: Store, actor: str, *, code: str, asset_code: str, reason: 
                 f"asset {asset_code} already has decommission plan {existing['code']}",
                 code="decommission_in_progress",
             )
-        for table, clause, label in _BLOCKERS:
+        for table, statuses, label in _BLOCKERS:
             blocker = store.fetch_one(
-                f"SELECT code FROM {table} WHERE asset_id = ? AND {clause} LIMIT 1",  # noqa: S608
-                (asset["id"],),
+                sqlident.first_child_code_sql(
+                    table,
+                    "asset_id",
+                    statuses,
+                    null_column="ends_at" if table == "outages" else None,
+                ),
+                (asset["id"], *statuses),
             )
             if blocker is not None:
                 raise ConflictError(
