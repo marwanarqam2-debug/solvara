@@ -178,16 +178,173 @@ def grouped_count_sql(table: str, dimension: str, allowed_dimensions: Iterable[s
 def first_child_code_sql(
     table: str,
     fk_column: str,
-    statuses: Sequence[str],
+    statuses: Sequence[str] = (),
     *,
     status_column: str = "status",
     allowed_fk: Iterable[str] | None = None,
+    allowed_tables: Iterable[str] | None = None,
+    negate_status: bool = False,
+    null_column: str | None = None,
+    equals: Sequence[str] = (),
 ) -> str:
-    """First child code for a parent id in one of ``statuses``."""
-    placeholders = ", ".join("?" for _ in statuses)
+    """First child code for a parent id, optionally status-filtered.
+
+    Parameters are (parent id, *equals values, *statuses). With no
+    ``statuses`` the status predicate is omitted; ``negate_status``
+    turns it into NOT IN (open = not yet in a terminal state);
+    ``null_column`` adds ``<column> IS NULL`` (open-ended rows);
+    ``equals`` names extra columns bound to equality parameters.
+    Every identifier is validated here; statuses and values are
+    always bound, never interpolated as literals.
+    """
+    clauses = [f"{require_column(fk_column, allowed_fk)} = ?"]
+    clauses.extend(f"{require_column(column)} = ?" for column in equals)
+    if statuses:
+        marks = ", ".join("?" for _ in statuses)
+        verb = "NOT IN" if negate_status else "IN"
+        clauses.append(f"{require_column(status_column)} {verb} ({marks})")
+    if null_column is not None:
+        clauses.append(f"{require_column(null_column)} IS NULL")
     return (
-        f"SELECT code FROM {require_table(table)}"  # noqa: S608 - identifiers validated by this module
-        f" WHERE {require_column(fk_column, allowed_fk)} = ?"
-        f" AND {require_column(status_column)} IN ({placeholders})"
-        " ORDER BY code LIMIT 1"
+        f"SELECT code FROM {require_table(table, allowed_tables)}"  # noqa: S608 - identifiers validated by this module
+        f" WHERE {' AND '.join(clauses)} ORDER BY code LIMIT 1"
     )
+
+
+def placeholders(count: int) -> str:
+    """Bound-parameter placeholders for an IN list of ``count`` values.
+
+    The count is the only thing interpolated, and it is rendered as
+    that many ``?`` marks, never as a number, so no caller value can
+    reach the statement text through an IN list.
+    """
+    if count < 1:
+        raise ValidationError("empty IN list", code="unknown_column")
+    return ", ".join("?" for _ in range(count))
+
+
+_PRAGMAS = frozenset({"integrity_check", "foreign_key_check", "user_version", "page_count"})
+
+
+def pragma_sql(name: str) -> str:
+    """PRAGMA read for one allowlisted pragma name."""
+    if name not in _PRAGMAS:
+        raise ValidationError(f"unknown pragma: {name}", code="unknown_table")
+    return f"PRAGMA {name}"
+
+
+def user_version_sql(version: int) -> str:
+    """PRAGMA user_version write; the version must be a plain int.
+
+    SQLite cannot bind a pragma value, so the integer is range-checked
+    and rendered in decimal here, the one place that may do so.
+    """
+    if isinstance(version, bool) or not isinstance(version, int) or not 0 <= version <= 10_000:
+        raise ValidationError(f"bad schema version: {version!r}", code="unknown_table")
+    return f"PRAGMA user_version = {version:d}"
+
+
+def _literal_fragment(fragment: str, what: str) -> str:
+    """Refuse a caller-literal SQL fragment carrying statement breaks."""
+    if ";" in fragment or "--" in fragment or "/*" in fragment:
+        raise ValidationError(f"bad {what} fragment", code="unknown_column")
+    return fragment
+
+
+def joined_select_sql(
+    table: str,
+    allowed_tables: Iterable[str],
+    extra_columns: str,
+    joins: str,
+) -> str:
+    """``SELECT table.*, <extra> FROM table <joins>`` for one register.
+
+    ``extra_columns`` and ``joins`` are fixed literals in the calling
+    module; ``{table}`` inside ``joins`` is the only substitution and
+    it is filled with the allowlist-validated table name, so a caller
+    cannot smuggle an identifier past the registry through either
+    fragment (statement breaks are refused outright).
+    """
+    name = require_table(table, allowed_tables)
+    _literal_fragment(extra_columns, "column")
+    _literal_fragment(joins, "join")
+    rendered = joins.replace("{table}", name)
+    if "{" in rendered or "}" in rendered:
+        raise ValidationError("bad join fragment", code="unknown_column")
+    return f"SELECT {name}.*, {extra_columns} FROM {name}{rendered}"  # noqa: S608 - identifiers validated by this module
+
+
+def in_clause_sql(select: str, column: str, count: int, tail: str = "") -> str:
+    """Caller-literal SELECT filtered to ``column IN (?, ...)``.
+
+    The batched-report shape: one query for many parent ids instead
+    of one query per parent. ``column`` is a qualified identifier
+    checked against the table registry; ``select`` and ``tail`` are
+    fixed literals in the calling module (extra predicates, ORDER
+    BY), refused if they carry statement breaks. Values stay bound.
+    """
+    _literal_fragment(select, "select")
+    _literal_fragment(tail, "tail")
+    return f"{select} WHERE {require_qualified(column)} IN ({placeholders(count)}){tail}"
+
+
+def overlap_code_sql(
+    table: str,
+    fk_column: str,
+    statuses: Sequence[str],
+    *,
+    allowed_tables: Iterable[str] | None = None,
+    allowed_fk: Iterable[str] | None = None,
+    start_column: str = "starts_on",
+    end_column: str = "ends_on",
+    open_end: bool = False,
+) -> str:
+    """First live child whose [start, end) window overlaps the probe.
+
+    Parameters are (parent id, *statuses, probe end, probe start).
+    With ``open_end`` a NULL end (stored or probed) reads as the
+    far future, for open-ended assignments; otherwise both bounds
+    are required columns compared directly.
+    """
+    name = require_table(table, allowed_tables)
+    fk = require_column(fk_column, allowed_fk)
+    start = require_column(start_column)
+    end = require_column(end_column)
+    if open_end:
+        window = f"{start} < COALESCE(?, '9999-12-31') AND ? < COALESCE({end}, '9999-12-31')"
+    else:
+        window = f"{start} < ? AND ? < {end}"
+    return (
+        f"SELECT code FROM {name} WHERE {fk} = ?"  # noqa: S608 - identifiers validated by this module
+        f" AND status IN ({placeholders(len(statuses))})"
+        f" AND {window} ORDER BY code LIMIT 1"
+    )
+
+
+def first_code_union_sql(
+    parts: Sequence[tuple[str, str, Sequence[str]]],
+    *,
+    allowed_fk: Iterable[str] | None = None,
+) -> str:
+    """First live child code across several tables sharing one FK.
+
+    Each part is (table, fk column, live statuses); parameters are
+    (parent id, *statuses) per part, in order. The UNION keeps the
+    single-statement shape callers used to hand-roll per table.
+    """
+    if not parts:
+        raise ValidationError("no union parts", code="unknown_table")
+    selects = []
+    for table, fk_column, statuses in parts:
+        selects.append(
+            f"SELECT code FROM {require_table(table)}"  # noqa: S608 - identifiers validated by this module
+            f" WHERE {require_column(fk_column, allowed_fk)} = ?"
+            f" AND status IN ({placeholders(len(statuses))})"
+        )
+    return " UNION ALL ".join(selects) + " ORDER BY code LIMIT 1"
+
+
+def where_column_sql(select: str, column: str, allowed_columns: Iterable[str]) -> str:
+    """Caller-literal SELECT plus ``WHERE <allowlisted column> = ?``."""
+    _literal_fragment(select, "select")
+    return f"{select} WHERE {require_column(column, allowed_columns)} = ?"
