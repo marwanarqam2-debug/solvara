@@ -16,7 +16,7 @@ no two live rotations on one plot at once.
 
 from __future__ import annotations
 
-from solvara import agrivoltaics, entity, errors, validate
+from solvara import agrivoltaics, entity, errors, sqlident, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import optional_day, parse_day
@@ -63,16 +63,16 @@ def plot_select(table: str) -> str:
     ``table`` is a literal from this package, checked against the
     closed register list; values are always bound parameters.
     """
-    if table not in ("light_schedules", "soil_records", "grazing_rotations"):
-        raise errors.ValidationError(f"unknown agrivoltaic table: {table}", code="unknown_table")
-    return (
-        f"SELECT {table}.*, dual_use_plots.code AS plot_code,"  # noqa: S608
+    return sqlident.joined_select_sql(
+        table,
+        ("light_schedules", "soil_records", "grazing_rotations"),
+        "dual_use_plots.code AS plot_code,"
         " dual_use_plots.plot_kind AS plot_kind,"
         " dual_use_plots.area_milli_ha AS plot_area_milli_ha,"
         " dual_use_plots.min_light_bp AS min_light_bp,"
         " dual_use_plots.target_moisture_bp AS target_moisture_bp,"
-        " land_parcels.code AS parcel_code, sites.code AS site_code"
-        f" FROM {table}" + _PLOT_JOIN.format(table=table)
+        " land_parcels.code AS parcel_code, sites.code AS site_code",
+        _PLOT_JOIN,
     )
 
 

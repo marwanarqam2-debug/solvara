@@ -14,7 +14,7 @@ transaction, so batch, ledger and audit never disagree.
 
 from __future__ import annotations
 
-from solvara import carbon, entity, validate
+from solvara import carbon, entity, sqlident, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -36,13 +36,13 @@ _MOVEMENT_TABLES = frozenset({"credit_transfers", "credit_retirements"})
 
 
 def _movement_select(table: str) -> str:
-    if table not in _MOVEMENT_TABLES:  # pragma: no cover - call-site literals only
-        raise ValidationError(f"unknown movement table: {table}", code="unknown_table")
-    return (
-        f"SELECT {table}.*, credit_batches.code AS batch_code,"  # noqa: S608
+    return sqlident.joined_select_sql(
+        table,
+        _MOVEMENT_TABLES,
+        "credit_batches.code AS batch_code,"
         " credit_batches.vintage_year AS vintage_year,"
-        " carbon_projects.code AS project_code, sites.code AS site_code"
-        f" FROM {table}" + _MOVEMENT_JOINS.format(table=table)
+        " carbon_projects.code AS project_code, sites.code AS site_code",
+        _MOVEMENT_JOINS,
     )
 
 
