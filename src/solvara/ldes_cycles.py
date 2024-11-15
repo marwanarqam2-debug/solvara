@@ -19,7 +19,7 @@ beyond five percent of schedule needs a deviation note.
 
 from __future__ import annotations
 
-from solvara import entity, validate
+from solvara import entity, sqlident, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.ldes import check_inventory_bounds, require_operating_unit, soc_bp, unit_row
 from solvara.render import Payload
@@ -81,11 +81,17 @@ def check_power(unit: Row, direction: str, power_w: int) -> None:
 
 
 def check_overlap(store: Store, table: str, unit_id: object, start: str, end: str) -> None:
-    live = "('scheduled','active')" if table == "ldes_cycles" else "('scheduled','dispatched')"
+    live = ("scheduled", "active") if table == "ldes_cycles" else ("scheduled", "dispatched")
     clash = store.fetch_one(
-        f"SELECT code FROM {table} WHERE unit_id = ? AND status IN {live}"  # noqa: S608
-        " AND starts_at < ? AND ? < ends_at ORDER BY code LIMIT 1",
-        (unit_id, end, start),
+        sqlident.overlap_code_sql(
+            table,
+            "unit_id",
+            live,
+            allowed_tables=("ldes_cycles", "ldes_dispatches"),
+            start_column="starts_at",
+            end_column="ends_at",
+        ),
+        (unit_id, *live, end, start),
     )
     if clash is not None:
         raise ConflictError(

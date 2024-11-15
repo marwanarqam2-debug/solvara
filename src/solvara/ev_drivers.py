@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from solvara import entity
+from solvara import entity, sqlident
 from solvara.errors import ConflictError, ValidationError
 from solvara.ev_vehicles import vehicle_row
 from solvara.render import Payload
@@ -221,15 +221,15 @@ def _overlap(
     store: Store, column: str, row_id: object, starts: str, ends: str | None
 ) -> str | None:
     """Live assignment overlapping [starts, ends) on one side."""
-    if column not in ("driver_id", "vehicle_id"):
-        raise ValidationError(f"unknown assignment column: {column}", code="unknown_column")
     found = store.fetch_one(
-        f"SELECT code FROM ev_driver_assignments WHERE {column} = ?"  # noqa: S608
-        " AND status = 'assigned'"
-        " AND starts_on < COALESCE(?, '9999-12-31')"
-        " AND ? < COALESCE(ends_on, '9999-12-31')"
-        " ORDER BY code LIMIT 1",
-        (row_id, ends, starts),
+        sqlident.overlap_code_sql(
+            "ev_driver_assignments",
+            column,
+            ("assigned",),
+            allowed_fk=("driver_id", "vehicle_id"),
+            open_end=True,
+        ),
+        (row_id, "assigned", ends, starts),
     )
     return str(found["code"]) if found is not None else None
 

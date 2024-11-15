@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from solvara import entity, errors, sites, validate
+from solvara import entity, errors, sites, sqlident, validate
 from solvara.render import Payload
 from solvara.secondlife_ops import batch_row, batch_totals
 from solvara.secondlife_packs import open_critical_incident
@@ -224,11 +224,15 @@ def _window(starts_on: str, ends_on: str) -> tuple[str, str]:
 def _overlap(
     store: Store, table: str, deployment_id: object, start: str, end: str, label: str
 ) -> None:
+    statuses = ("draft", "active", "suspended")
     found = store.fetch_one(
-        f"SELECT code FROM {table} WHERE deployment_id = ?"  # noqa: S608
-        " AND status IN ('draft','active','suspended')"
-        " AND starts_on < ? AND ? < ends_on ORDER BY code LIMIT 1",
-        (deployment_id, end, start),
+        sqlident.overlap_code_sql(
+            table,
+            "deployment_id",
+            statuses,
+            allowed_tables=("sl_contracts", "sl_warranties"),
+        ),
+        (deployment_id, *statuses, end, start),
     )
     if found is not None:
         raise errors.ConflictError(
