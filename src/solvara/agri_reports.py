@@ -12,7 +12,7 @@ soil records, so drafts never flatter the numbers.
 
 from __future__ import annotations
 
-from solvara import agri_cycles, agri_revenue, entity, sites, validate
+from solvara import agri_cycles, agri_revenue, batchfetch, entity, sites, validate
 from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.store import Store
@@ -48,38 +48,65 @@ def compliance_report(
         " AND dual_use_plots.status = 'active' ORDER BY dual_use_plots.code",
         params,
     )
+    # Batched child lookups: one query per register for every plot,
+    # not four queries per plot.
+    plot_ids = [row["id"] for row in rows]
+    lights = batchfetch.latest(
+        store,
+        "SELECT plot_id, code, light_share_bp FROM light_schedules",
+        "light_schedules.plot_id",
+        plot_ids,
+        key="plot_id",
+        tail=" AND status = 'active' AND starts_on <= ? AND ? < ends_on"
+        " ORDER BY plot_id, starts_on DESC",
+        params=(day.isoformat(), day.isoformat()),
+    )
+    soils = batchfetch.latest(
+        store,
+        "SELECT plot_id, code, moisture_bp, recorded_on FROM soil_records",
+        "soil_records.plot_id",
+        plot_ids,
+        key="plot_id",
+        tail=" AND status = 'verified' AND recorded_on <= ?"
+        " ORDER BY plot_id, recorded_on DESC, code DESC",
+        params=(day.isoformat(),),
+    )
+    cycles = batchfetch.latest(
+        store,
+        "SELECT plot_id, code, actual_yield_milli_t_ha,"
+        " reference_yield_milli_t_ha FROM crop_cycles",
+        "crop_cycles.plot_id",
+        plot_ids,
+        key="plot_id",
+        tail=" AND status = 'harvested' AND harvested_on <= ?"
+        " ORDER BY plot_id, harvested_on DESC, code DESC",
+        params=(day.isoformat(),),
+    )
+    outstanding_by_plot = batchfetch.totals(
+        store,
+        "SELECT plot_id, COALESCE(SUM(landowner_due_cents), 0) AS due,"
+        " COUNT(*) AS n FROM revenue_shares",
+        "revenue_shares.plot_id",
+        plot_ids,
+        key="plot_id",
+        tail=" AND status = 'confirmed' GROUP BY plot_id",
+    )
     plots: list[Payload] = []
     violation_count = 0
     for row in rows:
         violations: list[str] = []
-        light = store.fetch_one(
-            "SELECT code, light_share_bp FROM light_schedules WHERE plot_id = ?"
-            " AND status = 'active' AND starts_on <= ? AND ? < ends_on"
-            " ORDER BY starts_on DESC LIMIT 1",
-            (row["id"], day.isoformat(), day.isoformat()),
-        )
+        light = lights.get(row["id"])
         if row["plot_kind"] in ("crop", "mixed"):
             if light is None:
                 violations.append("no_active_light_schedule")
             elif int(light["light_share_bp"]) < int(row["min_light_bp"]):
                 violations.append("light_below_promise")
-        soil = store.fetch_one(
-            "SELECT code, moisture_bp, recorded_on FROM soil_records"
-            " WHERE plot_id = ? AND status = 'verified' AND recorded_on <= ?"
-            " ORDER BY recorded_on DESC, code DESC LIMIT 1",
-            (row["id"], day.isoformat()),
-        )
+        soil = soils.get(row["id"])
         if soil is None:
             violations.append("no_verified_soil_record")
         elif int(soil["moisture_bp"]) < int(row["target_moisture_bp"]):
             violations.append("moisture_below_target")
-        cycle = store.fetch_one(
-            "SELECT code, actual_yield_milli_t_ha, reference_yield_milli_t_ha"
-            " FROM crop_cycles WHERE plot_id = ? AND status = 'harvested'"
-            " AND harvested_on <= ?"
-            " ORDER BY harvested_on DESC, code DESC LIMIT 1",
-            (row["id"], day.isoformat()),
-        )
+        cycle = cycles.get(row["id"])
         yield_ratio = None
         if cycle is not None:
             yield_ratio = agri_cycles.yield_ratio_bp(
@@ -88,14 +115,7 @@ def compliance_report(
             )
             if yield_ratio is not None and yield_ratio < int(row["min_yield_ratio_bp"]):
                 violations.append("yield_below_promise")
-        outstanding = entity.require_written(
-            store.fetch_one(
-                "SELECT COALESCE(SUM(landowner_due_cents), 0) AS due,"
-                " COUNT(*) AS n FROM revenue_shares"
-                " WHERE plot_id = ? AND status = 'confirmed'",
-                (row["id"],),
-            )
-        )
+        outstanding = outstanding_by_plot.get(row["id"], {"due": 0, "n": 0})
         if int(outstanding["n"]) > 0:
             violations.append("revenue_unsettled")
         violation_count += len(violations)
