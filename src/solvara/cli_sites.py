@@ -4,8 +4,17 @@ from __future__ import annotations
 
 from typing import Any
 
-from solvara import site_headroom, sites
-from solvara.cli_common import CODE_ARG, Columns, arg, cmd, command_group, lines_handler
+from solvara import energy_balance, site_headroom, sites
+from solvara.cli_common import (
+    CODE_ARG,
+    FROM_ARG,
+    TO_ARG,
+    Columns,
+    arg,
+    cmd,
+    command_group,
+    lines_handler,
+)
 from solvara.cli_fields import (
     REQ,
     entity_command,
@@ -123,6 +132,80 @@ _headroom = lines_handler(
 )
 
 
+def _balance_lines(report: Payload) -> list[str]:
+    rollup = report["rollup"]
+    scope = report["site"] or "fleet"
+    residual = (
+        f"{rollup['residual_kwh']} kWh ({rollup['residual_bp']} bp of sources)"
+        if rollup["residual_wh"] is not None
+        else "n/a (no complete site)"
+    )
+    lines = [
+        f"{scope} energy balance {report['from']}..{report['to']}:"
+        f" {rollup['site_count']} sites ({rollup['complete_sites']} complete,"
+        f" {rollup['partial_sites']} partial),"
+        f" generated {rollup['generated_wh']} Wh,"
+        f" exported {rollup['exported_wh']} Wh,"
+        f" imported {rollup['imported_wh']} Wh,"
+        f" charge {rollup['battery_charge_wh']} Wh,"
+        f" discharge {rollup['battery_discharge_wh']} Wh,"
+        f" curtailed ~{rollup['curtailed_wh']} Wh (estimate, memo),"
+        f" residual {residual},"
+        f" {rollup['over_threshold_sites']} over {report['max_residual_bp']} bp"
+    ]
+    lines += table(
+        list(report["by_site"]),
+        [
+            "site",
+            ("generated_wh", "generated Wh"),
+            ("exported_wh", "exported Wh"),
+            ("imported_wh", "imported Wh"),
+            ("battery_charge_wh", "charge Wh"),
+            ("battery_discharge_wh", "discharge Wh"),
+            ("curtailed_wh", "curtailed Wh"),
+            ("residual_wh", "residual Wh"),
+            ("residual_bp", "residual bp"),
+            "complete",
+            "partial",
+        ],
+    )
+    for entry in report["by_site"]:
+        if entry["over_threshold"]:
+            lines.append(
+                f"over threshold {entry['site']}: residual {entry['residual_wh']} Wh"
+                f" ({entry['residual_bp']} bp) exceeds {report['max_residual_bp']} bp;"
+                " auxiliary consumption and losses are not separately metered"
+            )
+        if not entry["complete"]:
+            missing = ", ".join(entry["missing_kinds"]) or "clean intervals"
+            lines.append(
+                f"incomplete {entry['site']}: no honest residual"
+                f" (missing {missing}; {entry['negative_intervals']} negative intervals)"
+            )
+        elif entry["partial"]:
+            lines.append(
+                f"partial {entry['site']}: {entry['estimated_intervals']} estimated,"
+                f" {entry['reset_intervals']} reset,"
+                f" {entry['spanning_intervals']} spanning intervals"
+            )
+    return lines
+
+
+_balance = lines_handler(
+    "energy_balance",
+    lambda a, s: energy_balance.energy_balance_report(
+        s,
+        start_text=a.from_at,
+        end_text=a.to_at,
+        site_code=a.site,
+        max_residual_bp=a.max_residual_bp,
+        top=a.top,
+    ),
+    _balance_lines,
+    lambda report: bool(report["attention_required"]),
+)
+
+
 def register(sub: Any) -> None:
     command_group(
         sub,
@@ -165,6 +248,25 @@ def register(sub: Any) -> None:
                 (_F("code"), _F("status", choices=sites.SITE_STATUSES)),
             ),
             cmd("capacity", "rated capacity vs grid limit", _capacity, CODE_ARG),
+            cmd(
+                "balance",
+                "site energy balance closure: generated/exported/imported/"
+                "charge/discharge, curtailed memo estimate and unaccounted"
+                " residual (auxiliary + losses, not separately metered);"
+                " exit 1 when a complete site residual exceeds"
+                " --max-residual-bp",
+                _balance,
+                FROM_ARG,
+                TO_ARG,
+                arg("--site", help="restrict to one site CODE"),
+                arg(
+                    "--max-residual-bp",
+                    type=int,
+                    default=energy_balance.DEFAULT_MAX_RESIDUAL_BP,
+                    help="fail when |residual| exceeds this many bp of" " sources (default 500)",
+                ),
+                arg("--top", type=int, default=5, help="worst sites to list"),
+            ),
             cmd(
                 "headroom",
                 "fleet grid headroom vs static site limits, pipeline and"
