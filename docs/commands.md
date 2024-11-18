@@ -2094,6 +2094,30 @@ restoration to a declared target use, and survey proof.
   cells/members by band, total and peak load, and violations.
   Exits `1` when any certification is expired or any rest
   violation is found; expiring/missing alone exit `0`.
+- `crew utilisation --from DATE --to DATE [--site SITE] [--crew CREW]
+  [--include-inactive] [--standard-hours-per-week H]
+  [--min-utilisation-pct P] [--max-utilisation-pct P]` — read-only
+  utilisation report over the inclusive window (defaults: 40-hour
+  standard week, 50-110% band, active crew only unless
+  `--include-inactive` or a specific `--crew` is named; with
+  `--site`, crew homed there plus anyone rostered there, counting
+  only that site's shifts against the member's whole prorated
+  capacity). The schema has no timesheet actuals or travel legs, so
+  the proxies are explicit: rostered is scheduled plus completed
+  shift time clipped to the window with overlaps merged, worked is
+  the completed part, travel is rostered time away from the home
+  site (unknown with no home site) plus site switches between
+  consecutive shifts. Capacity is the standard week prorated over
+  the window; utilisation is rostered over capacity, judged per
+  member against the band. Overtime is rostered time beyond a
+  standard day (a fifth of the standard week) in each UTC calendar
+  day, with worked-only overtime alongside; idle gaps are spaces
+  between consecutive rostered shifts net of the 11-hour minimum
+  rest, with rostered/idle day streaks. Cancelled shifts are lost
+  roster, never rostered. Per-crew, per-site and per-duty rollups
+  plus a fleet rollup (site/duty seconds are raw, fleet seconds
+  merged, so double-booking shows as overlap). Exits `1` when any
+  assessed member's utilisation is outside the band.
 - `cert add CODE --crew CREW --kind electrical|working_at_height|lockout_tagout|battery|wind_turbine|solar_array --issued-on DATE --expires-on DATE`
 - `cert list [--crew CREW]`
 - `cert expiring --within-days N --as-of DATE`

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from solvara import crew as c
-from solvara import crew_compliance, rostering
+from solvara import crew_compliance, crew_utilisation, crew_utilisation_report, rostering
 from solvara.cli_common import (
     CODE_ARG,
     ENDS_ARG,
@@ -145,6 +145,33 @@ def register(sub: Any) -> None:
                     arg("--warn-days", type=int, default=crew_compliance.DEFAULT_WARN_DAYS),
                     arg("--crew"),
                     arg("--include-inactive", action="store_true"),
+                ),
+            ),
+            (
+                "utilisation",
+                "rostered vs worked utilisation report",
+                _crew_utilisation,
+                (
+                    FROM_ARG,
+                    TO_ARG,
+                    arg("--site"),
+                    arg("--crew"),
+                    arg("--include-inactive", action="store_true"),
+                    arg(
+                        "--standard-hours-per-week",
+                        type=float,
+                        default=crew_utilisation.DEFAULT_STANDARD_HOURS,
+                    ),
+                    arg(
+                        "--min-utilisation-pct",
+                        type=float,
+                        default=crew_utilisation.DEFAULT_MIN_PCT,
+                    ),
+                    arg(
+                        "--max-utilisation-pct",
+                        type=float,
+                        default=crew_utilisation.DEFAULT_MAX_PCT,
+                    ),
                 ),
             ),
             (
@@ -303,4 +330,53 @@ _crew_compliance = lines_handler(
     ),
     _compliance_lines,
     lambda report: not report["compliant"],
+)
+
+
+def _utilisation_lines(report: Payload) -> list[str]:
+    rollup = report["rollup"]
+    lines = [
+        f"crew utilisation {report['from']}..{report['to']}"
+        f" ({report['window_days']}d, band {report['band']['min_pct']}"
+        f"-{report['band']['max_pct']}%): {rollup['crew_count']} crew,"
+        f" {rollup['rostered_hours']}h rostered, {rollup['worked_hours']}h worked,"
+        f" {rollup['utilisation_pct']}% utilised,"
+        f" {'within band' if report['within_band'] else 'OUTSIDE band'}"
+    ]
+    for member in report["crew"]:
+        lines.append(
+            f"{member['crew']} {member['name']} ({member['role']}, {member['status']}):"
+            f" {member['rostered_hours']}h rostered, {member['worked_hours']}h worked,"
+            f" {member['utilisation_pct']}% ({member['band']}),"
+            f" overtime {member['overtime_hours']}h,"
+            f" travel {member['travel_share_pct']}%,"
+            f" idle gaps {member['idle_gap_hours']}h"
+            + (f" [{', '.join(member['flags'])}]" if member["flags"] else "")
+        )
+    lines += [
+        f"site {site['site']}: {site['crew_count']} crew, {site['shifts']} shifts,"
+        f" {site['rostered_hours']}h rostered, {site['worked_hours']}h worked,"
+        f" travel {site['travel_share_pct']}%"
+        for site in report["sites"]
+    ]
+    if rollup["outside_band_crew"]:
+        lines.append(f"outside band: {', '.join(rollup['outside_band_crew'])}")
+    return lines
+
+
+_crew_utilisation = lines_handler(
+    "utilisation",
+    lambda a, s: crew_utilisation_report.utilisation_report(
+        s,
+        from_date=a.from_at,
+        to_date=a.to_at,
+        site_code=a.site,
+        crew_code=a.crew,
+        include_inactive=bool(a.include_inactive),
+        standard_hours_per_week=a.standard_hours_per_week,
+        min_utilisation_pct=a.min_utilisation_pct,
+        max_utilisation_pct=a.max_utilisation_pct,
+    ),
+    _utilisation_lines,
+    lambda report: not report["within_band"],
 )
