@@ -9,8 +9,8 @@ bill credits whose fee exceeds their value.
 
 from __future__ import annotations
 
+from solvara import batchfetch, entity, sites, validate
 from solvara import community_solar as cs
-from solvara import entity, sites, validate
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import date_or_today, day_or_today, day_window, parse_day
@@ -24,19 +24,22 @@ def garden_report(
     sites.require_site_filter(store, site_code)
     day = day_or_today(as_of, "as_of")
     gardens = cs.list_gardens(store, site_code=site_code)
+    # One grouped count for every garden, not a count per garden.
+    waiting_by_garden = batchfetch.totals(
+        store,
+        "SELECT cs_gardens.code AS garden_code, COUNT(*) AS n FROM cs_waitlist"
+        " JOIN cs_subscribers ON cs_subscribers.id = cs_waitlist.subscriber_id"
+        " JOIN cs_gardens ON cs_gardens.id = cs_waitlist.garden_id",
+        "cs_gardens.code",
+        [garden["code"] for garden in gardens],
+        key="garden_code",
+        tail=" AND cs_waitlist.status IN ('waiting','offered')"
+        " AND cs_subscribers.kind = 'low_income' GROUP BY cs_gardens.code",
+    )
     rows: list[Payload] = []
     shortfall: list[str] = []
     for garden in gardens:
-        waiting_low = entity.require_written(
-            store.fetch_one(
-                "SELECT COUNT(*) AS n FROM cs_waitlist"
-                " JOIN cs_subscribers ON cs_subscribers.id = cs_waitlist.subscriber_id"
-                " WHERE cs_waitlist.garden_id = (SELECT id FROM cs_gardens WHERE code = ?)"
-                " AND cs_waitlist.status IN ('waiting','offered')"
-                " AND cs_subscribers.kind = 'low_income'",
-                (garden["code"],),
-            )
-        )["n"]
+        waiting_low = waiting_by_garden.get(garden["code"], {"n": 0})["n"]
         concern = bool(
             garden["status"] == "open"
             and not garden["carveout_met"]
