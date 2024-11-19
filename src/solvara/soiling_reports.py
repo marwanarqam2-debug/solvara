@@ -17,7 +17,7 @@ open stows.
 
 from __future__ import annotations
 
-from solvara import cleaning, entity, sites, soiling, trackers, validate
+from solvara import batchfetch, cleaning, entity, sites, soiling, trackers, validate
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import day_window, parse_day
@@ -131,17 +131,34 @@ def cleaning_due_report(
         " ORDER BY soiling_stations.code",
         [*sites.site_filter_params(store, site_code), station, station],
     )
+    # Batched latest measurement per station and completed
+    # campaigns per site: two queries total, not two per station.
+    measurements = batchfetch.latest(
+        store,
+        "SELECT station_id, code, recorded_on, clean_yield_wh,"
+        " soiled_yield_wh FROM soiling_measurements",
+        "soiling_measurements.station_id",
+        [row["id"] for row in rows],
+        key="station_id",
+        tail=" AND status = 'verified' AND recorded_on <= ?"
+        " ORDER BY station_id, recorded_on DESC, code DESC",
+        params=(day.isoformat(),),
+    )
+    campaigns = batchfetch.grouped(
+        store,
+        "SELECT site_id, code, completed_on FROM cleaning_campaigns",
+        "cleaning_campaigns.site_id",
+        [row["site_id"] for row in rows],
+        key="site_id",
+        tail=" AND status IN ('completed','settled') AND completed_on <= ?"
+        " ORDER BY site_id, completed_on DESC",
+        params=(day.isoformat(),),
+    )
     stations: list[Payload] = []
     due_count = 0
     unmeasured = 0
     for row in rows:
-        latest = store.fetch_one(
-            "SELECT code, recorded_on, clean_yield_wh, soiled_yield_wh"
-            " FROM soiling_measurements WHERE station_id = ?"
-            " AND status = 'verified' AND recorded_on <= ?"
-            " ORDER BY recorded_on DESC, code DESC LIMIT 1",
-            (row["id"], day.isoformat()),
-        )
+        latest = measurements.get(row["id"])
         if latest is None:
             unmeasured += 1
             stations.append(
@@ -158,12 +175,13 @@ def cleaning_due_report(
             )
             continue
         loss = soiling.loss_bp(int(latest["clean_yield_wh"]), int(latest["soiled_yield_wh"]))
-        cleaned = store.fetch_one(
-            "SELECT code FROM cleaning_campaigns WHERE site_id = ?"
-            " AND status IN ('completed','settled')"
-            " AND completed_on >= ? AND completed_on <= ?"
-            " ORDER BY completed_on DESC LIMIT 1",
-            (row["site_id"], latest["recorded_on"], day.isoformat()),
+        cleaned = next(
+            (
+                campaign
+                for campaign in campaigns.get(row["site_id"], [])
+                if str(campaign["completed_on"]) >= str(latest["recorded_on"])
+            ),
+            None,
         )
         due = loss >= int(row["trigger_loss_bp"]) and cleaned is None
         due_count += 1 if due else 0
