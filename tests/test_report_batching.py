@@ -14,14 +14,28 @@ from pathlib import Path
 
 import pytest
 
-from solvara import agri_reports, batchfetch, cs_reports, marine_reports, pvm_reports
+from solvara import (
+    agri_reports,
+    batchfetch,
+    cs_reports,
+    csp_reports,
+    marine_reports,
+    pvm_reports,
+    soiling_reports,
+    tidal_health_reports,
+)
 from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.store import Store
 from tests.conftest import Runner, cs_open_garden, ok, pvm_active_line, pvm_producing_batch
 from tests.test_agrivoltaics import active_plot, add_light, add_plot, add_soil
+from tests.test_csp import add_field, operating_plant
+from tests.test_csp_ops import add_reading, add_wash
 from tests.test_marine import active_vessel
 from tests.test_marine_ops import embark
+from tests.test_soiling import add_station, verified_measurement
+from tests.test_tidal import active_device
+from tests.test_tidal_ops import completed_cleaning
 
 
 def counted(db_path: Path, call: Callable[[Store], Payload]) -> tuple[Payload, int]:
@@ -194,3 +208,76 @@ def test_pvm_quality_query_count_is_flat(seeded: Runner, db_path: Path) -> None:
     )
     assert len(many["batches"]) == 3  # type: ignore[arg-type]
     assert count_many <= count_one + 2 * 2
+
+
+def test_csp_mirror_query_count_is_flat(seeded: Runner, db_path: Path) -> None:
+    operating_plant(seeded)
+    add_reading(seeded, **{"--measured-percent": "95"})
+    ok(seeded, "reflectivity status RF-01 verified --on 2026-01-04", actor="qa.lead")
+    add_wash(seeded)
+    ok(seeded, "mirrorwash status MW-01 approved", actor="ops.second")
+    ok(seeded, "mirrorwash status MW-01 in_progress")
+    ok(
+        seeded,
+        "mirrorwash status MW-01 completed --on 2026-01-07"
+        " --washed-mirrors 5000 --water-l 10000 --cost-usd 2500"
+        " --reflectivity-before-percent 92 --reflectivity-after-percent 95",
+    )
+    one, count_one = counted(
+        db_path, lambda store: csp_reports.mirror_report(store, as_of="2026-01-20")
+    )
+    assert one["field_count"] == 1 and one["due_count"] == 0
+    assert one["fields"][0]["latest_reading"] == "RF-01"  # type: ignore[index]
+    assert one["fields"][0]["days_since_wash"] == 13  # type: ignore[index]
+
+    for suffix in ("02", "03"):
+        add_field(seeded, f"HF-{suffix}", **{"--mirror-count": "100"})
+        ok(seeded, f"heliofield status HF-{suffix} active")
+    many, count_many = counted(
+        db_path, lambda store: csp_reports.mirror_report(store, as_of="2026-01-20")
+    )
+    assert many["field_count"] == 3
+    assert count_many == count_one
+    bare = [row for row in many["fields"] if row["field"] != "HF-01"]  # type: ignore[union-attr]
+    assert all(row["unmeasured"] is True and row["due"] is True for row in bare)
+
+
+def test_soiling_due_query_count_is_flat(seeded: Runner, db_path: Path) -> None:
+    verified_measurement(seeded)
+    one, count_one = counted(
+        db_path,
+        lambda store: soiling_reports.cleaning_due_report(store, as_of="2026-03-04"),
+    )
+    assert one["station_count"] == 1 and one["due_count"] == 1
+    assert one["stations"][0]["latest_loss_bp"] == 800  # type: ignore[index]
+
+    for suffix in ("02", "03"):
+        add_station(seeded, f"ST-{suffix}")
+        ok(seeded, f"soilstation status ST-{suffix} active")
+    many, count_many = counted(
+        db_path,
+        lambda store: soiling_reports.cleaning_due_report(store, as_of="2026-03-04"),
+    )
+    assert many["station_count"] == 3 and many["due_count"] == 1
+    assert many["unmeasured_count"] == 2
+    assert count_many == count_one
+
+
+def test_tidal_cleaning_query_count_is_flat(seeded: Runner, db_path: Path) -> None:
+    completed_cleaning(seeded)
+    one, count_one = counted(
+        db_path,
+        lambda store: tidal_health_reports.cleaning_report(store, as_of="2026-03-20"),
+    )
+    assert one["completed_count"] == 1
+    due = one["due_devices"]  # type: ignore[assignment]
+    assert isinstance(due, list)
+
+    for suffix in ("02", "03"):
+        active_device(seeded, f"TD-{suffix}")
+    many, count_many = counted(
+        db_path,
+        lambda store: tidal_health_reports.cleaning_report(store, as_of="2026-03-20"),
+    )
+    assert many["completed_count"] == 1
+    assert count_many == count_one
