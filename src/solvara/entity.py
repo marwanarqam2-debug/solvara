@@ -1,9 +1,10 @@
 """Shared entity helpers: lookup, uniqueness, listing, insertion.
 
 Presentation lives in entity_present, lifecycle transitions in
-entity_lifecycle and dated decisions in entity_decisions; the names
-domain modules use through this module are re-exported grouped by
-defining module below, not one import statement per name.
+entity_lifecycle and dated decisions in entity_decisions; new code
+imports those names from their defining modules. The re-exports
+below are the shrinking remainder domain modules still use through
+this module, grouped by defining module, not one import per name.
 Lookup, duplicate-code and listing checks live
 here once, so every entity reports missing rows and duplicate codes
 with the same message shape and stable error codes.
@@ -18,7 +19,6 @@ from collections.abc import Callable, Sequence
 
 from solvara.entity_decisions import (
     DatedDecision as DatedDecision,
-    activation_guard as activation_guard,
     confirmed_lifecycle as confirmed_lifecycle,
     count_flag as count_flag,
     count_where as count_where,
@@ -28,34 +28,24 @@ from solvara.entity_decisions import (
     status_guard as status_guard,
     status_setter as status_setter,
     total_of as total_of,
-    two_state_status as two_state_status,
 )
 from solvara.entity_lifecycle import (
-    ACTIVE_SUSPENDED_LIFECYCLE as ACTIVE_SUSPENDED_LIFECYCLE,
     CONFIRMED_LOCKED_LIFECYCLE as CONFIRMED_LOCKED_LIFECYCLE,
-    CONFIRMED_SETTLED_LIFECYCLE as CONFIRMED_SETTLED_LIFECYCLE,
-    CONFIRMED_VOID_LIFECYCLE as CONFIRMED_VOID_LIFECYCLE,
     DRAFT_ACTIVE_LIFECYCLE as DRAFT_ACTIVE_LIFECYCLE,
     DRAFT_LIFECYCLE as DRAFT_LIFECYCLE,
     PLANNED_ACTIVE_LIFECYCLE as PLANNED_ACTIVE_LIFECYCLE,
-    PLANNED_WORK_LIFECYCLE as PLANNED_WORK_LIFECYCLE,
     RECORDED_VERIFIED_LIFECYCLE as RECORDED_VERIFIED_LIFECYCLE,
     TransitionSpec as TransitionSpec,
     apply_status_change as apply_status_change,
-    approve_row as approve_row,
     check_transition as check_transition,
-    require_row_status as require_row_status,
     require_second_person as require_second_person,
     require_status_change as require_status_change,
     second_person as second_person,
-    set_status as set_status,
     transition_binder as transition_binder,
-    transitioned as transitioned,
     transitioner as transitioner,
     update_row as update_row,
 )
 from solvara.entity_present import (
-    Field as Field,
     Spec as Spec,
     bool_field as bool_field,
     bp_field as bp_field,
@@ -70,7 +60,6 @@ from solvara.entity_present import (
     present_all as present_all,
     presenter as presenter,
     price_field as price_field,
-    row_presenter as row_presenter,
     tenths_field as tenths_field,
     tonnes_field as tonnes_field,
 )
