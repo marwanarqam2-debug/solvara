@@ -35,6 +35,29 @@ SQL discipline: values are always bound parameters, optional filters are
 nullable bound parameters or fixed clause fragments chosen by validated
 input, and identifiers come only from closed allowlists (the table-name
 list in `status` comes from `sqlite_master`, never from user input).
+`sqlident.py` is the one chokepoint for dynamic SQL: every statement
+whose table, column, placeholder list or pragma name is not a plain
+literal is built there, where the identifier is checked against the
+table registry or a caller-supplied allowlist before it reaches
+SQLite. A source-scan test (`tests/test_dynamic_sql_guard.py`) keeps
+it that way: an SQL f-string outside `sqlident.py` may only prefix a
+module-constant SELECT fragment, and S608 suppressions live only in
+the chokepoint itself (plus two constant-fragment false positives).
+
+Report child lookups are batched through `batchfetch.py`: a report
+that needs each parent's latest child, count or aggregate fetches
+every parent's rows in one IN-clause query per chunk of ids
+(`grouped`/`latest`/`totals`, identifiers via `sqlident`) and groups
+in memory, so report query counts stay flat as registers grow
+instead of scaling per row. `tests/test_report_batching.py` counts
+SELECTs for the batched reports and pins their output.
+
+Entity helpers are imported from their defining modules —
+presentation from `entity_present.py`, lifecycle transitions from
+`entity_lifecycle.py`, dated decisions from `entity_decisions.py` —
+not through `entity.py`, which keeps only lookup, uniqueness,
+insertion and listing plus a shrinking set of legacy re-exports for
+modules not yet migrated. New code must not add to that wall.
 
 Battery dispatch (`battery.py`) keeps state of charge continuous across
 plans for one battery: a plan's initial charge must equal the previous
