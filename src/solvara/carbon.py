@@ -22,6 +22,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, validate
+from solvara.entity_lifecycle import transitioned
 from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
 from solvara.sites import require_open_site
@@ -393,7 +394,7 @@ def issue_batch(
 
 def activate_batch(store: Store, actor: str, code: str) -> Payload:
     """Move an issued batch to available so credits can move."""
-    return entity.transitioned(
+    return transitioned(
         store,
         actor,
         lookup=batch_row,

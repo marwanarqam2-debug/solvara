@@ -16,6 +16,7 @@ from collections.abc import Callable
 from datetime import timedelta
 
 from solvara import entity, sqlident, validate, validity
+from solvara.entity_lifecycle import ACTIVE_SUSPENDED_LIFECYCLE
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -24,7 +25,7 @@ from solvara.units import optional_bp, require_non_negative
 
 CONTRACTOR_KINDS = ("oem", "epc", "om_provider", "specialist", "general")
 CONTRACTOR_STATUSES = ("active", "suspended", "terminated")
-CONTRACTOR_TRANSITIONS = entity.ACTIVE_SUSPENDED_LIFECYCLE
+CONTRACTOR_TRANSITIONS = ACTIVE_SUSPENDED_LIFECYCLE
 ASSIGNMENT_ROLES = ("lead", "support", "specialist", "supervisor")
 ASSIGNMENT_STATUSES = ("active", "completed", "cancelled")
 _UPDATABLE = frozenset(

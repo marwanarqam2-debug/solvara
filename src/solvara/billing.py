@@ -14,7 +14,7 @@ from __future__ import annotations
 from datetime import date
 
 from solvara.contracts import contract_row, period_row, present_period
-from solvara.entity import require_status_change
+from solvara.entity_lifecycle import require_status_change
 from solvara.errors import ConflictError
 from solvara.render import Payload
 from solvara.store import Store

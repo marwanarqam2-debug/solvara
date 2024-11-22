@@ -18,6 +18,7 @@ second-person.
 from __future__ import annotations
 
 from solvara import cppa, entity, errors, validate
+from solvara.entity_lifecycle import CONFIRMED_SETTLED_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -33,7 +34,7 @@ REC_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "expired": (),
 }
 SETTLEMENT_STATUSES = ("draft", "confirmed", "settled", "void")
-SETTLEMENT_TRANSITIONS = entity.CONFIRMED_SETTLED_LIFECYCLE
+SETTLEMENT_TRANSITIONS = CONFIRMED_SETTLED_LIFECYCLE
 
 _REC_SELECT = (
     "SELECT cpp_recs.*, cpp_contracts.code AS contract_code,"

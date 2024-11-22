@@ -18,6 +18,7 @@ from solvara.desal_plants import (
     require_live_outfall,
     require_live_plant,
 )
+from solvara.entity_lifecycle import CONFIRMED_VOID_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -26,7 +27,7 @@ from solvara.units import ratio_bp, require_non_negative, require_positive
 TANK_KINDS = ("product", "permeate", "feed", "brine")
 MOVE_KINDS = ("fill", "draw")
 MOVE_STATUSES = ("draft", "confirmed", "void")
-MOVE_TRANSITIONS = entity.CONFIRMED_VOID_LIFECYCLE
+MOVE_TRANSITIONS = CONFIRMED_VOID_LIFECYCLE
 RECORD_STATUSES = ("recorded", "verified", "void")
 RECORD_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 

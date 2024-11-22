@@ -8,6 +8,7 @@ from smr_fuel.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_lifecycle import PLANNED_WORK_LIFECYCLE
 from solvara.render import Payload
 from solvara.smr_modules import require_live_module
 from solvara.store import Row, Store
@@ -15,7 +16,7 @@ from solvara.timeutil import day_or_today, parse_day, today_iso
 
 OUTAGE_KINDS = ("refuelling", "maintenance", "forced", "regulatory")
 OUTAGE_STATUSES = ("planned", "approved", "in_progress", "completed", "cancelled")
-OUTAGE_TRANSITIONS = entity.PLANNED_WORK_LIFECYCLE
+OUTAGE_TRANSITIONS = PLANNED_WORK_LIFECYCLE
 
 _OUTAGE_SELECT = (
     "SELECT smr_outages.*, smr_modules.code AS module_code,"

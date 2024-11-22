@@ -8,7 +8,8 @@ cannot be un-bought by cancelling paperwork.
 
 from __future__ import annotations
 
-from solvara import entity, purchases, suppliers, validate
+from solvara import purchases, suppliers, validate
+from solvara.entity_lifecycle import approve_row, set_status
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Store
@@ -29,7 +30,7 @@ def approve_purchase(store: Store, actor: str, code: str) -> Payload:
                 code="empty_purchase_order",
             )
         suppliers.require_active_supplier(suppliers.supplier_row(store, row["supplier_code"]))
-        entity.approve_row(
+        approve_row(
             store,
             actor,
             table="purchase_orders",
@@ -78,7 +79,7 @@ def cancel_purchase(store: Store, actor: str, code: str, *, reason: str = "") ->
                 f"purchase order {code} has {received} received units and" " cannot be cancelled",
                 code="purchase_has_receipts",
             )
-        entity.set_status(
+        set_status(
             store,
             actor,
             table="purchase_orders",

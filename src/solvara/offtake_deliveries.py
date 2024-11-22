@@ -11,6 +11,7 @@ hydrogen to the vessel; invoiced deliveries are final.
 from __future__ import annotations
 
 from solvara import entity, hydrogen_storage, offtake, validate
+from solvara.entity_lifecycle import set_status, transitioned
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -161,7 +162,7 @@ def deliver_delivery(store: Store, actor: str, code: str) -> Payload:
             hydrogen_storage.adjust_inventory(
                 store, storage, -int(row["quantity_kg_milli"]), "deliver"
             )
-        entity.set_status(
+        set_status(
             store,
             actor,
             table="offtake_deliveries",
@@ -187,7 +188,7 @@ def invoice_delivery(store: Store, actor: str, code: str) -> Payload:
     def extra(row: Row) -> dict[str, object]:
         return {"invoiced_by": actor, "invoiced_cents": amount(row)}
 
-    return entity.transitioned(
+    return transitioned(
         store,
         actor,
         lookup=delivery_row,

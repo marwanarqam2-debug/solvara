@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from solvara import entity, validate
 from solvara.contractors import contractor_row
+from solvara.entity_lifecycle import approve_row, require_row_status, set_status
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -196,10 +197,10 @@ def approve_cost(store: Store, actor: str, code: str) -> Payload:
     """Approve an actual; the creator cannot approve their own entry."""
     with store.transaction():
         row = cost_row(store, code)
-        entity.require_row_status(
+        require_row_status(
             row, "actual", f"cost entry {code} is {row['status']}, not actual"
         )
-        entity.approve_row(
+        approve_row(
             store,
             actor,
             table="cost_entries",
@@ -220,7 +221,7 @@ def void_cost(store: Store, actor: str, code: str) -> Payload:
                 f"cost entry {code} is approved and immutable; add a correcting entry",
                 code="cost_approved_immutable",
             )
-        entity.set_status(
+        set_status(
             store,
             actor,
             table="cost_entries",

@@ -16,6 +16,7 @@ evidence rather than refused after the money is spent.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_lifecycle import PLANNED_WORK_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -46,7 +47,7 @@ DAMAGE_TRANSITIONS: dict[str, tuple[str, ...]] = {
 }
 CAMPAIGN_KINDS = ("repair", "leading_edge", "life_extension", "mixed")
 CAMPAIGN_STATUSES = ("planned", "approved", "in_progress", "completed", "cancelled")
-CAMPAIGN_TRANSITIONS = entity.PLANNED_WORK_LIFECYCLE
+CAMPAIGN_TRANSITIONS = PLANNED_WORK_LIFECYCLE
 TECHNIQUES = (
     "scarf_patch",
     "laminate_patch",

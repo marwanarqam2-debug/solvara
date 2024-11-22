@@ -14,6 +14,7 @@ from __future__ import annotations
 from datetime import date
 
 from solvara import entity, errors, geothermal, validate
+from solvara.entity_lifecycle import CONFIRMED_SETTLED_LIFECYCLE, CONFIRMED_VOID_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import optional_day, parse_day, today_iso
@@ -21,8 +22,8 @@ from solvara.units import energy_value_cents, ratio_bp, require_non_negative, re
 
 OUTPUT_STATUSES = ("draft", "confirmed", "void")
 SALE_STATUSES = ("draft", "confirmed", "settled", "void")
-_OUTPUT_TRANSITIONS = entity.CONFIRMED_VOID_LIFECYCLE
-_SALE_TRANSITIONS = entity.CONFIRMED_SETTLED_LIFECYCLE
+_OUTPUT_TRANSITIONS = CONFIRMED_VOID_LIFECYCLE
+_SALE_TRANSITIONS = CONFIRMED_SETTLED_LIFECYCLE
 
 _OUTPUT_SELECT = (
     "SELECT geo_output_records.*, geo_plants.code AS plant_code,"

@@ -20,6 +20,7 @@ beyond five percent of schedule needs a deviation note.
 from __future__ import annotations
 
 from solvara import entity, sqlident, validate
+from solvara.entity_present import Field
 from solvara.errors import ConflictError, ValidationError
 from solvara.ldes import check_inventory_bounds, require_operating_unit, soc_bp, unit_row
 from solvara.render import Payload
@@ -113,7 +114,7 @@ def check_realised_cap(unit: Row, row: Row, realised_wh: int, label: str) -> Non
         )
 
 
-def variance_field(planned_column: str) -> entity.Field:
+def variance_field(planned_column: str) -> Field:
     """Spec field: realised-versus-planned variance in bp, or null."""
 
     def derive(row: Row) -> int | None:

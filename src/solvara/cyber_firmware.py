@@ -17,6 +17,7 @@ from solvara.cyber import (
     present_device,
     version_behind,
 )
+from solvara.entity_decisions import two_state_status
 from solvara.errors import ConflictError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -104,7 +105,7 @@ def add_firmware(
 
 
 def set_firmware_status(store: Store, actor: str, code: str, status: str) -> Payload:
-    setter = entity.two_state_status(
+    setter = two_state_status(
         lookup=firmware_row,
         spec=_FIRMWARE_SPEC,
         table="firmware_releases",

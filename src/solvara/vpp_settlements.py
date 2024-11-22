@@ -15,6 +15,7 @@ is a second dated step, also second-person against the confirmer.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_lifecycle import CONFIRMED_SETTLED_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -22,7 +23,7 @@ from solvara.units import energy_value_cents, format_cents, require_non_negative
 from solvara.vpp_portfolios import require_live_portfolio
 
 SETTLEMENT_STATUSES = ("draft", "confirmed", "settled", "void")
-SETTLEMENT_TRANSITIONS = entity.CONFIRMED_SETTLED_LIFECYCLE
+SETTLEMENT_TRANSITIONS = CONFIRMED_SETTLED_LIFECYCLE
 
 _SELECT = (
     "SELECT vpp_settlements.*, vpp_portfolios.code AS portfolio_code,"

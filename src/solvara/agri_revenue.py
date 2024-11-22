@@ -15,13 +15,14 @@ overlap unless voided.
 from __future__ import annotations
 
 from solvara import agrivoltaics, entity, errors, validate
+from solvara.entity_lifecycle import CONFIRMED_SETTLED_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import optional_day, parse_day
 from solvara.units import half_up_div, require_non_negative
 
 SHARE_STATUSES = ("draft", "confirmed", "settled", "void")
-SHARE_TRANSITIONS = entity.CONFIRMED_SETTLED_LIFECYCLE
+SHARE_TRANSITIONS = CONFIRMED_SETTLED_LIFECYCLE
 
 _SELECT = (
     "SELECT revenue_shares.*, dual_use_plots.code AS plot_code,"

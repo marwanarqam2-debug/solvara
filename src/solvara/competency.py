@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from solvara import entity, validate
 from solvara.crew import CREW_ROLES, DUTY_CERT
+from solvara.entity_decisions import two_state_status
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Store
@@ -116,7 +117,7 @@ list_requirements = entity.lister(
 
 
 # Retire a requirement so it leaves the matrix, or restore it.
-set_requirement_status = entity.two_state_status(
+set_requirement_status = two_state_status(
     lookup=requirement_row,
     spec=_SPEC,
     table="competency_requirements",

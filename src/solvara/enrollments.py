@@ -13,6 +13,7 @@ from collections.abc import Callable
 
 from solvara import entity, market, validate, validity
 from solvara.ancillary import product_row
+from solvara.entity_decisions import activation_guard
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import require_open_site
@@ -211,7 +212,7 @@ def _activation_check(store: Store, row: Row) -> None:
 
 
 def _set_enrollment_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
-    return entity.activation_guard(
+    return activation_guard(
         store,
         target=target,
         overlap_check=_activation_check,
