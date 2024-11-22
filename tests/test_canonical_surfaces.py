@@ -93,6 +93,9 @@ consolidation cannot silently fork again:
   groups, 2,539 leaves.
   Recaptured for ``battery adherence``, ``weather impact`` and
   ``cost variance``: 117 registrars, 549 groups, 2,542 leaves.
+  Recaptured for ``contract sla``, ``site balance`` and
+  ``crew utilisation``: 117 registrars, 549 groups, 2,545
+  leaves.
 """
 
 from __future__ import annotations
@@ -248,7 +251,7 @@ def test_every_command_group_registers_exactly_once() -> None:
         for action in group._actions:
             if isinstance(action, argparse._SubParsersAction):
                 leaves += len(action.choices)
-    assert leaves == 2542
+    assert leaves == 2545
 
 
 @pytest.mark.parametrize(
