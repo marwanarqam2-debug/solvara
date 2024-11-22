@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from solvara import entity
+from solvara.entity_lifecycle import (
+    require_second_person,
+    update_row,
+)
 from solvara.errors import ConflictError
 from solvara.render import Payload
 from solvara.repowering import present_project, project_row
@@ -34,7 +37,7 @@ def approve_project(store: Store, actor: str, code: str) -> Payload:
     """Approve a draft: second person, at least one asset line."""
     with store.transaction():
         row = _project_in(store, code, ("draft",), "be approved")
-        entity.require_second_person(
+        require_second_person(
             row["created_by"], actor, "the person who drafted repowering cannot approve it"
         )
         lines = store.fetch_one(
@@ -45,7 +48,7 @@ def approve_project(store: Store, actor: str, code: str) -> Payload:
                 f"repowering project {code} has no asset lines", code="project_empty"
             )
         now = now_stamp()
-        entity.update_row(
+        update_row(
             store,
             "repowering_projects",
             row["id"],
@@ -58,7 +61,7 @@ def approve_project(store: Store, actor: str, code: str) -> Payload:
 def start_project(store: Store, actor: str, code: str) -> Payload:
     with store.transaction():
         row = _project_in(store, code, ("approved",), "start")
-        entity.update_row(store, "repowering_projects", row["id"], {"status": "in_progress"})
+        update_row(store, "repowering_projects", row["id"], {"status": "in_progress"})
         store.audit(actor, "repower.start", "repowering_project", code)
         return present_project(store, project_row(store, code))
 
@@ -66,7 +69,7 @@ def start_project(store: Store, actor: str, code: str) -> Payload:
 def cancel_project(store: Store, actor: str, code: str) -> Payload:
     with store.transaction():
         row = _project_in(store, code, ("draft", "approved", "in_progress"), "be cancelled")
-        entity.update_row(store, "repowering_projects", row["id"], {"status": "cancelled"})
+        update_row(store, "repowering_projects", row["id"], {"status": "cancelled"})
         store.audit(actor, "repower.cancel", "repowering_project", code)
         return present_project(store, project_row(store, code))
 
@@ -85,7 +88,7 @@ def complete_project(store: Store, actor: str, code: str, *, on: str | None = No
     day = date_or_today(on, "on")
     with store.transaction():
         row = _project_in(store, code, ("in_progress",), "complete")
-        entity.require_second_person(
+        require_second_person(
             row["approved_by"], actor, "the person who approved repowering cannot complete it"
         )
         lines = store.fetch_all(
@@ -134,7 +137,7 @@ def complete_project(store: Store, actor: str, code: str, *, on: str | None = No
                     " installed_on = ?, updated_at = ? WHERE id = ?",
                     (line["new_rated_w"], day.isoformat(), now, line["asset_id"]),
                 )
-        entity.update_row(
+        update_row(
             store,
             "repowering_projects",
             row["id"],

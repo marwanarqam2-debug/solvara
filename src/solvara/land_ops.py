@@ -20,6 +20,17 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, land, validate
+from solvara.entity_decisions import (
+    DatedDecision,
+    second_person_dated_status,
+    status_setter,
+)
+from solvara.entity_present import (
+    Spec,
+    cents_field,
+    derived_presenter,
+    present,
+)
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -51,7 +62,7 @@ _WORK_SELECT = (
     " JOIN land_parcels ON land_parcels.id = land_works.parcel_id"
     " JOIN sites ON sites.id = land_parcels.site_id"
 )
-_WORK_SPEC: entity.Spec = (
+_WORK_SPEC: Spec = (
     "code",
     ("parcel", "parcel_code"),
     ("site", "site_code"),
@@ -60,7 +71,7 @@ _WORK_SPEC: entity.Spec = (
     "completed_on",
     "contractor",
     "cost_cents",
-    entity.cents_field("cost", "cost_cents"),
+    cents_field("cost", "cost_cents"),
     "status",
     "created_by",
     "completed_by",
@@ -70,7 +81,7 @@ work_row = entity.row_lookup(_WORK_SELECT, "land_works", "land work")
 
 
 def present_work(_store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _WORK_SPEC)
+    presented = present(row, _WORK_SPEC)
     completed = row["completed_on"]
     presented["days_late"] = (
         (parse_day(str(completed)) - parse_day(str(row["planned_on"]))).days if completed else None
@@ -79,7 +90,7 @@ def present_work(_store: Store, row: Row) -> Payload:
     return presented
 
 
-get_work = entity.derived_presenter(work_row, present_work)
+get_work = derived_presenter(work_row, present_work)
 
 
 list_works = entity.presenting_lister(
@@ -143,7 +154,7 @@ def add_work(
         )
 
 
-_WORK_DECISION = entity.DatedDecision(
+_WORK_DECISION = DatedDecision(
     anchor_column="planned_on",
     audit_action="landwork.status",
     before_code="completed_before_planned",
@@ -163,7 +174,7 @@ def set_work_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     """planned -> in_progress -> completed (second person), or cancelled."""
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=work_row,
@@ -182,7 +193,7 @@ _GRAZING_SELECT = (
     " JOIN land_parcels ON land_parcels.id = grazing_agreements.parcel_id"
     " JOIN sites ON sites.id = land_parcels.site_id"
 )
-_GRAZING_SPEC: entity.Spec = (
+_GRAZING_SPEC: Spec = (
     "code",
     ("parcel", "parcel_code"),
     ("site", "site_code"),
@@ -192,7 +203,7 @@ _GRAZING_SPEC: entity.Spec = (
     "starts_on",
     "ends_on",
     "rent_cents",
-    entity.cents_field("rent", "rent_cents"),
+    cents_field("rent", "rent_cents"),
     "status",
     "created_by",
     *entity.SPEC_TAIL,
@@ -201,7 +212,7 @@ grazing_row = entity.row_lookup(_GRAZING_SELECT, "grazing_agreements", "grazing 
 
 
 def present_grazing(_store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _GRAZING_SPEC)
+    presented = present(row, _GRAZING_SPEC)
     presented["term_days"] = (
         parse_day(str(row["ends_on"])) - parse_day(str(row["starts_on"]))
     ).days
@@ -212,7 +223,7 @@ def present_grazing(_store: Store, row: Row) -> Payload:
     return presented
 
 
-get_grazing = entity.derived_presenter(grazing_row, present_grazing)
+get_grazing = derived_presenter(grazing_row, present_grazing)
 
 
 list_grazing = entity.presenting_lister(
@@ -318,7 +329,7 @@ def _set_grazing_status_guard(store: Store, code: str, target: str) -> Callable[
 
 
 # set_grazing_status: draft -> active (no parcel overlap) -> expired, or terminated.
-set_grazing_status = entity.status_setter(
+set_grazing_status = status_setter(
     GRAZING_STATUSES,
     table="grazing_agreements",
     label="grazing agreement",

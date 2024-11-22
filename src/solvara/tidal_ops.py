@@ -19,6 +19,18 @@ that made fouling worse cannot be recorded as done.
 from __future__ import annotations
 
 from solvara import entity, errors, tidal, validate
+from solvara.entity_lifecycle import (
+    apply_status_change,
+    check_transition,
+    require_second_person,
+)
+from solvara.entity_present import (
+    Spec,
+    bp_field,
+    derived_presenter,
+    milli_field,
+    present,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.tidal_cleaning import CLEANING_METHODS as CLEANING_METHODS
@@ -54,7 +66,7 @@ _INSPECTION_SELECT = (
     " JOIN sites ON sites.id = tidal_devices.site_id"
     " LEFT JOIN tidal_cables ON tidal_cables.id = subsea_inspections.cable_id"
 )
-_INSPECTION_SPEC: entity.Spec = (
+_INSPECTION_SPEC: Spec = (
     "code",
     ("device", "device_code"),
     ("site", "site_code"),
@@ -68,9 +80,9 @@ _INSPECTION_SPEC: entity.Spec = (
     "completed_on",
     "result",
     "marine_growth_bp",
-    entity.bp_field("marine_growth_percent", "marine_growth_bp", optional=True),
+    bp_field("marine_growth_percent", "marine_growth_bp", optional=True),
     "exposure_milli_m",
-    entity.milli_field("exposure_m", "exposure_milli_m", optional=True),
+    milli_field("exposure_m", "exposure_milli_m", optional=True),
     "next_due_on",
     "finding",
     *entity.SPEC_TAIL,
@@ -79,7 +91,7 @@ inspection_row = entity.row_lookup(_INSPECTION_SELECT, "subsea_inspections", "su
 
 
 def present_inspection(_store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _INSPECTION_SPEC)
+    presented = present(row, _INSPECTION_SPEC)
     growth = row["marine_growth_bp"]
     presented["cleaning_trigger_bp"] = int(row["cleaning_trigger_bp"])
     presented["growth_exceeds_trigger"] = bool(
@@ -88,7 +100,7 @@ def present_inspection(_store: Store, row: Row) -> Payload:
     return presented
 
 
-get_inspection = entity.derived_presenter(inspection_row, present_inspection)
+get_inspection = derived_presenter(inspection_row, present_inspection)
 
 list_inspections = entity.presenting_lister(
     "list_inspections",
@@ -204,12 +216,12 @@ def set_inspection_status(
     target = validate.require_choice(status, INSPECTION_STATUSES, "status")
     with store.transaction():
         row = inspection_row(store, code)
-        entity.check_transition(
+        check_transition(
             "subsea inspection", code, str(row["status"]), target, INSPECTION_TRANSITIONS
         )
         extra: dict[str, object] = {}
         if target == "completed":
-            entity.require_second_person(
+            require_second_person(
                 row["created_by"],
                 actor,
                 f"subsea inspection {code} was scheduled by {actor};"
@@ -256,7 +268,7 @@ def set_inspection_status(
                 "next_due_on": due.isoformat(),
                 "finding": finding,
             }
-        entity.apply_status_change(
+        apply_status_change(
             store,
             actor,
             table="subsea_inspections",

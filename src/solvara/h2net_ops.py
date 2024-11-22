@@ -14,6 +14,25 @@ report, and closing one is second-person.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_decisions import (
+    DatedDecision,
+    second_person_dated_status,
+)
+from solvara.entity_lifecycle import (
+    RECORDED_VERIFIED_LIFECYCLE,
+    apply_status_change,
+    check_transition,
+    require_second_person,
+)
+from solvara.entity_present import (
+    Spec,
+    bp_field,
+    derived_presenter,
+    kg_field,
+    milli_field,
+    present,
+    tenths_field,
+)
 from solvara.h2net_cavern import inventory_grams, require_live_cavern
 from solvara.h2net_pipeline import require_live_pipeline, require_live_segment
 from solvara.render import Payload
@@ -22,7 +41,7 @@ from solvara.timeutil import day_or_today, parse_day
 from solvara.units import ratio_bp, require_non_negative, require_positive
 
 READING_STATUSES = ("recorded", "verified", "void")
-READING_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
+READING_TRANSITIONS = RECORDED_VERIFIED_LIFECYCLE
 LEAK_SOURCES = ("joint", "valve", "corrosion", "third_party", "wellhead", "unknown")
 LEAK_SEVERITIES = ("minor", "major", "critical")
 LEAK_STATUSES = ("reported", "investigating", "contained", "remediated", "closed")
@@ -43,16 +62,16 @@ _LINEPACK_SELECT = (
     " FROM h2n_linepack"
     " JOIN h2n_pipelines ON h2n_pipelines.id = h2n_linepack.pipeline_id"
 )
-_LINEPACK_SPEC: entity.Spec = (
+_LINEPACK_SPEC: Spec = (
     "code",
     ("pipeline", "pipeline_code"),
     "recorded_on",
     "quantity_grams",
-    entity.kg_field("quantity_kg", "quantity_grams"),
+    kg_field("quantity_kg", "quantity_grams"),
     "avg_pressure_milli_bar",
-    entity.milli_field("avg_pressure_bar", "avg_pressure_milli_bar"),
+    milli_field("avg_pressure_bar", "avg_pressure_milli_bar"),
     "temperature_tenths_c",
-    entity.tenths_field("temperature_c", "temperature_tenths_c"),
+    tenths_field("temperature_c", "temperature_tenths_c"),
     "status",
     "created_by",
     "verified_by",
@@ -63,7 +82,7 @@ linepack_row = entity.row_lookup(_LINEPACK_SELECT, "h2n_linepack", "linepack rec
 
 
 def present_linepack(_store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _LINEPACK_SPEC)
+    presented = present(row, _LINEPACK_SPEC)
     quantity = int(row["quantity_grams"])
     presented["capacity_bp"] = ratio_bp(quantity, int(row["capacity_grams"]))
     presented["within_band"] = int(row["band_min_grams"]) <= quantity <= int(row["band_max_grams"])
@@ -75,7 +94,7 @@ def present_linepack(_store: Store, row: Row) -> Payload:
     return presented
 
 
-get_linepack = entity.derived_presenter(linepack_row, present_linepack)
+get_linepack = derived_presenter(linepack_row, present_linepack)
 list_linepack = entity.presenting_lister(
     "list_linepack",
     _LINEPACK_SELECT,
@@ -155,7 +174,7 @@ def add_linepack(
         )
 
 
-_LINEPACK_DECISION = entity.DatedDecision(
+_LINEPACK_DECISION = DatedDecision(
     anchor_column="recorded_on",
     audit_action="h2linepack.status",
     before_code="verified_before_recorded",
@@ -175,7 +194,7 @@ def set_linepack_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, READING_STATUSES, "status")
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=linepack_row,
@@ -196,13 +215,13 @@ _PURITY_SELECT = (
     " JOIN h2n_pipelines ON h2n_pipelines.id = h2n_purity.pipeline_id"
     " LEFT JOIN h2n_segments ON h2n_segments.id = h2n_purity.segment_id"
 )
-_PURITY_SPEC: entity.Spec = (
+_PURITY_SPEC: Spec = (
     "code",
     ("pipeline", "pipeline_code"),
     ("segment", "segment_code"),
     "sampled_on",
     "purity_bp",
-    entity.bp_field("purity_percent", "purity_bp"),
+    bp_field("purity_percent", "purity_bp"),
     "oxygen_ppm",
     "water_ppm",
     "status",
@@ -215,7 +234,7 @@ purity_row = entity.row_lookup(_PURITY_SELECT, "h2n_purity", "purity sample")
 
 
 def present_purity(_store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _PURITY_SPEC)
+    presented = present(row, _PURITY_SPEC)
     presented["purity_margin_bp"] = int(row["purity_bp"]) - int(row["spec_min_purity_bp"])
     presented["oxygen_margin_ppm"] = int(row["spec_max_oxygen_ppm"]) - int(row["oxygen_ppm"])
     presented["meets_spec"] = int(row["purity_bp"]) >= int(row["spec_min_purity_bp"]) and int(
@@ -224,7 +243,7 @@ def present_purity(_store: Store, row: Row) -> Payload:
     return presented
 
 
-get_purity = entity.derived_presenter(purity_row, present_purity)
+get_purity = derived_presenter(purity_row, present_purity)
 list_purity = entity.presenting_lister(
     "list_purity",
     _PURITY_SELECT,
@@ -296,7 +315,7 @@ def add_purity(
         )
 
 
-_PURITY_DECISION = entity.DatedDecision(
+_PURITY_DECISION = DatedDecision(
     anchor_column="sampled_on",
     audit_action="h2purity.status",
     before_code="verified_before_sampled",
@@ -316,7 +335,7 @@ def set_purity_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, READING_STATUSES, "status")
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=purity_row,
@@ -335,14 +354,14 @@ _LEAK_SELECT = (
     " LEFT JOIN h2n_segments ON h2n_segments.id = h2n_leaks.segment_id"
     " LEFT JOIN h2n_caverns ON h2n_caverns.id = h2n_leaks.cavern_id"
 )
-_LEAK_SPEC: entity.Spec = (
+_LEAK_SPEC: Spec = (
     "code",
     ("segment", "segment_code"),
     ("cavern", "cavern_code"),
     "source",
     "detected_on",
     "estimated_grams",
-    entity.kg_field("estimated_kg", "estimated_grams"),
+    kg_field("estimated_kg", "estimated_grams"),
     "severity",
     "status",
     "contained_on",
@@ -355,7 +374,7 @@ leak_row = entity.row_lookup(_LEAK_SELECT, "h2n_leaks", "hydrogen leak")
 
 
 def present_leak(store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _LEAK_SPEC)
+    presented = present(row, _LEAK_SPEC)
     presented["open"] = row["status"] != "closed"
     if row["cavern_id"] is not None:
         presented["cavern_inventory_grams"] = inventory_grams(store, row["cavern_id"])
@@ -364,7 +383,7 @@ def present_leak(store: Store, row: Row) -> Payload:
     return presented
 
 
-get_leak = entity.derived_presenter(leak_row, present_leak)
+get_leak = derived_presenter(leak_row, present_leak)
 list_leaks = entity.presenting_lister(
     "list_leaks",
     _LEAK_SELECT,
@@ -458,7 +477,7 @@ def set_leak_status(
     day = day_or_today(on, "on")
     with store.transaction():
         row = leak_row(store, code)
-        entity.check_transition("hydrogen leak", code, str(row["status"]), target, LEAK_TRANSITIONS)
+        check_transition("hydrogen leak", code, str(row["status"]), target, LEAK_TRANSITIONS)
         if day < str(row["detected_on"]):
             raise errors.ValidationError(
                 f"on {day} precedes detected_on {row['detected_on']}",
@@ -468,13 +487,13 @@ def set_leak_status(
         if target == "contained":
             extra = {"contained_on": day}
         if target == "closed":
-            entity.require_second_person(
+            require_second_person(
                 row["created_by"],
                 actor,
                 f"hydrogen leak {code} was reported by {actor};" " a second person must close it",
             )
             extra = {"closed_by": actor, "closed_on": day}
-        entity.apply_status_change(
+        apply_status_change(
             store,
             actor,
             table="h2n_leaks",

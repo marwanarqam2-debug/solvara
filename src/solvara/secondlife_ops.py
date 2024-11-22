@@ -16,6 +16,23 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_decisions import (
+    status_guard,
+    status_setter,
+)
+from solvara.entity_lifecycle import (
+    PLANNED_ACTIVE_LIFECYCLE,
+    apply_status_change,
+    check_transition,
+    second_person,
+)
+from solvara.entity_present import (
+    Spec,
+    bp_field,
+    derived_presenter,
+    kwh_field,
+    present,
+)
 from solvara.render import Payload
 from solvara.secondlife_packs import (
     grade_rank,
@@ -29,7 +46,7 @@ from solvara.units import format_kwh, ratio_bp, require_bp, require_positive
 
 PROCESSES = ("disassembly", "testing", "reassembly", "full")
 LINE_STATUSES = ("planned", "active", "maintenance", "retired")
-LINE_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
+LINE_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
 MIN_GRADES = ("A", "B", "C", "D")
 APPLICATIONS = (
     "stationary_storage",
@@ -52,7 +69,7 @@ _LINE_SELECT = (
     " sites.status AS site_status FROM sl_lines"
     " JOIN sites ON sites.id = sl_lines.site_id"
 )
-_LINE_SPEC: entity.Spec = (
+_LINE_SPEC: Spec = (
     "code",
     ("site", "site_code"),
     "name",
@@ -64,7 +81,7 @@ _LINE_SPEC: entity.Spec = (
     *entity.SPEC_TAIL,
 )
 line_row = entity.row_lookup(_LINE_SELECT, "sl_lines", "repurposing line")
-require_active_line = entity.status_guard(
+require_active_line = status_guard(
     line_row,
     "repurposing line",
     forbidden={"retired": ("line_retired", "is retired")},
@@ -73,7 +90,7 @@ require_active_line = entity.status_guard(
 
 
 def present_line(store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _LINE_SPEC)
+    presented = present(row, _LINE_SPEC)
     totals = entity.require_written(
         store.fetch_one(
             "SELECT"
@@ -93,7 +110,7 @@ def present_line(store: Store, row: Row) -> Payload:
     return presented
 
 
-get_line = entity.derived_presenter(line_row, present_line)
+get_line = derived_presenter(line_row, present_line)
 list_lines = entity.presenting_lister(
     "list_lines",
     _LINE_SELECT,
@@ -173,7 +190,7 @@ def _line_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     return guard
 
 
-set_line_status = entity.status_setter(
+set_line_status = status_setter(
     LINE_STATUSES,
     table="sl_lines",
     label="repurposing line",
@@ -190,15 +207,15 @@ _BATCH_SELECT = (
     " sl_lines.status AS line_status, sl_lines.min_grade AS line_min_grade"
     " FROM sl_batches JOIN sl_lines ON sl_lines.id = sl_batches.line_id"
 )
-_BATCH_SPEC: entity.Spec = (
+_BATCH_SPEC: Spec = (
     "code",
     ("line", "line_code"),
     "name",
     "application",
     "target_capacity_wh",
-    entity.kwh_field("target_capacity_kwh", "target_capacity_wh"),
+    kwh_field("target_capacity_kwh", "target_capacity_wh"),
     "min_soh_bp",
-    entity.bp_field("min_soh_percent", "min_soh_bp"),
+    bp_field("min_soh_percent", "min_soh_bp"),
     "status",
     "created_by",
     "certified_by",
@@ -222,7 +239,7 @@ def batch_totals(store: Store, batch_id: object) -> Row:
 
 
 def present_batch(store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _BATCH_SPEC)
+    presented = present(row, _BATCH_SPEC)
     totals = batch_totals(store, row["id"])
     usable = int(totals["usable_wh"])
     presented["module_count"] = int(totals["modules"])
@@ -243,7 +260,7 @@ def present_batch(store: Store, row: Row) -> Payload:
     return presented
 
 
-get_batch = entity.derived_presenter(batch_row, present_batch)
+get_batch = derived_presenter(batch_row, present_batch)
 list_batches = entity.presenting_lister(
     "list_batches",
     _BATCH_SELECT,
@@ -411,9 +428,7 @@ def set_batch_status(
     day = day_or_today(on, "on")
     with store.transaction():
         row = batch_row(store, code)
-        entity.check_transition(
-            "second-life batch", code, str(row["status"]), target, BATCH_TRANSITIONS
-        )
+        check_transition("second-life batch", code, str(row["status"]), target, BATCH_TRANSITIONS)
         extra: dict[str, object] = {}
         if target == "in_progress" and row["line_status"] != "active":
             raise errors.ConflictError(
@@ -429,7 +444,7 @@ def set_batch_status(
                     code="batch_target_not_met",
                 )
         if target == "certified":
-            entity.second_person(
+            second_person(
                 row, "created_by", actor, "second-life batch", code, "created", "certify it"
             )
             extra = {"certified_by": actor, "certified_on": day}
@@ -444,7 +459,7 @@ def set_batch_status(
                     f"second-life batch {code} has live deployment {live['code']}",
                     code="batch_deployed",
                 )
-        entity.apply_status_change(
+        apply_status_change(
             store,
             actor,
             table="sl_batches",

@@ -12,6 +12,18 @@ confirmed record — nothing is clamped to fit the nameplate.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_decisions import confirmed_lifecycle
+from solvara.entity_lifecycle import (
+    CONFIRMED_LOCKED_LIFECYCLE,
+    apply_status_change,
+    check_transition,
+)
+from solvara.entity_present import (
+    Spec,
+    derived_presenter,
+    kwh_field,
+    present,
+)
 from solvara.render import Payload
 from solvara.smr_modules import module_row, require_live_module
 from solvara.store import Row, Store
@@ -33,14 +45,14 @@ SHIFT_TRANSITIONS: dict[str, tuple[str, ...]] = {
 }
 MAX_SHIFT_SECONDS = 16 * 3600
 GENERATION_STATUSES = ("draft", "confirmed", "locked")
-GENERATION_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
+GENERATION_TRANSITIONS = CONFIRMED_LOCKED_LIFECYCLE
 
 _SHIFT_SELECT = (
     "SELECT smr_operator_shifts.*, smr_modules.code AS module_code"
     " FROM smr_operator_shifts"
     " JOIN smr_modules ON smr_modules.id = smr_operator_shifts.module_id"
 )
-_SHIFT_SPEC: entity.Spec = (
+_SHIFT_SPEC: Spec = (
     "code",
     ("module", "module_code"),
     "operator",
@@ -56,7 +68,7 @@ shift_row = entity.row_lookup(_SHIFT_SELECT, "smr_operator_shifts", "operator sh
 
 
 def present_shift(_store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _SHIFT_SPEC)
+    presented = present(row, _SHIFT_SPEC)
     seconds = period_seconds(
         parse_instant(str(row["starts_at"])), parse_instant(str(row["ends_at"]))
     )
@@ -64,7 +76,7 @@ def present_shift(_store: Store, row: Row) -> Payload:
     return presented
 
 
-get_shift = entity.derived_presenter(shift_row, present_shift)
+get_shift = derived_presenter(shift_row, present_shift)
 list_shifts = entity.presenting_lister(
     "list_shifts",
     _SHIFT_SELECT,
@@ -154,15 +166,13 @@ def set_shift_status(
     day = day_or_today(on, "on")
     with store.transaction():
         row = shift_row(store, code)
-        entity.check_transition(
-            "operator shift", code, str(row["status"]), target, SHIFT_TRANSITIONS
-        )
+        check_transition("operator shift", code, str(row["status"]), target, SHIFT_TRANSITIONS)
         if target == "completed" and day < str(row["ends_at"])[:10]:
             raise errors.ValidationError(
                 f"shift {code} ends {row['ends_at']}; it cannot complete on {day}",
                 code="shift_not_ended",
             )
-        entity.apply_status_change(
+        apply_status_change(
             store,
             actor,
             table="smr_operator_shifts",
@@ -182,14 +192,14 @@ _GENERATION_SELECT = (
     " FROM smr_generation_records"
     " JOIN smr_modules ON smr_modules.id = smr_generation_records.module_id"
 )
-_GENERATION_SPEC: entity.Spec = (
+_GENERATION_SPEC: Spec = (
     "code",
     ("module", "module_code"),
     "period_on",
     "generated_wh",
-    entity.kwh_field("generated_kwh", "generated_wh"),
+    kwh_field("generated_kwh", "generated_wh"),
     "exported_wh",
-    entity.kwh_field("exported_kwh", "exported_wh"),
+    kwh_field("exported_kwh", "exported_wh"),
     "status",
     "confirmed_by",
     "confirmed_on",
@@ -202,7 +212,7 @@ generation_row = entity.row_lookup(
 
 
 def present_generation(_store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _GENERATION_SPEC)
+    presented = present(row, _GENERATION_SPEC)
     presented["house_load_wh"] = int(row["generated_wh"]) - int(row["exported_wh"])
     presented["capacity_factor_bp"] = ratio_bp(
         int(row["generated_wh"]), int(row["electric_power_w"]) * 24
@@ -211,7 +221,7 @@ def present_generation(_store: Store, row: Row) -> Payload:
     return presented
 
 
-get_generation = entity.derived_presenter(generation_row, present_generation)
+get_generation = derived_presenter(generation_row, present_generation)
 list_generation = entity.presenting_lister(
     "list_generation",
     _GENERATION_SELECT,
@@ -304,7 +314,7 @@ def set_generation_status(
 ) -> Payload:
     """draft -> confirmed (second person) -> locked."""
     target = validate.require_choice(status, GENERATION_STATUSES, "status")
-    return entity.confirmed_lifecycle(
+    return confirmed_lifecycle(
         store,
         actor,
         lookup=generation_row,
