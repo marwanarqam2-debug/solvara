@@ -11,6 +11,18 @@ not refused or clamped, because the sample is what the lab found.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_decisions import (
+    DatedDecision,
+    second_person_dated_status,
+)
+from solvara.entity_lifecycle import RECORDED_VERIFIED_LIFECYCLE
+from solvara.entity_present import (
+    Spec,
+    derived_presenter,
+    milli_field,
+    present,
+    tenths_field,
+)
 from solvara.geoheat_wells import exchanger_row, require_live_well
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -18,9 +30,9 @@ from solvara.timeutil import parse_day
 from solvara.units import ratio_bp, require_non_negative, require_positive
 
 REINJECTION_STATUSES = ("recorded", "verified", "void")
-REINJECTION_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
+REINJECTION_TRANSITIONS = RECORDED_VERIFIED_LIFECYCLE
 SCALING_STATUSES = REINJECTION_STATUSES
-SCALING_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
+SCALING_TRANSITIONS = RECORDED_VERIFIED_LIFECYCLE
 SCALING_RISKS = ("low", "moderate", "high", "critical")
 
 _REINJECTION_SELECT = (
@@ -34,18 +46,18 @@ _REINJECTION_SELECT = (
     " JOIN gh_wells src ON src.id = gh_reinjections.source_well_id"
     " JOIN sites ON sites.id = gh_wells.site_id"
 )
-_REINJECTION_SPEC: entity.Spec = (
+_REINJECTION_SPEC: Spec = (
     "code",
     ("well", "well_code"),
     ("source_well", "source_code"),
     ("site", "site_code"),
     "recorded_on",
     "volume_milli_m3",
-    entity.milli_field("volume_m3", "volume_milli_m3"),
+    milli_field("volume_m3", "volume_milli_m3"),
     "temp_tenths_c",
-    entity.tenths_field("temp_c", "temp_tenths_c"),
+    tenths_field("temp_c", "temp_tenths_c"),
     "pressure_milli_bar",
-    entity.milli_field("pressure_bar", "pressure_milli_bar"),
+    milli_field("pressure_bar", "pressure_milli_bar"),
     "status",
     "created_by",
     "verified_by",
@@ -56,7 +68,7 @@ reinjection_row = entity.row_lookup(_REINJECTION_SELECT, "gh_reinjections", "rei
 
 
 def present_reinjection(_store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _REINJECTION_SPEC)
+    presented = present(row, _REINJECTION_SPEC)
     presented["cooling_tenths_c"] = int(row["source_wellhead_tenths_c"]) - int(row["temp_tenths_c"])
     # One day at the source well's maximum flow, in milli-m3
     # (kg/s over 86400 s at water density), as the ratio denominator.
@@ -66,7 +78,7 @@ def present_reinjection(_store: Store, row: Row) -> Payload:
     return presented
 
 
-get_reinjection = entity.derived_presenter(reinjection_row, present_reinjection)
+get_reinjection = derived_presenter(reinjection_row, present_reinjection)
 list_reinjections = entity.presenting_lister(
     "list_reinjections",
     _REINJECTION_SELECT,
@@ -173,7 +185,7 @@ def set_reinjection_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, REINJECTION_STATUSES, "status")
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=reinjection_row,
@@ -181,7 +193,7 @@ def set_reinjection_status(
         code=code,
         target=target,
         on=on,
-        decision=entity.DatedDecision(
+        decision=DatedDecision(
             anchor_column="recorded_on",
             audit_action="ghreinject.status",
             before_code="verified_before_recorded",
@@ -226,7 +238,7 @@ _SCALING_SELECT = (
     " LEFT JOIN gh_exchangers"
     " ON gh_exchangers.id = gh_scaling_samples.exchanger_id"
 )
-_SCALING_SPEC: entity.Spec = (
+_SCALING_SPEC: Spec = (
     "code",
     ("well", "well_code"),
     "well_kind",
@@ -234,17 +246,17 @@ _SCALING_SPEC: entity.Spec = (
     ("site", "site_code"),
     "sampled_on",
     "silica_milli_mg_l",
-    entity.milli_field("silica_mg_l", "silica_milli_mg_l"),
+    milli_field("silica_mg_l", "silica_milli_mg_l"),
     "calcium_milli_mg_l",
-    entity.milli_field("calcium_mg_l", "calcium_milli_mg_l"),
+    milli_field("calcium_mg_l", "calcium_milli_mg_l"),
     "alkalinity_milli_mg_l",
-    entity.milli_field("alkalinity_mg_l", "alkalinity_milli_mg_l"),
+    milli_field("alkalinity_mg_l", "alkalinity_milli_mg_l"),
     "ph_tenths",
-    entity.tenths_field("ph", "ph_tenths"),
+    tenths_field("ph", "ph_tenths"),
     "scaling_index_milli",
-    entity.milli_field("scaling_index", "scaling_index_milli"),
+    milli_field("scaling_index", "scaling_index_milli"),
     "inhibitor_dose_milli_mg_l",
-    entity.milli_field("inhibitor_dose_mg_l", "inhibitor_dose_milli_mg_l"),
+    milli_field("inhibitor_dose_mg_l", "inhibitor_dose_milli_mg_l"),
     "status",
     "created_by",
     "verified_by",
@@ -255,7 +267,7 @@ scaling_row = entity.row_lookup(_SCALING_SELECT, "gh_scaling_samples", "scaling 
 
 
 def present_scaling(_store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _SCALING_SPEC)
+    presented = present(row, _SCALING_SPEC)
     risk = scaling_risk(int(row["scaling_index_milli"]))
     presented["scaling_risk"] = risk
     presented["recommended_action"] = _SCALING_ACTIONS[risk]
@@ -264,7 +276,7 @@ def present_scaling(_store: Store, row: Row) -> Payload:
     return presented
 
 
-get_scaling = entity.derived_presenter(scaling_row, present_scaling)
+get_scaling = derived_presenter(scaling_row, present_scaling)
 list_scaling = entity.presenting_lister(
     "list_scaling",
     _SCALING_SELECT,
@@ -367,7 +379,7 @@ def set_scaling_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, SCALING_STATUSES, "status")
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=scaling_row,
@@ -375,7 +387,7 @@ def set_scaling_status(
         code=code,
         target=target,
         on=on,
-        decision=entity.DatedDecision(
+        decision=DatedDecision(
             anchor_column="sampled_on",
             audit_action="ghscaling.status",
             before_code="verified_before_sampled",

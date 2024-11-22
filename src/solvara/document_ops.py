@@ -10,7 +10,8 @@ register exists to prevent. Supersede it instead.
 
 from __future__ import annotations
 
-from solvara import documents, entity, validate
+from solvara import documents, validate
+from solvara.entity_lifecycle import require_second_person
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Store
@@ -34,7 +35,7 @@ def approve_document(
                 " only drafts can be approved",
                 code="bad_transition",
             )
-        entity.require_second_person(
+        require_second_person(
             row["created_by"],
             actor,
             f"{actor} created {code}@{row['revision']} and cannot approve it",

@@ -35,6 +35,19 @@ from solvara.dh_plans import present_isolation as present_isolation
 from solvara.dh_plans import present_plan as present_plan
 from solvara.dh_plans import set_isolation_status as set_isolation_status
 from solvara.dh_plans import set_plan_status as set_plan_status
+from solvara.entity_decisions import (
+    confirmed_lifecycle,
+    status_setter,
+)
+from solvara.entity_lifecycle import CONFIRMED_LOCKED_LIFECYCLE
+from solvara.entity_present import (
+    Spec,
+    derived_presenter,
+    kw_field,
+    kwh_field,
+    present,
+    tenths_field,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -47,22 +60,22 @@ REGIME_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "retired": (),
 }
 DAILY_STATUSES = ("draft", "confirmed", "locked")
-DAILY_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
+DAILY_TRANSITIONS = CONFIRMED_LOCKED_LIFECYCLE
 
 _REGIME_SELECT = (
     "SELECT dh_regimes.*, dh_networks.code AS network_code,"
     " dh_networks.status AS network_status FROM dh_regimes"
     " JOIN dh_networks ON dh_networks.id = dh_regimes.network_id"
 )
-_REGIME_SPEC: entity.Spec = (
+_REGIME_SPEC: Spec = (
     "code",
     ("network", "network_code"),
     "name",
     "season",
     "supply_tenths_c",
-    entity.tenths_field("supply_c", "supply_tenths_c"),
+    tenths_field("supply_c", "supply_tenths_c"),
     "return_tenths_c",
-    entity.tenths_field("return_c", "return_tenths_c"),
+    tenths_field("return_c", "return_tenths_c"),
     "effective_from",
     "effective_to",
     "status",
@@ -73,7 +86,7 @@ regime_row = entity.row_lookup(_REGIME_SELECT, "dh_regimes", "temperature regime
 
 
 def present_regime(_store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _REGIME_SPEC)
+    presented = present(row, _REGIME_SPEC)
     presented["delta_tenths_c"] = int(row["supply_tenths_c"]) - int(row["return_tenths_c"])
     days = (
         parse_day(str(row["effective_to"]), "effective_to")
@@ -83,7 +96,7 @@ def present_regime(_store: Store, row: Row) -> Payload:
     return presented
 
 
-get_regime = entity.derived_presenter(regime_row, present_regime)
+get_regime = derived_presenter(regime_row, present_regime)
 list_regimes = entity.presenting_lister(
     "list_regimes",
     _REGIME_SELECT,
@@ -180,7 +193,7 @@ def _regime_guard(store: Store, code: str, target: str) -> Callable[[Row], None]
     return guard
 
 
-set_regime_status = entity.status_setter(
+set_regime_status = status_setter(
     REGIME_STATUSES,
     table="dh_regimes",
     label="temperature regime",
@@ -198,20 +211,20 @@ _DAILY_SELECT = (
     " dh_networks.loss_target_bp AS loss_target_bp FROM dh_daily_records"
     " JOIN dh_networks ON dh_networks.id = dh_daily_records.network_id"
 )
-_DAILY_SPEC: entity.Spec = (
+_DAILY_SPEC: Spec = (
     "code",
     ("network", "network_code"),
     "period_on",
     "supplied_wh",
-    entity.kwh_field("supplied_kwh", "supplied_wh"),
+    kwh_field("supplied_kwh", "supplied_wh"),
     "delivered_wh",
-    entity.kwh_field("delivered_kwh", "delivered_wh"),
+    kwh_field("delivered_kwh", "delivered_wh"),
     "peak_w",
-    entity.kw_field("peak_kw", "peak_w"),
+    kw_field("peak_kw", "peak_w"),
     "avg_supply_tenths_c",
-    entity.tenths_field("avg_supply_c", "avg_supply_tenths_c"),
+    tenths_field("avg_supply_c", "avg_supply_tenths_c"),
     "avg_return_tenths_c",
-    entity.tenths_field("avg_return_c", "avg_return_tenths_c"),
+    tenths_field("avg_return_c", "avg_return_tenths_c"),
     "status",
     "created_by",
     "confirmed_by",
@@ -222,7 +235,7 @@ daily_row = entity.row_lookup(_DAILY_SELECT, "dh_daily_records", "daily heat rec
 
 
 def present_daily(_store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _DAILY_SPEC)
+    presented = present(row, _DAILY_SPEC)
     supplied = int(row["supplied_wh"])
     delivered = int(row["delivered_wh"])
     loss = supplied - delivered
@@ -239,7 +252,7 @@ def present_daily(_store: Store, row: Row) -> Payload:
     return presented
 
 
-get_daily = entity.derived_presenter(daily_row, present_daily)
+get_daily = derived_presenter(daily_row, present_daily)
 list_daily = entity.presenting_lister(
     "list_daily",
     _DAILY_SELECT,
@@ -334,7 +347,7 @@ def set_daily_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, DAILY_STATUSES, "status")
-    return entity.confirmed_lifecycle(
+    return confirmed_lifecycle(
         store,
         actor,
         lookup=daily_row,

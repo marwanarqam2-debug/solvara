@@ -14,6 +14,23 @@ verification is second-person.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_decisions import (
+    DatedDecision,
+    second_person_dated_status,
+)
+from solvara.entity_lifecycle import (
+    RECORDED_VERIFIED_LIFECYCLE,
+    apply_status_change,
+    check_transition,
+    require_second_person,
+)
+from solvara.entity_present import (
+    Spec,
+    bp_field,
+    derived_presenter,
+    milli_field,
+    present,
+)
 from solvara.fpv_arrays import require_live_array, require_live_mooring
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -32,7 +49,7 @@ FOULING_TRANSITIONS: dict[str, tuple[str, ...]] = {
 }
 INSPECTION_RESULTS = ("pass", "fail")
 INSPECTION_STATUSES = ("recorded", "verified", "void")
-INSPECTION_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
+INSPECTION_TRANSITIONS = RECORDED_VERIFIED_LIFECYCLE
 
 _FOULING_SELECT = (
     "SELECT fpv_biofouling.*, fpv_arrays.code AS array_code,"
@@ -41,14 +58,14 @@ _FOULING_SELECT = (
     " JOIN fpv_arrays ON fpv_arrays.id = fpv_biofouling.array_id"
     " JOIN fpv_reservoirs ON fpv_reservoirs.id = fpv_arrays.reservoir_id"
 )
-_FOULING_SPEC: entity.Spec = (
+_FOULING_SPEC: Spec = (
     "code",
     ("array", "array_code"),
     ("reservoir", "reservoir_code"),
     "observed_on",
     "kind",
     "coverage_bp",
-    entity.bp_field("coverage_percent", "coverage_bp"),
+    bp_field("coverage_percent", "coverage_bp"),
     "severity",
     "status",
     "created_by",
@@ -60,14 +77,14 @@ fouling_row = entity.row_lookup(_FOULING_SELECT, "fpv_biofouling", "biofouling c
 
 
 def present_fouling(_store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _FOULING_SPEC)
+    presented = present(row, _FOULING_SPEC)
     presented["open"] = row["status"] != "closed"
     # Fouled float area: coverage share of the array footprint.
     presented["fouled_area_m2"] = int(row["footprint_m2"]) * int(row["coverage_bp"]) // 10000
     return presented
 
 
-get_fouling = entity.derived_presenter(fouling_row, present_fouling)
+get_fouling = derived_presenter(fouling_row, present_fouling)
 list_fouling = entity.presenting_lister(
     "list_fouling",
     _FOULING_SELECT,
@@ -151,9 +168,7 @@ def set_fouling_status(
     day = day_or_today(on, "on")
     with store.transaction():
         row = fouling_row(store, code)
-        entity.check_transition(
-            "biofouling case", code, str(row["status"]), target, FOULING_TRANSITIONS
-        )
+        check_transition("biofouling case", code, str(row["status"]), target, FOULING_TRANSITIONS)
         if day < str(row["observed_on"]):
             raise errors.ValidationError(
                 f"on {day} precedes observed_on {row['observed_on']}",
@@ -161,13 +176,13 @@ def set_fouling_status(
             )
         extra: dict[str, object] = {}
         if target == "closed":
-            entity.require_second_person(
+            require_second_person(
                 row["created_by"],
                 actor,
                 f"biofouling case {code} was reported by {actor};" " a second person must close it",
             )
             extra = {"closed_by": actor, "closed_on": day}
-        entity.apply_status_change(
+        apply_status_change(
             store,
             actor,
             table="fpv_biofouling",
@@ -189,15 +204,15 @@ _INSPECTION_SELECT = (
     " JOIN fpv_moorings ON fpv_moorings.id = fpv_mooring_inspections.mooring_id"
     " JOIN fpv_arrays ON fpv_arrays.id = fpv_moorings.array_id"
 )
-_INSPECTION_SPEC: entity.Spec = (
+_INSPECTION_SPEC: Spec = (
     "code",
     ("mooring", "mooring_code"),
     ("array", "array_code"),
     "inspected_on",
     "tension_milli_kn",
-    entity.milli_field("tension_kn", "tension_milli_kn"),
+    milli_field("tension_kn", "tension_milli_kn"),
     "wear_bp",
-    entity.bp_field("wear_percent", "wear_bp"),
+    bp_field("wear_percent", "wear_bp"),
     "result",
     "status",
     "created_by",
@@ -211,7 +226,7 @@ inspection_row = entity.row_lookup(
 
 
 def present_inspection(_store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _INSPECTION_SPEC)
+    presented = present(row, _INSPECTION_SPEC)
     tension = int(row["tension_milli_kn"])
     rated = int(row["rated_load_milli_kn"])
     presented["tension_bp_of_rated"] = ratio_bp(tension, rated)
@@ -219,7 +234,7 @@ def present_inspection(_store: Store, row: Row) -> Payload:
     return presented
 
 
-get_inspection = entity.derived_presenter(inspection_row, present_inspection)
+get_inspection = derived_presenter(inspection_row, present_inspection)
 list_inspections = entity.presenting_lister(
     "list_inspections",
     _INSPECTION_SELECT,
@@ -289,7 +304,7 @@ def add_inspection(
         )
 
 
-_INSPECTION_DECISION = entity.DatedDecision(
+_INSPECTION_DECISION = DatedDecision(
     anchor_column="inspected_on",
     audit_action="fpvinspect.status",
     before_code="verified_before_inspected",
@@ -309,7 +324,7 @@ def set_inspection_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, INSPECTION_STATUSES, "status")
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=inspection_row,

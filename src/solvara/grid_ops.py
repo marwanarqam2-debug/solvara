@@ -15,6 +15,17 @@ Compliance, headroom and agreement-outlook reporting live in
 from __future__ import annotations
 
 from solvara import entity, grid, grid_limits, validate
+from solvara.entity_lifecycle import (
+    require_second_person,
+    transitioned,
+    update_row,
+)
+from solvara.entity_present import (
+    Spec,
+    kw_field,
+    present,
+    presenter,
+)
 from solvara.errors import ConflictError, ValidationError
 from solvara.grid_reports import agreement_outlook as agreement_outlook
 from solvara.grid_reports import compliance_report as compliance_report
@@ -31,7 +42,7 @@ _SELECT = (
     " JOIN sites ON sites.id = grid_instructions.site_id"
     " LEFT JOIN grid_agreements ON grid_agreements.id = grid_instructions.agreement_id"
 )
-_SPEC: entity.Spec = (
+_SPEC: Spec = (
     "code",
     ("site", "site_code"),
     ("agreement", "agreement_code"),
@@ -41,7 +52,7 @@ _SPEC: entity.Spec = (
     "starts_at",
     "ends_at",
     "limit_w",
-    entity.kw_field("limit_kw", "limit_w", optional=True),
+    kw_field("limit_kw", "limit_w", optional=True),
     "reason",
     "acknowledged_by",
     "acknowledged_at",
@@ -66,7 +77,7 @@ _SPEC: entity.Spec = (
 instruction_row = entity.row_lookup(_SELECT, "grid_instructions", "grid instruction")
 
 
-get_instruction = entity.presenter(instruction_row, _SPEC)
+get_instruction = presenter(instruction_row, _SPEC)
 
 
 list_instructions = entity.lister(
@@ -172,7 +183,7 @@ def _transition(
     detail: str = "",
 ) -> Payload:
     """One instruction move via the shared transition machinery."""
-    return entity.transitioned(
+    return transitioned(
         store,
         actor,
         lookup=instruction_row,
@@ -265,7 +276,7 @@ def comply_instruction(store: Store, actor: str, code: str, *, at: str) -> Paylo
                 limit_w=int(row["limit_w"]),
                 reason=f"instruction {row['code']}",
             )
-        entity.update_row(
+        update_row(
             store,
             "grid_instructions",
             row["id"],
@@ -277,7 +288,7 @@ def comply_instruction(store: Store, actor: str, code: str, *, at: str) -> Paylo
             },
         )
         store.audit(actor, "grid.instruction_complied", "grid_instruction", str(row["code"]))
-        return entity.present(instruction_row(store, code), _SPEC)
+        return present(instruction_row(store, code), _SPEC)
 
 
 def verify_instruction(
@@ -299,7 +310,7 @@ def verify_instruction(
                 " instructions can be verified",
                 code="bad_transition",
             )
-        entity.require_second_person(
+        require_second_person(
             row["complied_by"], actor, "the person who complied cannot verify their own compliance"
         )
         if moment < parse_instant(str(row["ends_at"])):
@@ -307,7 +318,7 @@ def verify_instruction(
                 "verification measures the whole window; it cannot precede its end",
                 code="bad_timestamp",
             )
-        entity.update_row(
+        update_row(
             store,
             "grid_instructions",
             row["id"],
@@ -319,4 +330,4 @@ def verify_instruction(
             },
         )
         store.audit(actor, "grid.instruction_verified", "grid_instruction", str(row["code"]))
-        return entity.present(instruction_row(store, code), _SPEC)
+        return present(instruction_row(store, code), _SPEC)

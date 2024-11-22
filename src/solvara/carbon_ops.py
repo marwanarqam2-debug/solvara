@@ -15,6 +15,14 @@ transaction, so batch, ledger and audit never disagree.
 from __future__ import annotations
 
 from solvara import carbon, entity, sqlident, validate
+from solvara.entity_lifecycle import (
+    second_person,
+    set_status,
+)
+from solvara.entity_present import (
+    Spec,
+    presenter,
+)
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -46,7 +54,7 @@ def _movement_select(table: str) -> str:
     )
 
 
-_SPEC_HEAD: entity.Spec = (
+_SPEC_HEAD: Spec = (
     "code",
     ("batch", "batch_code"),
     ("project", "project_code"),
@@ -54,7 +62,7 @@ _SPEC_HEAD: entity.Spec = (
     "vintage_year",
     "quantity_tco2e",
 )
-_TRANSFER_SPEC: entity.Spec = (
+_TRANSFER_SPEC: Spec = (
     *_SPEC_HEAD,
     "counterparty",
     "transfer_on",
@@ -68,9 +76,9 @@ _TRANSFER_SPEC: entity.Spec = (
 transfer_row = entity.row_lookup(
     _movement_select("credit_transfers"), "credit_transfers", "credit transfer"
 )
-get_transfer = entity.presenter(transfer_row, _TRANSFER_SPEC)
+get_transfer = presenter(transfer_row, _TRANSFER_SPEC)
 
-_RETIREMENT_SPEC: entity.Spec = (
+_RETIREMENT_SPEC: Spec = (
     *_SPEC_HEAD,
     "beneficiary",
     "purpose",
@@ -85,7 +93,7 @@ _RETIREMENT_SPEC: entity.Spec = (
 retirement_row = entity.row_lookup(
     _movement_select("credit_retirements"), "credit_retirements", "credit retirement"
 )
-get_retirement = entity.presenter(retirement_row, _RETIREMENT_SPEC)
+get_retirement = presenter(retirement_row, _RETIREMENT_SPEC)
 
 _MOVEMENT_FILTERS: tuple[entity.FilterDef, ...] = (
     ("batch_code", "credit_batches.code", validate.optional_code),
@@ -217,7 +225,7 @@ def _set_transfer_status(
     audit_action: str,
     extra: dict[str, object],
 ) -> None:
-    entity.set_status(
+    set_status(
         store,
         actor,
         table="credit_transfers",
@@ -237,9 +245,7 @@ def _decide_transfer(
     day = day_or_today(on, "decided_on")
     with store.transaction():
         row = transfer_row(store, code)
-        entity.second_person(
-            row, "requested_by", actor, "credit transfer", code, "requested", "decide it"
-        )
+        second_person(row, "requested_by", actor, "credit transfer", code, "requested", "decide it")
         if approve:
             # Reserving here is what makes completion safe: approved
             # quantities are subtracted from every later headroom.
@@ -351,16 +357,14 @@ def cancel_retirement(store: Store, actor: str, code: str, *, on: str | None = N
     day = day_or_today(on, "cancelled_on")
     with store.transaction():
         row = retirement_row(store, code)
-        entity.second_person(
-            row, "recorded_by", actor, "credit retirement", code, "recorded", "cancel it"
-        )
+        second_person(row, "recorded_by", actor, "credit retirement", code, "recorded", "cancel it")
         if day < str(row["retired_on"]):
             raise ValidationError(
                 f"cancelled_on {day} precedes retirement date {row['retired_on']}",
                 code="cancelled_before_retirement",
             )
         batch = carbon.batch_row(store, str(row["batch_code"]))
-        entity.set_status(
+        set_status(
             store,
             actor,
             table="credit_retirements",

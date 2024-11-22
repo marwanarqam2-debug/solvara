@@ -16,6 +16,22 @@ workover moves the well in the same transaction.
 from __future__ import annotations
 
 from solvara import entity, errors, geothermal, validate
+from solvara.entity_lifecycle import (
+    CONFIRMED_VOID_LIFECYCLE,
+    PLANNED_WORK_LIFECYCLE,
+    apply_status_change,
+    check_transition,
+    require_second_person,
+    second_person,
+    update_row,
+)
+from solvara.entity_present import (
+    Spec,
+    cents_field,
+    derived_presenter,
+    present,
+    presenter,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, optional_day, parse_day
@@ -31,8 +47,8 @@ WORKOVER_KINDS = (
     "other",
 )
 WORKOVER_STATUSES = ("planned", "approved", "in_progress", "completed", "cancelled")
-_REINJECTION_TRANSITIONS = entity.CONFIRMED_VOID_LIFECYCLE
-_WORKOVER_TRANSITIONS = entity.PLANNED_WORK_LIFECYCLE
+_REINJECTION_TRANSITIONS = CONFIRMED_VOID_LIFECYCLE
+_WORKOVER_TRANSITIONS = PLANNED_WORK_LIFECYCLE
 OPEN_WORKOVER_STATUSES = ("planned", "approved", "in_progress")
 
 _REINJECTION_SELECT = (
@@ -42,7 +58,7 @@ _REINJECTION_SELECT = (
     " JOIN geo_plants ON geo_plants.id = geo_reinjection_records.plant_id"
     " JOIN sites ON sites.id = geo_plants.site_id"
 )
-_REINJECTION_SPEC: entity.Spec = (
+_REINJECTION_SPEC: Spec = (
     "code",
     ("plant", "plant_code"),
     ("site", "site_code"),
@@ -64,7 +80,7 @@ reinjection_row = entity.row_lookup(
 
 
 def present_reinjection(_store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _REINJECTION_SPEC)
+    presented = present(row, _REINJECTION_SPEC)
     compliance = ratio_bp(int(row["reinjected_kg"]), int(row["produced_kg"]))
     presented["compliance_bp"] = compliance
     presented["target_bp"] = int(row["plant_target_bp"])
@@ -80,7 +96,7 @@ def present_reinjection(_store: Store, row: Row) -> Payload:
     return presented
 
 
-get_reinjection = entity.derived_presenter(reinjection_row, present_reinjection)
+get_reinjection = derived_presenter(reinjection_row, present_reinjection)
 list_reinjection = entity.presenting_lister(
     "list_reinjection",
     _REINJECTION_SELECT,
@@ -182,12 +198,12 @@ def set_reinjection_status(
     waiver = validate.optional_text(waiver_reason, "waiver_reason")
     with store.transaction():
         row = reinjection_row(store, code)
-        entity.check_transition(
+        check_transition(
             "reinjection record", code, str(row["status"]), target, _REINJECTION_TRANSITIONS
         )
         extra: dict[str, object] = {}
         if target == "confirmed":
-            entity.second_person(
+            second_person(
                 row,
                 "created_by",
                 actor,
@@ -221,7 +237,7 @@ def set_reinjection_status(
                 "confirmed_on": confirmed_on,
                 "waiver_reason": waiver,
             }
-        entity.apply_status_change(
+        apply_status_change(
             store,
             actor,
             table="geo_reinjection_records",
@@ -244,7 +260,7 @@ _WORKOVER_SELECT = (
     " JOIN geo_plants ON geo_plants.id = geo_wells.plant_id"
     " JOIN sites ON sites.id = geo_plants.site_id"
 )
-_WORKOVER_SPEC: entity.Spec = (
+_WORKOVER_SPEC: Spec = (
     "code",
     ("well", "well_code"),
     ("plant", "plant_code"),
@@ -253,7 +269,7 @@ _WORKOVER_SPEC: entity.Spec = (
     "scheduled_on",
     "status",
     "cost_cents",
-    entity.cents_field("cost_usd", "cost_cents"),
+    cents_field("cost_usd", "cost_cents"),
     "created_by",
     "approved_by",
     "approved_on",
@@ -262,7 +278,7 @@ _WORKOVER_SPEC: entity.Spec = (
     *entity.SPEC_TAIL,
 )
 workover_row = entity.row_lookup(_WORKOVER_SELECT, "geo_workovers", "well workover")
-get_workover = entity.presenter(workover_row, _WORKOVER_SPEC)
+get_workover = presenter(workover_row, _WORKOVER_SPEC)
 list_workovers = entity.lister(
     "list_workovers",
     _WORKOVER_SELECT,
@@ -339,7 +355,7 @@ def add_workover(
 
 def _move_well(store: Store, actor: str, well_code: str, target: str, workover: str) -> None:
     well = geothermal.well_row(store, well_code)
-    entity.update_row(store, "geo_wells", int(well["id"]), {"status": target})
+    update_row(store, "geo_wells", int(well["id"]), {"status": target})
     store.audit(
         actor, "geowell.status", "geo_well", well_code, f"{well['status']}->{target} ({workover})"
     )
@@ -352,14 +368,10 @@ def set_workover_status(
     day = day_or_today(on, "on")
     with store.transaction():
         row = workover_row(store, code)
-        entity.check_transition(
-            "well workover", code, str(row["status"]), target, _WORKOVER_TRANSITIONS
-        )
+        check_transition("well workover", code, str(row["status"]), target, _WORKOVER_TRANSITIONS)
         extra: dict[str, object] = {}
         if target == "approved":
-            entity.second_person(
-                row, "created_by", actor, "workover", code, "planned", "approve it"
-            )
+            second_person(row, "created_by", actor, "workover", code, "planned", "approve it")
             extra = {"approved_by": actor, "approved_on": day}
         elif target == "in_progress":
             if row["well_status"] not in ("completed", "shut_in"):
@@ -369,10 +381,8 @@ def set_workover_status(
                     code="well_not_shut_in",
                 )
         elif target == "completed":
-            entity.second_person(
-                row, "created_by", actor, "workover", code, "planned", "sign it off"
-            )
-            entity.require_second_person(
+            second_person(row, "created_by", actor, "workover", code, "planned", "sign it off")
+            require_second_person(
                 row["approved_by"],
                 actor,
                 f"workover {code} was approved by {actor}; sign-off needs a third hand",
@@ -383,7 +393,7 @@ def set_workover_status(
                     code="completed_before_scheduled",
                 )
             extra = {"completed_by": actor, "completed_on": day}
-        entity.apply_status_change(
+        apply_status_change(
             store,
             actor,
             table="geo_workovers",
