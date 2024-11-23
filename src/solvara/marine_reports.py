@@ -14,10 +14,9 @@ undecided.
 from __future__ import annotations
 
 from solvara import (
+    batchfetch,
     entity,
-    marine,
     marine_charters,
-    marine_transfers,
     sites,
     validate,
 )
@@ -54,17 +53,40 @@ def pob_report(
         " ORDER BY marine_vessels.code",
         [*params, vessel, vessel],
     )
+    # Batched: completed movements and boarded counts for every
+    # vessel in two queries, not three queries per vessel. POB and
+    # the muster derive from the same completed movements
+    # marine.pob_count/onboard_persons read per vessel.
+    vessel_ids = [row["id"] for row in rows]
+    movements = batchfetch.grouped(
+        store,
+        "SELECT vessel_id, person_name, direction FROM marine_transfers",
+        "marine_transfers.vessel_id",
+        vessel_ids,
+        key="vessel_id",
+        tail=" AND status = 'completed' ORDER BY vessel_id, completed_at, id",
+    )
+    boarded_by_vessel = batchfetch.totals(
+        store,
+        "SELECT vessel_id, COUNT(*) AS n FROM marine_transfers",
+        "marine_transfers.vessel_id",
+        vessel_ids,
+        key="vessel_id",
+        tail=" AND status = 'boarded' GROUP BY vessel_id",
+    )
     vessels: list[Payload] = []
     over = 0
     for row in rows:
-        pob = marine.pob_count(store, row["id"])
-        boarded = entity.require_written(
-            store.fetch_one(
-                "SELECT COUNT(*) AS n FROM marine_transfers"
-                " WHERE vessel_id = ? AND status = 'boarded'",
-                (row["id"],),
+        vessel_movements = movements.get(row["id"], [])
+        pob = sum(1 if move["direction"] == "embark" else -1 for move in vessel_movements)
+        boarded = boarded_by_vessel.get(row["id"], {"n": 0})
+        latest: dict[str, tuple[str, str]] = {}
+        for move in vessel_movements:
+            latest[str(move["person_name"]).lower()] = (
+                str(move["person_name"]),
+                str(move["direction"]),
             )
-        )
+        onboard = sorted(name for name, direction in latest.values() if direction == "embark")
         over += 1 if pob > int(row["pob_capacity"]) else 0
         vessels.append(
             {
@@ -76,7 +98,7 @@ def pob_report(
                 "pob_capacity": int(row["pob_capacity"]),
                 "utilisation_bp": ratio_bp(pob, int(row["pob_capacity"])),
                 "boarded_transfers": int(boarded["n"]),
-                "onboard": marine_transfers.onboard_persons(store, row["id"]),
+                "onboard": onboard,
             }
         )
     return {

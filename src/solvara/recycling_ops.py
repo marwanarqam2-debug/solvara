@@ -20,6 +20,19 @@ frees its mass for a corrected record.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_lifecycle import (
+    apply_status_change,
+    check_transition,
+    second_person,
+)
+from solvara.entity_present import (
+    Spec,
+    bp_field,
+    cents_field,
+    derived_presenter,
+    kg_field,
+    present,
+)
 from solvara.recycling import MATERIALS, batch_input_grams, mass_balance
 from solvara.recycling_batches import batch_row
 from solvara.render import Payload
@@ -55,7 +68,7 @@ _RECOVERY_SELECT = (
     " LEFT JOIN recycling_contracts"
     "   ON recycling_contracts.id = eol_batches.contract_id"
 )
-_RECOVERY_SPEC: entity.Spec = (
+_RECOVERY_SPEC: Spec = (
     "code",
     ("batch", "batch_code"),
     ("site", "site_code"),
@@ -64,12 +77,12 @@ _RECOVERY_SPEC: entity.Spec = (
     "material",
     "disposition",
     "mass_grams",
-    entity.kg_field("mass_kg", "mass_grams"),
+    kg_field("mass_kg", "mass_grams"),
     "purity_bp",
-    entity.bp_field("purity_percent", "purity_bp", optional=True),
+    bp_field("purity_percent", "purity_bp", optional=True),
     "price_cents_per_tonne",
     "value_cents",
-    entity.cents_field("value", "value_cents"),
+    cents_field("value", "value_cents"),
     "recovered_on",
     "status",
     "created_by",
@@ -81,7 +94,7 @@ recovery_row = entity.row_lookup(_RECOVERY_SELECT, "material_recoveries", "mater
 
 
 def present_recovery(store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _RECOVERY_SPEC)
+    presented = present(row, _RECOVERY_SPEC)
     batch = batch_row(store, str(row["batch_code"]))
     presented["share_of_input_bp"] = ratio_bp(int(row["mass_grams"]), batch_input_grams(batch))
     presented["counts_as_recovered"] = row["disposition"] in ("reused", "recycled")
@@ -91,7 +104,7 @@ def present_recovery(store: Store, row: Row) -> Payload:
     return presented
 
 
-get_recovery = entity.derived_presenter(recovery_row, present_recovery)
+get_recovery = derived_presenter(recovery_row, present_recovery)
 
 list_recoveries = entity.presenting_lister(
     "list_recoveries",
@@ -253,10 +266,10 @@ def set_recovery_status(
     day = day_or_today(on, "on")
     with store.transaction():
         row = recovery_row(store, code)
-        entity.check_transition(
+        check_transition(
             "material recovery", code, str(row["status"]), target, RECOVERY_TRANSITIONS
         )
-        entity.second_person(
+        second_person(
             row, "created_by", actor, "material recovery", code, "recorded", "mark it {target}"
         )
         if day < str(row["recovered_on"]):
@@ -264,7 +277,7 @@ def set_recovery_status(
                 f"decision on {day} precedes recovery {row['recovered_on']}",
                 code="decided_before_recovery",
             )
-        entity.apply_status_change(
+        apply_status_change(
             store,
             actor,
             table="material_recoveries",

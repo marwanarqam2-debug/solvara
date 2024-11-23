@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from solvara import metering, weather
+from solvara import metering, sqlident, weather
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
@@ -45,10 +45,12 @@ _INSTALLED = ("installed", "operating", "maintenance", "faulted", "curtailed")
 
 
 def _assets(store: Store, site_id: int, kind: str) -> list[Row]:
-    placeholders = ", ".join("?" for _ in _INSTALLED)
     return store.fetch_all(
-        f"SELECT * FROM assets WHERE site_id = ? AND kind = ?"  # noqa: S608
-        f" AND status IN ({placeholders}) ORDER BY code",
+        sqlident.in_list_sql(
+            "SELECT * FROM assets WHERE site_id = ? AND kind = ? AND status",
+            len(_INSTALLED),
+            " ORDER BY code",
+        ),
         (site_id, kind, *_INSTALLED),
     )
 

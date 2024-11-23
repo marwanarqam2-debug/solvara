@@ -19,6 +19,8 @@ observation per station per instant; duplicates conflict.
 from __future__ import annotations
 
 from solvara import entity, validate
+from solvara.entity_decisions import two_state_status
+from solvara.entity_present import Field
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
@@ -78,7 +80,7 @@ list_stations = entity.lister(
         ("status", "weather_stations.status", choice_filter(STATION_STATUSES, "status")),
     ),
 )
-set_station_status = entity.two_state_status(
+set_station_status = two_state_status(
     lookup=station_row,
     spec=_STATION_SPEC,
     table="weather_stations",
@@ -154,7 +156,7 @@ def _milli(row: Row, column: str) -> str | None:
     return format_milliunits(int(value)) if value is not None else None
 
 
-def _formatted(column: str) -> entity.Field:
+def _formatted(column: str) -> Field:
     short = next(name for name, col in METRIC_FIELDS.items() if col == column)
     if column == "wind_dir_deg":  # whole degrees, no milli formatting
         return column

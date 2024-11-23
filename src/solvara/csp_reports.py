@@ -19,7 +19,7 @@ due fields and open dispatches are.
 
 from __future__ import annotations
 
-from solvara import csp, entity, sites, validate
+from solvara import batchfetch, csp, entity, sites, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_window, parse_day
@@ -217,33 +217,47 @@ def mirror_report(
     plants = _plants(store, site_code, plant_code)
     plant_ids = {int(p["id"]) for p in plants}
     field_filter = validate.optional_code(field_code, "field")
+    field_rows = [
+        row
+        for row in store.fetch_all(
+            "SELECT heliostat_fields.*, csp_plants.code AS plant_code,"
+            " sites.code AS site_code FROM heliostat_fields"
+            " JOIN csp_plants ON csp_plants.id = heliostat_fields.plant_id"
+            " JOIN sites ON sites.id = csp_plants.site_id"
+            " WHERE heliostat_fields.status = 'active'"
+            " AND (? IS NULL OR heliostat_fields.code = ?)"
+            " ORDER BY heliostat_fields.code",
+            (field_filter, field_filter),
+        )
+        if int(row["plant_id"]) in plant_ids
+    ]
+    # Batched latest reading/wash per field: two queries total,
+    # not two per field.
+    field_ids = [row["id"] for row in field_rows]
+    readings = batchfetch.latest(
+        store,
+        "SELECT field_id, code, recorded_on, measured_bp FROM reflectivity_readings",
+        "reflectivity_readings.field_id",
+        field_ids,
+        key="field_id",
+        tail=" AND status = 'verified' AND recorded_on <= ?"
+        " ORDER BY field_id, recorded_on DESC, code DESC",
+        params=(day.isoformat(),),
+    )
+    washes = batchfetch.latest(
+        store,
+        "SELECT field_id, code, completed_on, reflectivity_after_bp FROM mirror_washes",
+        "mirror_washes.field_id",
+        field_ids,
+        key="field_id",
+        tail=" AND status = 'completed' AND completed_on <= ?"
+        " ORDER BY field_id, completed_on DESC, code DESC",
+        params=(day.isoformat(),),
+    )
     fields: list[Payload] = []
-    for row in store.fetch_all(
-        "SELECT heliostat_fields.*, csp_plants.code AS plant_code,"
-        " sites.code AS site_code FROM heliostat_fields"
-        " JOIN csp_plants ON csp_plants.id = heliostat_fields.plant_id"
-        " JOIN sites ON sites.id = csp_plants.site_id"
-        " WHERE heliostat_fields.status = 'active'"
-        " AND (? IS NULL OR heliostat_fields.code = ?)"
-        " ORDER BY heliostat_fields.code",
-        (field_filter, field_filter),
-    ):
-        if int(row["plant_id"]) not in plant_ids:
-            continue
-        latest = store.fetch_one(
-            "SELECT code, recorded_on, measured_bp"
-            " FROM reflectivity_readings WHERE field_id = ?"
-            " AND status = 'verified' AND recorded_on <= ?"
-            " ORDER BY recorded_on DESC, code DESC LIMIT 1",
-            (row["id"], day.isoformat()),
-        )
-        last_wash = store.fetch_one(
-            "SELECT code, completed_on, reflectivity_after_bp"
-            " FROM mirror_washes WHERE field_id = ?"
-            " AND status = 'completed' AND completed_on <= ?"
-            " ORDER BY completed_on DESC, code DESC LIMIT 1",
-            (row["id"], day.isoformat()),
-        )
+    for row in field_rows:
+        latest = readings.get(row["id"])
+        last_wash = washes.get(row["id"])
         days_since_wash = (
             (day - parse_day(str(last_wash["completed_on"]))).days if last_wash else None
         )

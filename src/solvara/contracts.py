@@ -14,6 +14,8 @@ from collections.abc import Callable
 from datetime import date, timedelta
 
 from solvara import entity, validate
+from solvara.entity_decisions import activation_guard
+from solvara.entity_present import row_presenter
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import require_open_site
@@ -123,7 +125,7 @@ def add_contract(
 
 
 def _set_contract_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
-    return entity.activation_guard(
+    return activation_guard(
         store,
         target=target,
         overlap_check=_require_no_active_overlap,
@@ -209,7 +211,7 @@ _PERIOD_SELECT = (
 period_row = entity.row_lookup(_PERIOD_SELECT, "billing_periods", "billing period")
 
 
-present_period = entity.row_presenter(_PERIOD_SPEC)
+present_period = row_presenter(_PERIOD_SPEC)
 
 
 def period_fixed_fee_cents(store: Store, contract: Row, window_start: date) -> int:

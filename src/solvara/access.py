@@ -10,8 +10,9 @@ honestly in SECURITY.md — not authentication.
 
 from __future__ import annotations
 
-from solvara.entity import Spec, present, present_all, require_row, require_unique_code
-from solvara.entity import transitioned as _transitioned
+from solvara.entity import require_row, require_unique_code
+from solvara.entity_lifecycle import transitioned as _transitioned
+from solvara.entity_present import Spec, present, present_all
 from solvara.errors import ConflictError, PermissionDeniedError
 from solvara.render import Payload
 from solvara.store import Row, Store

@@ -18,7 +18,7 @@ is refused; verification is a second-person act.
 
 from __future__ import annotations
 
-from solvara import assets, entity, errors, recycling, validate
+from solvara import assets, entity, errors, recycling, sqlident, validate
 from solvara.recycling import (
     BATCH_STATUSES,
     BATCH_TRANSITIONS,
@@ -285,15 +285,19 @@ def _close_guard(store: Store, row: Row) -> None:
         ("custody_transfers", "open custody transfer", "custody_open"),
         ("hazardous_lots", "open hazardous lot", "hazardous_open"),
     ):
-        status_clause = (
-            "status IN ('prepared','dispatched')"
+        statuses = (
+            ("prepared", "dispatched")
             if table == "custody_transfers"
-            else "status NOT IN ('treated','disposed')"
+            else ("treated", "disposed")
         )
         found = store.fetch_one(
-            f"SELECT code FROM {table} WHERE batch_id = ?"  # noqa: S608
-            f" AND {status_clause} ORDER BY code LIMIT 1",
-            (row["id"],),
+            sqlident.first_child_code_sql(
+                table,
+                "batch_id",
+                statuses,
+                negate_status=table != "custody_transfers",
+            ),
+            (row["id"], *statuses),
         )
         if found is not None:
             raise errors.ConflictError(

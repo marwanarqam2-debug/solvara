@@ -16,6 +16,7 @@ or overdraw the vessel is refused rather than forced.
 from collections.abc import Callable
 
 from solvara import entity, sites, validate
+from solvara.entity_lifecycle import set_status
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -351,7 +352,7 @@ def cancel_movement(store: Store, actor: str, code: str, *, on: str | None = Non
             quantity = int(row["quantity_kg_milli"])
             delta = -quantity if row["direction"] == "in" else quantity
             adjust_inventory(store, storage, delta, "reverse")
-        entity.set_status(
+        set_status(
             store,
             actor,
             table="storage_movements",

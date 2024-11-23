@@ -17,6 +17,7 @@ division.
 from __future__ import annotations
 
 from solvara import entity, validate
+from solvara.entity_decisions import activation_guard
 from solvara.errors import ConflictError, ValidationError
 from solvara.offtake_deliveries import DELIVERY_STATUSES as DELIVERY_STATUSES
 from solvara.offtake_deliveries import add_delivery as add_delivery
@@ -235,7 +236,7 @@ def set_contract_status(store: Store, actor: str, code: str, status: str) -> Pay
                 code="contract_overlap",
             )
 
-    guard = entity.activation_guard(
+    guard = activation_guard(
         store,
         target=target,
         overlap_check=overlap_check,

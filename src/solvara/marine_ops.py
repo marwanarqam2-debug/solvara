@@ -22,6 +22,16 @@ expiry only once validity has actually run out.
 from __future__ import annotations
 
 from solvara import entity, errors, marine, validate
+from solvara.entity_lifecycle import (
+    apply_status_change,
+    check_transition,
+)
+from solvara.entity_present import (
+    Spec,
+    derived_presenter,
+    milli_field,
+    present,
+)
 from solvara.marine_permits import (
     PERMIT_KINDS as PERMIT_KINDS,
 )
@@ -72,7 +82,7 @@ _PORT_SELECT = (
     " JOIN marine_vessels ON marine_vessels.id = marine_port_calls.vessel_id"
     " JOIN sites ON sites.id = marine_vessels.site_id"
 )
-_PORT_SPEC: entity.Spec = (
+_PORT_SPEC: Spec = (
     "code",
     ("vessel", "vessel_code"),
     ("site", "site_code"),
@@ -84,7 +94,7 @@ _PORT_SPEC: entity.Spec = (
     "cargo_on_kg",
     "cargo_off_kg",
     "fuel_bunkered_milli_l",
-    entity.milli_field("fuel_bunkered_l", "fuel_bunkered_milli_l"),
+    milli_field("fuel_bunkered_l", "fuel_bunkered_milli_l"),
     "waste_off_kg",
     "status",
     "created_by",
@@ -96,7 +106,7 @@ port_call_row = entity.row_lookup(_PORT_SELECT, "marine_port_calls", "port call"
 
 
 def present_port_call(_store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _PORT_SPEC)
+    presented = present(row, _PORT_SPEC)
     presented["planned_stay_minutes"] = (
         period_seconds(parse_instant(str(row["eta_at"])), parse_instant(str(row["etd_at"]))) // 60
     )
@@ -121,7 +131,7 @@ def present_port_call(_store: Store, row: Row) -> Payload:
     return presented
 
 
-get_port_call = entity.derived_presenter(port_call_row, present_port_call)
+get_port_call = derived_presenter(port_call_row, present_port_call)
 
 list_port_calls = entity.presenting_lister(
     "list_port_calls",
@@ -256,7 +266,7 @@ def set_port_call_status(
     stamp = format_instant(parse_instant(at, "at")) if at else None
     with store.transaction():
         row = port_call_row(store, code)
-        entity.check_transition("port call", code, str(row["status"]), target, PORT_TRANSITIONS)
+        check_transition("port call", code, str(row["status"]), target, PORT_TRANSITIONS)
         extra: dict[str, object] = {}
         if target == "berthed":
             berthed_at = stamp or str(row["eta_at"])
@@ -274,7 +284,7 @@ def set_port_call_status(
                     code="departed_before_berthed",
                 )
             extra = {"departed_at": departed_at}
-        entity.apply_status_change(
+        apply_status_change(
             store,
             actor,
             table="marine_port_calls",

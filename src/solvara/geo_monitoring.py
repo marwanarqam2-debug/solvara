@@ -11,7 +11,7 @@ never against thresholds restated here.
 
 from __future__ import annotations
 
-from solvara import entity, errors, geothermal, validate
+from solvara import entity, errors, geothermal, sqlident, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_stamp, parse_day, parse_instant
@@ -24,10 +24,10 @@ _MEASURABLE = ("completed", "active", "shut_in", "workover")
 
 
 def _well_select(table: str) -> str:
-    if table not in ("geo_reservoir_readings", "geo_brine_samples"):
-        raise ValueError(f"unknown monitoring table: {table}")
-    return (
-        f"SELECT {table}.*, geo_wells.code AS well_code,"  # noqa: S608 - allowlisted table
+    return sqlident.joined_select_sql(
+        table,
+        ("geo_reservoir_readings", "geo_brine_samples"),
+        "geo_wells.code AS well_code,"
         " geo_wells.well_kind AS well_kind,"
         " geo_wells.max_flow_milli_kg_s AS well_max_flow,"
         " geo_wells.design_temp_milli_c AS well_design_temp,"
@@ -35,10 +35,10 @@ def _well_select(table: str) -> str:
         " geo_plants.min_pressure_milli_bar AS plant_min_pressure,"
         " geo_plants.max_silica_milli_mg_l AS plant_max_silica,"
         " geo_plants.scaling_limit_milli AS plant_scaling_limit,"
-        f" sites.code AS site_code FROM {table}"
-        f" JOIN geo_wells ON geo_wells.id = {table}.well_id"
+        " sites.code AS site_code",
+        " JOIN geo_wells ON geo_wells.id = {table}.well_id"
         " JOIN geo_plants ON geo_plants.id = geo_wells.plant_id"
-        " JOIN sites ON sites.id = geo_plants.site_id"
+        " JOIN sites ON sites.id = geo_plants.site_id",
     )
 
 

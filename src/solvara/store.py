@@ -95,7 +95,7 @@ class Store:
                     continue
                 for statement in statements:
                     self.conn.execute(statement)
-                self.conn.execute(f"PRAGMA user_version = {version:d}")
+                self.conn.execute(sqlident.user_version_sql(version))
         return SCHEMA_VERSION
 
     def schema_version(self) -> int:

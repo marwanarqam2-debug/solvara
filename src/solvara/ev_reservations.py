@@ -13,7 +13,7 @@ window or on a different connector or vehicle.
 
 from __future__ import annotations
 
-from solvara import entity
+from solvara import entity, sqlident
 from solvara.errors import ConflictError, ValidationError
 from solvara.ev_connectors import connector_row
 from solvara.ev_drivers import driver_row
@@ -86,13 +86,17 @@ list_reservations = entity.lister(
 
 
 def _overlap(store: Store, column: str, row_id: object, starts: str, ends: str) -> str | None:
-    if column not in ("connector_id", "vehicle_id"):
-        raise ValidationError(f"unknown reservation column: {column}", code="unknown_column")
+    statuses = ("reserved", "checked_in")
     found = store.fetch_one(
-        f"SELECT code FROM ev_reservations WHERE {column} = ?"  # noqa: S608
-        " AND status IN ('reserved','checked_in')"
-        " AND starts_at < ? AND ? < ends_at ORDER BY code LIMIT 1",
-        (row_id, ends, starts),
+        sqlident.overlap_code_sql(
+            "ev_reservations",
+            column,
+            statuses,
+            allowed_fk=("connector_id", "vehicle_id"),
+            start_column="starts_at",
+            end_column="ends_at",
+        ),
+        (row_id, *statuses, ends, starts),
     )
     return str(found["code"]) if found is not None else None
 

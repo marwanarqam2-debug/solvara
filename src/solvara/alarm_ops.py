@@ -16,6 +16,7 @@ from datetime import datetime
 from solvara import entity, validate
 from solvara.alarm_state import ALARM_SELECT, ALARM_SPEC, alarm_row, present_alarm, record_event
 from solvara.alarms import ALARM_STATUSES, SEVERITIES
+from solvara.entity_lifecycle import require_status_change
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -27,7 +28,7 @@ def _checked_alarm(
 ) -> Row:
     """Fetch an alarm and refuse an illegal or out-of-order move."""
     row = alarm_row(store, code)
-    entity.require_status_change("alarm", str(row["code"]), str(row["status"]), target)
+    require_status_change("alarm", str(row["code"]), str(row["status"]), target)
     if row["status"] not in allowed:
         raise ConflictError(
             f"alarm {row['code']} is {row['status']} and cannot be {verb}",

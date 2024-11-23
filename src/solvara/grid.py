@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, validate
+from solvara.entity_decisions import activation_guard
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import require_open_site
@@ -130,7 +131,7 @@ def _require_no_active_agreement_overlap(store: Store, row: Row) -> None:
 
 
 def _set_agreement_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
-    return entity.activation_guard(
+    return activation_guard(
         store,
         target=target,
         overlap_check=_require_no_active_agreement_overlap,

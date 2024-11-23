@@ -19,7 +19,7 @@ credits live in ``cs_subscriptions`` and ``cs_billing``.
 
 from __future__ import annotations
 
-from solvara import entity, errors, sites, validate
+from solvara import batchfetch, entity, errors, sites, sqlident, validate
 from solvara.cs_subscribers import (
     SUBSCRIBER_KINDS as SUBSCRIBER_KINDS,
 )
@@ -151,8 +151,39 @@ def require_open_garden(store: Store, code: str) -> Row:
     return garden
 
 
-def present_garden(store: Store, row: Row) -> Payload:
+def _present_garden(
+    row: Row,
+    *,
+    reserved: int,
+    low_reserved: int,
+    active_subscriptions: int,
+    waitlisted: int,
+    open_periods: int,
+    outstanding_credit_cents: int,
+) -> Payload:
+    """Garden presentation from pre-fetched aggregates (see below)."""
     presented = entity.present(row, _GARDEN_SPEC)
+    carveout = carveout_shares(row)
+    total = total_shares(row)
+    unreserved = total - reserved
+    general_free = (total - carveout) - (reserved - low_reserved)
+    presented["total_shares"] = total
+    presented["reserved_shares"] = reserved
+    presented["available_shares"] = unreserved
+    presented["subscribed_bp"] = ratio_bp(reserved, total)
+    presented["carveout_shares"] = carveout
+    presented["low_income_reserved_shares"] = low_reserved
+    presented["low_income_available_shares"] = unreserved
+    presented["general_available_shares"] = min(unreserved, general_free)
+    presented["carveout_met"] = low_reserved >= carveout
+    presented["active_subscriptions"] = active_subscriptions
+    presented["waitlisted"] = waitlisted
+    presented["open_periods"] = open_periods
+    presented["outstanding_credit_cents"] = outstanding_credit_cents
+    return presented
+
+
+def present_garden(store: Store, row: Row) -> Payload:
     garden_id = int(row["id"])
     totals = entity.require_written(
         store.fetch_one(
@@ -171,37 +202,123 @@ def present_garden(store: Store, row: Row) -> Payload:
             (garden_id,) * 4,
         )
     )
-    reserved = reserved_shares(store, garden_id)
-    low_reserved = reserved_shares(store, garden_id, low_income=True)
-    carveout = carveout_shares(row)
-    presented["total_shares"] = total_shares(row)
-    presented["reserved_shares"] = reserved
-    presented["available_shares"] = total_shares(row) - reserved
-    presented["subscribed_bp"] = ratio_bp(reserved, total_shares(row))
-    presented["carveout_shares"] = carveout
-    presented["low_income_reserved_shares"] = low_reserved
-    presented["low_income_available_shares"] = available_shares(store, row, low_income=True)
-    presented["general_available_shares"] = available_shares(store, row, low_income=False)
-    presented["carveout_met"] = low_reserved >= carveout
-    presented["active_subscriptions"] = int(totals["active_subscriptions"])
-    presented["waitlisted"] = int(totals["waitlisted"])
-    presented["open_periods"] = int(totals["open_periods"])
-    presented["outstanding_credit_cents"] = int(totals["outstanding_credit_cents"])
+    return _present_garden(
+        row,
+        reserved=reserved_shares(store, garden_id),
+        low_reserved=reserved_shares(store, garden_id, low_income=True),
+        active_subscriptions=int(totals["active_subscriptions"]),
+        waitlisted=int(totals["waitlisted"]),
+        open_periods=int(totals["open_periods"]),
+        outstanding_credit_cents=int(totals["outstanding_credit_cents"]),
+    )
+
+
+def present_gardens(store: Store, rows: list[Row]) -> list[Payload]:
+    """Present many gardens with five batched aggregate queries.
+
+    The listing/report form of present_garden: reserved shares by
+    income class, active subscriptions, waitlist, open periods and
+    outstanding credits are grouped for every garden at once
+    instead of seven queries per garden.
+    """
+    garden_ids = [row["id"] for row in rows]
+    reserved_rows = batchfetch.grouped(
+        store,
+        "SELECT garden_id, is_low_income, COALESCE(SUM(shares), 0) AS shares"
+        " FROM cs_subscriptions",
+        "cs_subscriptions.garden_id",
+        garden_ids,
+        key="garden_id",
+        tail=" AND status IN ('pending','active','suspended')" " GROUP BY garden_id, is_low_income",
+    )
+    counts = {
+        name: batchfetch.totals(
+            store,
+            select,
+            column,
+            garden_ids,
+            key="garden_id",
+            tail=tail,
+        )
+        for name, select, column, tail in (
+            (
+                "active_subscriptions",
+                "SELECT garden_id, COUNT(*) AS n FROM cs_subscriptions",
+                "cs_subscriptions.garden_id",
+                " AND status = 'active' GROUP BY garden_id",
+            ),
+            (
+                "waitlisted",
+                "SELECT garden_id, COUNT(*) AS n FROM cs_waitlist",
+                "cs_waitlist.garden_id",
+                " AND status IN ('waiting','offered') GROUP BY garden_id",
+            ),
+            (
+                "open_periods",
+                "SELECT garden_id, COUNT(*) AS n FROM cs_periods",
+                "cs_periods.garden_id",
+                " AND status IN ('draft','confirmed','allocated') GROUP BY garden_id",
+            ),
+            (
+                "outstanding_credit_cents",
+                "SELECT cs_periods.garden_id AS garden_id,"
+                " COALESCE(SUM(net_cents), 0) AS n FROM cs_bill_credits"
+                " JOIN cs_periods ON cs_periods.id = cs_bill_credits.period_id",
+                "cs_periods.garden_id",
+                " AND cs_bill_credits.status IN ('pending','settled',"
+                "'partially_applied') GROUP BY cs_periods.garden_id",
+            ),
+        )
+    }
+    presented: list[Payload] = []
+    for row in rows:
+        reserved = 0
+        low_reserved = 0
+        for entry in reserved_rows.get(row["id"], []):
+            reserved += int(entry["shares"])
+            if entry["is_low_income"]:
+                low_reserved += int(entry["shares"])
+        presented.append(
+            _present_garden(
+                row,
+                reserved=reserved,
+                low_reserved=low_reserved,
+                active_subscriptions=int(
+                    counts["active_subscriptions"].get(row["id"], {"n": 0})["n"]
+                ),
+                waitlisted=int(counts["waitlisted"].get(row["id"], {"n": 0})["n"]),
+                open_periods=int(counts["open_periods"].get(row["id"], {"n": 0})["n"]),
+                outstanding_credit_cents=int(
+                    counts["outstanding_credit_cents"].get(row["id"], {"n": 0})["n"]
+                ),
+            )
+        )
     return presented
 
 
 get_garden = entity.derived_presenter(garden_row, present_garden)
-list_gardens = entity.presenting_lister(
-    "list_gardens",
-    _GARDEN_SELECT,
-    _GARDEN_SPEC,
-    "cs_gardens.code",
-    (
+
+
+def list_gardens(store: Store, **kwargs: str | None) -> list[Payload]:
+    """List gardens, presented in batch (see present_gardens)."""
+    defs = (
         ("site_code", "sites.code", validate.optional_code),
         ("status", "cs_gardens.status", validate.choice_filter(GARDEN_STATUSES, "status")),
-    ),
-    get_garden,
-)
+    )
+    unknown = sorted(set(kwargs) - {name for name, _, _ in defs})
+    if unknown:
+        raise errors.ValidationError(
+            f"unknown listing filter: {', '.join(unknown)}", code="unknown_filter"
+        )
+    params: list[object] = []
+    for name, _column, check in defs:
+        value = check(kwargs.get(name))
+        params.extend((value, value))
+    rows = store.fetch_all(
+        sqlident.filtered_sql(_GARDEN_SELECT, [column for _, column, _ in defs], "cs_gardens.code"),
+        params,
+    )
+    return present_gardens(store, rows)
 
 
 def add_garden(

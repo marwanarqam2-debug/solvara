@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 
-from solvara import entity, validate
+from solvara import entity, sqlident, validate
 from solvara.assets import get_asset_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -189,14 +189,14 @@ def device_rows(store: Store, filters: dict[str, str | None]) -> list[Row]:
         raise ValidationError(
             f"unknown listing filter: {', '.join(unknown)}", code="unknown_filter"
         )
-    clauses: list[str] = []
     params: list[object] = []
-    for name, column, check in defs:
+    for name, _column, check in defs:
         value = check(filters.get(name))
-        clauses.append(f"(? IS NULL OR {column} = ?)")
         params.extend((value, value))
     return store.fetch_all(
-        f"{_DEVICE_SELECT} WHERE {' AND '.join(clauses)} ORDER BY ot_devices.code",
+        sqlident.filtered_sql(
+            _DEVICE_SELECT, [column for _name, column, _check in defs], "ot_devices.code"
+        ),
         params,
     )
 

@@ -16,7 +16,23 @@ no two live rotations on one plot at once.
 
 from __future__ import annotations
 
-from solvara import agrivoltaics, entity, errors, validate
+from solvara import agrivoltaics, entity, errors, sqlident, validate
+from solvara.entity_decisions import (
+    DatedDecision,
+    second_person_dated_status,
+)
+from solvara.entity_lifecycle import (
+    apply_status_change,
+    check_transition,
+    second_person,
+)
+from solvara.entity_present import (
+    Spec,
+    bp_field,
+    derived_presenter,
+    milli_field,
+    present,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import optional_day, parse_day
@@ -63,20 +79,20 @@ def plot_select(table: str) -> str:
     ``table`` is a literal from this package, checked against the
     closed register list; values are always bound parameters.
     """
-    if table not in ("light_schedules", "soil_records", "grazing_rotations"):
-        raise errors.ValidationError(f"unknown agrivoltaic table: {table}", code="unknown_table")
-    return (
-        f"SELECT {table}.*, dual_use_plots.code AS plot_code,"  # noqa: S608
+    return sqlident.joined_select_sql(
+        table,
+        ("light_schedules", "soil_records", "grazing_rotations"),
+        "dual_use_plots.code AS plot_code,"
         " dual_use_plots.plot_kind AS plot_kind,"
         " dual_use_plots.area_milli_ha AS plot_area_milli_ha,"
         " dual_use_plots.min_light_bp AS min_light_bp,"
         " dual_use_plots.target_moisture_bp AS target_moisture_bp,"
-        " land_parcels.code AS parcel_code, sites.code AS site_code"
-        f" FROM {table}" + _PLOT_JOIN.format(table=table)
+        " land_parcels.code AS parcel_code, sites.code AS site_code",
+        _PLOT_JOIN,
     )
 
 
-_LIGHT_SPEC: entity.Spec = (
+_LIGHT_SPEC: Spec = (
     "code",
     ("plot", "plot_code"),
     ("site", "site_code"),
@@ -84,9 +100,9 @@ _LIGHT_SPEC: entity.Spec = (
     "ends_on",
     "tracker_mode",
     "shade_bp",
-    entity.bp_field("shade_percent", "shade_bp"),
+    bp_field("shade_percent", "shade_bp"),
     "light_share_bp",
-    entity.bp_field("light_share_percent", "light_share_bp"),
+    bp_field("light_share_percent", "light_share_bp"),
     "status",
     "created_by",
     "approved_by",
@@ -97,7 +113,7 @@ light_row = entity.row_lookup(plot_select("light_schedules"), "light_schedules",
 
 
 def present_light(_store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _LIGHT_SPEC)
+    presented = present(row, _LIGHT_SPEC)
     presented["unshaded_bp"] = 10_000 - int(row["shade_bp"])
     presented["light_margin_bp"] = int(row["light_share_bp"]) - int(row["min_light_bp"])
     presented["meets_min_light"] = int(row["light_share_bp"]) >= int(row["min_light_bp"])
@@ -107,7 +123,7 @@ def present_light(_store: Store, row: Row) -> Payload:
     return presented
 
 
-get_light = entity.derived_presenter(light_row, present_light)
+get_light = derived_presenter(light_row, present_light)
 
 list_lights = entity.presenting_lister(
     "list_lights",
@@ -202,12 +218,10 @@ def set_light_status(
     day = optional_day(on, "approved_on")
     with store.transaction():
         row = light_row(store, code)
-        entity.check_transition(
-            "light schedule", code, str(row["status"]), target, LIGHT_TRANSITIONS
-        )
+        check_transition("light schedule", code, str(row["status"]), target, LIGHT_TRANSITIONS)
         extra: dict[str, object] = {}
         if target == "active":
-            entity.second_person(
+            second_person(
                 row, "created_by", actor, "light schedule", code, "recorded", "approve it"
             )
             if int(row["light_share_bp"]) < int(row["min_light_bp"]):
@@ -236,7 +250,7 @@ def set_light_status(
                     code="approved_before_start",
                 )
             extra = {"approved_by": actor, "approved_on": approved_on}
-        entity.apply_status_change(
+        apply_status_change(
             store,
             actor,
             table="light_schedules",
@@ -251,19 +265,19 @@ def set_light_status(
         return get_light(store, code)
 
 
-_SOIL_SPEC: entity.Spec = (
+_SOIL_SPEC: Spec = (
     "code",
     ("plot", "plot_code"),
     ("site", "site_code"),
     "recorded_on",
     "moisture_bp",
-    entity.bp_field("moisture_percent", "moisture_bp"),
+    bp_field("moisture_percent", "moisture_bp"),
     "irrigation_milli_mm",
-    entity.milli_field("irrigation_mm", "irrigation_milli_mm"),
+    milli_field("irrigation_mm", "irrigation_milli_mm"),
     "rainfall_milli_mm",
-    entity.milli_field("rainfall_mm", "rainfall_milli_mm"),
+    milli_field("rainfall_mm", "rainfall_milli_mm"),
     "soil_temp_milli_c",
-    entity.milli_field("soil_temp_c", "soil_temp_milli_c"),
+    milli_field("soil_temp_c", "soil_temp_milli_c"),
     "method",
     "status",
     "created_by",
@@ -275,14 +289,14 @@ soil_row = entity.row_lookup(plot_select("soil_records"), "soil_records", "soil 
 
 
 def present_soil(_store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _SOIL_SPEC)
+    presented = present(row, _SOIL_SPEC)
     presented["moisture_margin_bp"] = int(row["moisture_bp"]) - int(row["target_moisture_bp"])
     presented["below_target"] = int(row["moisture_bp"]) < int(row["target_moisture_bp"])
     presented["water_in_milli_mm"] = int(row["irrigation_milli_mm"]) + int(row["rainfall_milli_mm"])
     return presented
 
 
-get_soil = entity.derived_presenter(soil_row, present_soil)
+get_soil = derived_presenter(soil_row, present_soil)
 
 list_soil = entity.presenting_lister(
     "list_soil",
@@ -362,7 +376,7 @@ def add_soil(
         )
 
 
-_SOIL_DECISION = entity.DatedDecision(
+_SOIL_DECISION = DatedDecision(
     anchor_column="recorded_on",
     audit_action="soilrec.status",
     before_code="verified_before_recorded",
@@ -382,7 +396,7 @@ def set_soil_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, SOIL_STATUSES, "status")
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=soil_row,

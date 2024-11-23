@@ -15,6 +15,7 @@ rather than pretending lease or premium records were included.
 from __future__ import annotations
 
 from solvara import entity, sites, validate
+from solvara.entity_lifecycle import approve_row, require_row_status, set_status
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -155,7 +156,7 @@ def list_budgets(
 
 def _draft_budget(store: Store, code: str) -> Row:
     row = budget_row(store, code)
-    return entity.require_row_status(
+    return require_row_status(
         row,
         "draft",
         f"budget {code} is {row['status']}; allocations are frozen",
@@ -240,7 +241,7 @@ def approve_budget(store: Store, actor: str, code: str) -> Payload:
                 f" {row['amount_cents']} cents (difference {difference:+d})",
                 code="allocation_mismatch",
             )
-        entity.approve_row(
+        approve_row(
             store,
             actor,
             table="budgets",
@@ -255,7 +256,7 @@ def approve_budget(store: Store, actor: str, code: str) -> Payload:
 def lock_budget(store: Store, actor: str, code: str) -> Payload:
     """Lock an approved budget, freezing its phasing for the year."""
     with store.transaction():
-        entity.set_status(
+        set_status(
             store,
             actor,
             table="budgets",

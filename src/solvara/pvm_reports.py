@@ -12,6 +12,7 @@ their latest confirmed scorecard.
 from __future__ import annotations
 
 from solvara import (
+    batchfetch,
     entity,
     pvm_batches,
     pvm_claims,
@@ -61,21 +62,25 @@ def quality_report(
     batches = pvm_batches.list_batches(store)
     if site_code is not None:
         batches = [b for b in batches if b["site"] == site_code]
+    # One grouped count for every batch, not a count per batch.
+    critical_by_batch = batchfetch.totals(
+        store,
+        "SELECT pvm_batches.code AS batch_code, COUNT(*) AS n FROM pvm_defects"
+        " JOIN pvm_batches ON pvm_batches.id = pvm_defects.batch_id",
+        "pvm_batches.code",
+        [batch["code"] for batch in batches],
+        key="batch_code",
+        tail=" AND severity = 'critical'"
+        " AND pvm_defects.status IN ('open','contained')"
+        " GROUP BY pvm_batches.code",
+    )
     batch_rows: list[Payload] = []
     critical_batches: list[str] = []
     scrap_concern: list[str] = []
     for batch in batches:
         if batch["status"] in ("cancelled",):
             continue
-        critical = entity.require_written(
-            store.fetch_one(
-                "SELECT COUNT(*) AS n FROM pvm_defects"
-                " JOIN pvm_batches ON pvm_batches.id = pvm_defects.batch_id"
-                " WHERE pvm_batches.code = ? AND severity = 'critical'"
-                " AND pvm_defects.status IN ('open','contained')",
-                (batch["code"],),
-            )
-        )["n"]
+        critical = critical_by_batch.get(batch["code"], {"n": 0})["n"]
         if critical:
             critical_batches.append(str(batch["code"]))
         if batch["scrap_bp"] is not None and int(batch["scrap_bp"]) > SCRAP_CONCERN_BP:

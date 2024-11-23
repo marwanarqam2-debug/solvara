@@ -16,6 +16,7 @@ from datetime import date
 
 from solvara import entity, validate
 from solvara.crew import CERT_KINDS, DUTIES
+from solvara.entity_decisions import two_state_status
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Store
@@ -133,7 +134,7 @@ list_courses = entity.lister(
 
 
 # Retire a course (records stay readable) or bring it back.
-set_course_status = entity.two_state_status(
+set_course_status = two_state_status(
     lookup=course_row,
     spec=_COURSE_SPEC,
     table="training_courses",

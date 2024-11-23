@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from solvara import entity, sites, tidal_ops, validate
+from solvara import batchfetch, entity, sites, tidal_ops, validate
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import parse_day
@@ -167,14 +167,32 @@ def cleaning_report(
         " ORDER BY tidal_devices.code",
         [*sites.site_filter_params(store, site_code), device, device],
     )
+    # Batched latest inspection and completed cleanings per device:
+    # two queries total, not two per device.
+    device_ids = [dev["id"] for dev in devices]
+    inspections = batchfetch.latest(
+        store,
+        "SELECT device_id, code, completed_on, marine_growth_bp" " FROM subsea_inspections",
+        "subsea_inspections.device_id",
+        device_ids,
+        key="device_id",
+        tail=" AND status = 'completed' AND completed_on <= ?"
+        " ORDER BY device_id, completed_on DESC, code DESC",
+        params=(day.isoformat(),),
+    )
+    cleanings_by_device = batchfetch.grouped(
+        store,
+        "SELECT device_id, code, completed_on FROM marine_cleanings",
+        "marine_cleanings.device_id",
+        device_ids,
+        key="device_id",
+        tail=" AND status = 'completed' AND completed_on <= ?"
+        " ORDER BY device_id, completed_on DESC",
+        params=(day.isoformat(),),
+    )
     due_devices: list[Payload] = []
     for dev in devices:
-        latest = store.fetch_one(
-            "SELECT code, completed_on, marine_growth_bp FROM subsea_inspections"
-            " WHERE device_id = ? AND status = 'completed' AND completed_on <= ?"
-            " ORDER BY completed_on DESC, code DESC LIMIT 1",
-            (dev["id"], day.isoformat()),
-        )
+        latest = inspections.get(dev["id"])
         if latest is None:
             due_devices.append(
                 {
@@ -188,11 +206,13 @@ def cleaning_report(
                 }
             )
             continue
-        cleaned = store.fetch_one(
-            "SELECT code FROM marine_cleanings WHERE device_id = ?"
-            " AND status = 'completed' AND completed_on >= ? AND completed_on <= ?"
-            " ORDER BY completed_on DESC LIMIT 1",
-            (dev["id"], latest["completed_on"], day.isoformat()),
+        cleaned = next(
+            (
+                cleaning
+                for cleaning in cleanings_by_device.get(dev["id"], [])
+                if str(cleaning["completed_on"]) >= str(latest["completed_on"])
+            ),
+            None,
         )
         due = int(latest["marine_growth_bp"]) >= int(dev["cleaning_trigger_bp"]) and cleaned is None
         due_devices.append(

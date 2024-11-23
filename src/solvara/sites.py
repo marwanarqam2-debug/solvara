@@ -2,15 +2,9 @@
 
 from __future__ import annotations
 
-from solvara.entity import (
-    Spec,
-    create_row,
-    kw_field,
-    lifecycle_status,
-    presenter,
-    row_lookup,
-    row_presenter,
-)
+from solvara.entity import create_row, row_lookup
+from solvara.entity_decisions import lifecycle_status
+from solvara.entity_present import Spec, kw_field, presenter, row_presenter
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store

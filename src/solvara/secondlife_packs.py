@@ -16,7 +16,7 @@ from __future__ import annotations  # noqa: I001
 
 from collections.abc import Callable
 
-from solvara import entity, errors, sites, validate
+from solvara import entity, errors, sites, sqlident, validate
 from solvara.render import Payload
 from solvara.secondlife_modules import (
     MODULE_STATUSES as MODULE_STATUSES,
@@ -133,12 +133,16 @@ def open_critical_incident(
 ) -> Row | None:
     column = "pack_id" if pack_id is not None else "deployment_id"
     value = pack_id if pack_id is not None else deployment_id
+    statuses = ("reported", "investigating", "contained", "resolved")
     return store.fetch_one(
-        f"SELECT code FROM sl_incidents WHERE {column} = ?"  # noqa: S608
-        " AND severity = 'critical'"
-        " AND status IN ('reported','investigating','contained','resolved')"
-        " ORDER BY code LIMIT 1",
-        (value,),
+        sqlident.first_child_code_sql(
+            "sl_incidents",
+            column,
+            statuses,
+            allowed_fk=("pack_id", "deployment_id"),
+            equals=("severity",),
+        ),
+        (value, "critical", *statuses),
     )
 
 

@@ -13,6 +13,7 @@ and flags worsening movement in the negative-direction metrics
 from __future__ import annotations
 
 from solvara import entity, pack_metrics, portfolio, validate
+from solvara.entity_lifecycle import require_row_status
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -173,7 +174,7 @@ def approve_pack(store: Store, actor: str, code: str) -> Payload:
     """Approve a generated pack; creator and generator are barred."""
     with store.transaction():
         row = pack_row(store, code)
-        entity.require_row_status(
+        require_row_status(
             row, "generated", f"pack {code} is {row['status']} and cannot be approved"
         )
         entity.require_second_person(

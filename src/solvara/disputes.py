@@ -15,7 +15,7 @@ from the adjustment ledger.
 
 from __future__ import annotations
 
-from solvara import entity, validate
+from solvara import entity, sqlident, validate
 from solvara.contracts import period_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -134,10 +134,12 @@ def _dispute_transition(
                 f"dispute {code} cannot move from {current} to {target}",
                 code="bad_transition",
             )
-        assignments = "".join(f", {column} = ?" for column in updates)
         store.execute(
-            f"UPDATE settlement_disputes SET status = ?{assignments}, updated_at = ?"  # noqa: S608
-            " WHERE id = ?",
+            sqlident.update_by_id_sql(
+                "settlement_disputes",
+                ["status", *updates, "updated_at"],
+                allowed_columns=("status", *allowed, "updated_at"),
+            ),
             (target, *updates.values(), now_stamp(), row["id"]),
         )
         store.audit(actor, f"dispute.{target}", "settlement_dispute", str(row["code"]), detail)

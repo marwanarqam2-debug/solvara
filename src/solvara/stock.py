@@ -12,7 +12,8 @@ Adjustments require a reason and may not drive a balance negative.
 
 from __future__ import annotations
 
-from solvara.entity import Spec, present, present_all, require_row, require_unique_code, row_lookup
+from solvara.entity import require_row, require_unique_code, row_lookup
+from solvara.entity_present import Spec, present, present_all
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
