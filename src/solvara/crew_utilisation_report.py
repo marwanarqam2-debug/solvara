@@ -7,7 +7,6 @@ module owns the assessed-crew universe and the two batched queries.
 
 from __future__ import annotations
 
-import math
 from datetime import date, datetime, timedelta, timezone
 from fractions import Fraction
 
@@ -28,11 +27,20 @@ from solvara.timeutil import day_start, format_instant, parse_day, parse_instant
 
 
 def _validate(
-    standard: float, min_pct: float, max_pct: float
+    standard_text: str, min_text: str, max_text: str
 ) -> tuple[Fraction, Fraction, Fraction]:
-    values = (standard, min_pct, max_pct)
-    if not all(math.isfinite(value) for value in values):
-        raise ValidationError("utilisation parameters must be finite", code="bad_utilisation")
+    # Exact decimal text, never float: Fraction parses "37.5"
+    # exactly and refuses nan/inf spellings.
+    try:
+        standard, min_pct, max_pct = (
+            Fraction(standard_text),
+            Fraction(min_text),
+            Fraction(max_text),
+        )
+    except (ValueError, ZeroDivisionError):
+        raise ValidationError(
+            "utilisation parameters must be finite numbers", code="bad_utilisation"
+        ) from None
     if not 0 < standard <= 60:
         raise ValidationError(
             "standard hours per week must be in (0, 60]", code="bad_standard_hours"
@@ -41,7 +49,7 @@ def _validate(
         raise ValidationError(
             "utilisation band must satisfy 0 <= min <= max <= 1000", code="bad_utilisation_band"
         )
-    return Fraction(str(standard)), Fraction(str(min_pct)), Fraction(str(max_pct))
+    return standard, min_pct, max_pct
 
 
 def utilisation_report(
@@ -52,9 +60,9 @@ def utilisation_report(
     site_code: str | None = None,
     crew_code: str | None = None,
     include_inactive: bool = False,
-    standard_hours_per_week: float = DEFAULT_STANDARD_HOURS,
-    min_utilisation_pct: float = DEFAULT_MIN_PCT,
-    max_utilisation_pct: float = DEFAULT_MAX_PCT,
+    standard_hours_per_week: str = DEFAULT_STANDARD_HOURS,
+    min_utilisation_pct: str = DEFAULT_MIN_PCT,
+    max_utilisation_pct: str = DEFAULT_MAX_PCT,
 ) -> Payload:
     """Per-crew and per-site utilisation (module docstring has rules).
 
@@ -146,11 +154,11 @@ def utilisation_report(
         "site": site_code,
         "crew_filter": crew_code,
         "include_inactive": include_inactive,
-        "standard_hours_per_week": standard_hours_per_week,
+        "standard_hours_per_week": float(standard),
         "standard_day_hours": round(threshold / 3600, 2),
         "capacity_seconds_per_crew": capacity,
         "capacity_hours_per_crew": _hours(capacity),
-        "band": {"min_pct": min_utilisation_pct, "max_pct": max_utilisation_pct},
+        "band": {"min_pct": float(band_min), "max_pct": float(band_max)},
         "rules": {
             "rostered": "scheduled+completed clipped, overlaps merged",
             "worked": "completed clipped, overlaps merged",

@@ -30,9 +30,9 @@ from solvara.crew_records import MIN_REST
 from solvara.render import Payload
 from solvara.timeutil import day_start, format_instant
 
-DEFAULT_STANDARD_HOURS = 40.0
-DEFAULT_MIN_PCT = 50.0
-DEFAULT_MAX_PCT = 110.0
+DEFAULT_STANDARD_HOURS = "40"
+DEFAULT_MIN_PCT = "50"
+DEFAULT_MAX_PCT = "110"
 Interval = tuple[datetime, datetime, str, str]  # start, end, first code, last code
 
 

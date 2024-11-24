@@ -159,17 +159,14 @@ def register(sub: Any) -> None:
                     arg("--include-inactive", action="store_true"),
                     arg(
                         "--standard-hours-per-week",
-                        type=float,
                         default=crew_utilisation.DEFAULT_STANDARD_HOURS,
                     ),
                     arg(
                         "--min-utilisation-pct",
-                        type=float,
                         default=crew_utilisation.DEFAULT_MIN_PCT,
                     ),
                     arg(
                         "--max-utilisation-pct",
-                        type=float,
                         default=crew_utilisation.DEFAULT_MAX_PCT,
                     ),
                 ),
