@@ -11,6 +11,22 @@ Keep a Changelog; versions follow semantic versioning.
   priority with per-site/asset rollups and estimated cost
   exposure, exiting 1 on work older than ``--max-age-days``.
 
+## [1.49.0] - 2023-12-25
+
+### Added
+
+- ``contract sla``: SLA attainment, breaches and credit
+  exposure by contract and site.
+- ``site balance``: site energy-balance closure with residual
+  reporting.
+- ``crew utilisation``: rostered versus worked utilisation,
+  overtime and idle-gap reporting.
+
+### Fixed
+
+- Crew utilisation parameters parse as exact decimal text,
+  never float.
+
 ## [1.48.0] - 2023-12-25
 
 ### Added
