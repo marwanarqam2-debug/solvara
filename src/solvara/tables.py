@@ -390,6 +390,11 @@ TABLE_ORDER = (
     "cpp_evidence",
     "cpp_recs",
     "cpp_settlements",
+    "hyb_plants",
+    "hyb_components",
+    "hyb_forecasts",
+    "hyb_curtailments",
+    "hyb_intervals",
     "users",
     "audit_log",
 )
