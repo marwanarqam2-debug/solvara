@@ -922,6 +922,32 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
   `--min-availability-bp` (default `9900`, i.e. 99.00%); a scope
   with no rated capacity has undefined availability and is not
   judged.
+- `availability loss --from DATE --to DATE [--site CODE]
+  [--max-loss-bp N] [--top N]` — read-only lost-energy attribution
+  over the half-open window `[from, to)` (dates are midnight UTC,
+  full timestamps also parse). Potential is the installed base
+  (assets neither planned nor decommissioned) rated watts over the
+  window; lost Wh is the labelled `estimate` upper bound. Every
+  outage maps to one cause — `fault`, `unplanned_outage`
+  (grid/weather/other), `maintenance`, `curtailment` or
+  `planned_outage` (maintenance/curtailment causes keep their name
+  whatever the planned flag) — and active site curtailments join
+  `curtailment` (cancelled ones are only counted). Attribution is
+  overlap-safe: per asset, overlapping outages charge rated watts
+  once to the highest-precedence cause present
+  (fault > unplanned > maintenance > curtailment > planned), and a
+  binding curtailment limit is charged only capacity outages have
+  not already taken. Reports lost/gross/overlap-removed Wh and
+  loss share by cause, per site, per asset kind (curtailment
+  allocated pro-rata to available rated watts) and per site/kind,
+  planned vs unplanned split, fault and maintenance-work context
+  counts (never charged — the outage record is the charging
+  source), and the largest attributed events (`--top`, default
+  10). Sites with no loss still appear; an unknown `--site` is an
+  error. Exits `1` when the fleet or any in-scope site's
+  `loss_bp` is strictly above `--max-loss-bp`; without the flag it
+  always exits `0`, and a scope with no installed capacity has
+  undefined loss share and is not judged.
 
 ## Decommissioning and site restoration
 

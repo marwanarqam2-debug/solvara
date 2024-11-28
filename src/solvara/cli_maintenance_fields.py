@@ -10,6 +10,7 @@ from __future__ import annotations  # noqa: I001
 import argparse
 
 from solvara import (
+    availability_loss_report,
     fault_aging,
     incidents,
     inspection_aging,
@@ -416,4 +417,59 @@ _inspection_aging = lines_handler(
     # Exit 1 only on a subject asset overdue beyond the grace
     # window; due-soon and unknown-basis assets warn at 0.
     lambda report: not report["compliant"],
+)
+
+
+def _availability_loss_lines(report: Payload) -> list[str]:
+    """Headline, cause and site tables, then the largest events."""
+    rollup = report["rollup"]
+    scope = report["site"] or "fleet"
+    lines = [
+        f"{scope} availability loss {report['from']}..{report['to']}:"
+        f" lost {rollup['lost_wh']} Wh of {rollup['potential_wh']} Wh potential"
+        f" ({rollup['loss_percent']}, availability {rollup['availability_percent']}),"
+        f" planned {rollup['planned_lost_wh']} Wh,"
+        f" unplanned {rollup['unplanned_lost_wh']} Wh,"
+        f" overlap removed {rollup['overlap_removed_wh']} Wh"
+    ]
+    lines += table(
+        list(report["by_cause"]),
+        [
+            "cause",
+            "events",
+            "lost_wh",
+            "share_of_loss_percent",
+            "gross_lost_wh",
+            "overlap_removed_wh",
+        ],
+    )
+    lines += table(
+        list(report["by_site"]),
+        ["site", "rated_w", "lost_wh", "loss_percent", "availability_percent", "over_max_loss"],
+    )
+    if report["sites_over_max_loss"]:
+        lines.append("over max loss: " + ", ".join(str(s) for s in report["sites_over_max_loss"]))
+    lines += [
+        f"event {row['code']} ({row['source']}/{row['cause']}) at {row['site']}"
+        + (f" on {row['asset']}" if row["asset"] else "")
+        + f": attributed {row['attributed_lost_wh']} Wh"
+        f" of gross {row['gross_lost_wh']} Wh"
+        for row in report["top_events"]
+    ]
+    return lines
+
+
+_availability_loss = lines_handler(
+    "availability_loss",
+    lambda a, s: availability_loss_report.availability_loss_report(
+        s,
+        start_text=a.from_at,
+        end_text=a.to_at,
+        site_code=a.site,
+        max_loss_bp=a.max_loss_bp,
+        top=a.top,
+    ),
+    _availability_loss_lines,
+    # Exit 1 when fleet or any site loss share is above --max-loss-bp.
+    lambda report: bool(report["attention_required"]),
 )
