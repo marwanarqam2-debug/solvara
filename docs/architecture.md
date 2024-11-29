@@ -786,3 +786,18 @@ grouped the entity re-export wall by defining module, grouped late
 re-export imports (top-level where acyclic), and split desalination
 offtake/quality and retrofit incentives out of their >500-line
 parents, pointing callers at the defining modules.
+Solar/wind hybrid co-location (`hybrid.py`, `hybrid_forecast.py`,
+`hybrid_curtail.py`, `hybrid_reports.py`, schema v64) registers a
+plant behind one point of interconnection on a hybrid site, enrols
+existing solar and wind assets as components with nameplate
+snapshotted at enrolment, and derives oversizing from active
+components against the shared limit. Combined forecasts cap each
+technology at nameplate over the horizon and derive expected
+curtailment against the limit; curtailment instructions record
+available energy per technology and derive the allowance split by
+the plant's declared method (pro-rata, priority or equal) in exact
+watt-hours, never stored; metered output intervals derive clipping
+as generation less export. Forecasts, curtailments and intervals
+verify second-person, and reports exit 1 on silent active plants,
+clipping past a fifth of verified generation, or unverified
+curtailment instructions.

@@ -2,12 +2,12 @@
 
 Solvara is a production-quality command-line tool for operating a
 renewable-energy generation fleet: generation sites, solar arrays, wind
-turbines, battery storage and inverters, metering and generation
-readings, grid export and curtailment, energy settlements in USD cents,
-maintenance work orders with safety permits, inspections, faults and
-outages, crew certification and scheduling, battery dispatch with
-state-of-charge tracking, performance reporting, import/export,
-backup/restore, and a full audit trail.
+turbines, battery storage and inverters, metering and settlements in
+USD cents, maintenance and safety, crew, contracts, forecasting,
+grid operations, and a full audit trail. Solar and wind can also be
+operated as one co-located hybrid plant behind a shared
+interconnection, with combined forecasting and curtailment allocated
+between the technologies by a declared rule.
 
 It is a single-file-database tool (SQLite) with no runtime dependencies,
 built for a small operations team that needs exact arithmetic and honest
@@ -40,63 +40,38 @@ trail in the same transaction as the change.
 ## What it covers
 
 - Sites and assets (solar arrays, wind turbines, batteries, inverters)
-  with lifecycle state machines and grid-limit capacity checks.
-- Telemetry channels and samples with exact milli-unit values,
-  plausible-bounds quality flags, bucketed aggregation with
-  completeness, gap/stuck/spike data-quality reporting, and
-  sibling-channel imbalance detection.
-- Meters and cumulative readings with monotonicity, resets, estimated
-  quality, multipliers, and partial-answer energy windows.
-- Grid connection agreements with limit schedules, operator
-  instructions (issued/acknowledged/complied/verified) that create
-  their enforcing curtailment, effective-limit and headroom lookup,
+  with lifecycle state machines and grid-limit capacity checks, plus
+  telemetry channels, meters and cumulative readings with exact
+  milli-unit values, monotonicity, resets and data-quality reporting.
+- Grid connection agreements and interconnection queue operations
+  (studies, deposits, upgrades, milestones, withdrawals), operator
+  instructions and curtailment windows with effective-limit lookup
   and export compliance replayed against the ceiling.
-- Tariffs, curtailment windows, and interval-priced settlements in
-  USD cents with segregation-of-duties finalization.
-- Price indices and escalation clauses (cap/floor in basis points)
-  that move contract fixed fees at billing generation, settlement
-  disputes with reviewed outcomes, and credit/debit billing
-  adjustments approved under segregation of duties.
+- Solar/wind hybrid co-location: plants behind one point of
+  interconnection, enrolled components with snapshotted nameplate,
+  combined forecasts with derived expected curtailment, curtailment
+  allowances split pro-rata, by priority or equally, and metered
+  output intervals with derived clipping.
+- Tariffs, interval-priced settlements, price indices and escalation
+  clauses, settlement disputes, billing adjustments, and contracts
+  (PPA/offtake/lease/service) with billing cycles and invoicing.
+- Corporate renewable PPA procurement: buyers with 24/7
+  carbon-free-energy targets, physical and virtual contracts, hourly
+  matching, additionality evidence, REC serial blocks and settlement.
 - Work orders gated by lockout/tagout safety permits, inspections,
-  faults, and outages.
-- Preventive maintenance plans with anchored day/month intervals,
-  idempotent occurrence generation over a horizon, due/overdue and
-  compliance reporting, and estimated-hours workload forecasts.
-- Safety incident investigations with root-cause recording and
-  corrective actions verified by a second person; site access
-  permits with induction/escort rules and a live muster list.
-- Crew certifications and shift scheduling with overlap, rest, length,
-  and duty-certification rules; spare-part consumption per work order.
-- Asset warranties with claim limits as a real budget, second-person
-  claim decisions, and expiring-cover reporting.
-- Environmental reporting: avoided CO2e from metered export at
-  regional emission factors, renewable-energy certificates with
-  remainders, and bulk CSV import of readings/samples with per-row
-  typed failures.
-- Generation forecasts with recorded inputs (source, confidence,
-  availability assumption), capacity-ceiling validation, revision
-  supersession, and accuracy scoring against metered generation.
-- Contracts (PPA/offtake/lease/service) with billing cycles anchored
-  on the contract start day, invoicing from fixed fees plus finalized
-  settlements, exact payment accumulation, and overdue reporting.
-- Asset decommissioning plans with ordered safety steps, blocker
-  checks (permits, work, faults, outages, dispatch), second-person
-  approval, and meter retirement; sites decommission only when every
-  asset is done.
-- Battery dispatch plans: fixed-power charge/discharge windows with
-  efficiency-aware state-of-charge projection, continuity checks
-  between plans, measured completion variance, and throughput /
-  equivalent-cycle reporting.
-- Performance reporting (capacity factor, availability, specific
-  yield), JSON export/import, backup/restore, health, metrics, user
-  roles, and a full audit trail.
-- Virtual power plant aggregation: portfolios under one market
-  zone, enrolled assets contracted inside their ratings, dispatch
-  signals and market bids bounded by active enrolled capacity,
-  performance baselines and availability declarations verified
-  second-person, and settlements priced from completed dispatch
-  energy, with portfolio, dispatch, market and availability
-  reporting that exits `1` on concern.
+  faults, outages, preventive maintenance, safety incidents, site
+  access permits, crew certification and shift scheduling with
+  overlap, rest and duty rules, and spare-part consumption.
+- Battery dispatch with state-of-charge projection and measured
+  completion variance, BESS fire-safety operations, asset warranties
+  as a real budget, decommissioning plans, and environmental
+  reporting (avoided CO2e, renewable-energy certificates, bulk CSV
+  import with per-row typed failures).
+- Generation forecasts with recorded inputs, capacity-ceiling
+  validation, revision supersession and accuracy scoring; virtual
+  power plant aggregation with dispatch, market bids, baselines and
+  settlements; performance reporting, JSON export/import,
+  backup/restore, health, metrics, user roles and audit trail.
 
 ## Battery dispatch example
 
