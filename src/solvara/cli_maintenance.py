@@ -50,6 +50,7 @@ from solvara.cli_maintenance_fields import (
     _fault_list as _fault_list,
     _fault_aging as _fault_aging,
     _outage_reliability as _outage_reliability,
+    _availability_loss as _availability_loss,
 )
 
 
@@ -373,6 +374,44 @@ def register(sub: Any) -> None:
                         type=int,
                         default=outage_reliability.DEFAULT_MIN_AVAILABILITY_BP,
                         help="availability floor in basis points (default 9900 = 99.00%)",
+                    ),
+                ),
+            ),
+        ),
+    )
+    command_group(
+        sub,
+        "availability",
+        "availability loss attribution",
+        (
+            (
+                "loss",
+                "lost Wh by cause, overlap-safe (exit 1 above --max-loss-bp)",
+                _availability_loss,
+                (
+                    arg(
+                        "--from",
+                        dest="from_at",
+                        required=True,
+                        help="window start DATE or TIMESTAMP (inclusive)",
+                    ),
+                    arg(
+                        "--to",
+                        dest="to_at",
+                        required=True,
+                        help="window end DATE or TIMESTAMP (exclusive)",
+                    ),
+                    arg("--site"),
+                    arg(
+                        "--max-loss-bp",
+                        type=int,
+                        help="loss-share ceiling in basis points (exit 1 above it)",
+                    ),
+                    arg(
+                        "--top",
+                        type=int,
+                        default=10,
+                        help="largest attributed events to list (default 10)",
                     ),
                 ),
             ),
