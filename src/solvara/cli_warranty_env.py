@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import cast
 
-from solvara import bulk
+from solvara import bulk, warranty_exposure, warranty_exposure_report
 from solvara import cli_common as cc
 from solvara import environment as env
 from solvara import warranties as wa
@@ -51,6 +51,66 @@ def _bulk_import(args: argparse.Namespace, store: Store) -> tuple[Payload, list[
     failures = cast("list[Payload]", result["failures"])
     lines += [f"line {failure['line']}: {failure['error']}" for failure in failures]
     return {"bulk_import": result}, lines, 1 if result["partial"] else 0
+
+
+def _exposure_lines(report: Payload) -> list[str]:
+    totals = cast("Payload", report["totals"])
+    lines = [
+        f"warranty exposure as of {report['as_of']}: {report['warranty_count']} warranties"
+        f" ({totals['in_force']} in force, {totals['expired']} expired,"
+        f" {totals['expiring_soon']} expiring within {report['within_days']}d),"
+        f" {report['claim_count']} claims ({report['open_claim_count']} open,"
+        f" {report['stale_claim_count']} stale over {report['stale_days']}d),"
+        f" limit {totals['in_force_limit_cents']} cents in force,"
+        f" remaining {totals['remaining_cents']} cents,"
+        f" recovered {totals['recovered_cents']} cents,"
+        f" pending {totals['pending_recovery_cents']} cents"
+        + ("; STALE CLAIMS" if report["has_stale_claims"] else "")
+    ]
+    for row in cast("list[Payload]", report["by_supplier"]):
+        lines.append(
+            f"supplier {row['supplier']}: {row['in_force']}/{row['warranties']} in force,"
+            f" remaining {row['remaining_cents']} cents,"
+            f" open claims {row['open_claims']} ({row['stale_claims']} stale),"
+            f" recovered {row['recovered_cents']} cents"
+        )
+    for row in cast("list[Payload]", report["by_site"]):
+        lines.append(
+            f"site {row['site']}: {row['in_force']}/{row['warranties']} in force,"
+            f" expiring {row['expiring_soon']}, open claims {row['open_claims']}"
+            f" ({row['stale_claims']} stale)"
+        )
+    for row in cast("list[Payload]", report["expiring_soon"]):
+        lines.append(
+            f"expiring {row['family']} {row['warranty']} ({row['supplier']},"
+            f" {row['site']}) ends {row['ends_on']} in {row['days_remaining']}d,"
+            f" remaining {row['remaining_cents']} cents,"
+            f" open claims {row['open_claims']}"
+        )
+    for row in cast("list[Payload]", report["stale_claims"]):
+        lines.append(
+            f"stale {row['family']} claim {row['claim']} on {row['warranty']}"
+            f" ({row['supplier']}, {row['site']}, {row['status']})"
+            f" opened {row['opened_on']}, age {row['age_days']}d,"
+            f" claimed {row['claimed_cents']} cents"
+        )
+    return lines
+
+
+_exposure = cc.lines_handler(
+    "warranty_exposure",
+    lambda a, s: warranty_exposure_report.exposure_report(
+        s,
+        as_of=a.as_of,
+        site_code=a.site,
+        supplier=a.supplier,
+        family=a.family,
+        within_days=a.within_days,
+        stale_days=a.stale_days,
+    ),
+    _exposure_lines,
+    "has_stale_claims",
+)
 
 
 def _claim_action(name: str, help_text: str, action) -> cc.CommandSpec:  # type: ignore[no-untyped-def]
@@ -147,6 +207,21 @@ def register(sub: cc.SubParsers) -> None:
                 ),
                 _AS_OF,
                 cc.WITHIN_DAYS_ARG,
+            ),
+            cc.cmd(
+                "exposure",
+                "unified warranty exposure across all registers",
+                _exposure,
+                _AS_OF,
+                _A("--site"),
+                _A("--supplier"),
+                _A("--family", choices=warranty_exposure.FAMILIES),
+                cc.WITHIN_DAYS_ARG,
+                _A(
+                    "--stale-days",
+                    type=int,
+                    default=warranty_exposure.DEFAULT_STALE_DAYS,
+                ),
             ),
         ),
     )
