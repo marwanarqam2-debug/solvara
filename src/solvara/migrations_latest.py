@@ -3501,8 +3501,7 @@ LATEST_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
                 CHECK ((verified_by IS NULL) = (verified_on IS NULL)),
-                CHECK ((status = 'verified') = (verified_by IS NOT NULL)),
-                UNIQUE (plant_id, period_start, horizon_hours)
+                CHECK ((status = 'verified') = (verified_by IS NOT NULL))
             )
             """,
             "CREATE INDEX hyb_forecasts_idx"
@@ -3559,8 +3558,7 @@ LATEST_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL,
                 CHECK (exported_wh <= solar_output_wh + wind_output_wh),
                 CHECK ((verified_by IS NULL) = (verified_on IS NULL)),
-                CHECK ((status = 'verified') = (verified_by IS NOT NULL)),
-                UNIQUE (plant_id, interval_start)
+                CHECK ((status = 'verified') = (verified_by IS NOT NULL))
             )
             """,
             "CREATE INDEX hyb_intervals_idx"
