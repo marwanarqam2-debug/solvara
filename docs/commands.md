@@ -397,6 +397,34 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
 - `warranty show CODE --as-of DATE`, `warranty void CODE`
 - `warranty expiring --as-of DATE [--within-days N]` — active cover
   ending in the window with its unused limit.
+- `warranty exposure --as-of DATE [--site CODE] [--supplier NAME]
+  [--family asset|second_life|blade] [--within-days N]
+  [--stale-days N]` — read-only portfolio exposure across all three
+  warranty registers (asset, second-life `slwarranty` and blade
+  `bladewarranty`), which keep their own narrow reports. Each
+  warranty is classified at the date (`in_force` inside the half-open
+  `[starts_on, ends_on)` window, `expired`, `not_started`, `draft`,
+  `suspended`, `closed` for void/terminated) and flagged when
+  expiring within the horizon (default 90 days), expired with open
+  claims, unlimited, or over-committed. Claims are normalised to a
+  stage (`draft`, `undecided`, `approved`, `recovered`, `rejected`,
+  `withdrawn`, `closed`; a second-life claim closed after payment is
+  `recovered`) with native status kept alongside, and split by stage,
+  family/status and open-claim age bucket (`future`, `0-30`, `31-60`,
+  `61-90`, `91+`). Age runs from `claimed_on`/`reported_on`, or the
+  creation date for asset claims, the only date that register
+  records; an asset claim still in `draft` is not yet lodged, so it
+  is neither open nor stale. Money is integer cents: claimed,
+  approved, committed (approved-unrecovered plus recovered),
+  recovered (settled/paid) and pending recovery, with approval and
+  recovery shares in basis points. In-force known limit, unlimited
+  in-force count, remaining limit and limit-used bp are stated for
+  in-force cover; remaining may go negative where approved claims
+  over-commit a register that only deducts paid claims. Totals roll
+  up by family, supplier (the warranty provider, grouped by exact
+  text) and site and reconcile with each other. Exits `1` when any
+  lodged claim has been open longer than `--stale-days` (default
+  30); expiring cover alone does not fail the report.
 - `claim add CODE --warranty WARRANTY --title TITLE --claimed-usd USD [--fault FAULT]`
 - `claim list [--warranty WARRANTY] [--asset ASSET] [--status S]`,
   `claim show CODE`
