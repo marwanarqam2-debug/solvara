@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from solvara import carbon, carbon_reports
+from solvara import carbon, carbon_avoided, carbon_reports
 from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.cli_fields import (
     CODE_ONLY_FIELDS,
@@ -10,10 +10,12 @@ from solvara.cli_fields import (
     NOTE_FIELD,
     REQ,
     SITE_FILTER_FIELD,
+    converted_field,
     entity_command,
     field,
     lines_report_command,
     list_command,
+    milli,
     or_empty,
     read_command,
     report_command,
@@ -127,6 +129,38 @@ _ledger_lines = report_lines(
 )
 
 
+_avoided_lines = report_lines(
+    "{site_count} sites, {row_count} site/kind rows over {days} days at "
+    "{factor_kg_co2e_per_mwh} kg CO2e/MWh (caller-supplied); "
+    "{partial_rows} partial rows",
+    (
+        "kinds",
+        [
+            "kind",
+            "energy_kwh",
+            ("avoided_co2e_kg", "avoided kg"),
+            ("avoided_co2e_tonnes", "avoided t"),
+            "certificates",
+            "certificates_by_site",
+            "partial",
+        ],
+    ),
+    (
+        "rows",
+        [
+            "site",
+            "kind",
+            "energy_kwh",
+            ("avoided_co2e_kg", "avoided kg"),
+            "certificates",
+            "certificate_remainder_wh",
+            "share_bp",
+            "partial",
+        ],
+    ),
+)
+
+
 def _carbon_group(sub: SubParsers) -> None:
     project = ("carbon_project", _PROJECT)
     command_group(
@@ -212,6 +246,25 @@ def _carbon_group(sub: SubParsers) -> None:
                     *FROM_TO_FIELDS,
                 ),
                 _ledger_lines,
+            ),
+            lines_report_command(
+                "avoided",
+                "avoided CO2e per site/kind at a caller-supplied factor; "
+                "exit 1 only on partial metering",
+                "carbon_avoided",
+                carbon_avoided.avoided_report,
+                (
+                    _F("--from", dest="from_on", kw="from_on", **REQ),
+                    _F("--to", dest="to_on", kw="to_on", **REQ),
+                    converted_field(milli)(
+                        "--factor-kg-per-mwh", "factor_milli", "factor_kg_per_mwh"
+                    ),
+                    SITE_FILTER_FIELD,
+                    _F("--kind", choices=carbon_avoided.KIND_CHOICES, default="both"),
+                    _F("--factor-source", conv=or_empty),
+                ),
+                _avoided_lines,
+                negative="partial",
             ),
         ),
     )
