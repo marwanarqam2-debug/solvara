@@ -3231,6 +3231,28 @@ critical 7 days, high 30, medium 90, low 180, none 365.
   older than three years remain.
 - `carbon ledger [--project PROJECT] [--from DATE] [--to DATE]` —
   chronological transfer/retirement ledger export with totals.
+- `carbon avoided --from DATE --to DATE --factor-kg-per-mwh KG
+  [--site SITE] [--kind export|generation|both] [--factor-source TEXT]`
+  — read-only avoided-emissions report at a caller-supplied emission
+  factor. The factor is caller policy: exact decimal kg CO2e per MWh
+  (at most three decimals), required, never defaulted or invented,
+  and echoed with `factor_basis: caller_supplied` plus the optional
+  source note; use `environment avoided` instead for the stored
+  regional factor in force. The date window is inclusive; meter
+  intervals ending in `(from 00:00, to+1day 00:00]` count, so
+  readings on both bounds measure exactly the window. Rows roll up
+  per site and kind (export and generation are never summed together
+  — exported energy was generated first, so a combined total would
+  double count; each kind also rolls up across sites, and each site
+  across its kinds). Avoided CO2e is Wh × factor, rounded half-up
+  once per row and once per kind total from the kind's total Wh.
+  Certificates are whole MWh with the remainder stated, pooled per
+  kind and summed per site so remainder pooling is visible. A row is
+  partial when the site has no meter of the kind, an active meter
+  reported no interval in the window, or a contributing interval is
+  estimated, spans a reset, starts before the window, or is negative
+  (excluded); the command exits `1` only on partial metering. Zero
+  energy on a reporting meter and a zero factor exit `0`.
 
 ## Green hydrogen production, storage and offtake
 
