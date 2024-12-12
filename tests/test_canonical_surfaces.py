@@ -79,8 +79,6 @@ consolidation cannot silently fork again:
   carried 117/549/2,521 against the stale 117/548/2,519 snapshot;
   the new read-only leaf makes 117 registrars, 549 groups, 2,522
   leaves.
-  Recaptured for ``availability loss``, ``warranty exposure``
-  and ``carbon avoided``: 117 registrars, 549 groups, 2,548
   leaves. Recaptured for ``meter quality``, ``work backlog`` and
   ``permit aging``: each new read-only leaf in an existing group
   makes 117 registrars, 549 groups, 2,527 leaves. Recaptured for
@@ -98,6 +96,9 @@ consolidation cannot silently fork again:
   ``cost variance``: 117 registrars, 549 groups, 2,542 leaves.
   Recaptured for ``contract sla``, ``site balance`` and
   ``crew utilisation``: 117 registrars, 549 groups, 2,545
+  leaves.
+  Recaptured for ``availability loss``, ``warranty exposure``
+  and ``carbon avoided``: 117 registrars, 550 groups, 2,548
   leaves.
 """
 
@@ -248,7 +249,7 @@ def test_every_command_group_registers_exactly_once() -> None:
     # argparse would silently shadow a duplicate registration, so
     # compare against the registrar count and the known snapshot.
     assert len(REGISTRARS) == 117
-    assert len(groups) == 549
+    assert len(groups) == 550
     leaves = 0
     for group in groups.values():
         for action in group._actions:
