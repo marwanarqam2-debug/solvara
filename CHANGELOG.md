@@ -11,6 +11,17 @@ Keep a Changelog; versions follow semantic versioning.
   priority with per-site/asset rollups and estimated cost
   exposure, exiting 1 on work older than ``--max-age-days``.
 
+## [1.50.0] - 2023-12-25
+
+### Added
+
+- ``availability loss``: overlap-safe lost-energy attribution
+  by cause, site and asset kind.
+- ``warranty exposure``: warranty and claims exposure with
+  stale-claim reporting.
+- ``carbon avoided``: avoided emissions at a caller-supplied
+  emission factor.
+
 ## [1.49.0] - 2023-12-25
 
 ### Added
