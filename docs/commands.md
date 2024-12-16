@@ -139,6 +139,50 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   reconstructed. Exits `1` only when a stale transition exists;
   unknown/future install dates warn at `0`. An unknown `--site`
   is an error, not an empty report.
+- `asset degradation --from DATE --to DATE [--site SITE]
+  [--kind solar_array|wind_turbine]
+  [--max-decline-bp-per-month N] [--min-months N] [--worst N]` —
+  read-only monthly capacity-factor trend. The `[from, to)` date
+  window is split into calendar-month buckets (clipped at the
+  edges); each generation asset (`solar_array`/`wind_turbine` in
+  an installed status) gets a monthly capacity factor in basis
+  points, `generation_wh * 3600 / (rated_w * bucket_seconds)`
+  half-up, from its generation-meter intervals. An interval is
+  attributed to the month of its end reading, and one ending
+  exactly on a month boundary closes the earlier month, so
+  readings taken on the first score the month just ended. A month
+  only enters a slope when it is clean — a full unclipped month
+  whose intervals cover it end to end with no gap and none
+  estimated, reset-spanning or spanning in from before the month;
+  partial months are reported flagged
+  with their reasons, never averaged in. The slope is exact least
+  squares over the clean months' capacity-factor bp against
+  calendar-month offset: `slope_bp_per_month` is that fraction
+  rounded half-up, the exact reduced numerator/denominator are
+  reported beside it, and the breach judgement compares the exact
+  fraction with `--max-decline-bp-per-month` (default `25`;
+  exactly at the threshold passes). An asset is judged only with
+  at least `--min-months` clean months (default `3`); the worst
+  decliners (default `--worst 10`) rank judged assets by exact
+  slope. Per-kind and fleet series aggregate clean asset-months
+  only, and a kind/fleet month enters its slope only when every
+  asset in the group was clean that month, so a changing clean set
+  cannot fake a trend. Battery/inverter assets have no generation
+  capacity factor and planned/decommissioned assets are not in
+  service; both are counted as excluded, never scored zero.
+  Rated power and status are the current snapshot (no rating or
+  status history is stored), and the trend is not
+  weather-normalised — seasonality and curtailment move it.
+  Exits `1` only when a judged asset, kind or fleet slope declines
+  beyond the threshold; partial or insufficient data warns at
+  `0`. An unknown `--site` is an error, not an empty report.
+
+  Example: a 100 kW array metered at capacity factors of 2000,
+  1900, 1800 and 1700 bp across January–April 2026 (14880, 12768,
+  13392 and 12240 kWh) has an exact slope of -100 bp/month, so
+  `solvara --db fleet.db asset degradation --from 2026-01-01 --to 2026-05-01`
+  reports it as the worst decliner and exits `1` at the default
+  threshold; `--max-decline-bp-per-month 100` passes exactly.
 
 ## Battery dispatch
 

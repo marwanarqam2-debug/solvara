@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from solvara import asset_age, assets
+from solvara import asset_age, assets, degradation, degradation_report
 from solvara.cli_asset_age_views import asset_age_lines
 from solvara.cli_common import Columns, command_group
+from solvara.cli_degradation_views import degradation_lines
 from solvara.cli_fields import (
     REQ,
     energy,
@@ -101,6 +102,34 @@ def register(sub: Any) -> None:
                 # Exit 1 only on a planned/installed asset stuck in
                 # status beyond --stale-days; unknown/future install
                 # dates warn at 0.
+                lambda report: bool(report["attention_required"]),
+            ),
+            lines_report_command(
+                "degradation",
+                "monthly capacity-factor trend and worst decliners",
+                "asset_degradation",
+                degradation_report.degradation_report,
+                (
+                    _F("--from", dest="from_on", kw="from_on", **REQ),
+                    _F("--to", dest="to_on", kw="to_on", **REQ),
+                    _F("--site", kw="site_code"),
+                    _F("--kind", choices=degradation.GENERATION_KINDS),
+                    _F(
+                        "--max-decline-bp-per-month",
+                        type=int,
+                        default=degradation.DEFAULT_MAX_DECLINE_BP_PER_MONTH,
+                    ),
+                    _F(
+                        "--min-months",
+                        type=int,
+                        default=degradation.DEFAULT_MIN_MONTHS,
+                    ),
+                    _F("--worst", type=int, default=degradation.DEFAULT_WORST),
+                ),
+                degradation_lines,
+                # Exit 1 only on a judged exact slope declining
+                # beyond the threshold; partial/insufficient data
+                # warns in the report at 0.
                 lambda report: bool(report["attention_required"]),
             ),
         ),
