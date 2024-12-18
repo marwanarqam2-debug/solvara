@@ -3436,4 +3436,166 @@ LATEST_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             " ON cpp_settlements(contract_id, status, period_start)",
         ),
     ),
+    (
+        64,
+        (
+            """
+            CREATE TABLE gf_units (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                name TEXT NOT NULL,
+                control_mode TEXT NOT NULL CHECK (control_mode IN
+                    ('droop','virtual_synchronous_machine',
+                     'virtual_oscillator','matching_control')),
+                rated_w INTEGER NOT NULL CHECK (rated_w > 0),
+                operating_w INTEGER NOT NULL CHECK (operating_w >= 0),
+                inertia_milli_s INTEGER NOT NULL
+                    CHECK (inertia_milli_s BETWEEN 500 AND 20000),
+                droop_bp INTEGER NOT NULL
+                    CHECK (droop_bp BETWEEN 100 AND 1000),
+                nominal_freq_milli_hz INTEGER NOT NULL
+                    CHECK (nominal_freq_milli_hz IN (50000, 60000)),
+                fault_current_milli_pu INTEGER NOT NULL
+                    CHECK (fault_current_milli_pu BETWEEN 1000 AND 4000),
+                status TEXT NOT NULL CHECK (status IN
+                    ('draft','active','suspended','retired')),
+                created_by TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (operating_w <= rated_w)
+            )
+            """,
+            "CREATE INDEX gf_units_idx ON gf_units(site_id, status)",
+            """
+            CREATE TABLE gf_tests (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                unit_id INTEGER NOT NULL REFERENCES gf_units(id),
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('inertia_step','droop','voltage','fault_current',
+                     'island_transition')),
+                tested_on TEXT NOT NULL,
+                measured_inertia_milli_s INTEGER NOT NULL
+                    CHECK (measured_inertia_milli_s BETWEEN 1 AND 30000),
+                measured_droop_bp INTEGER NOT NULL
+                    CHECK (measured_droop_bp BETWEEN 1 AND 2000),
+                response_ms INTEGER NOT NULL CHECK (response_ms >= 0),
+                status TEXT NOT NULL CHECK (status IN
+                    ('recorded','verified','void')),
+                created_by TEXT NOT NULL,
+                verified_by TEXT,
+                verified_on TEXT,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK ((verified_by IS NULL) = (verified_on IS NULL)),
+                CHECK ((status = 'verified') = (verified_by IS NOT NULL)),
+                CHECK (verified_on IS NULL OR verified_on >= tested_on)
+            )
+            """,
+            "CREATE INDEX gf_tests_idx ON gf_tests(unit_id, status, tested_on)",
+            """
+            CREATE TABLE gf_contracts (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                unit_id INTEGER NOT NULL REFERENCES gf_units(id),
+                buyer TEXT NOT NULL,
+                service TEXT NOT NULL CHECK (service IN
+                    ('synthetic_inertia','fast_frequency_response',
+                     'voltage_support','fault_current','islanding_support')),
+                starts_on TEXT NOT NULL,
+                ends_on TEXT NOT NULL,
+                committed_w INTEGER NOT NULL CHECK (committed_w > 0),
+                min_inertia_milli_s INTEGER NOT NULL
+                    CHECK (min_inertia_milli_s BETWEEN 500 AND 20000),
+                rate_cents_per_kw_month INTEGER NOT NULL
+                    CHECK (rate_cents_per_kw_month > 0),
+                response_deadline_ms INTEGER NOT NULL
+                    CHECK (response_deadline_ms BETWEEN 1 AND 5000),
+                status TEXT NOT NULL CHECK (status IN
+                    ('draft','active','suspended','expired','terminated')),
+                created_by TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (ends_on > starts_on)
+            )
+            """,
+            "CREATE INDEX gf_contracts_idx"
+            " ON gf_contracts(unit_id, service, status, starts_on)",
+        ),
+    ),
+    (
+        65,
+        (
+            """
+            CREATE TABLE gf_events (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                unit_id INTEGER NOT NULL REFERENCES gf_units(id),
+                contract_id INTEGER REFERENCES gf_contracts(id),
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('frequency_drop','frequency_rise','voltage_dip',
+                     'islanding','test')),
+                occurred_on TEXT NOT NULL,
+                rocof_milli_hz_per_s INTEGER NOT NULL
+                    CHECK (rocof_milli_hz_per_s >= 0),
+                freq_deviation_milli_hz INTEGER NOT NULL
+                    CHECK (freq_deviation_milli_hz >= 0),
+                response_w INTEGER NOT NULL CHECK (response_w >= 0),
+                response_ms INTEGER NOT NULL CHECK (response_ms >= 0),
+                duration_s INTEGER NOT NULL CHECK (duration_s > 0),
+                energy_wh INTEGER NOT NULL CHECK (energy_wh >= 0),
+                status TEXT NOT NULL CHECK (status IN
+                    ('recorded','verified','void')),
+                created_by TEXT NOT NULL,
+                verified_by TEXT,
+                verified_on TEXT,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK ((verified_by IS NULL) = (verified_on IS NULL)),
+                CHECK ((status = 'verified') = (verified_by IS NOT NULL)),
+                CHECK (verified_on IS NULL OR verified_on >= occurred_on),
+                CHECK (energy_wh * 3600 <= response_w * duration_s + 3600)
+            )
+            """,
+            "CREATE INDEX gf_events_idx"
+            " ON gf_events(unit_id, status, occurred_on)",
+            """
+            CREATE TABLE gf_settlements (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                contract_id INTEGER NOT NULL REFERENCES gf_contracts(id),
+                period_start TEXT NOT NULL,
+                period_end TEXT NOT NULL,
+                available_minutes INTEGER NOT NULL
+                    CHECK (available_minutes >= 0),
+                period_minutes INTEGER NOT NULL CHECK (period_minutes > 0),
+                delivered_wh INTEGER NOT NULL CHECK (delivered_wh >= 0),
+                amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
+                due_on TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN
+                    ('draft','confirmed','settled','void')),
+                created_by TEXT NOT NULL,
+                confirmed_by TEXT,
+                confirmed_on TEXT,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (period_end > period_start),
+                CHECK (available_minutes <= period_minutes),
+                CHECK (due_on >= period_end),
+                CHECK ((confirmed_by IS NULL) = (confirmed_on IS NULL)),
+                CHECK ((status IN ('confirmed','settled'))
+                    = (confirmed_by IS NOT NULL)),
+                CHECK (confirmed_on IS NULL OR confirmed_on >= period_start)
+            )
+            """,
+            "CREATE INDEX gf_settlements_idx"
+            " ON gf_settlements(contract_id, status, period_start)",
+        ),
+    ),
 )

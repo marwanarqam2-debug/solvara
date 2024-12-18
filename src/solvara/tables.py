@@ -390,6 +390,11 @@ TABLE_ORDER = (
     "cpp_evidence",
     "cpp_recs",
     "cpp_settlements",
+    "gf_units",
+    "gf_tests",
+    "gf_contracts",
+    "gf_events",
+    "gf_settlements",
     "users",
     "audit_log",
 )
