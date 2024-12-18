@@ -50,6 +50,7 @@ from solvara import (
     cli_grid,
     cli_guarantee,
     cli_h2net,
+    cli_hybrid,
     cli_hydrogen,
     cli_indexation,
     cli_insurance,
@@ -185,6 +186,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_bessfire.register,
     cli_interconnect.register,
     cli_cppa.register,
+    cli_hybrid.register,
 )
 
 

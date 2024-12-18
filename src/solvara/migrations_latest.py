@@ -3436,4 +3436,133 @@ LATEST_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             " ON cpp_settlements(contract_id, status, period_start)",
         ),
     ),
+    (
+        64,
+        (
+            """
+            CREATE TABLE hyb_plants (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                name TEXT NOT NULL,
+                poi_name TEXT NOT NULL,
+                interconnection_limit_w INTEGER NOT NULL
+                    CHECK (interconnection_limit_w > 0),
+                allocation_method TEXT NOT NULL CHECK (allocation_method IN
+                    ('pro_rata','priority_solar','priority_wind','equal')),
+                status TEXT NOT NULL CHECK (status IN
+                    ('draft','active','suspended','retired')),
+                created_by TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX hyb_plants_idx ON hyb_plants(site_id, status)",
+            """
+            CREATE TABLE hyb_components (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                plant_id INTEGER NOT NULL REFERENCES hyb_plants(id),
+                asset_id INTEGER NOT NULL REFERENCES assets(id),
+                technology TEXT NOT NULL
+                    CHECK (technology IN ('solar','wind')),
+                nameplate_w INTEGER NOT NULL CHECK (nameplate_w > 0),
+                status TEXT NOT NULL CHECK (status IN
+                    ('draft','active','suspended','retired')),
+                created_by TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX hyb_components_idx"
+            " ON hyb_components(plant_id, technology, status)",
+            """
+            CREATE TABLE hyb_forecasts (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                plant_id INTEGER NOT NULL REFERENCES hyb_plants(id),
+                period_start TEXT NOT NULL,
+                horizon_hours INTEGER NOT NULL
+                    CHECK (horizon_hours BETWEEN 1 AND 168),
+                solar_forecast_wh INTEGER NOT NULL
+                    CHECK (solar_forecast_wh >= 0),
+                wind_forecast_wh INTEGER NOT NULL
+                    CHECK (wind_forecast_wh >= 0),
+                confidence_bp INTEGER NOT NULL
+                    CHECK (confidence_bp BETWEEN 1 AND 10000),
+                status TEXT NOT NULL CHECK (status IN
+                    ('recorded','verified','void')),
+                created_by TEXT NOT NULL,
+                verified_by TEXT,
+                verified_on TEXT,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK ((verified_by IS NULL) = (verified_on IS NULL)),
+                CHECK ((status = 'verified') = (verified_by IS NOT NULL))
+            )
+            """,
+            "CREATE INDEX hyb_forecasts_idx"
+            " ON hyb_forecasts(plant_id, status, period_start)",
+            """
+            CREATE TABLE hyb_curtailments (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                plant_id INTEGER NOT NULL REFERENCES hyb_plants(id),
+                starts_at TEXT NOT NULL,
+                ends_at TEXT NOT NULL,
+                instructed_limit_w INTEGER NOT NULL
+                    CHECK (instructed_limit_w >= 0),
+                reason TEXT NOT NULL CHECK (reason IN
+                    ('grid_constraint','negative_price','maintenance',
+                     'emergency')),
+                solar_available_wh INTEGER NOT NULL
+                    CHECK (solar_available_wh >= 0),
+                wind_available_wh INTEGER NOT NULL
+                    CHECK (wind_available_wh >= 0),
+                status TEXT NOT NULL CHECK (status IN
+                    ('recorded','verified','void')),
+                created_by TEXT NOT NULL,
+                verified_by TEXT,
+                verified_on TEXT,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (ends_at > starts_at),
+                CHECK ((verified_by IS NULL) = (verified_on IS NULL)),
+                CHECK ((status = 'verified') = (verified_by IS NOT NULL))
+            )
+            """,
+            "CREATE INDEX hyb_curtailments_idx"
+            " ON hyb_curtailments(plant_id, status, starts_at)",
+            """
+            CREATE TABLE hyb_intervals (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                plant_id INTEGER NOT NULL REFERENCES hyb_plants(id),
+                interval_start TEXT NOT NULL,
+                solar_output_wh INTEGER NOT NULL
+                    CHECK (solar_output_wh >= 0),
+                wind_output_wh INTEGER NOT NULL
+                    CHECK (wind_output_wh >= 0),
+                exported_wh INTEGER NOT NULL CHECK (exported_wh >= 0),
+                status TEXT NOT NULL CHECK (status IN
+                    ('recorded','verified','void')),
+                created_by TEXT NOT NULL,
+                verified_by TEXT,
+                verified_on TEXT,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (exported_wh <= solar_output_wh + wind_output_wh),
+                CHECK ((verified_by IS NULL) = (verified_on IS NULL)),
+                CHECK ((status = 'verified') = (verified_by IS NOT NULL))
+            )
+            """,
+            "CREATE INDEX hyb_intervals_idx"
+            " ON hyb_intervals(plant_id, status, interval_start)",
+        ),
+    ),
 )

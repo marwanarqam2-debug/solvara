@@ -5,6 +5,32 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.73.0] - 2023-12-24
+
+### Added
+
+- Solar/wind hybrid co-location operations (schema v64): plants
+  behind one point of interconnection on a hybrid site with a
+  declared curtailment allocation method, components enrolling
+  existing solar and wind assets with nameplate snapshotted at
+  enrolment, and activation refused without both technologies or
+  with a limit above active nameplate; combined forecasts capped
+  per technology at nameplate over the horizon with expected
+  curtailment derived against the shared limit; curtailment
+  instructions whose allowance splits pro-rata, by priority or
+  equally in exact watt-hours, derived and never stored; metered
+  output intervals with clipping derived as generation less
+  export; second-person verification throughout; and plant and
+  curtailment reports exiting 1 on silent active plants, clipping
+  past a fifth of verified generation, or unverified instructions.
+  Schema-version test asserts now pin v64.
+
+### Changed
+
+- README coverage summary refreshed to name the current domains,
+  including hybrid co-location, corporate PPA procurement, the
+  interconnection queue and BESS fire safety.
+
 ## [0.68.0] - 2023-12-24
 
 ### Added

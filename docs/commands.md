@@ -4522,3 +4522,63 @@ stderr (command, actor, status, duration).
   `cppasettle show CODE`.
 - `cppasettle status CODE draft|confirmed|settled|void [--on DATE]` —
   confirmation is second-person.
+
+## Solar/wind hybrid co-location
+
+- `hybplant add CODE --site SITE --name NAME --poi-name POI
+  --interconnection-limit-kw KW --allocation-method METHOD` —
+  co-located plant behind one point of interconnection on a hybrid
+  site; the limit may not exceed the site grid limit, and one live
+  plant stands per site. Methods: `pro_rata`, `priority_solar`,
+  `priority_wind`, `equal`.
+- `hybplant list [--site SITE] [--status STATUS]
+  [--allocation-method METHOD]`, `hybplant show CODE` — nameplate
+  by technology, oversizing and verified clipping derive from
+  active components and verified intervals.
+- `hybplant status CODE draft|active|suspended|retired` —
+  activation needs an operating site, active solar and wind
+  components, and a limit no larger than active nameplate;
+  retirement is refused under live components.
+- `hybplant report [--as-of DATE]` — co-location position; exits
+  `1` on an active plant with no verified forecast, verified
+  clipping past a fifth of generation, or unverified curtailments.
+- `hybcomponent add CODE --plant PLANT --asset ASSET` — enrol a
+  solar array or wind turbine from the plant's site, snapshotting
+  its nameplate; an asset enrols once while live.
+- `hybcomponent list [--plant PLANT] [--status STATUS]
+  [--technology TECH]`, `hybcomponent show CODE`.
+- `hybcomponent status CODE draft|active|suspended|retired` — the
+  only active component of a technology cannot leave an active
+  plant.
+- `hybforecast add CODE --plant PLANT --period-start TIMESTAMP
+  --horizon-hours N --solar-forecast-kwh KWH
+  --wind-forecast-kwh KWH --confidence-percent PCT` — combined
+  forecast; each technology is capped at nameplate over the
+  horizon and expected curtailment derives against the shared
+  limit.
+- `hybforecast list [--plant PLANT] [--status STATUS]`,
+  `hybforecast show CODE`.
+- `hybforecast status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person and not before the period.
+- `hybcurtail add CODE --plant PLANT --starts-at TIMESTAMP
+  --ends-at TIMESTAMP --instructed-limit-kw KW --reason REASON
+  --solar-available-kwh KWH --wind-available-kwh KWH` — instructed
+  limit at or below the interconnection limit, available energy
+  capped at nameplate over the window, no overlapping
+  instructions; the allowance split derives by the plant's
+  allocation method.
+- `hybcurtail list [--plant PLANT] [--status STATUS]
+  [--reason REASON]`, `hybcurtail show CODE`.
+- `hybcurtail status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `hybcurtail report [--plant PLANT] [--as-of DATE]` — curtailed
+  totals split between solar and wind; exits `1` on unverified
+  instructions.
+- `hybinterval add CODE --plant PLANT --interval-start TIMESTAMP
+  --solar-output-kwh KWH --wind-output-kwh KWH
+  --exported-kwh KWH` — one metered hour; export may not exceed
+  generation or the interconnection limit, clipping derives.
+- `hybinterval list [--plant PLANT] [--status STATUS]`,
+  `hybinterval show CODE`.
+- `hybinterval status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
