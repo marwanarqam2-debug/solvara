@@ -806,6 +806,32 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
   subset of that invoiced money, not additive exposure. Exits `1`
   when any nonzero amount is over 90 days old or a dispute is
   unresolved beyond the threshold (default 30 days).
+- `revenue quality --from DATE --to DATE [--site CODE]
+  [--kind export|import] [--include-draft] [--min-capture-bp N]
+  [--top N]` — read-only realised-price depth over settlements wholly
+  contained in the half-open window `[from, to)` (dates are midnight
+  UTC, full timestamps also parse), so adjacent windows never
+  double-count a period. Finalized settlements only unless
+  `--include-draft`; void settlements are excluded and counted, and
+  excluded drafts are counted with their net cents. Per site/kind it
+  reports energy, cents, the realised price in exact cents/kWh (plus
+  micro-cents/kWh), and capture against the time-weighted tariff
+  benchmark over the window — exporting only in cheap hours captures
+  less than the tariff average. Benchmark seconds covered by no
+  tariff or by several overlapping tariffs are excluded and reported
+  rather than guessed, and invalid tariff validity is named. The
+  energy-weighted applied tariff price, expected cents and per-line
+  recomputation sit alongside, so an edited line amount is a named
+  mismatch rather than poor capture. Tariffs cannot be negative, but
+  settlement lines carry no such check, so negative-price and
+  zero-price line exposure (energy, cents, share of kind energy) is
+  reported per site/kind with the worst negative-price lines named
+  (`--top`, default 10, caps that list only), beside partial
+  settlement counts and a per-site rollup (sites with nothing still
+  appear; an unknown `--site` is an error). Exits `1` when any
+  site/kind capture is strictly below `--min-capture-bp` (default
+  8000; exactly at it passes, and a kind with no energy or no
+  positive benchmark has no capture to judge).
 
 ## Contracts and billing
 
