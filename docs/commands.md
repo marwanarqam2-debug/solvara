@@ -4522,3 +4522,62 @@ stderr (command, actor, status, duration).
   `cppasettle show CODE`.
 - `cppasettle status CODE draft|confirmed|settled|void [--on DATE]` —
   confirmation is second-person.
+
+## Grid-forming inverters and synthetic inertia
+
+- `gfunit add CODE --site SITE --name NAME --control-mode MODE
+  --rated-kw KW --operating-kw KW --inertia-s S --droop-percent PCT
+  --nominal-freq-hz HZ --fault-current-pu PU` — grid-forming unit
+  (droop, virtual synchronous machine, virtual oscillator or
+  matching control); headroom, kinetic-energy equivalent and droop
+  response derive from the tuning, never stored.
+- `gfunit list [--site SITE] [--status STATUS]
+  [--control-mode MODE]`, `gfunit show CODE`.
+- `gfunit status CODE draft|active|suspended|retired` — activation
+  needs a verified tuning test within 10% of the declared inertia
+  and droop; retirement is refused under live contracts.
+- `gfunit report [--site SITE] [--as-of DATE]` — fleet inertia
+  position; exits `1` on unproven, unsold or suspended active units.
+- `gftest add CODE --unit UNIT --kind KIND --tested-on DATE
+  --measured-inertia-s S --measured-droop-percent PCT
+  --response-ms MS` — tuning test; variance against the declared
+  settings and the 500 ms response ceiling derive at presentation.
+- `gftest list [--unit UNIT] [--status STATUS] [--kind KIND]`,
+  `gftest show CODE`.
+- `gftest status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `gfcontract add CODE --unit UNIT --buyer NAME --service SERVICE
+  --starts-on DATE --ends-on DATE --committed-kw KW
+  --min-inertia-s S --rate-usd-per-kw-month USD
+  --response-deadline-ms MS` — one named service (synthetic inertia,
+  fast frequency response, voltage support, fault current or
+  islanding support) sold from headroom; committed watts across
+  live contracts may not exceed headroom and the same service may
+  not overlap.
+- `gfcontract list [--unit UNIT] [--status STATUS]
+  [--service SERVICE]`, `gfcontract show CODE`.
+- `gfcontract status CODE draft|active|suspended|expired|terminated`
+  — activation needs an active unit; termination is refused under
+  draft settlements.
+- `gfcontract report [--unit UNIT] [--as-of DATE]` — delivery and
+  settlement position; exits `1` on silent or expiring contracts,
+  non-compliant verified events or draft settlements.
+- `gfevent add CODE --unit UNIT [--contract CONTRACT] --kind KIND
+  --occurred-on DATE --rocof-hz-per-s HZ --freq-deviation-hz HZ
+  --response-kw KW --response-ms MS --duration-s S --energy-kwh KWH`
+  — response event; expected inertial power derives from the swing
+  equation, upward response is capped at headroom and downward at
+  the operating point.
+- `gfevent list [--unit UNIT] [--contract CONTRACT]
+  [--status STATUS] [--kind KIND]`, `gfevent show CODE`.
+- `gfevent status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `gfsettle add CODE --contract CONTRACT --period-start DATE
+  --period-end DATE --available-minutes N --delivered-kwh KWH
+  --due-on DATE` — availability settlement; pay derives from the
+  committed kilowatts, the monthly rate and the minutes actually
+  available, and periods may not overlap.
+- `gfsettle list [--contract CONTRACT] [--status STATUS]`,
+  `gfsettle show CODE`.
+- `gfsettle status CODE draft|confirmed|settled|void [--on DATE]` —
+  confirmation is second-person and follows the period end.
