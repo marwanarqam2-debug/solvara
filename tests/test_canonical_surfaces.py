@@ -100,6 +100,8 @@ consolidation cannot silently fork again:
   Recaptured for ``availability loss``, ``warranty exposure``
   and ``carbon avoided``: 117 registrars, 550 groups, 2,548
   leaves.
+  Recaptured for ``asset degradation`` and ``revenue
+  quality``: 117 registrars, 550 groups, 2,550 leaves.
 """
 
 from __future__ import annotations
@@ -255,7 +257,7 @@ def test_every_command_group_registers_exactly_once() -> None:
         for action in group._actions:
             if isinstance(action, argparse._SubParsersAction):
                 leaves += len(action.choices)
-    assert leaves == 2548
+    assert leaves == 2550
 
 
 @pytest.mark.parametrize(
