@@ -97,6 +97,12 @@ trail in the same transaction as the change.
   second-person, and settlements priced from completed dispatch
   energy, with portfolio, dispatch, market and availability
   reporting that exits `1` on concern.
+- Grid-forming inverters and synthetic inertia: units declare
+  control law, inertia constant, droop and fault-current capability,
+  activation gated on a second-person verified tuning test within
+  tolerance, service contracts sold only from real headroom,
+  response events scored against the swing equation, and
+  availability settlements paid pro-rata to minutes available.
 
 ## Battery dispatch example
 
