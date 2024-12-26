@@ -101,7 +101,7 @@ consolidation cannot silently fork again:
   and ``carbon avoided``: 117 registrars, 550 groups, 2,548
   leaves.
   Recaptured for ``asset degradation`` and ``revenue
-  quality``: 117 registrars, 550 groups, 2,550 leaves.
+  quality``: 117 registrars, 551 groups, 2,550 leaves.
 """
 
 from __future__ import annotations
@@ -251,7 +251,7 @@ def test_every_command_group_registers_exactly_once() -> None:
     # argparse would silently shadow a duplicate registration, so
     # compare against the registrar count and the known snapshot.
     assert len(REGISTRARS) == 117
-    assert len(groups) == 550
+    assert len(groups) == 551
     leaves = 0
     for group in groups.values():
         for action in group._actions:
