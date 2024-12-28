@@ -11,6 +11,20 @@ Keep a Changelog; versions follow semantic versioning.
   priority with per-site/asset rollups and estimated cost
   exposure, exiting 1 on work older than ``--max-age-days``.
 
+## [1.51.0] - 2023-12-25
+
+### Added
+
+- ``asset degradation``: monthly capacity-factor degradation
+  trend with exact slope reporting.
+- ``revenue quality``: realised-price capture quality against
+  the time-weighted tariff benchmark.
+
+### Changed
+
+- Revenue and tariff-coverage rendering extracted from the
+  settlement registrar to keep modules under the size cap.
+
 ## [1.50.0] - 2023-12-25
 
 ### Added
