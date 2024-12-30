@@ -5,6 +5,25 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.74.0] - 2023-12-24
+
+### Added
+
+- Grid-forming inverter and synthetic-inertia services operations
+  (schema v64-v65): units declaring control law, rating, operating
+  point, inertia constant, droop and fault-current capability with
+  headroom, kinetic-energy equivalent and droop response derived,
+  never stored; activation gated on a second-person verified tuning
+  test within 10% of the declared settings; service contracts
+  (synthetic inertia, fast frequency response, voltage support,
+  fault current, islanding support) sold only from real headroom
+  with no overlapping sale of the same service; response events
+  scored against the swing equation with upward response capped at
+  headroom and downward at the operating point; availability
+  settlements paid pro-rata to minutes actually available and
+  confirmed second-person; and fleet and contract reporting that
+  exits 1 on concern. Schema-version test asserts now pin v65.
+
 ## [0.68.0] - 2023-12-24
 
 ### Added
