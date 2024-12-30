@@ -367,6 +367,20 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
 - `incident list [--site SITE] [--kind K] [--severity S] [--status S]`,
   `incident show CODE` (with corrective actions),
   `incident summary [--site SITE]` — open load by severity.
+- `incident trend --from DATE --to DATE [--site SITE]` — read-only
+  trend of incidents that occurred in the inclusive window (at most
+  3660 days): totals with near misses and injuries split out, counts
+  by kind/severity/status, zero-filled months, and per-site slices.
+  Rates are per 100,000 worked hours from completed shifts clipped
+  to the window (overlaps merged per crew member and site; scheduled
+  and cancelled shifts never count), as exact decimal strings, and
+  are null where no completed shift time exists rather than using an
+  invented denominator. Corrective actions raised by in-window
+  incidents are tallied by status with a settled share, and every
+  still-open action (whatever incident raised it) is aged at `--to`
+  into current/1–7/8–30/31–90/over-90-day buckets with overdue
+  actions named; due on `--to` itself is not overdue. Exit 1 when
+  any open action is overdue at `--to`.
 - `incident investigate CODE` — major/critical incidents cannot be
   investigated by their reporter.
 - `incident root-cause CODE --root-cause TEXT`
