@@ -394,6 +394,7 @@ TABLE_ORDER = (
     "decom_tasks",
     "decom_waste_manifests",
     "decom_bonds",
+    "decom_surveys",
     "users",
     "audit_log",
 )
