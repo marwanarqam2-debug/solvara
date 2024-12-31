@@ -80,3 +80,16 @@ def test_schema_export_and_cli_surface(seeded: Runner, tmp_path: Path) -> None:
     reads = {f"{group} {action}" for group in groups for action in ("list", "show")}
     reads |= {"gfunit report", "gfcontract report"}
     assert_cli_surface(mutating, reads)
+
+
+def test_audit_trail_records_gridforming_mutations(seeded: Runner) -> None:
+    active_unit(seeded)
+    active_contract(seeded)
+    for entity, actions in (
+        ("gf_unit", ["gfunit.add", "gfunit.status"]),
+        ("gf_test", ["gftest.add", "gftest.status"]),
+        ("gf_contract", ["gfcontract.add", "gfcontract.status"]),
+    ):
+        entries = ok(seeded, f"audit --entity {entity}")["audit"]
+        assert [entry["action"] for entry in entries] == actions, entity
+        assert all(entry["actor"] for entry in entries)
