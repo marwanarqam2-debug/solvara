@@ -390,6 +390,8 @@ TABLE_ORDER = (
     "cpp_evidence",
     "cpp_recs",
     "cpp_settlements",
+    "decom_programs",
+    "decom_tasks",
     "users",
     "audit_log",
 )

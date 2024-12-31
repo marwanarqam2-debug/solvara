@@ -3436,4 +3436,78 @@ LATEST_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             " ON cpp_settlements(contract_id, status, period_start)",
         ),
     ),
+    (
+        64,
+        (
+            """
+            CREATE TABLE decom_programs (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                name TEXT NOT NULL,
+                target_land_use TEXT NOT NULL CHECK (target_land_use IN
+                    ('agriculture','grazing','habitat','wetland',
+                     'solar_repower','industrial','other')),
+                status TEXT NOT NULL CHECK (status IN
+                    ('draft','active','suspended','completed','cancelled')),
+                planned_start_on TEXT NOT NULL,
+                planned_end_on TEXT NOT NULL,
+                area_m2 INTEGER NOT NULL CHECK (area_m2 > 0),
+                budget_cents INTEGER NOT NULL CHECK (budget_cents >= 0),
+                created_by TEXT NOT NULL,
+                completed_by TEXT,
+                completed_on TEXT,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (planned_end_on > planned_start_on),
+                CHECK ((completed_by IS NULL) = (completed_on IS NULL)),
+                CHECK ((status = 'completed') = (completed_by IS NOT NULL)),
+                CHECK (completed_on IS NULL
+                       OR completed_on >= planned_start_on)
+            )
+            """,
+            "CREATE INDEX decom_programs_idx"
+            " ON decom_programs(site_id, status, planned_end_on)",
+            """
+            CREATE TABLE decom_tasks (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                program_id INTEGER NOT NULL REFERENCES decom_programs(id),
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('disconnect','dismantle','foundation_removal',
+                     'cable_removal','road_removal','soil_remediation',
+                     'regrading','revegetation','fencing','other')),
+                title TEXT NOT NULL,
+                contractor TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL CHECK (status IN
+                    ('planned','in_progress','blocked','completed',
+                     'cancelled')),
+                planned_start_on TEXT NOT NULL,
+                due_on TEXT NOT NULL,
+                area_m2 INTEGER NOT NULL CHECK (area_m2 > 0),
+                estimated_cents INTEGER NOT NULL
+                    CHECK (estimated_cents >= 0),
+                actual_cents INTEGER CHECK (actual_cents >= 0),
+                completed_by TEXT,
+                completed_on TEXT,
+                created_by TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (due_on >= planned_start_on),
+                CHECK ((completed_by IS NULL) = (completed_on IS NULL)),
+                CHECK ((status = 'completed')
+                       = (completed_by IS NOT NULL)),
+                CHECK ((status = 'completed')
+                       = (actual_cents IS NOT NULL)),
+                CHECK (completed_on IS NULL
+                       OR completed_on >= planned_start_on)
+            )
+            """,
+            "CREATE INDEX decom_tasks_idx"
+            " ON decom_tasks(program_id, status, due_on)",
+        ),
+    ),
+
 )
