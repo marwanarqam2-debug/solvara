@@ -392,6 +392,8 @@ TABLE_ORDER = (
     "cpp_settlements",
     "decom_programs",
     "decom_tasks",
+    "decom_waste_manifests",
+    "decom_bonds",
     "users",
     "audit_log",
 )

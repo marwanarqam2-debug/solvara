@@ -3510,4 +3510,68 @@ LATEST_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
         ),
     ),
 
+    (
+        65,
+        (
+            """
+            CREATE TABLE decom_waste_manifests (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                program_id INTEGER NOT NULL REFERENCES decom_programs(id),
+                material TEXT NOT NULL CHECK (material IN
+                    ('pv_module','steel','copper','aluminium','concrete',
+                     'battery','oil','hazardous','timber','mixed','other')),
+                destination TEXT NOT NULL,
+                carrier TEXT NOT NULL,
+                mass_grams INTEGER NOT NULL CHECK (mass_grams > 0),
+                recycled_grams INTEGER NOT NULL DEFAULT 0
+                    CHECK (recycled_grams >= 0
+                           AND recycled_grams <= mass_grams),
+                status TEXT NOT NULL CHECK (status IN
+                    ('planned','shipped','received','closed','rejected',
+                     'cancelled')),
+                shipped_on TEXT,
+                received_on TEXT,
+                created_by TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (received_on IS NULL OR shipped_on IS NOT NULL),
+                CHECK (received_on IS NULL OR received_on >= shipped_on),
+                CHECK (status NOT IN ('shipped','received','closed',
+                                      'rejected')
+                       OR shipped_on IS NOT NULL),
+                CHECK (status NOT IN ('received','closed')
+                       OR received_on IS NOT NULL)
+            )
+            """,
+            "CREATE INDEX decom_waste_idx"
+            " ON decom_waste_manifests(program_id, status, material)",
+            """
+            CREATE TABLE decom_bonds (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                program_id INTEGER NOT NULL REFERENCES decom_programs(id),
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('surety_bond','letter_of_credit','escrow',
+                     'parent_guarantee','insurance')),
+                issuer TEXT NOT NULL,
+                amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+                issued_on TEXT NOT NULL,
+                expires_on TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN
+                    ('draft','active','released','expired','called',
+                     'cancelled')),
+                created_by TEXT NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (expires_on > issued_on)
+            )
+            """,
+            "CREATE INDEX decom_bonds_idx"
+            " ON decom_bonds(program_id, status, expires_on)",
+        ),
+    ),
+
 )
