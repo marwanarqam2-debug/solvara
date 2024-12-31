@@ -116,6 +116,37 @@ invocation with your scheduler's run id, and
 `SOLVARA_LOG=json` for one structured log line per command on
 stderr. See [observability](observability.md).
 
+## 5. Sell synthetic inertia from a grid-forming unit
+
+A grid-forming inverter sets its own voltage and frequency
+reference, so it can promise synthetic inertia -- but only from
+headroom it really has, at a tuning it has really proven. Register
+the unit, prove the tuning with a second person's verification,
+then sell part of the headroom:
+
+```console
+$ solvara --db fleet.db --actor ops.lead gfunit add GF-01 --site SITE-01 --name Inverter1 --control-mode virtual_synchronous_machine --rated-kw 500 --operating-kw 300 --inertia-s 5 --droop-percent 4 --nominal-freq-hz 50 --fault-current-pu 2.5
+$ solvara --db fleet.db --actor ops.lead gftest add GT-01 --unit GF-01 --kind inertia_step --tested-on 2026-01-10 --measured-inertia-s 5.2 --measured-droop-percent 4.1 --response-ms 120
+$ solvara --db fleet.db --actor assurance.lead gftest status GT-01 verified --on 2026-01-12
+$ solvara --db fleet.db --actor ops.lead gfunit status GF-01 active
+$ solvara --db fleet.db --actor ops.lead gfcontract add GF-C1 --unit GF-01 --buyer GridCo --service synthetic_inertia --starts-on 2026-02-01 --ends-on 2027-02-01 --committed-kw 150 --min-inertia-s 4.5 --rate-usd-per-kw-month 12 --response-deadline-ms 250
+$ solvara --db fleet.db --actor ops.lead gfcontract status GF-C1 active
+$ solvara --db fleet.db --actor ops.lead gfevent add GE-01 --unit GF-01 --contract GF-C1 --kind frequency_drop --occurred-on 2026-03-01 --rocof-hz-per-s 1 --freq-deviation-hz 0.4 --response-kw 95 --response-ms 180 --duration-s 10 --energy-kwh 0.2
+$ solvara --db fleet.db --actor assurance.lead gfevent status GE-01 verified --on 2026-03-02
+$ solvara --db fleet.db --actor ops.lead gfsettle add GS-01 --contract GF-C1 --period-start 2026-02-01 --period-end 2026-03-01 --available-minutes 40320 --delivered-kwh 40 --due-on 2026-03-15
+$ solvara --db fleet.db --actor finance.lead gfsettle status GS-01 confirmed --on 2026-03-02
+$ solvara --db fleet.db gfunit report --as-of 2026-03-15
+$ solvara --db fleet.db gfcontract report --as-of 2026-03-15
+```
+
+The unit's 200 kW of headroom caps what contracts may commit; the
+event's expected response derives from the swing equation, so the
+95 kW answer to a 1 Hz/s disturbance is scored, not asserted; and
+the February settlement pays 150 kW at $12 per kW-month pro-rata
+to 28 days of full availability. Both reports exit `1` when the
+position needs attention -- an unproven or unsold unit, a silent
+or expiring contract, a draft settlement.
+
 ## Where to go next
 
 - [Command reference](commands.md) — every command and flag.

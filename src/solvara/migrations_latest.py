@@ -3476,8 +3476,7 @@ LATEST_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX hyb_components_idx"
-            " ON hyb_components(plant_id, technology, status)",
+            "CREATE INDEX hyb_components_idx" " ON hyb_components(plant_id, technology, status)",
             """
             CREATE TABLE hyb_forecasts (
                 id INTEGER PRIMARY KEY,
@@ -3504,8 +3503,7 @@ LATEST_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'verified') = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX hyb_forecasts_idx"
-            " ON hyb_forecasts(plant_id, status, period_start)",
+            "CREATE INDEX hyb_forecasts_idx" " ON hyb_forecasts(plant_id, status, period_start)",
             """
             CREATE TABLE hyb_curtailments (
                 id INTEGER PRIMARY KEY,
@@ -3535,8 +3533,7 @@ LATEST_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'verified') = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX hyb_curtailments_idx"
-            " ON hyb_curtailments(plant_id, status, starts_at)",
+            "CREATE INDEX hyb_curtailments_idx" " ON hyb_curtailments(plant_id, status, starts_at)",
             """
             CREATE TABLE hyb_intervals (
                 id INTEGER PRIMARY KEY,
@@ -3561,8 +3558,77 @@ LATEST_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'verified') = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX hyb_intervals_idx"
-            " ON hyb_intervals(plant_id, status, interval_start)",
+            "CREATE INDEX hyb_intervals_idx" " ON hyb_intervals(plant_id, status, interval_start)",
+        ),
+    ),
+    (
+        65,
+        (
+            """
+            CREATE TABLE gf_events (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                unit_id INTEGER NOT NULL REFERENCES gf_units(id),
+                contract_id INTEGER REFERENCES gf_contracts(id),
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('frequency_drop','frequency_rise','voltage_dip',
+                     'islanding','test')),
+                occurred_on TEXT NOT NULL,
+                rocof_milli_hz_per_s INTEGER NOT NULL
+                    CHECK (rocof_milli_hz_per_s >= 0),
+                freq_deviation_milli_hz INTEGER NOT NULL
+                    CHECK (freq_deviation_milli_hz >= 0),
+                response_w INTEGER NOT NULL CHECK (response_w >= 0),
+                response_ms INTEGER NOT NULL CHECK (response_ms >= 0),
+                duration_s INTEGER NOT NULL CHECK (duration_s > 0),
+                energy_wh INTEGER NOT NULL CHECK (energy_wh >= 0),
+                status TEXT NOT NULL CHECK (status IN
+                    ('recorded','verified','void')),
+                created_by TEXT NOT NULL,
+                verified_by TEXT,
+                verified_on TEXT,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK ((verified_by IS NULL) = (verified_on IS NULL)),
+                CHECK ((status = 'verified') = (verified_by IS NOT NULL)),
+                CHECK (verified_on IS NULL OR verified_on >= occurred_on),
+                CHECK (energy_wh * 3600 <= response_w * duration_s + 3600)
+            )
+            """,
+            "CREATE INDEX gf_events_idx" " ON gf_events(unit_id, status, occurred_on)",
+            """
+            CREATE TABLE gf_settlements (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                contract_id INTEGER NOT NULL REFERENCES gf_contracts(id),
+                period_start TEXT NOT NULL,
+                period_end TEXT NOT NULL,
+                available_minutes INTEGER NOT NULL
+                    CHECK (available_minutes >= 0),
+                period_minutes INTEGER NOT NULL CHECK (period_minutes > 0),
+                delivered_wh INTEGER NOT NULL CHECK (delivered_wh >= 0),
+                amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
+                due_on TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN
+                    ('draft','confirmed','settled','void')),
+                created_by TEXT NOT NULL,
+                confirmed_by TEXT,
+                confirmed_on TEXT,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK (period_end > period_start),
+                CHECK (available_minutes <= period_minutes),
+                CHECK (due_on >= period_end),
+                CHECK ((confirmed_by IS NULL) = (confirmed_on IS NULL)),
+                CHECK ((status IN ('confirmed','settled'))
+                    = (confirmed_by IS NOT NULL)),
+                CHECK (confirmed_on IS NULL OR confirmed_on >= period_start)
+            )
+            """,
+            "CREATE INDEX gf_settlements_idx"
+            " ON gf_settlements(contract_id, status, period_start)",
         ),
     ),
 )

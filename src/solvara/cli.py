@@ -48,6 +48,7 @@ from solvara import (
     cli_geoheat,
     cli_geothermal,
     cli_grid,
+    cli_gridforming,
     cli_guarantee,
     cli_h2net,
     cli_hybrid,
@@ -187,6 +188,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_interconnect.register,
     cli_cppa.register,
     cli_hybrid.register,
+    cli_gridforming.register,
 )
 
 

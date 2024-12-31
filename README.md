@@ -72,6 +72,51 @@ trail in the same transaction as the change.
   power plant aggregation with dispatch, market bids, baselines and
   settlements; performance reporting, JSON export/import,
   backup/restore, health, metrics, user roles and audit trail.
+  faults, and outages.
+- Preventive maintenance plans with anchored day/month intervals,
+  idempotent occurrence generation over a horizon, due/overdue and
+  compliance reporting, and estimated-hours workload forecasts.
+- Safety incident investigations with root-cause recording and
+  corrective actions verified by a second person; site access
+  permits with induction/escort rules and a live muster list.
+- Crew certifications and shift scheduling with overlap, rest, length,
+  and duty-certification rules; spare-part consumption per work order.
+- Asset warranties with claim limits as a real budget, second-person
+  claim decisions, and expiring-cover reporting.
+- Environmental reporting: avoided CO2e from metered export at
+  regional emission factors, renewable-energy certificates with
+  remainders, and bulk CSV import of readings/samples with per-row
+  typed failures.
+- Generation forecasts with recorded inputs (source, confidence,
+  availability assumption), capacity-ceiling validation, revision
+  supersession, and accuracy scoring against metered generation.
+- Contracts (PPA/offtake/lease/service) with billing cycles anchored
+  on the contract start day, invoicing from fixed fees plus finalized
+  settlements, exact payment accumulation, and overdue reporting.
+- Asset decommissioning plans with ordered safety steps, blocker
+  checks (permits, work, faults, outages, dispatch), second-person
+  approval, and meter retirement; sites decommission only when every
+  asset is done.
+- Battery dispatch plans: fixed-power charge/discharge windows with
+  efficiency-aware state-of-charge projection, continuity checks
+  between plans, measured completion variance, and throughput /
+  equivalent-cycle reporting.
+- Performance reporting (capacity factor, availability, specific
+  yield), JSON export/import, backup/restore, health, metrics, user
+  roles, and a full audit trail.
+- Virtual power plant aggregation: portfolios under one market
+  zone, enrolled assets contracted inside their ratings, dispatch
+  signals and market bids bounded by active enrolled capacity,
+  performance baselines and availability declarations verified
+  second-person, and settlements priced from completed dispatch
+  energy, with portfolio, dispatch, market and availability
+  reporting that exits `1` on concern.
+- Grid-forming inverters and synthetic inertia: units declare
+  control law, inertia constant, droop and fault-current capability,
+  activation gated on a second-person verified tuning test within
+  tolerance, service contracts sold only from real headroom,
+  response events scored against the swing equation, and
+  availability settlements paid pro-rata to minutes available.
 
 ## Battery dispatch example
 

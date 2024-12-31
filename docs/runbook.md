@@ -83,3 +83,20 @@ the tool is refused rather than downgraded.
   end; delivered energy is bounded by completed dispatch energy,
   so a refusal there means the dispatch register is incomplete,
   not that the settlement figure should be edited down silently.
+
+## Grid-forming and synthetic-inertia operations
+
+- `solvara --db fleet.db gfunit report` — exits `1` while an active
+  unit's tuning is unproven, an active unit has sold no headroom, or
+  a unit is suspended. Check the tuning test register before
+  promising inertia to the grid operator; a verified test more than
+  10% from the declared constant does not prove the setting.
+- `solvara --db fleet.db gfcontract report` — silent active
+  contracts (no verified response event), non-compliant verified
+  events, draft settlements and contracts expiring within thirty
+  days. Record the event as it happened, weak response included;
+  compliance derives from the swing equation, so editing the
+  response figure to pass is falsifying the register.
+- Confirm `gfsettle` settlements second-person after period end.
+  Available minutes above the period, or a period overlapping an
+  earlier settlement, are refused rather than clamped.

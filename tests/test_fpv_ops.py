@@ -207,10 +207,10 @@ def test_generation_records_and_report(seeded: Runner) -> None:
 def test_array_report_concern_and_schema(seeded: Runner) -> None:
     from solvara.schema import SCHEMA_VERSION
 
-    assert SCHEMA_VERSION == 64
-    assert SCHEMA_VERSION == 64
-    assert SCHEMA_VERSION == 64
-    assert SCHEMA_VERSION == 64
+    assert SCHEMA_VERSION == 65
+    assert SCHEMA_VERSION == 65
+    assert SCHEMA_VERSION == 65
+    assert SCHEMA_VERSION == 65
     fpv_active_array(seeded)
     _fouling(seeded, severity="critical")
     # Serious open biofouling (and no inverter cover) exits 1.
@@ -220,10 +220,10 @@ def test_array_report_concern_and_schema(seeded: Runner) -> None:
     assert report["serious_fouling"] == 1
     assert report["rated_power_w"] == 500_000
     status, payload, _ = seeded("health")
-    assert payload["health"]["schema_version"] == 64  # type: ignore[index]
-    assert payload["health"]["schema_version"] == 64  # type: ignore[index]
-    assert payload["health"]["schema_version"] == 64  # type: ignore[index]
-    assert payload["health"]["schema_version"] == 64  # type: ignore[index]
+    assert payload["health"]["schema_version"] == 65  # type: ignore[index]
+    assert payload["health"]["schema_version"] == 65  # type: ignore[index]
+    assert payload["health"]["schema_version"] == 65  # type: ignore[index]
+    assert payload["health"]["schema_version"] == 65  # type: ignore[index]
 
 
 def test_cli_surface_mutating_classification() -> None:

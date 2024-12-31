@@ -801,3 +801,23 @@ as generation less export. Forecasts, curtailments and intervals
 verify second-person, and reports exit 1 on silent active plants,
 clipping past a fifth of verified generation, or unverified
 curtailment instructions.
+Grid-forming inverters and synthetic inertia (`gridforming.py`,
+`gridforming_services.py`, `gridforming_delivery.py`,
+`gridforming_reports.py`, schema v64-v65) treat headroom as the
+honest currency: a unit declares its control law, rating, operating
+point, inertia constant, droop and fault-current capability, and
+headroom, kinetic-energy equivalent (`H` times rating) and droop
+response derive at presentation. Activation requires a tuning test
+verified second-person whose measured inertia and droop sit within
+10% of the declared settings inside a 500 ms response ceiling, so a
+unit cannot sell a constant it does not hold. Service contracts
+sell one named service from that headroom -- committed watts across
+active contracts may not exceed it, the promised inertia may not
+exceed the tuning, and the same service may not overlap -- while
+response events score what the unit actually did against the swing
+equation (`2 * H * S / f0 * RoCoF`), upward response capped at
+headroom and downward at the operating point. Availability
+settlements pay the monthly rate pro-rata to minutes actually
+available and confirm second-person after period end; the fleet and
+contract reports exit 1 on unproven, unsold or suspended units and
+on silent, expiring or draft-settled contracts.

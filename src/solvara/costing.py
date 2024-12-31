@@ -197,9 +197,7 @@ def approve_cost(store: Store, actor: str, code: str) -> Payload:
     """Approve an actual; the creator cannot approve their own entry."""
     with store.transaction():
         row = cost_row(store, code)
-        require_row_status(
-            row, "actual", f"cost entry {code} is {row['status']}, not actual"
-        )
+        require_row_status(row, "actual", f"cost entry {code} is {row['status']}, not actual")
         approve_row(
             store,
             actor,

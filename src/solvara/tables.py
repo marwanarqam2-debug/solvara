@@ -395,6 +395,11 @@ TABLE_ORDER = (
     "hyb_forecasts",
     "hyb_curtailments",
     "hyb_intervals",
+    "gf_units",
+    "gf_tests",
+    "gf_contracts",
+    "gf_events",
+    "gf_settlements",
     "users",
     "audit_log",
 )

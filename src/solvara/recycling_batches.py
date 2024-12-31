@@ -286,9 +286,7 @@ def _close_guard(store: Store, row: Row) -> None:
         ("hazardous_lots", "open hazardous lot", "hazardous_open"),
     ):
         statuses = (
-            ("prepared", "dispatched")
-            if table == "custody_transfers"
-            else ("treated", "disposed")
+            ("prepared", "dispatched") if table == "custody_transfers" else ("treated", "disposed")
         )
         found = store.fetch_one(
             sqlident.first_child_code_sql(
