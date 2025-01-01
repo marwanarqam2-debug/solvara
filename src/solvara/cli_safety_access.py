@@ -5,6 +5,8 @@ from __future__ import annotations
 from solvara import access_permits as ap
 from solvara import cli_common as cc
 from solvara import safety_incidents as si
+from solvara import safety_trend as st
+from solvara.render import Payload
 
 _INCIDENT: cc.Columns = [
     "code",
@@ -31,6 +33,49 @@ _ACCESS: cc.Columns = [
 ]
 _REQ = {"required": True}
 _E, _L, _S, _A, _C = (cc.entity_handler, cc.list_handler, cc.show_handler, cc.arg, cc.CODE_ARG)
+
+
+def _trend_lines(report: Payload) -> list[str]:
+    scope = report["site"] or "all sites"
+    rate = report["rate_per_100k_hours"]
+    lines = [
+        f"safety trend {report['from']}..{report['to']} ({scope}):"
+        f" {report['total']} incidents ({report['near_miss']} near misses,"
+        f" {report['injury']} injuries), {report['open']} open,"
+        f" {report['worked_hours']} worked hours,"
+        f" rate {rate if rate is not None else 'n/a'} per 100k hours"
+    ]
+    for month in report["by_month"]:
+        lines.append(
+            f"  {month['month']}: {month['total']} incidents"
+            f" ({month['near_miss']} near misses),"
+            f" rate {month['rate_per_100k_hours'] or 'n/a'}"
+        )
+    for site in report["by_site"]:
+        lines.append(
+            f"  {site['site']}: {site['total']} incidents,"
+            f" {site['worked_hours']} worked hours,"
+            f" rate {site['rate_per_100k_hours'] or 'n/a'}"
+        )
+    ageing = report["open_action_ageing"]
+    lines.append(
+        f"open actions {ageing['open']}, overdue {ageing['overdue']}" f" as of {ageing['as_of']}"
+    )
+    for action in ageing["overdue_actions"]:
+        lines.append(
+            f"  overdue {action['code']} on {action['incident']}"
+            f" ({action['site']}, owner {action['owner']})"
+            f" due {action['due_on']}, {action['days_overdue']}d overdue"
+        )
+    return lines
+
+
+_trend = cc.lines_handler(
+    "trend",
+    lambda a, s: st.trend_report(s, from_date=a.from_date, to_date=a.to_date, site_code=a.site),
+    _trend_lines,
+    "has_overdue_actions",
+)
 
 
 def register(sub: cc.SubParsers) -> None:
@@ -119,6 +164,17 @@ def register(sub: cc.SubParsers) -> None:
                 "open incident load by severity",
                 _E("summary", [], lambda a, s, u: si.incident_summary(s, site_code=a.site)),
                 (_A("--site"),),
+            ),
+            (
+                "trend",
+                "incident trend by month/site with action ageing"
+                " (exit 1 on overdue open actions)",
+                _trend,
+                (
+                    _A("--from", dest="from_date", **_REQ),
+                    _A("--to", dest="to_date", **_REQ),
+                    _A("--site"),
+                ),
             ),
         ),
     )
