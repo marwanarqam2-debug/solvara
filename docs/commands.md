@@ -2466,6 +2466,36 @@ restoration to a declared target use, and survey proof.
   lease has lapsed still active. `current_annual_rent_cents` is
   the escalated rent at the earlier of `--as-of` and the end date.
   Draft leases never appear.
+- `lease obligations --as-of DATE [--site SITE] [--landlord NAME]
+  [--within-days N]` — the unified land/lease obligation report:
+  every active, suspended or expired lease (draft and terminated
+  leases are not obligations) with its phase (`not_started`,
+  `current`, `notice_window`, `lapsed`, `expired`), notice deadline
+  and days to it and to the end, base/current/final annual rent
+  under compound escalation, the next escalation date and increase,
+  rent per square metre, and whether a successor lease (the draft
+  `lease renew` creates, or any draft/active/suspended lease of the
+  same parcel at the same site starting no earlier than this lease
+  ends) already covers renewal, with the gap in days. Rent is
+  bucketed into arrears (scheduled, outstanding, due before
+  `--as-of`; part payments report only the remainder, and the
+  oldest arrears date and maximum days overdue are named), due on
+  the day itself (due, not yet arrears) and upcoming, beside paid
+  and waived totals. Schedule periods that were never generated
+  are surfaced as `schedule_gap_*`, split into already-due and
+  total, so ungenerated rent cannot hide from the arrears buckets.
+  Totals roll up by site and by landlord (annual rent and area
+  count live leases only; arrears count in full), with the earliest
+  uncovered notice deadline, earliest expiry and next escalation.
+  `--within-days` (default 365) sets the horizon for
+  `expires_within_horizon` and `notice_deadline_within_horizon`,
+  horizon day included. Leases sort worst-first: expired without
+  renewal, then arrears, then renewal needed, then by end date.
+  Exits `1` when any lease has expired or lapsed with no successor
+  lease, or has rent in arrears; a lease merely inside its notice
+  window without a successor reports `renewal_needed` but does not
+  exit `1` until it actually expires. Read-only: nothing is
+  generated, paid or renewed by reporting.
 
 Worked example: a 12000/year lease from 2026-01-01, scheduled and
 paid monthly through March, reports no overdue rent at mid-March
