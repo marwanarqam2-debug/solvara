@@ -70,6 +70,45 @@ def _preview(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str]
     return {"preview": result}, lines, 0
 
 
+def _obligations_lines(report: Payload) -> list[str]:
+    lines = [
+        f"lease obligations as of {report['as_of']}: {report['lease_count']} leases"
+        f" ({report['live_lease_count']} live), current annual rent"
+        f" {report['current_annual_rent_cents']} cents, arrears"
+        f" {report['arrears_cents']} cents on {report['arrears_lease_count']} leases,"
+        f" {report['expired_without_renewal_count']} expired without renewal,"
+        f" {report['notice_due_count']} in their notice window,"
+        f" schedule gaps due {report['schedule_gap_due_cents']} cents"
+    ]
+    lines += table(
+        cast("list[Payload]", report["leases"]),
+        [
+            "lease",
+            "site",
+            "landlord",
+            "phase",
+            "ends_on",
+            "notice_deadline",
+            "current_annual_rent_cents",
+            "arrears_cents",
+            "successor_lease",
+        ],
+    )
+    for label, key, name in (
+        ("by site", "by_site", "site"),
+        ("by landlord", "by_landlord", "landlord"),
+    ):
+        for bucket in cast("list[Payload]", report[key]):
+            lines.append(
+                f"{label} {bucket[name]}: {bucket['lease_count']} leases,"
+                f" current annual {bucket['current_annual_rent_cents']} cents,"
+                f" arrears {bucket['arrears_cents']} cents,"
+                f" expired without renewal"
+                f" {bucket['expired_without_renewal_count']}"
+            )
+    return lines
+
+
 def _lease_group(sub: cc.SubParsers) -> None:
     cc.command_group(
         sub,
@@ -259,6 +298,28 @@ def _lease_group(sub: cc.SubParsers) -> None:
                     lambda r: r["notice_due_count"] + r["lapsed_count"] > 0,
                 ),
                 (cc.AS_OF_ARG, _A("--within-days", type=int, default=180)),
+            ),
+            (
+                "obligations",
+                "land/lease obligations: escalation, renewal, arrears",
+                cc.lines_handler(
+                    "obligations_report",
+                    lambda a, s: lease_reports.obligations_report(
+                        s,
+                        as_of=a.as_of,
+                        site_code=a.site,
+                        landlord=a.landlord,
+                        within_days=a.within_days,
+                    ),
+                    _obligations_lines,
+                    negative="breach",
+                ),
+                (
+                    cc.AS_OF_ARG,
+                    _A("--site"),
+                    _A("--landlord"),
+                    _A("--within-days", type=int, default=365),
+                ),
             ),
         ),
     )
