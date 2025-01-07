@@ -1,11 +1,12 @@
-"""Grid agreement, schedule, instruction and curtailment commands."""
+"""Grid agreement, schedule, instruction, curtailment and queue commands."""
 
 from __future__ import annotations  # noqa: I001
 
 from typing import Any
 
 from solvara import cli_common as cc
-from solvara import grid, grid_limits, grid_ops
+from solvara import grid, grid_limits, grid_ops, grid_queue
+from solvara.cli_grid_queue_views import grid_queue_lines
 from solvara.units import parse_power_w
 
 from solvara.cli_grid_fields import (
@@ -310,4 +311,33 @@ def register(sub: Any) -> None:
         "export intervals against the effective limit",
         _compliance,
         (cc.SITE_ARG, cc.FROM_ARG, cc.TO_ARG),
+    )
+    cc.command_group(
+        sub,
+        "grid",
+        "grid connection queue",
+        (
+            (
+                "queue",
+                "connection applications by stage and age against headroom",
+                cc.lines_handler(
+                    "grid_queue",
+                    lambda a, s: grid_queue.queue_report(
+                        s,
+                        as_of=a.as_of,
+                        site_code=a.site,
+                        stale_days=a.stale_days,
+                        top=a.top,
+                    ),
+                    grid_queue_lines,
+                    negative="attention_required",
+                ),
+                (
+                    cc.arg("--as-of", required=True),
+                    cc.arg("--site"),
+                    cc.arg("--stale-days", type=int, default=grid_queue.DEFAULT_STALE_DAYS),
+                    cc.arg("--top", type=int, default=grid_queue.DEFAULT_TOP),
+                ),
+            ),
+        ),
     )
