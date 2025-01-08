@@ -101,7 +101,9 @@ def add_task(
     start = parse_day(planned_start_on, "planned_start_on").isoformat()
     due = parse_day(due_on, "due_on").isoformat()
     if due < start:
-        raise errors.ValidationError("due_on precedes planned_start_on", code="decom_window_invalid")
+        raise errors.ValidationError(
+            "due_on precedes planned_start_on", code="decom_window_invalid"
+        )
     require_positive(area_m2, "area_m2")
     require_non_negative(estimated_cents, "estimated")
     note = validate.optional_text(note, "note")

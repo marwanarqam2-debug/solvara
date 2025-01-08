@@ -130,9 +130,7 @@ def present_program(store: Store, row: Row) -> Payload:
     presented["bond_coverage_bp"] = ratio_bp(
         int(totals["active_bond_cents"]), int(row["budget_cents"])
     )
-    presented["recycling_bp"] = ratio_bp(
-        int(totals["recycled_grams"]), int(totals["waste_grams"])
-    )
+    presented["recycling_bp"] = ratio_bp(int(totals["recycled_grams"]), int(totals["waste_grams"]))
     presented["budget_remaining_cents"] = int(row["budget_cents"]) - int(totals["actual_cents"])
     return presented
 
@@ -219,8 +217,7 @@ def add_program(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"site {site_code} already has open restoration"
-                f" program {clash['code']}",
+                f"site {site_code} already has open restoration" f" program {clash['code']}",
                 code="decom_program_exists",
             )
         return entity.create_row(
@@ -250,8 +247,7 @@ def add_program(
 
 def _activation_guard(store: Store, row: Row) -> None:
     task = store.fetch_one(
-        "SELECT code FROM decom_tasks WHERE program_id = ?"
-        " AND status != 'cancelled' LIMIT 1",
+        "SELECT code FROM decom_tasks WHERE program_id = ?" " AND status != 'cancelled' LIMIT 1",
         (row["id"],),
     )
     if task is None:
@@ -317,8 +313,7 @@ def _completion_guard(store: Store, actor: str, row: Row, on: str) -> None:
                 code=error_code,
             )
     done = store.fetch_one(
-        "SELECT code FROM decom_tasks WHERE program_id = ?"
-        " AND status = 'completed' LIMIT 1",
+        "SELECT code FROM decom_tasks WHERE program_id = ?" " AND status = 'completed' LIMIT 1",
         (row["id"],),
     )
     if done is None:
@@ -334,8 +329,7 @@ def _completion_guard(store: Store, actor: str, row: Row, on: str) -> None:
     )
     if final is None:
         raise errors.ConflictError(
-            f"restoration program {row['code']} has no verified"
-            " passing final survey",
+            f"restoration program {row['code']} has no verified" " passing final survey",
             code="decom_final_survey_missing",
         )
 

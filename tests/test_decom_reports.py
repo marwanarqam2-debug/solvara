@@ -27,14 +27,10 @@ def test_report_flags_drifting_restoration(seeded: Runner) -> None:
     assert report["overdue_task_count"] == 1 and report["concern_count"] == 1
     assert report["programs"][0]["overdue_tasks"] == 1
     # Text rendering carries the headline.
-    status, _payload, text = seeded(
-        "decomprog", "report", "--as-of", "2027-07-15", as_json=False
-    )
+    status, _payload, text = seeded("decomprog", "report", "--as-of", "2027-07-15", as_json=False)
     assert status == 1 and "restoration programs" in text
     # Site filter narrows; unknown site is refused.
-    status, payload, _ = seeded(
-        "decomprog", "report", "--site", "SITE-01", "--as-of", "2027-02-01"
-    )
+    status, payload, _ = seeded("decomprog", "report", "--site", "SITE-01", "--as-of", "2027-02-01")
     assert status == 0 and payload["decom_portfolio_report"]["site"] == "SITE-01"  # type: ignore[index]
     assert err(seeded, "decomprog report --site NOPE-01") == "site_not_found"
 
@@ -101,12 +97,8 @@ def test_schema_and_mutating_surface(run: Runner) -> None:
     from solvara.cli import MUTATING, build_parser, leaf_commands
 
     groups = ("decomprog", "decomtask", "decomwaste", "decombond", "decomsurvey")
-    leaves = {
-        leaf for leaf in leaf_commands(build_parser()) if leaf.split()[0] in groups
-    }
+    leaves = {leaf for leaf in leaf_commands(build_parser()) if leaf.split()[0] in groups}
     assert "decomprog report" in leaves and "decomsurvey add" in leaves
     assert {leaf for leaf in leaves if leaf in MUTATING} == {
-        f"{group} {action}"
-        for group in groups
-        for action in ("add", "status")
+        f"{group} {action}" for group in groups for action in ("add", "status")
     }

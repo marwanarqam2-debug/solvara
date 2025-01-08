@@ -47,9 +47,9 @@ def test_waste_manifest_lifecycle(seeded: Runner) -> None:
         err(seeded, "decomwaste status WST-01 received --on 2027-03-05 --recycled-kg 12001")
         == "decom_recycled_above_mass"
     )
-    received = ok(
-        seeded, "decomwaste status WST-01 received --on 2027-03-05 --recycled-kg 10800"
-    )["decom_waste_manifest"]
+    received = ok(seeded, "decomwaste status WST-01 received --on 2027-03-05 --recycled-kg 10800")[
+        "decom_waste_manifest"
+    ]
     assert received["recycling_bp"] == 9000
     ok(seeded, "decomwaste status WST-01 closed")
     program = ok(seeded, "decomprog show PRG-01")["decom_program"]
@@ -69,9 +69,9 @@ def test_waste_rejection_and_redispatch(seeded: Runner) -> None:
         == "bad_transition"
     )
     ok(seeded, "decomwaste status WST-01 shipped --on 2027-03-10")
-    received = ok(
-        seeded, "decomwaste status WST-01 received --on 2027-03-12 --recycled-kg 450"
-    )["decom_waste_manifest"]
+    received = ok(seeded, "decomwaste status WST-01 received --on 2027-03-12 --recycled-kg 450")[
+        "decom_waste_manifest"
+    ]
     assert received["shipped_on"] == "2027-03-10" and received["recycling_bp"] == 9000
     assert err_status(seeded, MANIFEST.format(code="WST-02", material="steel", mass="0"))[0] == 2
     assert err(seeded, MANIFEST.format(code="WST-01", material="steel", mass="1")) == (
@@ -104,14 +104,14 @@ def test_bond_lifecycle(seeded: Runner) -> None:
 
 def test_survey_derived_result_and_second_person(seeded: Runner) -> None:
     active_program(seeded)
-    passing = ok(
-        seeded, SURVEY.format(code="SUR-01", kind="soil", score="92.5", threshold="85")
-    )["decom_survey"]
+    passing = ok(seeded, SURVEY.format(code="SUR-01", kind="soil", score="92.5", threshold="85"))[
+        "decom_survey"
+    ]
     assert passing["score_bp"] == 9250 and passing["passed"] is True
     assert passing["result"] == "pass" and passing["score_percent"] == "92.50%"
-    failing = ok(
-        seeded, SURVEY.format(code="SUR-02", kind="water", score="70", threshold="85")
-    )["decom_survey"]
+    failing = ok(seeded, SURVEY.format(code="SUR-02", kind="water", score="70", threshold="85"))[
+        "decom_survey"
+    ]
     assert failing["passed"] is False and failing["result"] == "fail"
     assert err(seeded, "decomsurvey status SUR-01 verified --on 2027-11-05") == (
         "segregation_of_duties"
@@ -120,17 +120,20 @@ def test_survey_derived_result_and_second_person(seeded: Runner) -> None:
         err(seeded, "decomsurvey status SUR-01 verified --on 2027-10-01", actor="ecologist")
         == "decom_verified_before_survey"
     )
-    verified = ok(
-        seeded, "decomsurvey status SUR-01 verified --on 2027-11-05", actor="ecologist"
-    )["decom_survey"]
+    verified = ok(seeded, "decomsurvey status SUR-01 verified --on 2027-11-05", actor="ecologist")[
+        "decom_survey"
+    ]
     assert verified["verified_by"] == "ecologist"
     ok(seeded, "decomsurvey status SUR-02 void")
     assert err(seeded, "decomsurvey status SUR-02 verified", actor="ecologist") == (
         "bad_transition"
     )
-    assert err_status(
-        seeded, SURVEY.format(code="SUR-03", kind="soil", score="101", threshold="85")
-    )[0] == 2
+    assert (
+        err_status(seeded, SURVEY.format(code="SUR-03", kind="soil", score="101", threshold="85"))[
+            0
+        ]
+        == 2
+    )
     assert err_status(
         seeded, SURVEY.format(code="SUR-03", kind="soil", score="90", threshold="0")
     ) == (2, "bad_threshold")

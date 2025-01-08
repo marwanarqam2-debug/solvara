@@ -76,7 +76,10 @@ def test_activation_needs_tasks_and_full_assurance(seeded: Runner) -> None:
     assert active["bond_coverage_bp"] == 22_000
     # Suspend and resume; completion from suspended is not a transition.
     ok(seeded, "decomprog status PRG-01 suspended")
-    assert err(seeded, "decomprog status PRG-01 completed --on 2027-12-01", actor="approver") == "bad_transition"
+    assert (
+        err(seeded, "decomprog status PRG-01 completed --on 2027-12-01", actor="approver")
+        == "bad_transition"
+    )
     ok(seeded, "decomprog status PRG-01 active")
     listed = ok(seeded, "decomprog list --site SITE-01 --status active")["decom_programs"]
     assert [row["code"] for row in listed] == ["PRG-01"]
@@ -91,9 +94,7 @@ def test_program_validation_and_closed_site(seeded: Runner) -> None:
         "2027-12-31", "2027-01-01"
     )
     assert err_status(seeded, bad_window) == (2, "decom_window_invalid")
-    assert err_status(
-        seeded, PROGRAM.format(code="PRG-01", site="SITE-01", budget="-5")
-    )[0] == 2
+    assert err_status(seeded, PROGRAM.format(code="PRG-01", site="SITE-01", budget="-5"))[0] == 2
     # Restoration may be opened for an already-decommissioned site:
     # that is when the work usually starts.
     ok(seeded, "site add SITE-02 --name OldField --kind solar --grid-limit-kw 100")
@@ -119,8 +120,7 @@ def test_task_window_area_and_actuals(seeded: Runner) -> None:
     add_active_bond(seeded)
     ok(seeded, "decomprog status PRG-01 active")
     assert (
-        err(seeded, "decomtask status TSK-01 in_progress --actual-usd 10")
-        == "decom_actual_early"
+        err(seeded, "decomtask status TSK-01 in_progress --actual-usd 10") == "decom_actual_early"
     )
     ok(seeded, "decomtask status TSK-01 in_progress")
     ok(seeded, "decomtask status TSK-01 blocked")
