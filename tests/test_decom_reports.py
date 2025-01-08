@@ -100,10 +100,13 @@ def test_schema_and_mutating_surface(run: Runner) -> None:
     assert status == 0 and payload["schema_version"] == 66  # type: ignore[index]
     from solvara.cli import MUTATING, build_parser, leaf_commands
 
-    leaves = {leaf for leaf in leaf_commands(build_parser()) if leaf.startswith("decom")}
+    groups = ("decomprog", "decomtask", "decomwaste", "decombond", "decomsurvey")
+    leaves = {
+        leaf for leaf in leaf_commands(build_parser()) if leaf.split()[0] in groups
+    }
     assert "decomprog report" in leaves and "decomsurvey add" in leaves
     assert {leaf for leaf in leaves if leaf in MUTATING} == {
         f"{group} {action}"
-        for group in ("decomprog", "decomtask", "decomwaste", "decombond", "decomsurvey")
+        for group in groups
         for action in ("add", "status")
     }

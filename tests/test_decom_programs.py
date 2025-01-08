@@ -69,11 +69,14 @@ def test_activation_needs_tasks_and_full_assurance(seeded: Runner) -> None:
     active = ok(seeded, "decomprog status PRG-01 active")["decom_program"]
     assert active["status"] == "active"
     assert active["tasks_total"] == 1 and active["live_assets"] == 2
-    assert active["active_bond_cents"] == 10_000_000
-    assert active["bond_coverage_bp"] == 10_000
+    # Both bonds are active and unexpired today, so both count
+    # toward presented coverage even though only BND-02 runs
+    # through the planned end (the activation rule).
+    assert active["active_bond_cents"] == 22_000_000
+    assert active["bond_coverage_bp"] == 22_000
     # Suspend and resume; completion from suspended is not a transition.
     ok(seeded, "decomprog status PRG-01 suspended")
-    assert err(seeded, "decomprog status PRG-01 completed", actor="approver") == "bad_transition"
+    assert err(seeded, "decomprog status PRG-01 completed --on 2027-12-01", actor="approver") == "bad_transition"
     ok(seeded, "decomprog status PRG-01 active")
     listed = ok(seeded, "decomprog list --site SITE-01 --status active")["decom_programs"]
     assert [row["code"] for row in listed] == ["PRG-01"]
@@ -149,19 +152,19 @@ def _decommission_asset(run: Runner, plan: str, asset: str) -> None:
 def test_completion_gates_and_bond_release(seeded: Runner) -> None:
     active_program(seeded)
     # Open task blocks completion before anything else is judged.
-    assert err(seeded, "decomprog status PRG-01 completed", actor="approver") == (
+    assert err(seeded, "decomprog status PRG-01 completed --on 2027-12-01", actor="approver") == (
         "decom_tasks_open"
     )
     ok(seeded, "decomtask status TSK-01 in_progress")
     ok(seeded, "decomtask status TSK-01 completed --on 2027-07-01 --actual-usd 90000")
     # Live plant assets block sign-off.
-    assert err(seeded, "decomprog status PRG-01 completed", actor="approver") == (
+    assert err(seeded, "decomprog status PRG-01 completed --on 2027-12-01", actor="approver") == (
         "decom_assets_live"
     )
     _decommission_asset(seeded, "DEC-01", "PV-01")
     _decommission_asset(seeded, "DEC-02", "BAT-01")
     # No verified passing final survey yet.
-    assert err(seeded, "decomprog status PRG-01 completed", actor="approver") == (
+    assert err(seeded, "decomprog status PRG-01 completed --on 2027-12-01", actor="approver") == (
         "decom_final_survey_missing"
     )
     ok(
