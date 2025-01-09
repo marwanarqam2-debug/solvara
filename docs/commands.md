@@ -439,7 +439,11 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   — one open outage per asset.
 - `outage close CODE --ends-at TIMESTAMP`, `outage list [--asset ASSET]`
 
-## Decommissioning
+## Decommissioning and site restoration
+
+Asset-level plans retire one asset; restoration programs carry the
+plant-level obligation that remains — dismantling, waste, land
+restoration to a declared target use, and survey proof.
 
 - `decommission start CODE --asset ASSET --reason TEXT` — starts a
   plan and takes an operating asset out of service. Refused while the
@@ -454,6 +458,67 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   `decommission list [--asset ASSET] [--status in_progress|completed|cancelled]`
 - A site can enter `decommissioned` only when every asset at the site
   is decommissioned.
+- `decomprog add CODE --site SITE --name NAME
+  --target-land-use agriculture|grazing|habitat|wetland|solar_repower|industrial|other
+  --planned-start-on DATE --planned-end-on DATE --area-m2 N
+  --budget-usd USD` — restoration program for a site, planned while
+  it operates or opened after it is decommissioned; one open program
+  per site.
+- `decomprog list [--site SITE] [--status STATUS]
+  [--target-land-use USE]`, `decomprog show CODE` — show derives
+  task counts, actual spend against budget, received waste and
+  recycling share, active assurance and coverage, passed surveys
+  and live assets.
+- `decomprog status CODE draft|active|suspended|completed|cancelled
+  [--on DATE]` — activation needs a task on file and active
+  assurance covering the budget through the planned end; completion
+  is second-person and needs every task closed, no unsettled waste,
+  every site asset decommissioned and a verified passing final
+  survey; cancellation is refused with waste in transit.
+- `decomprog report [--site SITE] [--as-of DATE]` — portfolio of
+  restoration obligations; exits `1` when an open program is past
+  its planned end, under-assured, has overdue tasks, stale shipped
+  waste (over thirty days) or a verified failing survey.
+- `decomtask add CODE --program PROGRAM --kind KIND --title TITLE
+  --planned-start-on DATE --due-on DATE --area-m2 N
+  --estimated-usd USD [--contractor NAME]` — work package
+  (disconnect, dismantle, foundation/cable/road removal, soil
+  remediation, regrading, revegetation, fencing) inside the program
+  window and area.
+- `decomtask list [--program PROGRAM] [--status STATUS]
+  [--kind KIND]`, `decomtask show CODE`.
+- `decomtask status CODE planned|in_progress|blocked|completed|cancelled
+  [--on DATE] [--actual-usd USD]` — starting and completing need an
+  active program; the actual cost is required on completion and
+  refused before it.
+- `decomwaste add CODE --program PROGRAM --material MATERIAL
+  --destination NAME --carrier NAME --mass-kg KG` — waste/recycling
+  manifest for a load leaving site.
+- `decomwaste list [--program PROGRAM] [--status STATUS]
+  [--material MATERIAL]`, `decomwaste show CODE`.
+- `decomwaste status CODE planned|shipped|received|closed|rejected|cancelled
+  [--on DATE] [--recycled-kg KG]` — shipping needs an active
+  program; the recycled share is stated at receipt, capped at the
+  manifest mass; rejected loads re-dispatch or cancel.
+- `decombond add CODE --program PROGRAM
+  --kind surety_bond|letter_of_credit|escrow|parent_guarantee|insurance
+  --issuer NAME --amount-usd USD --issued-on DATE --expires-on DATE`
+  — financial assurance registered against the program.
+- `decombond list [--program PROGRAM] [--status STATUS]
+  [--kind KIND]`, `decombond show CODE`.
+- `decombond status CODE draft|active|released|expired|called|cancelled`
+  — release waits until the program completes or cancels; a bond
+  cannot expire before its expiry date; calling is terminal.
+- `decomsurvey add CODE --program PROGRAM
+  --kind soil|water|vegetation|erosion|biodiversity|contamination|final
+  --surveyed-on DATE --score-percent PCT --threshold-percent PCT` —
+  measured restoration survey; pass/fail derives from score against
+  threshold, and surveys may continue after program completion for
+  post-restoration monitoring.
+- `decomsurvey list [--program PROGRAM] [--status STATUS]
+  [--kind KIND]`, `decomsurvey show CODE`.
+- `decomsurvey status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person and may not precede the survey.
 
 ## Crew, certifications, shifts, spare parts
 

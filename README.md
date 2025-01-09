@@ -96,7 +96,13 @@ trail in the same transaction as the change.
 - Asset decommissioning plans with ordered safety steps, blocker
   checks (permits, work, faults, outages, dispatch), second-person
   approval, and meter retirement; sites decommission only when every
-  asset is done.
+  asset is done. Plant-level restoration programs then carry the
+  remaining obligation: work packages with actuals on completion,
+  waste manifests with gate-stated recycling, financial-assurance
+  bonds that gate activation and release, and second-person
+  verified surveys — completion needs every asset decommissioned
+  and a passing final survey, and the portfolio report exits `1`
+  on drifting restoration.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

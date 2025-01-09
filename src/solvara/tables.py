@@ -400,6 +400,11 @@ TABLE_ORDER = (
     "gf_contracts",
     "gf_events",
     "gf_settlements",
+    "decom_programs",
+    "decom_tasks",
+    "decom_waste_manifests",
+    "decom_bonds",
+    "decom_surveys",
     "users",
     "audit_log",
 )

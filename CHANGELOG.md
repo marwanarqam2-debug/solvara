@@ -48,6 +48,29 @@ Keep a Changelog; versions follow semantic versioning.
   settlements paid pro-rata to minutes actually available and
   confirmed second-person; and fleet and contract reporting that
   exits 1 on concern. Schema-version test asserts now pin v65.
+## [0.75.0] - 2023-12-24
+
+### Added
+
+- Plant decommissioning and site-restoration operations (schema
+  v64-v66): restoration programs per site with a declared target
+  land use, planned before closure or opened after it, one open
+  program per site; activation gated on tasks on file and active
+  financial assurance covering the budget through the planned
+  end; work packages inside the program window and area with
+  actual cost landing only on completion; waste and recycling
+  manifests shipped only under an active program, recycled share
+  stated at receipt and capped at manifest mass, rejected loads
+  re-dispatched; assurance bonds whose release waits for program
+  completion or cancellation; soil/water/vegetation/erosion/
+  biodiversity/contamination/final surveys deriving pass/fail
+  from score against threshold and verifying second-person,
+  continuing after completion as monitoring; second-person
+  program completion refusing open tasks, unsettled waste, live
+  site assets or a missing verified passing final survey; and a
+  batched portfolio report exiting 1 on past-end, under-assured
+  or overdue programs, stale in-transit waste, or verified
+  failing surveys. Schema-version test asserts now pin v66.
 
 ## [0.68.0] - 2023-12-24
 

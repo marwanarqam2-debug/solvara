@@ -13,7 +13,7 @@ Solvara is layered so derivations live in one place:
   boundary (nested blocks join the outer transaction), bound-parameter
   queries, and the audit write that must happen inside the same
   transaction as the mutation it records.
-- **Domain** (`sites.py`, `assets.py`, `battery.py`, `contracts.py`, `decommissioning.py`, …): validation,
+- **Domain** (`sites.py`, `assets.py`, `battery.py`, `contracts.py`, `decommissioning.py`, `decom_*.py`, …): validation,
   state machines, cross-entity rules, and aggregation. Domain
   functions return JSON-ready payloads and raise typed errors with
   stable codes. Shared entity presentation, lookup, duplicate-code
@@ -821,3 +821,24 @@ settlements pay the monthly rate pro-rata to minutes actually
 available and confirm second-person after period end; the fleet and
 contract reports exit 1 on unproven, unsold or suspended units and
 on silent, expiring or draft-settled contracts.
+Plant decommissioning and site restoration (`decom_programs.py`,
+`decom_tasks.py`, `decom_waste.py`, `decom_bonds.py`,
+`decom_surveys.py`, `decom_reports.py`, schema v64-v66) sits above
+the asset-level decommissioning plans: a program is the site-level
+obligation to dismantle, manifest waste, restore land to a declared
+target use and prove it. It may be planned while the site operates
+or opened after the site is decommissioned, one open program per
+site. Activation is gated on a task on file and active financial
+assurance (surety, letter of credit, escrow, parent guarantee,
+insurance) covering the budget through the planned end; tasks live
+inside the program window and area and record actual cost only on
+completion; waste manifests ship only under an active program and
+state their recycled share at receipt; surveys derive pass/fail
+from score against threshold and verify second-person, and may
+continue after completion as post-restoration monitoring.
+Completion is second-person and refuses while tasks are open,
+waste is unsettled, any site asset is still live, or no verified
+passing final survey exists, so sign-off can never paper over a
+live plant. The portfolio report batches its aggregates in one
+scan and exits 1 on past-end, under-assured or overdue programs,
+stale in-transit waste, or verified failing surveys.

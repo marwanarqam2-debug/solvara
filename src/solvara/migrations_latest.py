@@ -3631,4 +3631,39 @@ LATEST_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             " ON gf_settlements(contract_id, status, period_start)",
         ),
     ),
+    (
+        66,
+        (
+            """
+            CREATE TABLE decom_surveys (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                program_id INTEGER NOT NULL REFERENCES decom_programs(id),
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('soil','water','vegetation','erosion','biodiversity',
+                     'contamination','final')),
+                surveyed_on TEXT NOT NULL,
+                score_bp INTEGER NOT NULL
+                    CHECK (score_bp BETWEEN 0 AND 10000),
+                threshold_bp INTEGER NOT NULL
+                    CHECK (threshold_bp BETWEEN 1 AND 10000),
+                status TEXT NOT NULL CHECK (status IN
+                    ('recorded','verified','void')),
+                created_by TEXT NOT NULL,
+                verified_by TEXT,
+                verified_on TEXT,
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK ((verified_by IS NULL) = (verified_on IS NULL)),
+                CHECK ((status = 'verified')
+                       = (verified_by IS NOT NULL)),
+                CHECK (verified_on IS NULL
+                       OR verified_on >= surveyed_on)
+            )
+            """,
+            "CREATE INDEX decom_surveys_idx"
+            " ON decom_surveys(program_id, status, kind, surveyed_on)",
+        ),
+    ),
 )
