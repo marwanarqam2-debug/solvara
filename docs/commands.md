@@ -715,6 +715,44 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
   meter intervals replayed against the effective limit; breaches are
   quantified as excess energy, intervals with no recorded ceiling
   are unassessed (partial, exit `1`), never silently compliant.
+- `grid queue --as-of DATE [--site CODE] [--stale-days N] [--top N]`
+  — read-only grid connection queue snapshot over the interconnection
+  requests: applications by stage (draft, submitted, in study,
+  agreement, connected, withdrawn, rejected) and by age band, with
+  capacity/export, export share and mean/median/max age per stage,
+  band and technology (live applications only for technology). Age is `as-of - submitted_on` in whole days; no
+  stage-entry history is stored, so stage age is never invented.
+  Live stages are draft plus the queued stages (submitted, in
+  study, agreement); only queued export counts against headroom,
+  because a draft holds no queue position and a terminal request
+  no longer claims one. Per site (empty sites included, tightest
+  shortfall first): static grid limit, operating rated power,
+  headroom, queued/draft/live export, queued share of headroom in
+  bp, headroom after the queue, shortfall and whether the queue
+  fits. Headroom is the static `grid_limit_w` minus operating
+  rated power, as `site headroom` defines it — not the effective
+  agreement ceiling `headroom` judges at an instant. A zero limit
+  means none recorded: headroom and the fits judgement are `null`,
+  never zero, and such a site never fails alone. A live application
+  submitted after the as-of day is future-dated: counted, named,
+  excluded from age statistics and never stale. Stale means a live
+  application older than `--stale-days` (default 365; exactly that
+  many days passes) or past its target commercial-operation date
+  while still live (target on the as-of day has not passed);
+  `--top` (default 10) caps the oldest-live list only. Exits `1`
+  only when a stale application exists — a queue exceeding headroom
+  is reported, not failing. An unknown `--site` is an error, never
+  an empty report. Where `ixrequest report` derives per-cluster
+  positions and overdue items, this judges pipeline age and queued
+  capacity against headroom.
+
+  Example: a site with a 10000 kW grid limit and 6000 kW operating
+  has 4000 kW of headroom; one submitted application asking
+  4500 kW export submitted 2025-01-05 makes
+  `solvara --db fleet.db grid queue --as-of 2026-03-01` report
+  `shortfall_w: 500000` and, at 420 days old, the application stale
+  beyond the default 365 days, so it exits `1`;
+  `--stale-days 420` passes exactly and exits `0`.
 
 ## Tariffs, curtailment, settlements
 
