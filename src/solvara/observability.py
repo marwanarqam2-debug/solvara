@@ -1,12 +1,14 @@
 """Structured operational logging with request correlation.
 
 Logging is opt-in through ``SOLVARA_LOG=json`` so normal CLI output
-stays clean for piping. When enabled, every command — success,
-negative answer, or error — emits one JSON object per line to stderr
-with a timestamp, the command path, actor, exit status, duration,
-and, for errors, the stable error code. That is the whole contract:
-one line per command, machine-parseable, no free-text messages to
-scrape.
+stays clean for piping. When enabled, every command emits a
+lifecycle pair — ``command_started`` then a closing ``command``
+record (``phase=finished``) — as JSON objects, one per line, to
+stderr, sharing a ``command_id`` and carrying the command path,
+actor, outcome, exit status, duration, and, for errors, the stable
+error code. A start with no finish is a process that died
+mid-command. Machine-parseable throughout, no free-text messages
+to scrape.
 
 Every invocation also carries a request id. A wrapper that already
 has a correlation id (a cron run id, a CI job id, an upstream trace
@@ -116,7 +118,16 @@ class JsonFormatter(logging.Formatter):
         fields = getattr(record, "fields", None)
         if isinstance(fields, dict):
             payload.update(fields)
-        return json.dumps(payload, sort_keys=True)
+        if record.exc_info and record.exc_info[0] is not None:
+            # Structured exception identity, not a traceback blob:
+            # wrappers alert/group on the type, and the full frames
+            # live in the error report file (see error_reports).
+            payload["exception"] = record.exc_info[0].__name__
+            payload["exception_message"] = str(record.exc_info[1])
+        # default=str: a field value that is not JSON-native (a Path,
+        # a Decimal) must degrade to its text form, never raise inside
+        # the logging call and take the observed command down with it.
+        return json.dumps(payload, sort_keys=True, default=str)
 
 
 def logging_enabled() -> bool:
@@ -194,9 +205,46 @@ def log_event(event: str, *, level: int = logging.INFO, **fields: object) -> Non
         return
     payload: dict[str, object] = dict(fields)
     request_id = current_request_id()
-    if request_id and "request_id" not in payload:
-        payload["request_id"] = request_id
+    if request_id:
+        payload.setdefault("request_id", request_id)
+        # command_id is the lifecycle name for the same correlation
+        # value: one invocation == one command execution.
+        payload.setdefault("command_id", request_id)
     logging.getLogger(LOGGER_NAME).log(level, event, extra={"fields": payload})
+
+
+def outcome_for_status(status: int) -> str:
+    """Lifecycle outcome word for an exit status.
+
+    ``success`` (0, answered), ``negative`` (1, a real answer that is
+    no/partial/conflict) and ``error`` (2, unusable input or
+    environment) let a wrapper aggregate outcomes without encoding
+    the exit-code contract a second time.
+    """
+    if status == 0:
+        return "success"
+    if status == 1:
+        return "negative"
+    return "error"
+
+
+def log_command_started(command: str, actor: str) -> None:
+    """Emit the opening lifecycle record for a command.
+
+    Paired with the closing ``command`` record from
+    :func:`log_command` under the same ``command_id``: a start with
+    no finish in a merged stream is a process that died mid-command
+    (kill, OOM, power), which a finish-only log cannot distinguish
+    from a command that never ran.
+    """
+    if not logging_enabled():
+        return
+    fields: dict[str, object] = {"command": command, "actor": actor, "phase": "started"}
+    bound = current_request_id()
+    if bound:
+        fields["request_id"] = bound
+        fields["command_id"] = bound
+    logging.getLogger(LOGGER_NAME).log(logging.INFO, "command_started", extra={"fields": fields})
 
 
 def log_command(
@@ -208,18 +256,21 @@ def log_command(
     error_code: str | None = None,
     request_id: str | None = None,
 ) -> None:
-    """Emit the one-line structured record for a finished command."""
+    """Emit the closing lifecycle record for a finished command."""
     if not logging_enabled():
         return
     fields: dict[str, object] = {
         "command": command,
         "actor": actor,
+        "phase": "finished",
+        "outcome": outcome_for_status(status),
         "status": status,
         "duration_ms": round((time.monotonic() - started) * 1000, 3),
     }
     bound = request_id if request_id is not None else current_request_id()
     if bound:
         fields["request_id"] = bound
+        fields["command_id"] = bound
     if error_code is not None:
         fields["error"] = error_code
     logging.getLogger(LOGGER_NAME).log(

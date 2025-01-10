@@ -100,6 +100,7 @@ from solvara.errors import SolvaraError
 from solvara.observability import (
     configure_logging,
     log_command,
+    log_command_started,
     reset_request_id,
     resolve_request_id,
     set_request_id,
@@ -278,6 +279,9 @@ def main(argv: list[str] | None = None) -> int:
 
 def _run(args: argparse.Namespace, handler: Handler, started: float, request_id: str) -> int:
     """Execute one parsed command under its bound request id."""
+    # Opening lifecycle record before the database is even opened:
+    # its absence of a matching finish marks a mid-command death.
+    log_command_started(command_path(args), str(args.actor or ""))
     try:
         with Store(Path(args.db)) as store:
             store.migrate()
