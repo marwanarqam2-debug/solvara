@@ -27,6 +27,7 @@ from __future__ import annotations
 import contextvars
 import json
 import logging
+import logging.handlers
 import os
 import re
 import secrets
@@ -146,18 +147,74 @@ def _configured_level() -> int:
     return level if isinstance(level, int) else logging.INFO
 
 
+def _env_int(name: str, default: int) -> int:
+    """Positive int from the environment, else ``default``.
+
+    Same rule as the log level: a typo in observability config
+    degrades to the default, it never fails the command.
+    """
+    try:
+        value = int(os.environ.get(name, ""))
+    except ValueError:
+        return default
+    return value if value > 0 else default
+
+
+def _sync_file_handler(logger: logging.Logger) -> None:
+    """Reconcile the optional rotating file handler with the env.
+
+    ``SOLVARA_LOG_FILE`` adds a size-rotated JSON log file beside
+    the stderr stream (``SOLVARA_LOG_MAX_BYTES``, default 5 MiB;
+    ``SOLVARA_LOG_BACKUPS``, default 3) for cron wrappers that would
+    rather tail a file than capture stderr. The handler is tagged
+    with its path so a changed/removed setting replaces it instead
+    of stacking; an unopenable path is ignored — stderr logging
+    still works and the command is never failed by its log file.
+    """
+    wanted = os.environ.get("SOLVARA_LOG_FILE", "").strip()
+    tagged = [
+        handler
+        for handler in logger.handlers
+        if getattr(handler, "_solvara_log_file", None) is not None
+    ]
+    for handler in tagged:
+        if getattr(handler, "_solvara_log_file", None) != wanted:
+            logger.removeHandler(handler)
+            handler.close()
+    if not wanted or any(
+        getattr(handler, "_solvara_log_file", None) == wanted for handler in logger.handlers
+    ):
+        return
+    try:
+        file_handler = logging.handlers.RotatingFileHandler(
+            wanted,
+            maxBytes=_env_int("SOLVARA_LOG_MAX_BYTES", 5 * 1024 * 1024),
+            backupCount=_env_int("SOLVARA_LOG_BACKUPS", 3),
+            encoding="utf-8",
+        )
+    except OSError:
+        return
+    file_handler.setFormatter(JsonFormatter())
+    file_handler._solvara_log_file = wanted  # type: ignore[attr-defined]
+    logger.addHandler(file_handler)
+
+
 def configure_logging() -> bool:
     """Install the JSON handler when requested; return whether active.
 
     Idempotent: repeated calls (tests, embedded use) do not stack
     handlers. The handler writes to stderr so stdout stays reserved
-    for command output.
+    for command output; ``SOLVARA_LOG_FILE`` additionally mirrors
+    records to a rotating file.
     """
     if not logging_enabled():
         return False
     logger = logging.getLogger(LOGGER_NAME)
     existing = [
-        handler for handler in logger.handlers if isinstance(handler.formatter, JsonFormatter)
+        handler
+        for handler in logger.handlers
+        if isinstance(handler.formatter, JsonFormatter)
+        and getattr(handler, "_solvara_log_file", None) is None
     ]
     if existing:
         # Rebind to the current stderr: embedders and test capture
@@ -173,6 +230,7 @@ def configure_logging() -> bool:
         handler = logging.StreamHandler(sys.stderr)
         handler.setFormatter(JsonFormatter())
         logger.addHandler(handler)
+    _sync_file_handler(logger)
     logger.setLevel(_configured_level())
     logger.propagate = False
     return True
