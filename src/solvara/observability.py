@@ -131,6 +131,12 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(payload, sort_keys=True, default=str)
 
 
+def now_iso() -> str:
+    """Current UTC instant in the log/database timestamp format."""
+    moment = datetime.now(tz=timezone.utc)
+    return moment.strftime("%Y-%m-%dT%H:%M:%S.") + f"{moment.microsecond // 1000:03d}Z"
+
+
 def logging_enabled() -> bool:
     return os.environ.get("SOLVARA_LOG") == "json"
 
