@@ -96,6 +96,7 @@ from solvara import (
 )
 from solvara.access import authorize
 from solvara.cli_mutating import ADMIN_ONLY, MUTATING
+from solvara.error_reports import write_error_report
 from solvara.errors import SolvaraError
 from solvara.observability import (
     configure_logging,
@@ -209,6 +210,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="correlation id for structured logs and error payloads"
         " (or SOLVARA_REQUEST_ID; minted per invocation when omitted)",
     )
+    parser.add_argument(
+        "--error-report-dir",
+        default="",
+        help="directory for structured error reports"
+        " (or SOLVARA_ERROR_REPORT_DIR; default <db>.errors beside the database)",
+    )
     parser.add_argument("--version", action="version", version=f"solvara {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
     for register in REGISTRARS:
@@ -254,6 +261,46 @@ def command_path(args: argparse.Namespace) -> str:
     return f"{args.command} {action}" if action else str(args.command)
 
 
+def _fail(
+    args: argparse.Namespace,
+    started: float,
+    *,
+    code: str,
+    message: str,
+    status: int,
+    request_id: str = "",
+    exc: BaseException | None = None,
+) -> int:
+    """Close a failed command: lifecycle log, error report, payload.
+
+    One funnel for typed errors, database errors, refused request
+    ids and unexpected crashes, so every failure is logged and
+    tracked the same way. The report write is best-effort; when it
+    lands, its path joins the payload as ``error_report``.
+    """
+    actor = str(args.actor or "")
+    report = write_error_report(
+        command=command_path(args),
+        actor=actor,
+        request_id=request_id,
+        error_code=code,
+        message=message,
+        exit_status=status,
+        started=started,
+        db_path=Path(args.db),
+        explicit_dir=str(getattr(args, "error_report_dir", "") or ""),
+        exc=exc,
+    )
+    log_command(command_path(args), actor, status, started, error_code=code)
+    payload: dict[str, str] = {"error": code, "message": message}
+    if request_id:
+        payload["request_id"] = request_id
+    if report is not None:
+        payload["error_report"] = str(report)
+    emit_error(payload, as_json=bool(args.json))
+    return status
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _cached_parser().parse_args(argv)
     handler: Handler = args.handler
@@ -265,11 +312,7 @@ def main(argv: list[str] | None = None) -> int:
         # A supplied id that cannot be logged verbatim is unusable
         # input (exit 2); minting a substitute would silently break
         # the caller's correlation, so refuse before opening the db.
-        log_command(
-            command_path(args), str(args.actor or ""), 2, started, error_code="bad_request_id"
-        )
-        emit_error({"error": "bad_request_id", "message": str(exc)}, as_json=bool(args.json))
-        return 2
+        return _fail(args, started, code="bad_request_id", message=str(exc), status=2)
     token = set_request_id(request_id)
     try:
         return _run(args, handler, started, request_id)
@@ -294,28 +337,40 @@ def _run(args: argparse.Namespace, handler: Handler, started: float, request_id:
             )
             payload, lines, status = handler(args, store)
     except SolvaraError as exc:
-        log_command(
-            command_path(args),
-            str(args.actor or ""),
-            exc.exit_status,
+        return _fail(
+            args,
             started,
-            error_code=exc.code,
+            code=exc.code,
+            message=exc.message,
+            status=exc.exit_status,
+            request_id=request_id,
+            exc=exc,
         )
-        emit_error({**exc.payload(), "request_id": request_id}, as_json=bool(args.json))
-        return exc.exit_status
     except sqlite3.Error as exc:
-        log_command(
-            command_path(args),
-            str(args.actor or ""),
-            2,
+        return _fail(
+            args,
             started,
-            error_code="database_error",
+            code="database_error",
+            message=str(exc),
+            status=2,
+            request_id=request_id,
+            exc=exc,
         )
-        emit_error(
-            {"error": "database_error", "message": str(exc), "request_id": request_id},
-            as_json=bool(args.json),
+    except Exception as exc:  # noqa: BLE001 - crash tracking boundary
+        # An unexpected exception is a bug, not an answer: track it
+        # as a crash report with frames, answer with the stable
+        # internal_error code and exit 2 instead of a raw traceback
+        # a wrapper cannot parse. KeyboardInterrupt/SystemExit are
+        # BaseExceptions and still propagate untouched.
+        return _fail(
+            args,
+            started,
+            code="internal_error",
+            message=f"unexpected {type(exc).__name__}: {exc}",
+            status=2,
+            request_id=request_id,
+            exc=exc,
         )
-        return 2
     log_command(command_path(args), str(args.actor or ""), status, started)
     emit(payload, lines, as_json=bool(args.json))
     return status
