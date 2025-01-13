@@ -11,6 +11,15 @@ Keep a Changelog; versions follow semantic versioning.
   priority with per-site/asset rollups and estimated cost
   exposure, exiting 1 on work older than ``--max-age-days``.
 
+## [1.52.0] - 2023-12-25
+
+### Added
+
+- ``safety trend``: incident trend with overdue-action ageing.
+- ``lease obligations``: land/lease expiry, renewal and
+  arrears obligations.
+- ``grid queue``: grid connection queue ageing and capacity.
+
 ## [1.51.0] - 2023-12-25
 
 ### Added
