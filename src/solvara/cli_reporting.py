@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from solvara import access, ops_health, reconciliation, reporting, transfer
+from solvara.observability import log_event
 from solvara.cli_common import (
     CODE_ARG,
     FROM_ARG,
@@ -147,11 +148,23 @@ def _verify(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str],
 
 def _health(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     result = ops_health.health(store)
+    # Correlated with the command lifecycle records, so a wrapper
+    # alerting on the log stream sees which checks failed without
+    # re-running health or parsing the payload it may not capture.
+    log_event(
+        "health_checked",
+        health_status=result["status"],
+        failed_checks=result["failed_checks"],
+        warnings=result["warnings"],
+        disk_free_bp=result["disk_free_bp"],
+        error_report_count=result["error_report_count"],
+    )
     lines = [
         f"status {result['status']} schema {result['schema_version']}"
         f" integrity {result['integrity']}"
         f" tables {result['table_count']} rows {result['total_rows']}"
         f" bytes {result['database_bytes']}"
+        f" disk_free {result['disk_free_bp'] / 100:.1f}%"
     ]
     # Passing checks are noise in text mode; warnings and failures
     # are the reason a human ran the command, so they get a line

@@ -18,9 +18,13 @@ commands, not here.
 
 from __future__ import annotations
 
+import shutil
+import sqlite3
 from datetime import timedelta
+from pathlib import Path
 
 from solvara import __version__
+from solvara.error_reports import REPORT_PREFIX, report_dir
 from solvara.render import Payload
 from solvara.schema import SCHEMA_VERSION
 from solvara.store import Store
@@ -36,6 +40,16 @@ FREELIST_WARN_BP = 2500
 # choice for the operations database, so they warn rather than pass.
 _DURABLE_JOURNALS = ("delete", "truncate", "persist", "wal")
 
+# Free-disk headroom on the database volume, in basis points of the
+# volume: under 10% free is worth planning around, under 2% the next
+# mutation or backup may simply not fit, so that fails the check.
+DISK_WARN_FREE_BP = 1000
+DISK_FAIL_FREE_BP = 200
+
+# A WAL larger than the database itself (or 64 MiB outright) means
+# checkpoints are not keeping up — usually a long-lived reader.
+WAL_WARN_BYTES = 64 * 1024 * 1024
+
 
 def _pragma(store: Store, name: str) -> object:
     row = store.fetch_one(f"PRAGMA {name}")
@@ -44,6 +58,44 @@ def _pragma(store: Store, name: str) -> object:
 
 def _check(name: str, status: str, detail: str) -> Payload:
     return {"name": name, "status": status, "detail": detail}
+
+
+def _file_bytes(path: Path) -> int:
+    """Size of ``path`` in bytes, 0 when absent/unreadable."""
+    try:
+        return path.stat().st_size
+    except OSError:
+        return 0
+
+
+def _disk_facts(db_path: Path) -> tuple[int, int, int, int]:
+    """(total, used, free, free_bp) for the database's volume.
+
+    Falls back to zeros when the volume cannot be stat'ed (exotic
+    path, permissions): health must still answer the database
+    questions even when the disk question has no answer, and zeros
+    read as "unknown" rather than a fabricated pass/fail — the
+    check built on them says so explicitly.
+    """
+    anchor = db_path.parent if str(db_path.parent) else Path(".")
+    try:
+        usage = shutil.disk_usage(anchor)
+    except OSError:
+        return 0, 0, 0, 0
+    free_bp = usage.free * 10000 // usage.total if usage.total else 0
+    return usage.total, usage.used, usage.free, free_bp
+
+
+def _error_report_facts(db_path: Path) -> tuple[int, str | None]:
+    """(count, newest report name) among tracked error reports."""
+    try:
+        reports = sorted(
+            (p for p in report_dir(db_path).glob(REPORT_PREFIX + "*.json") if p.is_file()),
+            key=lambda p: p.stat().st_mtime,
+        )
+    except OSError:
+        return 0, None
+    return len(reports), (reports[-1].name if reports else None)
 
 
 def health(store: Store) -> Payload:
@@ -66,6 +118,34 @@ def health(store: Store) -> Payload:
     last_audit_at = last_audit["at"] if last_audit else None
     counts = {name: store.count_rows(name) for name in store.table_names()}
     freelist_bp = freelist * 10000 // page_count if page_count else 0
+    database_bytes = page_count * page_size
+    file_bytes = _file_bytes(store.path)
+    wal_bytes = _file_bytes(store.path.with_name(store.path.name + "-wal"))
+    journal_bytes = _file_bytes(store.path.with_name(store.path.name + "-journal"))
+    disk_total, disk_used, disk_free, disk_free_bp = _disk_facts(store.path)
+    fk_enforced = int(str(_pragma(store, "foreign_keys") or 0))
+    synchronous = int(str(_pragma(store, "synchronous") or 0))
+    busy_timeout_ms = int(str(_pragma(store, "busy_timeout") or 0))
+    encoding = str(_pragma(store, "encoding"))
+    object_counts = {
+        str(row["type"]): int(row["n"])
+        for row in store.fetch_all(
+            "SELECT type, COUNT(*) AS n FROM sqlite_master"
+            " WHERE name NOT LIKE 'sqlite_%' GROUP BY type"
+        )
+    }
+    error_report_count, last_error_report = _error_report_facts(store.path)
+    if disk_total == 0:
+        disk_status, disk_detail = "warn", "disk usage unavailable for the database volume"
+    elif disk_free_bp < DISK_FAIL_FREE_BP:
+        disk_status = "fail"
+        disk_detail = f"only {disk_free_bp / 100:.1f}% of the database volume free"
+    elif disk_free_bp < DISK_WARN_FREE_BP:
+        disk_status = "warn"
+        disk_detail = f"{disk_free_bp / 100:.1f}% of the database volume free"
+    else:
+        disk_status = "pass"
+        disk_detail = f"{disk_free_bp / 100:.1f}% of the database volume free"
 
     checks = [
         _check(
@@ -106,6 +186,40 @@ def health(store: Store) -> Payload:
             if last_audit_at
             else "no audit entries yet; no mutation has been recorded",
         ),
+        _check("disk_space", disk_status, disk_detail),
+        _check(
+            "database_file",
+            "fail" if file_bytes == 0 else "warn" if file_bytes != database_bytes else "pass",
+            f"database file {file_bytes} bytes, pages account for {database_bytes}"
+            + ("" if file_bytes == database_bytes else " (WAL/journal may hold the rest)"),
+        ),
+        _check(
+            "wal",
+            "warn" if wal_bytes > max(database_bytes, WAL_WARN_BYTES) else "pass",
+            f"write-ahead log {wal_bytes} bytes"
+            + (
+                "; checkpoints are not keeping up"
+                if wal_bytes > max(database_bytes, WAL_WARN_BYTES)
+                else ""
+            ),
+        ),
+        _check(
+            "fk_enforcement",
+            "pass" if fk_enforced else "fail",
+            "foreign-key enforcement on" if fk_enforced else "foreign-key enforcement OFF",
+        ),
+        _check(
+            "synchronous",
+            "pass" if synchronous else "warn",
+            f"synchronous={synchronous}"
+            + ("" if synchronous else " trades crash safety for speed"),
+        ),
+        _check(
+            "error_reports",
+            "pass",
+            f"{error_report_count} tracked error reports"
+            + (f", newest {last_error_report}" if last_error_report else ""),
+        ),
     ]
     failed = [str(c["name"]) for c in checks if c["status"] == "fail"]
     warnings = [str(c["name"]) for c in checks if c["status"] == "warn"]
@@ -118,7 +232,24 @@ def health(store: Store) -> Payload:
         "integrity": integrity,
         "foreign_key_violations": fk_violations,
         "journal_mode": journal_mode,
-        "database_bytes": page_count * page_size,
+        "database_bytes": database_bytes,
+        "database_file_bytes": file_bytes,
+        "wal_bytes": wal_bytes,
+        "journal_bytes": journal_bytes,
+        "disk_total_bytes": disk_total,
+        "disk_used_bytes": disk_used,
+        "disk_free_bytes": disk_free,
+        "disk_free_bp": disk_free_bp,
+        "sqlite_version": sqlite3.sqlite_version,
+        "encoding": encoding,
+        "foreign_keys_enforced": bool(fk_enforced),
+        "synchronous": synchronous,
+        "busy_timeout_ms": busy_timeout_ms,
+        "index_count": object_counts.get("index", 0),
+        "trigger_count": object_counts.get("trigger", 0),
+        "view_count": object_counts.get("view", 0),
+        "error_report_count": error_report_count,
+        "last_error_report": last_error_report,
         "page_count": page_count,
         "page_size": page_size,
         "freelist_pages": freelist,
