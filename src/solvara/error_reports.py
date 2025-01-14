@@ -111,15 +111,20 @@ def build_report(
     return report
 
 
-def _prune(directory: Path, keep: int) -> None:
-    """Drop all but the newest ``keep`` reports in ``directory``."""
+def list_reports(directory: Path) -> list[Path]:
+    """Tracked reports in ``directory``, oldest first (``[]`` if none)."""
     try:
-        reports = sorted(
+        return sorted(
             (p for p in directory.glob(REPORT_PREFIX + "*.json") if p.is_file()),
             key=lambda p: p.stat().st_mtime,
         )
     except OSError:
-        return
+        return []
+
+
+def _prune(directory: Path, keep: int) -> None:
+    """Drop all but the newest ``keep`` reports in ``directory``."""
+    reports = list_reports(directory)
     for stale in reports[: max(0, len(reports) - keep)]:
         try:
             stale.unlink()

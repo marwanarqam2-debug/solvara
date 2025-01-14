@@ -24,7 +24,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from solvara import __version__
-from solvara.error_reports import REPORT_PREFIX, report_dir
+from solvara.error_reports import list_reports, report_dir
 from solvara.render import Payload
 from solvara.schema import SCHEMA_VERSION
 from solvara.store import Store
@@ -88,13 +88,7 @@ def _disk_facts(db_path: Path) -> tuple[int, int, int, int]:
 
 def _error_report_facts(db_path: Path) -> tuple[int, str | None]:
     """(count, newest report name) among tracked error reports."""
-    try:
-        reports = sorted(
-            (p for p in report_dir(db_path).glob(REPORT_PREFIX + "*.json") if p.is_file()),
-            key=lambda p: p.stat().st_mtime,
-        )
-    except OSError:
-        return 0, None
+    reports = list_reports(report_dir(db_path))
     return len(reports), (reports[-1].name if reports else None)
 
 
