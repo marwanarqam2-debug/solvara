@@ -102,7 +102,8 @@ $ solvara --db fleet.db status
 ```
 
 `health` runs named checks (integrity, foreign keys, schema,
-journal mode, freelist, audit trail) and exits `1` when
+journal mode, freelist, audit trail, disk headroom, database file,
+WAL, pragma state, tracked error reports) and exits `1` when
 degraded, so a cron wrapper can alert on it; `health --strict`
 also fails on warnings. `metrics` is the daily glance —
 operating capacity, open faults and work, overdue billing,
@@ -113,8 +114,10 @@ the actor responsible for each.
 For wrapper scripts, add `--json` anywhere before the command
 for machine-readable output, `--request-id` to correlate the
 invocation with your scheduler's run id, and
-`SOLVARA_LOG=json` for one structured log line per command on
-stderr. See [observability](observability.md).
+`SOLVARA_LOG=json` for structured lifecycle log records per
+command on stderr. Failures write a tracked error report beside
+the database, named in the error payload. See
+[observability](observability.md).
 
 ## 5. Sell synthetic inertia from a grid-forming unit
 
