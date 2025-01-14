@@ -22,8 +22,12 @@ def test_json_logging_records_success_and_error(
     err = out + err_text
     records = [json.loads(line) for line in err.splitlines() if line.startswith("{")]
     assert records, err
-    success = [r for r in records if r["command"] == "site list"]
-    failure = [r for r in records if r["command"] == "site show"]
+    success = [
+        r for r in records if r.get("command") == "site list" and r["event"] == "command"
+    ]
+    failure = [
+        r for r in records if r.get("command") == "site show" and r["event"] == "command"
+    ]
     assert success and success[-1]["status"] == 0
     assert success[-1]["actor"] == "ops.lead"
     assert success[-1]["duration_ms"] >= 0
@@ -87,7 +91,9 @@ def test_request_id_correlates_log_and_error_payload(
     assert "error [site_not_found]" in text
     assert "(request_id cron-42)" in text
     records = [json.loads(line) for line in text.splitlines() if line.startswith("{")]
-    failure = [r for r in records if r["command"] == "site show"][-1]
+    failure = [
+        r for r in records if r.get("command") == "site show" and r["event"] == "command"
+    ][-1]
     assert failure["request_id"] == "cron-42"
     assert failure["level"] == "warning"
     assert failure["ts"].endswith("Z")
@@ -165,6 +171,12 @@ def test_health_checks_and_warnings(seeded: Runner) -> None:
         "journal_mode",
         "freelist",
         "audit_trail",
+        "disk_space",
+        "database_file",
+        "wal",
+        "fk_enforcement",
+        "synchronous",
+        "error_reports",
     }
     assert all(c["status"] == "pass" for c in checks.values())
     assert health["failed_checks"] == []
