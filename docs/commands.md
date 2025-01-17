@@ -184,6 +184,59 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   reports it as the worst decliner and exits `1` at the default
   threshold; `--max-decline-bp-per-month 100` passes exactly.
 
+## Inverter efficiency
+
+- `inverter efficiency --from DATE --to DATE [--site SITE]
+  [--min-efficiency-bp N] [--clip-threshold-bp N] [--worst N]` —
+  read-only DC/AC efficiency report. No DC/AC meter kind is
+  stored, so DC input is the generation-meter energy of the
+  solar arrays wired directly under each inverter
+  (`string_of`/`combiner_of` topology links, link-valid intervals
+  only) and AC output is the generation-meter energy of the
+  inverter asset itself. Intervals attribute by end reading,
+  `(from, to]`, so a reading on the `--to` date closes the
+  window. Efficiency is `ac_output_wh * 10000 / dc_input_wh`
+  basis points half-up and unclamped — above 100% is flagged as
+  a metering/topology inconsistency, never trimmed — with
+  losses, DC/AC rated ratio and AC capacity factor beside it.
+  An inverter is judged only when both sides are metered, DC
+  input is positive and neither side is partial: no estimated
+  or reset-spanning interval, none spanning in from before the
+  window, no coverage gap on any contributing asset, no input
+  array shared with another inverter, and the wiring links
+  cover the whole window. Partial or unmetered inverters are
+  listed as insufficient with their reasons and warn at `0`;
+  planned/decommissioned inverters are excluded and named.
+  Exits `1` only when a judged inverter's exact efficiency
+  fraction is below `--min-efficiency-bp` (default `9500`;
+  exactly at the threshold passes). Per-site and fleet rollups
+  report metered totals beside clean totals over judged
+  inverters only, mean/median/worst judged efficiency, and
+  export capture (`export_wh / ac_output_wh`) with import
+  energy as context — capture is not pure efficiency, since
+  self-consumption, battery charging and non-inverter
+  generation move it. Clipping loss is not observable (no DC
+  potential or irradiance series is stored, and clipped energy
+  never reaches the input meter), so the report states
+  exposure instead: clean output windows averaging at or above
+  `--clip-threshold-bp` (default `9900`) of rated AC power are
+  clipping-suspect, and clean DC energy above the AC nameplate
+  capacity of its window is an upper bound on what could have
+  been clipped, never a claimed loss (`clipping_loss_wh` is
+  `null`). Rated power and status are the current snapshot;
+  an unknown `--site` is an error, not an empty report.
+
+  Example: a 120 kW array wired under a 100 kW inverter,
+  metered over January 2026 at 10000 kWh DC in and 9400 kWh AC
+  out with 9000 kWh exported, has efficiency `9400` bp, losses
+  600 kWh, DC/AC ratio `12000` bp and export capture `9574`
+  bp, so
+  `solvara --db fleet.db inverter efficiency --from 2026-01-01 --to 2026-02-01`
+  exits `1` at the default threshold;
+  `--min-efficiency-bp 9400` passes exactly. A clean one-hour
+  window at 120 kWh DC and 100 kWh AC is clipping-suspect with
+  20 kWh of DC above AC capacity.
+
 ## Battery dispatch
 
 - `battery plan CODE --asset BATTERY --direction charge|discharge --starts-at TIMESTAMP --ends-at TIMESTAMP --power-kw KW --initial-soc-percent PCT [--efficiency-percent PCT] [--min-soc-percent PCT] [--max-soc-percent PCT] [--soc-reset --note TEXT]`
