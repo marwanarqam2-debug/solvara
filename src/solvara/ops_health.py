@@ -368,6 +368,9 @@ def metrics(store: Store) -> Payload:
         ),
         "schema_version": store.schema_version(),
         "database_bytes": page_count * page_size,
+        "wal_bytes": _file_bytes(store.path.with_name(store.path.name + "-wal")),
+        "disk_free_bp": _disk_facts(store.path)[3],
+        "error_report_count": _error_report_facts(store.path)[0],
         "table_count": len(counts),
         "total_rows": sum(counts.values()),
     }

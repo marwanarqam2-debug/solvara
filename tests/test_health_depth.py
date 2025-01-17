@@ -154,6 +154,20 @@ def test_health_text_line_shows_disk(seeded: Runner) -> None:
     assert "disk_free" in text and "%" in text
 
 
+def test_metrics_carry_observability_counters(seeded: Runner) -> None:
+    assert seeded("site", "show", "NOPE-01")[0] == 1
+    status, payload, _ = seeded("metrics")
+    assert status == 0
+    metrics = payload["metrics"]  # type: ignore[index]
+    assert metrics["error_report_count"] == 1
+    assert 0 < metrics["disk_free_bp"] <= 10000
+    assert metrics["wal_bytes"] == 0
+    status, _, text = seeded("metrics", "--prometheus", as_json=False)
+    assert status == 0
+    assert "solvara_error_report_count 1" in text
+    assert "solvara_disk_free_bp" in text
+
+
 def test_disk_facts_helper(tmp_path: Path) -> None:
     total, used, free, free_bp = ops_health._disk_facts(tmp_path / "x.db")
     usage = shutil.disk_usage(tmp_path)
