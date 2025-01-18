@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -153,6 +154,9 @@ def _health(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str],
     # re-running health or parsing the payload it may not capture.
     log_event(
         "health_checked",
+        # Degraded/warning health is exactly what a log-stream alert
+        # keys on, so it must not hide at info level.
+        level=logging.WARNING if result["status"] != "ok" or result["warnings"] else logging.INFO,
         health_status=result["status"],
         failed_checks=result["failed_checks"],
         warnings=result["warnings"],
