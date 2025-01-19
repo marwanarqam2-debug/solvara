@@ -4630,6 +4630,34 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
 - `soilmeasure loss-report [--site SITE] [--station CODE]
   [--from DATE] [--to DATE]` — verified loss by station with
   trigger exceedances; exits `1` while any exceedance stands.
+- `solar soiling --from DATE --to DATE [--site SITE]` —
+  read-only panel-soiling report joining verified paired-reference
+  measurements to completed/settled cleaning campaigns, per active
+  or suspended station (draft/retired excluded; suspended never
+  overdue). The ratio is soiled over clean-reference yield — a
+  performance proxy relative to a clean reference, not the
+  irradiance-normalised site performance ratio. Each station row
+  carries the ratio/loss trend since its last applicable cleaning
+  (points in the window strictly after that cleaning; direction,
+  change and exact milli-bp-per-day rate), the latest verified
+  loss against the station's own trigger, and cleaning overdue:
+  latest loss at/above trigger with no applicable cleaning since,
+  dated from the start of the trailing exceedance episode with
+  days overdue as of `--to`. A campaign applies when it is at the
+  station's site, is not linked to a different station, and does
+  not name a different array than the station watches; a
+  measurement on the cleaning day itself is excluded from trend,
+  exceedance and recovery points (before/after is unrecorded).
+  Recovery judges the latest applicable cleaning completed in the
+  window: last verified point before it against first after it,
+  recovered ratio in bp and measured recovered yield at reference
+  scale (ratio gain applied to the post-cleaning clean yield),
+  reported beside — never added to — the campaign's claimed
+  recovered energy; `recovery_status` names a missing pre/post
+  point or no cleaning in the window. Totals and a by-site rollup
+  reconcile with the station rows; campaign totals count each
+  completed/settled campaign at a reported site once. Exits `1`
+  while any station is overdue for cleaning.
 - `cleanrobot add CODE --site SITE --kind
   dry_brush|wet_wash|hybrid|tractor_mounted --coverage-ha-day HA
   --water-tank-l L --energy-per-ha-kwh KWH` — dry-brush robots
