@@ -356,7 +356,7 @@ def _run(args: argparse.Namespace, handler: Handler, started: float, request_id:
             request_id=request_id,
             exc=exc,
         )
-    except Exception as exc:  # noqa: BLE001 - crash tracking boundary
+    except Exception as exc:  # crash-tracking boundary, see below
         # An unexpected exception is a bug, not an answer: track it
         # as a crash report with frames, answer with the stable
         # internal_error code and exit 2 instead of a raw traceback

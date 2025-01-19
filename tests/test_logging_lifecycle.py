@@ -69,7 +69,7 @@ def test_log_event_carries_command_id(
 def test_formatter_survives_unserialisable_fields_and_exceptions() -> None:
     formatter = observability.JsonFormatter()
     record = logging.LogRecord("solvara", logging.ERROR, __file__, 1, "boom", (), None)
-    record.fields = {"path": Path("/tmp/x.db")}  # type: ignore[attr-defined]
+    record.fields = {"path": Path("fleet.db")}  # type: ignore[attr-defined]
     try:
         raise ValueError("kaput")
     except ValueError:
@@ -77,7 +77,7 @@ def test_formatter_survives_unserialisable_fields_and_exceptions() -> None:
 
         record.exc_info = sys.exc_info()
     payload = json.loads(formatter.format(record))
-    assert payload["path"] == "/tmp/x.db"
+    assert payload["path"] == "fleet.db"
     assert payload["exception"] == "ValueError"
     assert payload["exception_message"] == "kaput"
 

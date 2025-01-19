@@ -53,9 +53,7 @@ def test_report_dir_override_flag_and_env(
     seeded: Runner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     flagged = tmp_path / "flagged"
-    status, payload, _ = seeded(
-        "--error-report-dir", str(flagged), "site", "show", "NOPE-01"
-    )
+    status, payload, _ = seeded("--error-report-dir", str(flagged), "site", "show", "NOPE-01")
     assert status == 1
     assert Path(payload["error_report"]).parent == flagged  # type: ignore[index,arg-type]
     from_env = tmp_path / "from-env"
@@ -64,9 +62,7 @@ def test_report_dir_override_flag_and_env(
     assert status == 1
     assert Path(payload["error_report"]).parent == from_env  # type: ignore[index,arg-type]
     # The flag still wins over the environment.
-    status, payload, _ = seeded(
-        "--error-report-dir", str(flagged), "site", "show", "NOPE-01"
-    )
+    status, payload, _ = seeded("--error-report-dir", str(flagged), "site", "show", "NOPE-01")
     assert Path(payload["error_report"]).parent == flagged  # type: ignore[index,arg-type]
 
 

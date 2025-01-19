@@ -68,18 +68,14 @@ def test_health_counts_tracked_error_reports(seeded: Runner) -> None:
 def test_health_disk_pressure_warns_then_fails(
     seeded: Runner, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(
-        ops_health.shutil, "disk_usage", lambda path: Usage(10000, 9500, 500)
-    )
+    monkeypatch.setattr(ops_health.shutil, "disk_usage", lambda path: Usage(10000, 9500, 500))
     health = _health(seeded)  # 5% free: warn, still exit 0
     assert health["disk_free_bp"] == 500
     assert _checks(health)["disk_space"]["status"] == "warn"
     assert "disk_space" in health["warnings"]  # type: ignore[operator]
     status, payload, _ = seeded("health", "--strict")
     assert status == 1  # strict promotes the disk warning
-    monkeypatch.setattr(
-        ops_health.shutil, "disk_usage", lambda path: Usage(10000, 9950, 50)
-    )
+    monkeypatch.setattr(ops_health.shutil, "disk_usage", lambda path: Usage(10000, 9950, 50))
     status, payload, _ = seeded("health")  # 0.5% free: fail
     assert status == 1
     health = payload["health"]  # type: ignore[index]
@@ -119,9 +115,7 @@ def test_health_missing_database_file_fails(
     seeded: Runner, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     real = ops_health._file_bytes
-    monkeypatch.setattr(
-        ops_health, "_file_bytes", lambda p: 0 if p.suffix == ".db" else real(p)
-    )
+    monkeypatch.setattr(ops_health, "_file_bytes", lambda p: 0 if p.suffix == ".db" else real(p))
     status, payload, _ = seeded("health")
     assert status == 1
     health = payload["health"]  # type: ignore[index]

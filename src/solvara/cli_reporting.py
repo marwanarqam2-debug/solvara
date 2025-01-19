@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any
 
 from solvara import access, ops_health, reconciliation, reporting, transfer
-from solvara.observability import log_event
 from solvara.cli_common import (
     CODE_ARG,
     FROM_ARG,
@@ -27,6 +26,7 @@ from solvara.cli_common import (
     window_report_handler,
 )
 from solvara.cli_fields import report_lines
+from solvara.observability import log_event
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 from solvara.validate import require_actor

@@ -20,6 +20,7 @@ cannot be written must never mask or replace the original error.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -126,10 +127,9 @@ def _prune(directory: Path, keep: int) -> None:
     """Drop all but the newest ``keep`` reports in ``directory``."""
     reports = list_reports(directory)
     for stale in reports[: max(0, len(reports) - keep)]:
-        try:
+        # A report we cannot prune is not worth failing over.
+        with contextlib.suppress(OSError):
             stale.unlink()
-        except OSError:
-            pass  # a report we cannot prune is not worth failing over
 
 
 def write_error_report(
