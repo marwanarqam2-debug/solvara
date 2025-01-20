@@ -1,48 +1,109 @@
 # Observability
 
-Solvara is a local CLI, so observability means three things an
-operator or a wrapper script can rely on: structured command logs,
-a health check that actually checks, and operational counters.
+Solvara is a local CLI, so observability means four things an
+operator or a wrapper script can rely on: structured command logs
+across the whole command lifecycle, a health check that actually
+checks, tracked error reports, and operational counters.
 
 ## Structured command logs
 
-Set `SOLVARA_LOG=json` to emit one JSON object per command to stderr:
+Set `SOLVARA_LOG=json` to emit JSON log records to stderr. Every
+command emits a lifecycle pair sharing one `command_id` (the same
+correlation value as `--request-id` / `SOLVARA_REQUEST_ID`, minted
+per invocation when nobody supplies one):
 
 ```console
 $ SOLVARA_LOG=json solvara --db fleet.db site list
-{"actor": "", "command": "site list", "duration_ms": 3.1, "event": "command", "level": "info", "logger": "solvara", "status": 0}
+{"actor": "", "command": "site list", "command_id": "c99ec94aadb80d99", "event": "command_started", "level": "info", "logger": "solvara", "phase": "started", "request_id": "c99ec94aadb80d99", "ts": "2026-12-24T21:54:51.863Z"}
+{"actor": "", "command": "site list", "command_id": "c99ec94aadb80d99", "duration_ms": 3.1, "event": "command", "level": "info", "logger": "solvara", "outcome": "success", "phase": "finished", "request_id": "c99ec94aadb80d99", "status": 0, "ts": "2026-12-24T21:54:51.866Z"}
 ```
 
-Every command is recorded, including failures: an error record
-carries the stable error `code` (for example `site_not_found`) and
-the exit status. Fields:
+A `command_started` with no matching finish is a process that died
+mid-command (kill, OOM, power) — indistinguishable from "never ran"
+in a finish-only log. Every finish is recorded, including failures:
+an error record carries the stable error `code` (for example
+`site_not_found`) and the exit status. Fields:
 
 - `command` — command path, e.g. `battery plan`
+- `command_id` / `request_id` — the invocation's correlation id
 - `actor` — the `--actor` value, empty for anonymous reads
+- `phase` — `started` on the opening record, `finished` on the close
+- `outcome` — `success` (0), `negative` (1) or `error` (2)
 - `status` — the process exit code (`0` answered, `1` negative or
   partial, `2` unusable input or environment)
 - `duration_ms` — wall time inside the command
 - `error` — present only on error records
 
-Logs go to stderr so stdout stays pipeable. With `--json`, the
+Events inside a command ride the same stream under the same
+`command_id`: `schema_migrated` (from/to versions, after the commit),
+`health_checked` (status, failed checks, warnings, disk headroom,
+tracked-report count) and `error_report_written` (error code and
+report file name). `SOLVARA_LOG_LEVEL` raises/lowers severity
+filtering; an unrecognised value falls back to `info` rather than
+failing the command being observed.
+
+Logs go to stderr so stdout stays pipeable. `SOLVARA_LOG_FILE=path`
+additionally mirrors records to a size-rotated JSON log file
+(`SOLVARA_LOG_MAX_BYTES`, default 5 MiB; `SOLVARA_LOG_BACKUPS`,
+default 3) for wrappers that would rather tail a file; an
+unopenable log file is ignored, never fatal. With `--json`, the
 payload is on stdout for success and the error object is on stderr;
 log lines are single-line JSON, distinguishable from the pretty
 printed error object by parsing line by line.
 
+## Error reports
+
+Every command that ends in a typed error — and every unexpected
+crash — writes one structured JSON report and names it in the error
+payload as `error_report` (text mode appends `[report PATH]`):
+
+```console
+$ solvara --db fleet.db --json site show NOPE-01
+{
+  "error": "site_not_found",
+  "error_report": "fleet.db.errors/solvara-error-20261224T215452.404Z-131fcdde269269ba.json",
+  "message": "site not found: NOPE-01",
+  "request_id": "c99ec94aadb80d99"
+}
+```
+
+A report carries the timestamp, command, actor, `command_id`, stable
+error code, message, exit status, duration, Solvara/schema versions,
+the database basename (never the operator's directory layout), and
+Python/platform. Unexpected exceptions are answered with the stable
+`internal_error` code and exit `2` instead of a raw traceback, and
+their report (`"kind": "crash"`) includes the traceback frames;
+typed refusals carry no frames — their code and message are the
+whole story.
+
+Reports live in `<db>.errors/` beside the database; override with
+`--error-report-dir` or `SOLVARA_ERROR_REPORT_DIR`, disable with
+`SOLVARA_ERROR_REPORTS=off`. Only the newest reports are kept
+(`SOLVARA_ERROR_REPORT_KEEP`, default 50), writes are atomic at
+0600, and a report that cannot be written never masks the original
+error.
+
 ## Health
 
-`solvara --db fleet.db health` reports:
+`solvara --db fleet.db health` reports named checks (`pass`, `warn`
+or `fail`, each with a detail) plus the facts behind them:
 
-- SQLite `integrity_check` result
-- foreign-key violation count
+- SQLite `integrity_check` result and foreign-key violation count
 - schema version versus the version this build expects
-- journal mode and database size in bytes
-- timestamp of the most recent audit entry
-- row counts per table
+- journal mode, page/freelist accounting, database size in bytes
+- database file size versus page accounting, WAL and journal sizes
+- free disk headroom on the database volume (`disk_free_bp`; warns
+  under 10% free, fails under 2%)
+- foreign-key enforcement, `synchronous`, busy timeout, encoding,
+  SQLite version, index/trigger/view counts
+- timestamp of the most recent audit entry, row counts per table
+- tracked error-report count and the newest report's name
 
-Status is `ok` only when integrity passes, there are no foreign-key
-violations, and the schema matches; otherwise the command reports
-`degraded` and exits `1`, so a cron wrapper can alert on it.
+Status is `ok` only when no check fails; otherwise the command
+reports `degraded` and exits `1`, so a cron wrapper can alert on it.
+Warnings (freelist bloat, empty audit trail, non-durable journal,
+disk pressure, an oversized WAL, `synchronous=OFF`) do not change
+the exit status unless `--strict` promotes them to `1`.
 
 ## Metrics
 

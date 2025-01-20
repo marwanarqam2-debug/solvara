@@ -2,7 +2,7 @@
 
 Global options come before the command: `--db PATH` (or `SOLVARA_DB`),
 `--actor NAME` (or `SOLVARA_ACTOR`, required for mutations), `--json`,
-`--version`.
+`--request-id ID`, `--error-report-dir PATH`, `--version`.
 
 Exit codes: `0` answered, `1` negative or partial answer, `2` unusable
 input or environment. Errors carry a stable `error` code in JSON mode.
@@ -4518,7 +4518,10 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   and rolls it back.
 - `backup PATH` — SQLite backup file (0600).
 - `restore PATH --to TARGET [--force]` — integrity- and schema-checked.
-- `health` — integrity, schema, row counts; exit `1` when degraded.
+- `health [--strict]` — named checks (integrity, foreign keys,
+  schema, journal, freelist, audit trail, disk headroom, database
+  file, WAL, pragma state, tracked error reports) plus row counts;
+  exit `1` when degraded, or on warnings too with `--strict`.
 - `metrics` — operating sites/assets, rated watts, open faults/work,
   active permits, readings, finalized settlements, audit entries.
 - `user add CODE --name NAME --role admin|operator|viewer` — the first
@@ -4527,8 +4530,12 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
 - `user list`, `user status CODE active|disabled` — the last active
   admin cannot be disabled.
 
-Set `SOLVARA_LOG=json` for one structured JSON log line per command on
-stderr (command, actor, status, duration).
+Set `SOLVARA_LOG=json` for structured JSON lifecycle records per
+command on stderr (`command_started` + finished `command` sharing a
+`command_id`, with outcome, status and duration); failures also
+write a tracked error report beside the database (`<db>.errors/`,
+named as `error_report` in the error payload). See
+[observability](observability.md).
 
 ## Corporate renewable PPA procurement
 

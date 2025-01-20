@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +26,7 @@ from solvara.cli_common import (
     window_report_handler,
 )
 from solvara.cli_fields import report_lines
+from solvara.observability import log_event
 from solvara.render import Payload, kv, table
 from solvara.store import Store
 from solvara.validate import require_actor
@@ -147,11 +149,26 @@ def _verify(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str],
 
 def _health(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     result = ops_health.health(store)
+    # Correlated with the command lifecycle records, so a wrapper
+    # alerting on the log stream sees which checks failed without
+    # re-running health or parsing the payload it may not capture.
+    log_event(
+        "health_checked",
+        # Degraded/warning health is exactly what a log-stream alert
+        # keys on, so it must not hide at info level.
+        level=logging.WARNING if result["status"] != "ok" or result["warnings"] else logging.INFO,
+        health_status=result["status"],
+        failed_checks=result["failed_checks"],
+        warnings=result["warnings"],
+        disk_free_bp=result["disk_free_bp"],
+        error_report_count=result["error_report_count"],
+    )
     lines = [
         f"status {result['status']} schema {result['schema_version']}"
         f" integrity {result['integrity']}"
         f" tables {result['table_count']} rows {result['total_rows']}"
         f" bytes {result['database_bytes']}"
+        f" disk_free {result['disk_free_bp'] / 100:.1f}%"
     ]
     # Passing checks are noise in text mode; warnings and failures
     # are the reason a human ran the command, so they get a line

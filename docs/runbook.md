@@ -5,13 +5,16 @@
 - `solvara --db fleet.db status` — schema and row counts.
 - `solvara --db fleet.db site list --status operating` — live sites.
 - `solvara --db fleet.db audit --limit 20` — most recent mutations.
-- `solvara --db fleet.db health` — integrity, foreign keys, schema;
-  exits 1 when degraded, so wrappers can alert on it.
+- `solvara --db fleet.db health` — integrity, foreign keys, schema,
+  disk headroom, WAL, pragma state; exits 1 when degraded, so
+  wrappers can alert on it (`--strict` also fails on warnings).
 - `solvara --db fleet.db metrics` — open faults/outages/work, active
   permits, overdue billing, scheduled dispatch.
 - `solvara --db fleet.db billing overdue` — invoiced periods past due.
-- `SOLVARA_LOG=json` on any command emits one structured JSON log
-  line to stderr; see [observability](observability.md).
+- `SOLVARA_LOG=json` on any command emits structured JSON lifecycle
+  records (`command_started` + finished `command`, one
+  `command_id`) to stderr; `SOLVARA_LOG_FILE` mirrors them to a
+  rotating file. See [observability](observability.md).
 
 ## Backup
 
@@ -29,6 +32,9 @@ the tool is refused rather than downgraded.
 
 - A command exits `1` with a stable error code in `--json` output;
   the code, not the message, is the contract scripts should match.
+  The payload's `error_report` path (default `<db>.errors/`) holds
+  the structured report to attach to the ticket; an unexpected
+  crash answers `internal_error` and its report carries the frames.
 - Partial answers (estimated readings, unknown battery state of
   charge, partial settlements or billing coverage) exit `1` and say
   so; they are never silently rounded into clean success.

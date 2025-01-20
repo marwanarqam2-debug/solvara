@@ -27,6 +27,8 @@ def emit_error(payload: Payload, *, as_json: bool) -> None:
             # human reading terminal output can find the invocation
             # in a merged log stream without re-running with --json.
             line += f" (request_id {payload['request_id']})"
+        if payload.get("error_report"):
+            line += f" [report {payload['error_report']}]"
         sys.stderr.write(line + "\n")
 
 

@@ -72,6 +72,29 @@ Keep a Changelog; versions follow semantic versioning.
   or overdue programs, stale in-transit waste, or verified
   failing surveys. Schema-version test asserts now pin v66.
 
+## [0.76.0] - 2023-12-24
+
+### Added
+
+- Genuine observability wiring (no schema change; schema stays
+  v66): structured JSON logging across the whole command lifecycle
+  (`command_started` + finished `command` records sharing a
+  `command_id`, with outcome, duration and stable error code;
+  correlated `schema_migrated`, `health_checked` and
+  `error_report_written` events; optional rotating
+  `SOLVARA_LOG_FILE`); health depth (disk headroom on the database
+  volume, database-file/WAL/journal sizes, foreign-key enforcement,
+  `synchronous`, busy timeout, encoding, SQLite version,
+  index/trigger/view counts, tracked error-report count); and
+  structured error tracking — every typed error and unexpected
+  crash writes an atomic 0600 JSON report beside the database
+  (`<db>.errors/`, `--error-report-dir` /
+  `SOLVARA_ERROR_REPORT_DIR`, retention-capped, disable with
+  `SOLVARA_ERROR_REPORTS=off`), named as `error_report` in the
+  error payload, with crashes answered as `internal_error` and
+  their frames kept in the report. Metrics gain disk/WAL/
+  error-report counters (Prometheus-exported like the rest).
+
 ## [0.68.0] - 2023-12-24
 
 ### Added

@@ -17,6 +17,7 @@ from typing import Any
 
 from solvara import sqlident
 from solvara.errors import EnvironmentError_, ValidationError
+from solvara.observability import log_event
 from solvara.schema import MIGRATIONS, SCHEMA_VERSION
 from solvara.timeutil import now_stamp
 from solvara.validate import require_actor
@@ -96,6 +97,9 @@ class Store:
                 for statement in statements:
                     self.conn.execute(statement)
                 self.conn.execute(sqlident.user_version_sql(version))
+        # After the commit: a migration that rolled back must not
+        # leave a log record claiming the schema moved.
+        log_event("schema_migrated", from_version=current, to_version=SCHEMA_VERSION)
         return SCHEMA_VERSION
 
     def schema_version(self) -> int:
