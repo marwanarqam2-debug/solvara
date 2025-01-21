@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from solvara import cli_fields as _cf
-from solvara import soiling, soiling_reports
+from solvara import panel_soiling_rollup, soiling, soiling_reports
 from solvara.cli_common import Columns, SubParsers, command_group
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
@@ -233,9 +233,56 @@ def _measurement_group(sub: SubParsers) -> None:
     )
 
 
+_solar_lines = _cf.report_lines(
+    "{station_count} stations {from}..{to}; {overdue_count} overdue for "
+    "cleaning, {worsening_count} worsening since last cleaning, "
+    "{measured_recovery_count} measured recoveries",
+    (
+        "stations",
+        [
+            "station",
+            "site",
+            "status",
+            "latest_loss_bp",
+            "latest_ratio_bp",
+            "days_since_cleaning",
+            "trend_loss_change_bp",
+            "trend_direction",
+            "overdue",
+            "days_overdue",
+            "recovered_ratio_bp",
+        ],
+    ),
+)
+
+
+def _solar_group(sub: SubParsers) -> None:
+    command_group(
+        sub,
+        "solar",
+        "solar panel soiling and cleaning reports",
+        (
+            lines_report_command(
+                "soiling",
+                "ratio trend since last cleaning, overdue cleaning, recovery",
+                "solar_soiling",
+                panel_soiling_rollup.solar_soiling_report,
+                (
+                    _F("--from", dest="from_on", kw="from_on", **REQ),
+                    _F("--to", dest="to_on", kw="to_on", **REQ),
+                    _cf.SITE_FILTER_FIELD,
+                ),
+                _solar_lines,
+                negative="has_overdue",
+            ),
+        ),
+    )
+
+
 def register(sub: SubParsers) -> None:
     from solvara import cli_soiling_ops
 
+    _solar_group(sub)
     _station_group(sub)
     _measurement_group(sub)
     cli_soiling_ops.register(sub)
