@@ -405,6 +405,10 @@ TABLE_ORDER = (
     "decom_waste_manifests",
     "decom_bonds",
     "decom_surveys",
+    "dlr_lines",
+    "dlr_sensors",
+    "dlr_assessments",
+    "dlr_bookings",
     "users",
     "audit_log",
 )
