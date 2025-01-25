@@ -11,6 +11,15 @@ Keep a Changelog; versions follow semantic versioning.
   priority with per-site/asset rollups and estimated cost
   exposure, exiting 1 on work older than ``--max-age-days``.
 
+## [1.53.0] - 2023-12-25
+
+### Added
+
+- ``inverter efficiency``: inverter efficiency and clipping
+  loss reporting.
+- ``solar soiling``: panel soiling trend and cleaning
+  overdue reporting.
+
 ## [1.52.0] - 2023-12-25
 
 ### Added
