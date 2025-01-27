@@ -613,6 +613,32 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
   — ratio, site weather completeness and forecast baseline in one
   answer; exits `1` when any part is partial or below the minimum
   performance ratio.
+- `turbine performance --from DATE --to DATE [--site SITE] [--min-peer-ratio-percent PCT] [--min-peers N] [--worst-bands N]`
+  — read-only per-turbine performance over whole UTC days, both
+  dates inclusive, deepening `weather impact` (site-days) and
+  `performance wind-curve` (one turbine against a declared curve) by
+  judging each wind turbine against the other turbines in scope that
+  saw the same wind. Generation sums each turbine's own
+  generation-meter intervals wholly inside the day (an interval
+  ending at midnight closes that day); spanning intervals are counted
+  and partial, never prorated. Site wind pools non-suspect
+  wind-bearing observations from active met-mast/anemometer/combined
+  stations (suspect excluded and counted, estimated included and
+  partial); completeness is measured against the declared sample
+  intervals. A turbine-day is assessable only when metering covers
+  at least 95% of the day with no estimated/reset intervals and the
+  wind record is at least 95% complete with no suspect or estimated
+  samples; unmetered turbines are partial, never silently zero.
+  Assessable days fall into the fixed wind-speed bands (`<3`, `3-6`,
+  `6-9`, `9-12`, `12-25`, `>=25` m/s) with capacity factor per
+  turbine per band, a fleet band rollup and per-site and per-turbine
+  rollups. Peer comparison is leave-one-out within the band: a
+  turbine-band below `--min-peer-ratio-percent` (default 80) of the
+  median band capacity factor of at least `--min-peers` (default 3)
+  peer turbines is an underperformer, with expected generation and
+  shortfall in Wh against that peer median and the worst judged
+  turbine-bands ranked. Exits `1` when partial or any turbine-band
+  underperforms its peers.
 
 ## Forecasts
 

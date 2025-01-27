@@ -121,6 +121,7 @@ from solvara import (
     cli_tlag,
     cli_topology,
     cli_training,
+    cli_turbine,
     cli_v2gagg,
     cli_vpp,
     cli_warranty_env,
@@ -250,4 +251,5 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_bswap.register,
     cli_ptan.register,
     cli_nh3.register,
+    cli_turbine.register,
 )
