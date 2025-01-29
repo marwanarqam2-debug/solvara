@@ -12,10 +12,10 @@ outlives the works program that created the obligation.
 from __future__ import annotations
 
 from solvara import decom_programs as programs
-from solvara import entity, errors, validate
+from solvara import entity, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import require_bp, require_threshold_bp
 
 SURVEY_KINDS = (
@@ -126,43 +126,34 @@ def add_survey(
         )
 
 
+_SURVEY_DECISION = entity.DatedDecision(
+    anchor_column="surveyed_on",
+    audit_action="decomsurvey.status",
+    before_code="decom_verified_before_survey",
+    by_column="verified_by",
+    date_label="verified_on",
+    decisive="verified",
+    entity="decom_survey",
+    label="restoration survey",
+    message="restoration survey {code} was recorded by {actor};"
+    " a second person must verify it",
+    on_column="verified_on",
+    table="decom_surveys",
+    transitions=SURVEY_TRANSITIONS,
+)
+
+
 def set_survey_status(
     store: Store, actor: str, code: str, status: str, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, SURVEY_STATUSES, "status")
-    verified_on = day_or_today(on, "on") if target == "verified" else None
-    if on is not None and target != "verified":
-        parse_day(on, "on")
-    with store.transaction():
-        row: Row = survey_row(store, code)
-
-        def guard() -> None:
-            if target == "verified":
-                entity.require_second_person(
-                    row["created_by"],
-                    actor,
-                    "the person who recorded the survey cannot verify it",
-                )
-                if str(verified_on) < str(row["surveyed_on"]):
-                    raise errors.ValidationError(
-                        "verification date precedes surveyed_on",
-                        code="decom_verified_before_survey",
-                    )
-
-        extra: dict[str, object] = {}
-        if target == "verified":
-            extra = {"verified_by": actor, "verified_on": verified_on}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="decom_surveys",
-            label="restoration survey",
-            row=row,
-            target=target,
-            transitions=SURVEY_TRANSITIONS,
-            audit_action="decomsurvey.status",
-            entity="decom_survey",
-            guard=guard,
-            extra=extra,
-        )
-        return get_survey(store, code)
+    return entity.second_person_dated_status(
+        store,
+        actor,
+        lookup=survey_row,
+        get_one=get_survey,
+        code=code,
+        target=target,
+        on=on,
+        decision=_SURVEY_DECISION,
+    )

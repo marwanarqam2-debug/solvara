@@ -18,7 +18,7 @@ from solvara import dlr_lines as lines
 from solvara import entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import half_up_div, ratio_bp
 
 ASSESSMENT_STATUSES = ("recorded", "verified", "void")
@@ -215,46 +215,37 @@ def add_assessment(
         )
 
 
+_ASSESSMENT_DECISION = entity.DatedDecision(
+    anchor_column="assessed_on",
+    audit_action="dlrassess.status",
+    before_code="dlr_verified_before_assessment",
+    by_column="verified_by",
+    date_label="verified_on",
+    decisive="verified",
+    entity="dlr_assessment",
+    label="rating assessment",
+    message="rating assessment {code} was recorded by {actor};"
+    " a second person must verify it",
+    on_column="verified_on",
+    table="dlr_assessments",
+    transitions=ASSESSMENT_TRANSITIONS,
+)
+
+
 def set_assessment_status(
     store: Store, actor: str, code: str, status: str, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, ASSESSMENT_STATUSES, "status")
-    verified_on = day_or_today(on, "on") if target == "verified" else None
-    if on is not None and target != "verified":
-        parse_day(on, "on")
-    with store.transaction():
-        row: Row = assessment_row(store, code)
-
-        def guard() -> None:
-            if target == "verified":
-                entity.require_second_person(
-                    row["created_by"],
-                    actor,
-                    "the person who recorded the assessment cannot verify it",
-                )
-                if str(verified_on) < str(row["assessed_on"]):
-                    raise errors.ValidationError(
-                        "verification date precedes assessed_on",
-                        code="dlr_verified_before_assessment",
-                    )
-
-        extra: dict[str, object] = {}
-        if target == "verified":
-            extra = {"verified_by": actor, "verified_on": verified_on}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="dlr_assessments",
-            label="rating assessment",
-            row=row,
-            target=target,
-            transitions=ASSESSMENT_TRANSITIONS,
-            audit_action="dlrassess.status",
-            entity="dlr_assessment",
-            guard=guard,
-            extra=extra,
-        )
-        return get_assessment(store, code)
+    return entity.second_person_dated_status(
+        store,
+        actor,
+        lookup=assessment_row,
+        get_one=get_assessment,
+        code=code,
+        target=target,
+        on=on,
+        decision=_ASSESSMENT_DECISION,
+    )
 
 
 def verified_ceiling_w(store: Store, line: Row) -> tuple[int, str | None]:
