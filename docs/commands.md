@@ -314,6 +314,39 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   battery); no due plan is unknown and warns at `0`. An unknown
   `--site` is an error, not an empty report.
 
+- `battery arbitrage --from DATE --to DATE [--site CODE]` — read-only
+  arbitrage-value report over the inclusive date window (a plan
+  counts in the window its scheduled start falls in and is priced
+  over its whole window; status is the current snapshot). Where
+  `battery health` estimates SoH and `battery adherence` compares
+  planned against inferred actual stored energy, this asks what the
+  dispatch was worth: a completed charge plan buys its planned grid
+  energy at the site import tariff and a completed discharge plan
+  sells it at the export tariff (no metered dispatch energy is
+  stored, so this is tariff value of the dispatch, not a settlement
+  figure). Each plan window is cut at tariff-validity boundaries
+  and priced at fixed power, exact watt-seconds × micro-cents/kWh
+  summed unrounded and rounded half-up to whole cents once per
+  plan, so battery/site/fleet cents are sums of plan cents. A
+  segment no tariff covers, or overlapping tariffs cover, is
+  unpriced energy counted and named, never valued at a guessed
+  rate. Per battery (plan-less batteries included), per site (empty
+  sites included) and by direction: charge/discharge grid and
+  stored Wh, charge cost, discharge revenue, net and margin,
+  average charge/discharge prices, spread and breakeven discharge
+  price, round-trip efficiency (window discharge grid Wh over
+  charge grid Wh, null unless both directions completed — a true
+  cycle efficiency only near zero net stored Wh, so inventory
+  build/draw is flagged beside it), equivalent cycles (discharged
+  stored Wh over nameplate, as in `battery soc`) and net cents per
+  cycle. Scheduled plans are priced as a separate pipeline and
+  never enter the realised net; cancelled plans are counted, not
+  priced. Exits `1` when a battery's fully priced completed net is
+  negative (exactly zero passes, and the fleet aggregate cannot
+  dilute a losing battery); unpriced completed energy makes the
+  net unknown and warns at `0`, as does no completed plan. An
+  unknown `--site` is an error, not an empty report.
+
 ## Meters and readings
 
 - `meter add CODE --site SITE --kind generation|export|import|charge|discharge [--asset ASSET] [--multiplier N] [--installed-on DATE]`
