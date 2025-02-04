@@ -3686,6 +3686,28 @@ critical 7 days, high 30, medium 90, low 180, none 365.
 - `charge ledger [--site SITE] [--charger CODE] [--vehicle CODE]
   [--from DATE] [--to DATE]` — chronological session ledger export
   with energy and money totals.
+- `charge session-quality --from DATE --to DATE [--site SITE]
+  [--max-failure-percent PCT] [--idle-allowance-minutes N]` —
+  read-only session outcome quality for sessions starting in the
+  inclusive window: attempts (completed + interrupted + cancelled;
+  active sessions counted separately, never in a rate), success,
+  interruption, cancellation and failure (interrupted + cancelled)
+  rates in bp, delivered/exported/net energy with mean, median,
+  min and max delivered Wh per counted session, mean/median
+  plugged duration and mean power, zero/low-energy (<1 kWh gross)
+  and short (<15 min) counted sessions, mean SoC gain and end SoC,
+  and idle-after-charge per charger and per site (chargers/sites
+  ranked worst failure rate first). There is no plug-out timestamp
+  distinct from the session end, so idle-after-charge is an
+  estimate: plugged seconds of a completed session beyond the time
+  its net energy needed at the weaker of charger, connector and
+  vehicle ratings — an upper bound on true idle dwell (taper counts
+  towards it), with total/mean/max seconds, idle share of completed
+  plugged time, and sessions idling beyond `--idle-allowance-minutes`
+  (default 15). Exits `1` while the overall failure rate is
+  strictly above `--max-failure-percent` (default 10); an unknown
+  `--site`, a reversed window or an out-of-range threshold is an
+  error, and an empty window reports null rates and exits `0`.
 - `v2g add CODE --vehicle CODE --charger CODE --starts-at TS
   --ends-at TS --committed-kw KW --price-usd-per-kwh USD` —
   bidirectional pair, commitment within the weaker discharge rating,

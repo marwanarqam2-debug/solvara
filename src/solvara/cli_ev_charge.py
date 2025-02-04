@@ -8,7 +8,7 @@ stay in ``cli_ev``, v2g and depot energy in ``cli_ev_v2g``.
 from __future__ import annotations
 
 from solvara import cli_fields as _cf
-from solvara import ev_charging, ev_reports
+from solvara import ev_charging, ev_reports, ev_session_quality
 from solvara.cli_common import Columns, SubParsers, command_group
 from solvara.cli_fields import FieldSpec
 
@@ -51,6 +51,42 @@ _summary_lines = _cf.report_lines(
         ["charger", "sessions", "energy_delivered_wh", "energy_exported_wh", "cost_cents"],
     ),
     ("periods", ["period", "sessions", "energy_delivered_wh", "cost_milli_cents"]),
+)
+
+
+_quality_lines = _cf.report_lines(
+    "{attempts} attempts {from}..{to}: {completed_sessions} completed, "
+    "{interrupted_sessions} interrupted, {cancelled_sessions} cancelled; "
+    "failure {failure_rate_bp} bp, mean delivered {mean_delivered_wh} Wh, "
+    "idle-after-charge {idle_after_charge_seconds} s",
+    (
+        "chargers",
+        [
+            "charger",
+            "site",
+            "attempts",
+            "success_rate_bp",
+            "interruption_rate_bp",
+            "failure_rate_bp",
+            "mean_delivered_wh",
+            "median_delivered_wh",
+            "idle_after_charge_seconds",
+            "idle_sessions",
+        ],
+    ),
+    (
+        "sites",
+        [
+            "site",
+            "charger_count",
+            "attempts",
+            "success_rate_bp",
+            "failure_rate_bp",
+            "mean_delivered_wh",
+            "idle_after_charge_seconds",
+            "idle_share_bp",
+        ],
+    ),
 )
 
 
@@ -171,6 +207,27 @@ def register_charge(sub: SubParsers) -> None:
                 ev_reports.charging_summary,
                 (_cf.SITE_FILTER_FIELD, _CHARGER_FILTER, _VEHICLE_FILTER, *FROM_TO_FIELDS),
                 _summary_lines,
+            ),
+            lines_report_command(
+                "session-quality",
+                "session success/interruption, energy per session and "
+                "idle-after-charge per charger/site; exit 1 above the "
+                "failure-rate threshold",
+                "session_quality",
+                ev_session_quality.session_quality,
+                (
+                    _F("--from", dest="from_on", kw="from_on", **REQ),
+                    _F("--to", dest="to_on", kw="to_on", **REQ),
+                    _cf.SITE_FILTER_FIELD,
+                    _F(
+                        "--max-failure-percent",
+                        kw="max_failure_bp",
+                        conv=_cf.opt(percent("max_failure"), 1_000),
+                    ),
+                    _F("--idle-allowance-minutes", type=int, default=15),
+                ),
+                _quality_lines,
+                negative="attention",
             ),
             lines_report_command(
                 "ledger",
