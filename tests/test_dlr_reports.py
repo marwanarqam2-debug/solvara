@@ -23,7 +23,7 @@ def test_report_healthy_then_stale(seeded: Runner) -> None:
     verified_assessment(seeded)  # cool weather: ceiling 252 MW
     book(seeded)  # 150 MW, 2027-02-01..2027-03-01
     ok(seeded, "dlrbook status BKG-01 confirmed --on 2027-02-01", actor="grid.lead")
-    status, report = _report(seeded, "2027-02-10")
+    status, report = _report(seeded, "2027-02-05")
     assert status == 0 and report["has_dlr_concern"] is False
     row = report["lines"][0]
     assert row["ceiling_w"] == 252_000_000 and row["uplift_bp"] == 2600
@@ -36,7 +36,7 @@ def test_report_healthy_then_stale(seeded: Runner) -> None:
     assert report["lines"][0]["stale_assessment"] is True
     # Text rendering carries the headline; site filter is checked.
     status, _payload, text = seeded(
-        "dlrline", "report", "--as-of", "2027-02-10", as_json=False
+        "dlrline", "report", "--as-of", "2027-02-05", as_json=False
     )
     assert status == 0 and "transmission lines" in text
     assert err(seeded, "dlrline report --site NOPE-01") == "site_not_found"
@@ -45,7 +45,7 @@ def test_report_healthy_then_stale(seeded: Runner) -> None:
 def test_report_derated_and_uninstrumented(seeded: Runner) -> None:
     active_line(seeded)
     # No sensor, no assessment: ceiling is static, line is a concern.
-    status, report = _report(seeded, "2027-02-10")
+    status, report = _report(seeded, "2027-02-05")
     assert status == 1
     row = report["lines"][0]
     assert row["ceiling_w"] == 200_000_000 and row["dynamic_rating_w"] is None

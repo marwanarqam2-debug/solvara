@@ -3785,8 +3785,9 @@ LATEST_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (ends_on > starts_on),
                 CHECK ((confirmed_by IS NULL)
                        = (confirmed_on IS NULL)),
-                CHECK ((status IN ('confirmed','completed'))
-                       = (confirmed_by IS NOT NULL)),
+                CHECK (status NOT IN ('confirmed','completed')
+                       OR confirmed_by IS NOT NULL),
+                CHECK (status <> 'draft' OR confirmed_by IS NULL),
                 CHECK (confirmed_on IS NULL
                        OR confirmed_on >= starts_on)
             )
