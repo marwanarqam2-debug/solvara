@@ -520,6 +520,56 @@ restoration to a declared target use, and survey proof.
 - `decomsurvey status CODE recorded|verified|void [--on DATE]` —
   verification is second-person and may not precede the survey.
 
+## Dynamic line rating / transmission capacity
+
+- `dlrline add CODE --site SITE --name NAME --from-node NODE
+  --to-node NODE --voltage-kv KV --conductor acsr|accc|htls|aaac|copper
+  --length-m M --static-rating-kw KW --emergency-rating-kw KW
+  --max-conductor-temp-c C [--commissioned-on DATE]` — registers a
+  transmission corridor and the envelope dynamic ratings move
+  inside; the emergency rating may not fall below the static one.
+- `dlrline list [--site SITE] [--status STATUS] [--conductor KIND]`,
+  `dlrline show CODE`.
+- `dlrline status CODE draft|active|suspended|retired` — activation
+  needs a commissioned date; retiring is refused while capacity
+  bookings are still confirmed.
+- `dlrline report [--site SITE] [--as-of DATE]` — per-line ceiling,
+  uplift against static, booked capacity and headroom; exits `1`
+  when an active line's verified rating is stale (over thirty
+  days), derated below static, over-booked, or uninstrumented.
+- `dlrsensor add CODE --line LINE --kind KIND --span-ref REF
+  --installed-on DATE --calibration-due-on DATE
+  --accuracy-percent PCT` — weather, conductor-temperature,
+  sag/tension, current, vibration or ice sensor on one span.
+- `dlrsensor list [--line LINE] [--status STATUS] [--kind KIND]`,
+  `dlrsensor show CODE`.
+- `dlrsensor status CODE planned|active|maintenance|retired` —
+  activation is refused once calibration has expired.
+- `dlrassess add CODE --line LINE --assessed-on DATE
+  --ambient-temp-c C --wind-speed-m-s V --solar-w-m2 W
+  --conductor-temp-c C` — the dynamic rating and limiting factor
+  derive from the measured weather (wind cooling lifts it, heat,
+  solar gain and an overheated conductor pull it down), clamped
+  between half the static rating and the emergency rating; the
+  line must be active.
+- `dlrassess list [--line LINE] [--status STATUS]
+  [--limiting-factor FACTOR]`, `dlrassess show CODE` — show derives
+  uplift against static and the conductor-overtemp flag.
+- `dlrassess status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person and may not precede the assessment;
+  only a verified assessment sets the booking ceiling.
+- `dlrbook add CODE --line LINE --counterparty NAME
+  --starts-on DATE --ends-on DATE --capacity-kw KW
+  --price-per-kw-usd USD` — capacity above the emergency rating is
+  refused at drafting.
+- `dlrbook list [--line LINE] [--status STATUS]`, `dlrbook show CODE`
+  — show derives the booking amount from capacity and price.
+- `dlrbook status CODE draft|confirmed|completed|cancelled
+  [--on DATE]` — confirmation is second-person, on or after the
+  window start, and overlapping confirmed bookings must fit inside
+  the latest verified dynamic rating (the static rating until one
+  is verified).
+
 ## Crew, certifications, shifts, spare parts
 
 - `crew add CODE --name NAME --role operator|electrician|technician|supervisor [--home-site SITE]`
