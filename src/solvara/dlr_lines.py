@@ -75,9 +75,7 @@ def require_line(store: Store, code: str, *, active: bool = False) -> Row:
             code="dlr_line_not_active",
         )
     if row["status"] == "retired":
-        raise errors.ConflictError(
-            f"transmission line {code} is retired", code="dlr_line_retired"
-        )
+        raise errors.ConflictError(f"transmission line {code} is retired", code="dlr_line_retired")
     return row
 
 
@@ -176,8 +174,7 @@ def set_line_status(store: Store, actor: str, code: str, status: str) -> Payload
             )
             if open_bookings is not None and int(open_bookings["n"]):
                 raise errors.ConflictError(
-                    f"transmission line {code} still has confirmed"
-                    " capacity bookings",
+                    f"transmission line {code} still has confirmed" " capacity bookings",
                     code="dlr_line_bookings_open",
                 )
 

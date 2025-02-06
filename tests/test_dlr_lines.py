@@ -60,21 +60,29 @@ def test_line_envelope_validation(seeded: Runner) -> None:
     assert line["max_conductor_temp_c"] == "100.0"
     # Emergency below static is not an envelope, it is a typo.
     assert (
-        err(seeded, LINE.format(code="LINE-02", site="SITE-01", static="200000",
-                                emergency="150000", commissioned=""))
+        err(
+            seeded,
+            LINE.format(
+                code="LINE-02", site="SITE-01", static="200000", emergency="150000", commissioned=""
+            ),
+        )
         == "dlr_emergency_below_static"
     )
     assert (
-        err(seeded, LINE.format(code="LINE-02", site="NOPE-01", static="1",
-                                emergency="2", commissioned=""))
+        err(
+            seeded,
+            LINE.format(code="LINE-02", site="NOPE-01", static="1", emergency="2", commissioned=""),
+        )
         == "site_not_found"
     )
     # Same node at both ends, out-of-range voltage and conductor temp.
-    same = LINE.format(code="LINE-02", site="SITE-01", static="1", emergency="2",
-                       commissioned="").replace("NodeB", "NodeA")
+    same = LINE.format(
+        code="LINE-02", site="SITE-01", static="1", emergency="2", commissioned=""
+    ).replace("NodeB", "NodeA")
     assert err(seeded, same) == "dlr_line_endpoints_invalid"
-    hot = LINE.format(code="LINE-02", site="SITE-01", static="1", emergency="2",
-                      commissioned="").replace("100.0", "300.0")
+    hot = LINE.format(
+        code="LINE-02", site="SITE-01", static="1", emergency="2", commissioned=""
+    ).replace("100.0", "300.0")
     assert err(seeded, hot) == "dlr_conductor_temp_out_of_range"
     listed = ok(seeded, "dlrline list --site SITE-01 --status draft")["dlr_lines"]
     assert [row["code"] for row in listed] == ["LINE-01"]
@@ -101,18 +109,14 @@ def test_sensor_calibration_gate(seeded: Runner) -> None:
     ok(seeded, "dlrsensor status SEN-01 active")
     # Calibration already expired: activation is refused.
     add_sensor(seeded, code="SEN-02", kind="sag_tension", due="2026-06-01")
-    assert err(seeded, "dlrsensor status SEN-02 active") == (
-        "dlr_sensor_calibration_expired"
-    )
+    assert err(seeded, "dlrsensor status SEN-02 active") == ("dlr_sensor_calibration_expired")
     # Calibration due before installation is a window error.
     assert (
-        err(seeded, SENSOR.format(code="SEN-03", line="LINE-01", kind="ice",
-                                  due="2025-01-01"))
+        err(seeded, SENSOR.format(code="SEN-03", line="LINE-01", kind="ice", due="2025-01-01"))
         == "dlr_calibration_window_invalid"
     )
     assert (
-        err(seeded, SENSOR.format(code="SEN-03", line="LINE-99", kind="ice",
-                                  due="2028-01-01"))
+        err(seeded, SENSOR.format(code="SEN-03", line="LINE-99", kind="ice", due="2028-01-01"))
         == "dlr_line_not_found"
     )
     listed = ok(seeded, "dlrsensor list --line LINE-01 --status active")["dlr_sensors"]

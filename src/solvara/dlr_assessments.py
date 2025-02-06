@@ -224,8 +224,7 @@ _ASSESSMENT_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="dlr_assessment",
     label="rating assessment",
-    message="rating assessment {code} was recorded by {actor};"
-    " a second person must verify it",
+    message="rating assessment {code} was recorded by {actor};" " a second person must verify it",
     on_column="verified_on",
     table="dlr_assessments",
     transitions=ASSESSMENT_TRANSITIONS,

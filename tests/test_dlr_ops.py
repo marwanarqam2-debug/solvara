@@ -27,9 +27,9 @@ def assess(run: Runner, code: str = "ASM-01", on: str = "2027-01-10", **weather:
 
 def verified_assessment(run: Runner, code: str = "ASM-01", **weather: str):
     assess(run, code=code, **weather)
-    return ok(
-        run, f"dlrassess status {code} verified --on 2027-01-11", actor="grid.lead"
-    )["dlr_assessment"]
+    return ok(run, f"dlrassess status {code} verified --on 2027-01-11", actor="grid.lead")[
+        "dlr_assessment"
+    ]
 
 
 def book(
@@ -54,32 +54,47 @@ def test_derive_rating_weather_cases() -> None:
     )
     # Cool and windy: +24% wind, +6% cold air, -4% solar = 126%.
     rating, limiting = derive_rating(
-        **base, ambient_temp_tenths=100, wind_speed_tenths=80,
-        solar_w_m2=200, conductor_temp_tenths=600,
+        **base,
+        ambient_temp_tenths=100,
+        wind_speed_tenths=80,
+        solar_w_m2=200,
+        conductor_temp_tenths=600,
     )
     assert (rating, limiting) == (252_000_000, "wind_cooling")
     # Hot, still and sunny: solar gain is the binding penalty.
     rating, limiting = derive_rating(
-        **base, ambient_temp_tenths=400, wind_speed_tenths=5,
-        solar_w_m2=1000, conductor_temp_tenths=900,
+        **base,
+        ambient_temp_tenths=400,
+        wind_speed_tenths=5,
+        solar_w_m2=1000,
+        conductor_temp_tenths=900,
     )
     assert (rating, limiting) == (139_000_000, "solar_heating")
     # Cold gale would exceed the emergency rating: capped there.
     rating, limiting = derive_rating(
-        **base, ambient_temp_tenths=0, wind_speed_tenths=150,
-        solar_w_m2=0, conductor_temp_tenths=500,
+        **base,
+        ambient_temp_tenths=0,
+        wind_speed_tenths=150,
+        solar_w_m2=0,
+        conductor_temp_tenths=500,
     )
     assert (rating, limiting) == (260_000_000, "emergency_cap")
     # Extreme heat with an overheated conductor floors at half static.
     rating, limiting = derive_rating(
-        **base, ambient_temp_tenths=600, wind_speed_tenths=0,
-        solar_w_m2=1500, conductor_temp_tenths=1300,
+        **base,
+        ambient_temp_tenths=600,
+        wind_speed_tenths=0,
+        solar_w_m2=1500,
+        conductor_temp_tenths=1300,
     )
     assert (rating, limiting) == (100_000_000, "static_floor")
     # Conductor past its limit derates even in mild weather.
     rating, limiting = derive_rating(
-        **base, ambient_temp_tenths=250, wind_speed_tenths=50,
-        solar_w_m2=0, conductor_temp_tenths=1100,
+        **base,
+        ambient_temp_tenths=250,
+        wind_speed_tenths=50,
+        solar_w_m2=0,
+        conductor_temp_tenths=1100,
     )
     assert (rating, limiting) == (210_000_000, "conductor_limit")
 
@@ -95,17 +110,18 @@ def test_assessment_lifecycle(seeded: Runner) -> None:
         "segregation_of_duties"
     )
     assert (
-        err(seeded, "dlrassess status ASM-01 verified --on 2027-01-01",
-            actor="grid.lead")
+        err(seeded, "dlrassess status ASM-01 verified --on 2027-01-01", actor="grid.lead")
         == "dlr_verified_before_assessment"
     )
-    verified = ok(
-        seeded, "dlrassess status ASM-01 verified --on 2027-01-11", actor="grid.lead"
-    )["dlr_assessment"]
+    verified = ok(seeded, "dlrassess status ASM-01 verified --on 2027-01-11", actor="grid.lead")[
+        "dlr_assessment"
+    ]
     assert verified["status"] == "verified" and verified["verified_by"] == "grid.lead"
     # Out-of-range weather and a suspended line are refused.
-    assert err(seeded, ASSESS.format(code="ASM-02", on="2027-01-12", **{**COOL,
-               "solar": "2000"})) == "dlr_assessment_out_of_range"
+    assert (
+        err(seeded, ASSESS.format(code="ASM-02", on="2027-01-12", **{**COOL, "solar": "2000"}))
+        == "dlr_assessment_out_of_range"
+    )
     ok(seeded, "dlrline status LINE-01 suspended")
     assert err(seeded, ASSESS.format(code="ASM-02", on="2027-01-12", **COOL)) == (
         "dlr_line_not_active"
@@ -119,36 +135,39 @@ def test_booking_ceiling_follows_verified_rating(seeded: Runner) -> None:
     first = book(seeded)
     assert first["amount_cents"] == 37_500_000  # 150000 kW at $2.50/kW
     # Drafting above the emergency rating is refused outright.
-    assert err(seeded, BOOK.format(code="BKG-09", party="TraderCo",
-               starts="2027-02-01", ends="2027-03-01", capacity="300000")) == (
-        "dlr_booking_above_emergency"
-    )
+    assert err(
+        seeded,
+        BOOK.format(
+            code="BKG-09",
+            party="TraderCo",
+            starts="2027-02-01",
+            ends="2027-03-01",
+            capacity="300000",
+        ),
+    ) == ("dlr_booking_above_emergency")
     # Confirmer must be a second person, on/after the window start.
     assert err(seeded, "dlrbook status BKG-01 confirmed --on 2027-02-01") == (
         "segregation_of_duties"
     )
     assert (
-        err(seeded, "dlrbook status BKG-01 confirmed --on 2027-01-15",
-            actor="grid.lead")
+        err(seeded, "dlrbook status BKG-01 confirmed --on 2027-01-15", actor="grid.lead")
         == "dlr_confirmed_before_start"
     )
     ok(seeded, "dlrbook status BKG-01 confirmed --on 2027-02-01", actor="grid.lead")
     # Overlapping 100 MW more would breach the 200 MW static ceiling.
     book(seeded, code="BKG-02", party="UtilityCo", capacity="100000")
     assert (
-        err(seeded, "dlrbook status BKG-02 confirmed --on 2027-02-01",
-            actor="grid.lead")
+        err(seeded, "dlrbook status BKG-02 confirmed --on 2027-02-01", actor="grid.lead")
         == "dlr_capacity_exceeded"
     )
     # A verified cool-weather rating lifts the ceiling to 252 MW.
     verified_assessment(seeded)
-    confirmed = ok(
-        seeded, "dlrbook status BKG-02 confirmed --on 2027-02-01", actor="grid.lead"
-    )["dlr_booking"]
+    confirmed = ok(seeded, "dlrbook status BKG-02 confirmed --on 2027-02-01", actor="grid.lead")[
+        "dlr_booking"
+    ]
     assert confirmed["status"] == "confirmed"
     # A non-overlapping window never competed for the same capacity.
-    book(seeded, code="BKG-03", starts="2027-04-01", ends="2027-05-01",
-         capacity="200000")
+    book(seeded, code="BKG-03", starts="2027-04-01", ends="2027-05-01", capacity="200000")
     ok(seeded, "dlrbook status BKG-03 confirmed --on 2027-04-01", actor="grid.lead")
     # Retiring the line waits for confirmed bookings to clear.
     assert err(seeded, "dlrline status LINE-01 retired") == "dlr_line_bookings_open"

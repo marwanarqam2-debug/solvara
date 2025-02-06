@@ -35,9 +35,7 @@ def test_report_healthy_then_stale(seeded: Runner) -> None:
     assert status == 1 and report["concern_count"] == 1
     assert report["lines"][0]["stale_assessment"] is True
     # Text rendering carries the headline; site filter is checked.
-    status, _payload, text = seeded(
-        "dlrline", "report", "--as-of", "2027-02-05", as_json=False
-    )
+    status, _payload, text = seeded("dlrline", "report", "--as-of", "2027-02-05", as_json=False)
     assert status == 0 and "transmission lines" in text
     assert err(seeded, "dlrline report --site NOPE-01") == "site_not_found"
 

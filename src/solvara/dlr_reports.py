@@ -65,8 +65,7 @@ def capacity_report(
         derated = dynamic_w is not None and int(dynamic_w) < static_w
         over_booked = booked_w > ceiling_w
         concern = bool(
-            active
-            and (stale or derated or over_booked or int(row["live_sensors"]) == 0)
+            active and (stale or derated or over_booked or int(row["live_sensors"]) == 0)
         )
         line_rows.append(
             {

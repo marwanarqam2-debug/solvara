@@ -125,8 +125,7 @@ def set_sensor_status(store: Store, actor: str, code: str, status: str) -> Paylo
     def guard(row: Row) -> None:
         if target == "active" and str(row["calibration_due_on"]) < today_iso():
             raise errors.ConflictError(
-                f"line sensor {code} calibration expired"
-                f" {row['calibration_due_on']}",
+                f"line sensor {code} calibration expired" f" {row['calibration_due_on']}",
                 code="dlr_sensor_calibration_expired",
             )
 
