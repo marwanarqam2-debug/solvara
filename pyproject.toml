@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "solvara"
-version = "0.75.0"
+version = "0.77.0"
 description = "Operations CLI for renewable-energy generation fleets"
 readme = "README.md"
 license = { text = "MIT" }
@@ -12,7 +12,8 @@ requires-python = ">=3.10"
 authors = [{ name = "Marwan Othman", email = "marwanarqam2@gmail.com" }]
 maintainers = [{ name = "Marwan Othman", email = "marwanarqam2@gmail.com" }]
 keywords = ["renewable-energy", "solar", "wind", "battery", "metering",
-  "decommissioning", "site-restoration", "cli", "sqlite"]
+  "decommissioning", "site-restoration", "dynamic-line-rating",
+  "transmission-capacity", "cli", "sqlite"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",

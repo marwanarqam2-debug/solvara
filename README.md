@@ -103,6 +103,13 @@ trail in the same transaction as the change.
   verified surveys — completion needs every asset decommissioned
   and a passing final survey, and the portfolio report exits `1`
   on drifting restoration.
+- Dynamic line rating for transmission corridors: lines declare a
+  static/emergency rating envelope, span sensors activate only with
+  calibration in date, weather assessments derive the dynamic
+  rating and its limiting factor (never typed), and capacity
+  bookings confirm second-person only inside the latest verified
+  rating — headroom reporting exits `1` on stale, derated,
+  over-booked or uninstrumented lines.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /
