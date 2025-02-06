@@ -5,6 +5,31 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.77.0] - 2023-12-24
+
+### Added
+
+- Dynamic line rating / transmission capacity operations (schema
+  v67): transmission lines per site with a static/emergency rating
+  envelope and conductor temperature limit, activation gated on a
+  commissioned date and retirement refused under confirmed
+  bookings; span sensors (weather, conductor temperature,
+  sag/tension, current, vibration, ice) that activate only while
+  calibration is in date; weather assessments deriving the dynamic
+  rating and limiting factor in integer basis points, clamped
+  between half the static rating and the emergency cap, verified
+  second-person; capacity bookings priced per kilowatt and
+  confirmed second-person only while overlapping confirmed capacity
+  fits inside the latest verified dynamic rating (static until one
+  is verified); and a capacity report exiting 1 on stale, derated,
+  over-booked or uninstrumented active lines. Schema-version test
+  asserts now pin v67.
+
+### Changed
+
+- Restoration survey verification now runs through the shared
+  second-person dated-decision helper, like rating assessments.
+
 ## [0.73.0] - 2023-12-24
 
 ### Added

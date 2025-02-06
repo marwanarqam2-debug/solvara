@@ -37,6 +37,7 @@ from solvara import (
     cli_decom,
     cli_decommissioning,
     cli_desal,
+    cli_dlr,
     cli_district_heat,
     cli_documents,
     cli_efuels,
@@ -193,6 +194,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_hybrid.register,
     cli_gridforming.register,
     cli_decom.register,
+    cli_dlr.register,
 )
 
 

@@ -842,3 +842,20 @@ passing final survey exists, so sign-off can never paper over a
 live plant. The portfolio report batches its aggregates in one
 scan and exits 1 on past-end, under-assured or overdue programs,
 stale in-transit waste, or verified failing surveys.
+Dynamic line rating (`dlr_lines.py`, `dlr_sensors.py`,
+`dlr_assessments.py`, `dlr_bookings.py`, `dlr_reports.py`, schema
+v67) treats corridor capacity as weather, not nameplate: a line
+declares its static and emergency ratings and conductor temperature
+limit, span sensors feed it only while calibration is in date, and
+each assessment derives the dynamic rating from measured ambient
+temperature, wind, solar gain and conductor temperature in integer
+basis points, clamped between half the static rating and the
+emergency cap, with the limiting factor named. Verification is
+second-person (through the shared dated-decision helper, which
+restoration surveys now use too), and only a verified assessment
+moves the ceiling that capacity bookings confirm against — so a
+cool windy day sells more corridor than the static rating allows,
+and a hot still day refuses bookings the nameplate would have
+accepted. The capacity report batches ceiling, uplift, booked
+capacity, headroom and live-sensor counts in one scan and exits 1
+on stale, derated, over-booked or uninstrumented active lines.
