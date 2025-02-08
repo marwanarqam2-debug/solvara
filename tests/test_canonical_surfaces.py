@@ -106,6 +106,9 @@ consolidation cannot silently fork again:
   ``grid queue``: 117 registrars, 552 groups, 2,553 leaves.
   Recaptured for ``inverter efficiency`` and ``solar
   soiling``: 118 registrars, 554 groups, 2,555 leaves.
+  Recaptured for ``turbine performance``, ``battery
+  arbitrage`` and ``ev session-quality``: 119 registrars, 555
+  groups, 2,558 leaves.
 """
 
 from __future__ import annotations
@@ -254,14 +257,14 @@ def test_every_command_group_registers_exactly_once() -> None:
     groups = _command_groups()
     # argparse would silently shadow a duplicate registration, so
     # compare against the registrar count and the known snapshot.
-    assert len(REGISTRARS) == 118
-    assert len(groups) == 554
+    assert len(REGISTRARS) == 119
+    assert len(groups) == 555
     leaves = 0
     for group in groups.values():
         for action in group._actions:
             if isinstance(action, argparse._SubParsersAction):
                 leaves += len(action.choices)
-    assert leaves == 2555
+    assert leaves == 2558
 
 
 @pytest.mark.parametrize(
