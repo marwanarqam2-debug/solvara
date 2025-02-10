@@ -11,6 +11,17 @@ Keep a Changelog; versions follow semantic versioning.
   priority with per-site/asset rollups and estimated cost
   exposure, exiting 1 on work older than ``--max-age-days``.
 
+## [1.54.0] - 2023-12-25
+
+### Added
+
+- ``turbine performance``: peer turbine performance by wind
+  band.
+- ``battery arbitrage``: charge-cost versus discharge-revenue
+  arbitrage value.
+- ``ev session-quality``: EV charging session success and
+  interruption quality.
+
 ## [1.53.0] - 2023-12-25
 
 ### Added
