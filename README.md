@@ -13,6 +13,30 @@ It is a single-file-database tool (SQLite) with no runtime dependencies,
 built for a small operations team that needs exact arithmetic and honest
 state machines rather than a spreadsheet.
 
+## Install and run
+
+Three supported ways in, all from this checkout:
+
+| Way | Command | State lives in |
+| --- | --- | --- |
+| Local (uv) | `make setup`, then `make run ARGS="--help"` | a SQLite file you name |
+| Docker Compose | `docker compose run --rm solvara --actor ops.lead init` | the `solvara-data` volume |
+| Devcontainer | open the folder in VS Code, "Reopen in Container" | the same `solvara-data` volume |
+
+The local path needs Python 3.10+ and
+[uv](https://docs.astral.sh/uv/); there are no runtime dependencies
+beyond the standard library. The Compose runtime service is
+read-only apart from its data volume, runs unprivileged, and its
+entrypoint already supplies `--db /data/solvara.db`, so arguments
+after the service name are plain solvara arguments. Set
+`SOLVARA_ACTOR` in your shell (or a local `.env`) and mutations
+need no `--actor` flag; `docker compose down` keeps the volume,
+`docker compose down -v` deletes the fleet database. Contributors
+get the same toolchain three ways -- `make setup` locally,
+`docker compose --profile dev run --rm dev make check` in the dev
+service, or the devcontainer -- see
+[Contributing](CONTRIBUTING.md).
+
 ## Quick start
 
 ```console
@@ -72,7 +96,6 @@ trail in the same transaction as the change.
   power plant aggregation with dispatch, market bids, baselines and
   settlements; performance reporting, JSON export/import,
   backup/restore, health, metrics, user roles and audit trail.
-  faults, and outages.
 - Preventive maintenance plans with anchored day/month intervals,
   idempotent occurrence generation over a horizon, due/overdue and
   compliance reporting, and estimated-hours workload forecasts.
@@ -103,20 +126,6 @@ trail in the same transaction as the change.
   verified surveys — completion needs every asset decommissioned
   and a passing final survey, and the portfolio report exits `1`
   on drifting restoration.
-- Battery dispatch plans: fixed-power charge/discharge windows with
-  efficiency-aware state-of-charge projection, continuity checks
-  between plans, measured completion variance, and throughput /
-  equivalent-cycle reporting.
-- Performance reporting (capacity factor, availability, specific
-  yield), JSON export/import, backup/restore, health, metrics, user
-  roles, and a full audit trail.
-- Virtual power plant aggregation: portfolios under one market
-  zone, enrolled assets contracted inside their ratings, dispatch
-  signals and market bids bounded by active enrolled capacity,
-  performance baselines and availability declarations verified
-  second-person, and settlements priced from completed dispatch
-  energy, with portfolio, dispatch, market and availability
-  reporting that exits `1` on concern.
 - Grid-forming inverters and synthetic inertia: units declare
   control law, inertia constant, droop and fault-current capability,
   activation gated on a second-person verified tuning test within
@@ -157,19 +166,28 @@ after efficiency); completion records the measured 57% and reports the
 ## Development
 
 ```console
-$ pip install -e ".[dev]"
-$ pytest
-$ ruff check src tests tools
-$ ruff format --check src tests tools
-$ mypy src
-$ python3 tools/duplication.py src tests
+$ make setup     # locked dev toolchain from uv.lock
+$ make check     # lint, format check, strict mypy, duplication, tests
+$ make test TEST=tests/test_weather.py
+$ make coverage  # full suite with the coverage gate
+$ make ci        # check + coverage + dependency audit, as in CI
 ```
 
-Coverage is gated at the measured level in `pyproject.toml`, and the
-duplication ceilings in `tools/duplication.py` only ratchet down.
+The Makefile is a thin wrapper over the locked uv toolchain; CI's
+quality job runs the same targets, so local and CI commands cannot
+drift. Without make (for example on Windows) the underlying
+commands are `pip install -e ".[dev]"`, `pytest`,
+`ruff check src tests tools`, `mypy src` and
+`uv run python tools/duplication.py src tests`. Coverage is gated
+at the measured level in `pyproject.toml`, and the duplication
+ceilings in `tools/duplication.py` only ratchet down. The
+[getting-started tour](docs/getting-started.md) doubles as an
+executable specification: the test suite runs every documented
+command against a fresh database.
 
 ## Documentation
 
+- [Getting started](docs/getting-started.md)
 - [Command reference](docs/commands.md)
 - [Architecture](docs/architecture.md)
 - [Operations runbook](docs/runbook.md)

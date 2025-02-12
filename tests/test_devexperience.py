@@ -96,9 +96,13 @@ def test_make_targets_invoked_by_ci_and_docs_exist() -> None:
         for line in text.splitlines():
             stripped = line.strip().removeprefix("run: ").removeprefix("$ ")
             if stripped.startswith("make "):
-                invoked |= set(stripped.split()[1:])
+                for token in stripped.split()[1:]:
+                    if token.startswith("#"):
+                        break
+                    if "=" not in token:
+                        invoked.add(token.strip("`,.;"))
             if " dev make " in line:
-                invoked.add(line.rsplit(" dev make ", 1)[1].split()[0])
+                invoked.add(line.rsplit(" dev make ", 1)[1].split()[0].strip("`,.;"))
     missing = invoked - targets
     assert not missing, f"docs/CI invoke unknown make targets: {sorted(missing)}"
 
