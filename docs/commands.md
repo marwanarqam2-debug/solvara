@@ -4733,6 +4733,19 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
 - `georeport summary [--site SITE] [--as-of DATE]` — confirmed
   output, heat money, open/overdue workovers; exits `1` when a
   workover is overdue.
+- `georeport performance --from DATE --to DATE [--site SITE]
+  [--plant PLANT] [--min-capacity-factor-percent PCT]
+  [--decline-threshold-percent PCT]` — read-only performance depth
+  over confirmed output in the half-open window: electric capacity
+  factor and thermal factor against each plant's nameplate,
+  coverage, peer median/delta/rank among judged plants of the same
+  kind, and output decline between the window's halves. Confirmed
+  periods straddling an edge are prorated uniformly by overlapping
+  days; draft/void output never counts (overlapping drafts are
+  counted). Only active plants are judged; exits `1` when a judged
+  plant has no confirmed output, falls below the minimum capacity
+  factor (default 70%), or declines past the threshold (default
+  10%).
 ## Soiling, cleaning and tracker operations
 
 - `soilstation add CODE --site SITE --kind

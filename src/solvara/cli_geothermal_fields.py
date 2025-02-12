@@ -107,6 +107,27 @@ _compliance_lines = _cf.report_lines(
 )
 
 
+_performance_lines = _cf.report_lines(
+    "{from} to {to}: {judged_count} judged plants, {shortfall_count} shortfalls, "
+    "{watch_count} watch, fleet capacity factor {fleet_capacity_factor_bp} bp",
+    (
+        "plants",
+        [
+            "plant",
+            "site",
+            "plant_kind",
+            "status",
+            "capacity_factor_bp",
+            "peer_median_capacity_factor_bp",
+            "peer_delta_bp",
+            "decline_bp",
+            "coverage_bp",
+            "classification",
+        ],
+    ),
+)
+
+
 def _summary_lines(report: Payload) -> list[str]:
     return [
         f"as of {report['as_of']}: {report['plant_count']} plants,"
