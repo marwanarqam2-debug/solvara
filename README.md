@@ -193,6 +193,7 @@ command against a fresh database.
 - [Operations runbook](docs/runbook.md)
 - [Observability](docs/observability.md)
 - [Security](SECURITY.md)
+- [Development guide](docs/development.md)
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
 

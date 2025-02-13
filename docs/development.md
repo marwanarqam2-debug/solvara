@@ -1,0 +1,135 @@
+# Development guide
+
+Everything a new contributor needs to get from a fresh checkout to
+a green `make check`, in whichever environment they prefer. The
+three setups below install the same locked toolchain from
+`uv.lock`; pick one, they are interchangeable mid-task because all
+state is either the checkout or a named SQLite file.
+
+## Setup
+
+### Local (uv + make)
+
+Needs Python 3.10 or newer, [uv](https://docs.astral.sh/uv/) and
+make. From the checkout root:
+
+```console
+$ make setup
+$ make run ARGS="--db fleet.db --actor ops.lead init"
+$ make check
+```
+
+`make setup` runs `pip install -e ".[dev]"` and prints the
+CLI version. Without make (Windows), run the uv commands directly:
+`pip install -e ".[dev]"`, then `pytest`,
+`ruff check src tests tools`, `mypy src`.
+
+### Docker Compose (no local Python)
+
+```console
+$ docker compose --profile dev run --rm dev make check
+$ docker compose --profile dev run --rm dev bash
+```
+
+The `dev` service builds the Dockerfile `dev` target (locked dev
+extra, git, make), bind-mounts the checkout at `/app`, and keeps
+its virtualenv in `/opt/venv` so the mount cannot hide the
+toolchain. The fleet database lives in the `solvara-data` volume
+at `/data/solvara.db`, shared with the runtime service, so data
+created while developing is visible to
+`docker compose run --rm solvara status` and vice versa. After a
+`uv.lock` change, run `make sync` inside the container (or rebuild
+the image) to refresh `/opt/venv`.
+
+### Devcontainer (VS Code)
+
+Open the folder and choose "Reopen in Container". The
+devcontainer builds the same `dev` target, mounts the checkout at
+`/app` and the `solvara-data` volume at `/data`, runs
+`make setup` on creation, and initializes the database on start.
+Python, Pylance and Ruff extensions are preconfigured against
+`/opt/venv`; pytest discovery points at `tests/`.
+
+## Everyday commands
+
+| Task | Command |
+| --- | --- |
+| All gates except coverage/audit | `make check` |
+| Full local mirror of CI | `make ci` |
+| One test file | `make test TEST=tests/test_weather.py` |
+| Coverage gate | `make coverage` |
+| Format the tree | `make format` |
+| Run the CLI | `make run ARGS="--db fleet.db status"` |
+| Scratch database | `make init DB=fleet.db ACTOR=ops.lead` |
+| Runtime image | `make docker-build` |
+| One command in Compose | `make compose-run ARGS="--actor ops.lead init"` |
+| Shell in the dev service | `make compose-dev` |
+| Remove caches/build output | `make clean` (never deletes databases) |
+
+CI's quality job runs these same Makefile targets; the test matrix
+(three operating systems, Python 3.10-3.12) runs plain uv because
+make is not in the Windows base image. If a command here and CI
+ever disagree, that is a bug in one of them -- the
+dev-experience guard test (`tests/test_devexperience.py`) checks
+that every target named in CI and the docs exists.
+
+## Repository layout
+
+- `src/solvara/` -- the package. Domain registers are flat modules
+  (`sites.py`, `battery.py`, ...), CLI wiring is `cli_*.py`, and
+  the shared seams are `store.py` (SQLite, transactions, audit),
+  `entity*.py` (register lifecycle/presentation), `validate.py`,
+  `timeutil.py`, `units.py` (exact integer arithmetic) and
+  `render.py` (output shapes). Schema migrations are append-only
+  in `schema.py` and `migrations_*.py`; never edit a shipped
+  migration.
+- `tests/` -- one file per domain area plus guard tests
+  (hygiene, documented examples, dynamic-SQL, dev-experience).
+  `tests/conftest.py` provides the `run` fixture, which drives the
+  real CLI entry point against a temporary database, and factories
+  for seeded registers. Tests assert exact values, error codes and
+  exit codes, not code shape.
+- `docs/` -- the getting-started tour (executed by the test
+  suite), command reference, architecture, runbook, observability
+  and decision records under `docs/adr/`.
+- `tools/duplication.py` -- the duplication gate; its ceilings
+  only ratchet down.
+- `Dockerfile`, `compose.yaml`, `.devcontainer/` -- the container
+  setups above. `Makefile` -- the task runner.
+
+## Making a change
+
+1. Branch, then make one real, self-contained change per commit
+   with a conventional-commit prefix (`feat:`, `fix:`, `refactor:`,
+   `test:`, `docs:`, `chore:`). The tree stays green at every
+   commit; a refactor deletes the superseded code in the same
+   commit that replaces it.
+2. New behaviour gets tests through the CLI entry point first.
+   Money is integer USD cents, energy watt-hours, power watts;
+   timestamps are ISO-8601 with an offset, stored in UTC; exit
+   codes are 0 answered, 1 negative/partial, 2 unusable input.
+3. Run `make check` (and `make coverage` before pushing).
+   Documentation must match the parser: if you touch a documented
+   command, `tests/test_docs_examples.py` will execute it.
+4. No internal working notes, credentials or private data in the
+   repository; the hygiene guard test enforces the tracked tree.
+
+## Troubleshooting
+
+- **`uv.lock` changed under you** -- `make sync` locally, inside
+  the dev container, or rebuild the dev image.
+- **Permission errors on the bind mount** -- the container user is
+  `solvara` (uid 1000); if your host uid differs, files the
+  container writes may be owned by 1000. The database volume is
+  unaffected.
+- **Stale database after a schema change** -- migrations run on
+  open; `solvara --db fleet.db init` reports the schema version.
+  To start over in Compose, `docker compose down -v` deletes the
+  `solvara-data` volume (and the fleet database with it).
+- **`actor_required`** -- mutations need `--actor` or
+  `SOLVARA_ACTOR`. Compose and the devcontainer default it;
+  locally, `make init ACTOR=your.name` shows the pattern.
+- **Tests pass locally, fail in CI's matrix** -- check Python
+  3.10 compatibility first (`requires-python = ">=3.10"`), then
+  path separators; the quality job is 3.12-only, the test matrix
+  is not.
