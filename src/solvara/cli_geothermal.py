@@ -3,7 +3,7 @@
 from __future__ import annotations  # noqa: I001
 
 from solvara import cli_fields as _cf
-from solvara import geo_monitoring, geo_reports, geothermal
+from solvara import geo_monitoring, geo_performance, geo_reports, geothermal
 from solvara.cli_common import SubParsers, command_group
 
 from solvara.cli_geothermal_fields import (
@@ -34,6 +34,7 @@ from solvara.cli_geothermal_fields import (
     _decline_lines as _decline_lines,
     _compliance_lines as _compliance_lines,
     _summary_lines as _summary_lines,
+    _performance_lines as _performance_lines,
     _plant_group as _plant_group,
 )
 
@@ -243,6 +244,30 @@ def _report_group(sub: SubParsers) -> None:
                 (_cf.SITE_FILTER_FIELD, _PLANT_FILTER),
                 _compliance_lines,
                 negative="has_violations",
+            ),
+            lines_report_command(
+                "performance",
+                "capacity factor, peer comparison and decline; exit 1 on shortfall",
+                "geo_performance",
+                geo_performance.performance_report,
+                (
+                    _F("--from", dest="from_on", kw="from_on", **REQ),
+                    _F("--to", dest="to_on", kw="to_on", **REQ),
+                    _cf.SITE_FILTER_FIELD,
+                    _PLANT_FILTER,
+                    _F(
+                        "--min-capacity-factor-percent",
+                        kw="min_capacity_factor_bp",
+                        conv=opt(percent("min_capacity_factor"), 7000),
+                    ),
+                    _F(
+                        "--decline-threshold-percent",
+                        kw="decline_threshold_bp",
+                        conv=opt(percent("decline_threshold"), 1000),
+                    ),
+                ),
+                _performance_lines,
+                negative="has_shortfall",
             ),
             lines_report_command(
                 "summary",
