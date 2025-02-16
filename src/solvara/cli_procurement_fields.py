@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from solvara import procurement_cycle as cycle
 from solvara import procurement_reports as reports
 from solvara import purchase_lifecycle as lifecycle
 from solvara import purchases, receipts, suppliers
@@ -142,6 +143,19 @@ _purchase_reorder = report(
     "reorder_report",
     lambda a, s: reports.reorder_suggestions(s, as_of=a.as_of, site_code=a.site),
     negative="actionable_count",
+)
+_purchase_cycle = report(
+    "cycle_report",
+    lambda a, s: cycle.cycle_report(
+        s,
+        from_on=a.from_on,
+        to_on=a.to_on,
+        site_code=a.site,
+        supplier_code=a.supplier,
+        part_code=a.part,
+        max_late_bp=parse_percent_bp(a.max_late_percent, "max_late_percent"),
+    ),
+    negative="late_share_exceeded",
 )
 _purchase_spend = report(
     "spend_report",
