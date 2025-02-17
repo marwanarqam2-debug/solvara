@@ -12,6 +12,12 @@ describes.
 Solvara needs Python 3.10 or newer and nothing else at runtime:
 no database server, no network, no configuration file. State
 lives in one SQLite file you name with `--db` (or `SOLVARA_DB`).
+No Python handy? `docker compose run --rm solvara --actor ops.lead
+init` runs the same CLI from the checkout's Compose file, with the
+database in the `solvara-data` volume; every command below then
+works as `docker compose run --rm solvara <command>` without the
+`--db fleet.db` part. Contributors should start from the
+[development guide](development.md) instead.
 Mutations need a named actor, `--actor` (or `SOLVARA_ACTOR`),
 because every change is written to the audit trail under that
 name. Reads do not need an actor until users are registered;
@@ -150,6 +156,8 @@ or expiring contract, a draft settlement.
 ## Where to go next
 
 - [Command reference](commands.md) — every command and flag.
+- [Development guide](development.md) — local, Compose and
+  devcontainer setups, and how changes are made.
 - [Operations runbook](runbook.md) — daily checks, backup,
   recovery, and what to do when something looks wrong.
 - [Architecture](architecture.md) and the
