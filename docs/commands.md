@@ -3017,6 +3017,30 @@ $ solvara --db fleet.db --actor ops.lead purchase show PO-01
 - `purchase spend --from DATE --to DATE [--supplier SUP] [--site SITE]`
   — committed (approved or later) versus received value, by status
   and supplier.
+- `purchase cycle --from DATE --to DATE [--site SITE] [--supplier SUP] [--part PART] [--max-late-percent PCT]`
+  — requisition-to-receipt cycle times for placed-or-later orders
+  ordered in the window (draft, approved and cancelled orders never
+  enter the cohort). Unlike `supplier performance`, which judges a
+  whole order as of a date, this report works per order line: a line
+  completes on the recorded receipt that first brings its cumulative
+  received quantity to the ordered quantity (void receipts never
+  count), and is late when that date passes the ordered date plus
+  the line's own snapshotted lead time. Each completed line splits
+  its cycle into placement lag (ordered to placed) and fulfilment
+  (placed to completing receipt), alongside first-receipt lag,
+  promised lead, signed variance and receipt count. Rollups by
+  supplier and by supplier/part give completed/open/late lines,
+  late share in basis points, quantities, completed and late value,
+  and average/median/min/max cycle in milli-days plus average
+  placement, fulfilment, first-receipt, promised, variance and
+  lateness. Open lines count toward the cohort, outstanding
+  quantity and completion shares, but never toward lead-time
+  averages or the late share, whose denominator is completed lines
+  only. `deliveries` lists every completed line (supplier, part,
+  order order); `late_deliveries` lists the late ones, worst first.
+  Exits `1` when the late share is strictly above
+  `--max-late-percent` (exact decimal, default `20`; exactly at the
+  threshold passes, and no completed lines never exits `1`).
 - `receipt record CODE --purchase PO --received-on DATE --lines PART:QTY[,PART:QTY] [--note TEXT]`
   — receive against a placed/partially-received order; each line
   posts a stock receipt at the order's site and cumulative received

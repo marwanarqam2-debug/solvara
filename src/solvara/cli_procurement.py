@@ -36,6 +36,7 @@ from solvara.cli_procurement_fields import (
     _purchase_overdue as _purchase_overdue,
     _purchase_reorder as _purchase_reorder,
     _purchase_spend as _purchase_spend,
+    _purchase_cycle as _purchase_cycle,
     _receipt_record as _receipt_record,
 )
 
@@ -172,6 +173,19 @@ def _purchase_commands() -> tuple[Any, ...]:
             "reorder suggestions for low stock; exits 1 when actionable",
             _purchase_reorder,
             (AS_OF_ARG, _SITE),
+        ),
+        (
+            "cycle",
+            "requisition-to-receipt cycle times; exits 1 above late threshold",
+            _purchase_cycle,
+            (
+                arg("--from", dest="from_on", required=True),
+                arg("--to", dest="to_on", required=True),
+                _SITE,
+                _SUPPLIER,
+                arg("--part"),
+                arg("--max-late-percent", default="20"),
+            ),
         ),
         (
             "spend",
