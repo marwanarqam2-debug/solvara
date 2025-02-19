@@ -5,6 +5,31 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.78.0] - 2023-12-24
+
+### Added
+
+- Developer experience, with no schema change (still v66): a
+  multi-stage Dockerfile (`runtime` CLI image plus a `dev` target
+  with the locked dev extra, git and make, its virtualenv in
+  `/opt/venv` so a checkout bind mount cannot hide it) and a
+  `.dockerignore` that keeps databases, virtualenvs and caches out
+  of the build context; `compose.yaml` with a hardened runtime
+  service (read-only, capability-free, database on the
+  `solvara-data` volume) and a `dev` profile service mounting the
+  checkout; a devcontainer on the same dev target and volume; a
+  Makefile task runner (`setup`, `check`, `test`, `coverage`,
+  `ci`, docker/compose helpers) that CI's quality job now runs, so
+  local and CI commands cannot drift; a development guide and
+  README/CONTRIBUTING/getting-started onboarding for the local,
+  Compose and devcontainer paths; and dedicated test files for the
+  thin `entity_present`, `weather_agg`, `batchfetch`, `render` /
+  `errors` and `cli_core` modules, plus a dev-experience guard
+  tying the container, compose, devcontainer, Makefile and CI
+  definitions together. Duplicated README coverage bullets and
+  duplicated development command lists were removed in favour of
+  the Makefile and the development guide.
+
 ## [0.73.0] - 2023-12-24
 
 ### Added
