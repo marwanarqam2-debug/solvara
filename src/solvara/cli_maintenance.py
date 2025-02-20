@@ -9,6 +9,7 @@ from solvara import (
     incidents,
     inspection_aging,
     maintenance,
+    maintenance_effectiveness,
     outage_reliability,
     permit_aging,
     safety,
@@ -51,6 +52,7 @@ from solvara.cli_maintenance_fields import (
     _fault_aging as _fault_aging,
     _outage_reliability as _outage_reliability,
     _availability_loss as _availability_loss,
+    _maintenance_effectiveness as _maintenance_effectiveness,
 )
 
 
@@ -412,6 +414,53 @@ def register(sub: Any) -> None:
                         type=int,
                         default=10,
                         help="largest attributed events to list (default 10)",
+                    ),
+                ),
+            ),
+        ),
+    )
+    command_group(
+        sub,
+        "maintenance",
+        "maintenance effectiveness",
+        (
+            (
+                "effectiveness",
+                "MTBF/MTTR by asset kind, repeat failures after repair and"
+                " planned vs unplanned completed work (exit 1 above repeat rate)",
+                _maintenance_effectiveness,
+                (
+                    arg(
+                        "--from",
+                        dest="from_at",
+                        required=True,
+                        help="window start DATE or TIMESTAMP (inclusive)",
+                    ),
+                    arg(
+                        "--to",
+                        dest="to_at",
+                        required=True,
+                        help="window end DATE or TIMESTAMP (exclusive)",
+                    ),
+                    arg("--site"),
+                    arg(
+                        "--max-repeat-rate-bp",
+                        type=int,
+                        default=maintenance_effectiveness.DEFAULT_MAX_REPEAT_RATE_BP,
+                        help="repeat-failure rate ceiling in basis points"
+                        " (default 2000 = 20.00%)",
+                    ),
+                    arg(
+                        "--repeat-window-days",
+                        type=int,
+                        default=maintenance_effectiveness.DEFAULT_REPEAT_WINDOW_DAYS,
+                        help="days after a repair for a fault to count as repeat (default 30)",
+                    ),
+                    arg(
+                        "--top",
+                        type=int,
+                        default=maintenance_effectiveness.DEFAULT_TOP,
+                        help="repeat faults to list (default 10)",
                     ),
                 ),
             ),

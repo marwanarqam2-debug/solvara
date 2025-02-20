@@ -1211,6 +1211,35 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
   always exits `0`, and a scope with no installed capacity has
   undefined loss share and is not judged.
 
+- `maintenance effectiveness --from DATE --to DATE [--site SITE]
+  [--max-repeat-rate-bp N] [--repeat-window-days N] [--top N]` —
+  read-only maintenance effectiveness over the half-open window
+  (bounds accept a DATE at midnight UTC or a full TIMESTAMP), by
+  asset kind (all four kinds always listed) and fleet, over the
+  installed base (assets neither planned nor decommissioned;
+  records on other assets are excluded). A failure is a fault
+  detected in the window: MTBF is operating seconds per failure,
+  where operating seconds are assets x window seconds minus the
+  per-asset union of unplanned outage seconds clipped to the
+  window (planned outage union reported separately, never
+  charged), and is undefined (`null`) with no failures. MTTR is
+  the mean/median `resolved_at - detected_at` of the detected
+  cohort validly resolved, whenever the resolution falls;
+  unresolved and stamp-inconsistent faults are counted and
+  flagged, never averaged. A repeat failure is a cohort fault
+  detected within `--repeat-window-days` (default `30`) after the
+  latest prior repair on the same asset — a validly resolved
+  fault or a completed corrective work order, which may precede
+  the window — listed up to `--top` (default `10`) with the prior
+  repair named. Planned vs unplanned share is the completed-work
+  cohort (`completed_at` in the window): preventive planned,
+  corrective unplanned, upgrade neither. Exits `1` when the fleet
+  or any asset kind's repeat rate (repeats per cohort fault) is
+  strictly above `--max-repeat-rate-bp` (default `2000`, i.e.
+  20.00%), judged on the exact fraction; exactly at the ceiling
+  passes and a scope with no faults is not judged. An unknown
+  `--site` is an error, not an empty report.
+
 ## Decommissioning and site restoration
 
 Asset-level plans retire one asset; restoration programs carry the
