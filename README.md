@@ -77,23 +77,21 @@ trail in the same transaction as the change.
   allowances split pro-rata, by priority or equally, and metered
   output intervals with derived clipping.
 - Tariffs, interval-priced settlements, price indices and escalation
-  clauses, settlement disputes, billing adjustments, and contracts
-  (PPA/offtake/lease/service) with billing cycles and invoicing.
+  clauses, settlement disputes and billing adjustments; contracts
+  (PPA/offtake/lease/service) with billing cycles anchored on the
+  contract start day, invoicing from fixed fees plus finalized
+  settlements, exact payment accumulation, and overdue reporting.
 - Corporate renewable PPA procurement: buyers with 24/7
   carbon-free-energy targets, physical and virtual contracts, hourly
   matching, additionality evidence, REC serial blocks and settlement.
 - Work orders gated by lockout/tagout safety permits, inspections,
-  faults, outages, preventive maintenance, safety incidents, site
-  access permits, crew certification and shift scheduling with
-  overlap, rest and duty rules, and spare-part consumption.
-- Battery dispatch with state-of-charge projection and measured
-  completion variance, BESS fire-safety operations, asset warranties
-  as a real budget, decommissioning plans, and environmental
-  reporting (avoided CO2e, renewable-energy certificates, bulk CSV
-  import with per-row typed failures).
-- Generation forecasts with recorded inputs, capacity-ceiling
-  validation, revision supersession and accuracy scoring; virtual
-  power plant aggregation with dispatch, market bids, baselines and
+  faults and outages; battery dispatch with state-of-charge
+  projection and measured completion variance, and BESS fire-safety
+  operations.
+- Generation forecasts with recorded inputs (source, confidence,
+  availability assumption), capacity-ceiling validation, revision
+  supersession and accuracy scoring against metered generation;
+  virtual power plant aggregation with dispatch, market bids, baselines and
   settlements; performance reporting, JSON export/import,
   backup/restore, health, metrics, user roles and audit trail.
 - Preventive maintenance plans with anchored day/month intervals,
@@ -105,17 +103,10 @@ trail in the same transaction as the change.
 - Crew certifications and shift scheduling with overlap, rest, length,
   and duty-certification rules; spare-part consumption per work order.
 - Asset warranties with claim limits as a real budget, second-person
-  claim decisions, and expiring-cover reporting.
-- Environmental reporting: avoided CO2e from metered export at
-  regional emission factors, renewable-energy certificates with
-  remainders, and bulk CSV import of readings/samples with per-row
-  typed failures.
-- Generation forecasts with recorded inputs (source, confidence,
-  availability assumption), capacity-ceiling validation, revision
-  supersession, and accuracy scoring against metered generation.
-- Contracts (PPA/offtake/lease/service) with billing cycles anchored
-  on the contract start day, invoicing from fixed fees plus finalized
-  settlements, exact payment accumulation, and overdue reporting.
+  claim decisions, and expiring-cover reporting; environmental
+  reporting (avoided CO2e at regional emission factors,
+  renewable-energy certificates with remainders, bulk CSV import
+  with per-row typed failures).
 - Asset decommissioning plans with ordered safety steps, blocker
   checks (permits, work, faults, outages, dispatch), second-person
   approval, and meter retirement; sites decommission only when every
