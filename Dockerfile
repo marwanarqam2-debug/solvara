@@ -24,22 +24,6 @@ RUN pip install --no-cache-dir "uv==0.5.14" \
     && useradd --create-home solvara
 WORKDIR /app
 
-FROM base AS runtime
-COPY pyproject.toml uv.lock README.md ./
-COPY src ./src
-RUN pip install -e ".[dev]" --no-dev \
-    && mkdir -p /data && chown solvara /data
-USER solvara
-ENV PATH="/app/.venv/bin:$PATH"
-VOLUME /data
-# `status` opens (creating if needed) the database and reports the
-# schema, so a healthy container is one whose volume is writable
-# and whose database migrates cleanly -- not just a live process.
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD solvara --db /data/solvara.db status || exit 1
-ENTRYPOINT ["solvara", "--db", "/data/solvara.db"]
-CMD ["status"]
-
 FROM base AS dev
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git make \
@@ -57,3 +41,22 @@ RUN pip install -e ".[dev]" \
 USER solvara
 VOLUME /data
 CMD ["sleep", "infinity"]
+
+# Runtime is last so a bare `docker build .` (as the release
+# workflow runs) produces the CLI image, not the dev image.
+FROM base AS runtime
+COPY pyproject.toml uv.lock README.md ./
+COPY src ./src
+RUN pip install -e ".[dev]" --no-dev \
+    && mkdir -p /data && chown solvara /data
+USER solvara
+ENV PATH="/app/.venv/bin:$PATH"
+VOLUME /data
+# `status` opens (creating if needed) the database and reports the
+# schema, so a healthy container is one whose volume is writable
+# and whose database migrates cleanly -- not just a live process.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD solvara --db /data/solvara.db status || exit 1
+ENTRYPOINT ["solvara", "--db", "/data/solvara.db"]
+CMD ["status"]
+

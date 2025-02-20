@@ -32,6 +32,13 @@ def _docker_targets() -> set[str]:
 def test_dockerfile_targets_and_runtime_contract() -> None:
     dockerfile = _read("Dockerfile")
     assert {"base", "runtime", "dev"} <= _docker_targets()
+    # Runtime is the final stage, so a bare `docker build .`
+    # produces the CLI image rather than the dev image.
+    stages = re.findall(r"^FROM \S+ AS (\w+)$", dockerfile, re.M)
+    assert stages[-1] == "runtime"
+    release = _read(".github/workflows/release.yml")
+    assert "docker build --target runtime" in release
+    assert "docker compose config" in release
     # The runtime entrypoint and the compose volume agree on where
     # the database lives; the healthcheck proves that path works.
     assert 'ENTRYPOINT ["solvara", "--db", "/data/solvara.db"]' in dockerfile
