@@ -15,6 +15,7 @@ from solvara import (
     incidents,
     inspection_aging,
     maintenance,
+    maintenance_effectiveness,
     outage_reliability,
     permit_aging,
     safety,
@@ -22,6 +23,9 @@ from solvara import (
 )
 from solvara.cli_maintenance_views import (
     _fault_aging_lines as _fault_aging_lines,
+)
+from solvara.cli_maintenance_views import (
+    _effectiveness_lines as _effectiveness_lines,
 )
 from solvara.cli_maintenance_views import (
     _inspection_aging_lines as _inspection_aging_lines,
@@ -471,5 +475,24 @@ _availability_loss = lines_handler(
     ),
     _availability_loss_lines,
     # Exit 1 when fleet or any site loss share is above --max-loss-bp.
+    lambda report: bool(report["attention_required"]),
+)
+
+
+_maintenance_effectiveness = lines_handler(
+    "maintenance_effectiveness",
+    lambda a, s: maintenance_effectiveness.effectiveness_report(
+        s,
+        start=outage_reliability.parse_bound(a.from_at, "from"),
+        end=outage_reliability.parse_bound(a.to_at, "to"),
+        site_code=a.site,
+        max_repeat_rate_bp=a.max_repeat_rate_bp,
+        repeat_window_days=a.repeat_window_days,
+        top=a.top,
+    ),
+    _effectiveness_lines,
+    # Exit 1 when the fleet or any asset kind's repeat-failure rate
+    # is above --max-repeat-rate-bp, so cron can alert on repairs
+    # that do not hold.
     lambda report: bool(report["attention_required"]),
 )

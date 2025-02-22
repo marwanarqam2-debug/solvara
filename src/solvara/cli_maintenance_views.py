@@ -141,3 +141,55 @@ def _inspection_aging_lines(report: Payload) -> list[str]:
         for row in report["never_inspected"]
     ]
     return lines
+
+
+def _effectiveness_lines(report: Payload) -> list[str]:
+    """Headline, per-kind table, then repeat/inconsistent chase lists."""
+    rollup = report["rollup"]
+    scope = report["site"] or "fleet"
+
+    def _secs(value: object) -> str:
+        return f"{value}s" if value is not None else "n/a"
+
+    lines = [
+        f"{scope} maintenance effectiveness {report['from']}..{report['to']}:"
+        f" {rollup['assets']} assets, {rollup['faults']} faults"
+        f" ({rollup['faults_resolved']} resolved, {rollup['faults_unresolved']} unresolved),"
+        f" MTBF {_secs(rollup['mtbf_seconds'])} MTTR {_secs(rollup['mttr_seconds'])}"
+        f" median {_secs(rollup['mttr_median_seconds'])},"
+        f" {rollup['repeat_faults']} repeat faults within {report['repeat_window_days']}d"
+        f" ({rollup['repeat_rate']}, max {report['max_repeat_rate_bp']}bp),"
+        f" completed work {rollup['work_completed']}"
+        f" planned {rollup['planned_share']} unplanned {rollup['unplanned_share']}"
+    ]
+    lines += table(
+        list(report["by_kind"]),
+        [
+            "kind",
+            "assets",
+            "faults",
+            ("mtbf_seconds", "mtbf_s"),
+            ("mttr_seconds", "mttr_s"),
+            ("repeat_faults", "repeats"),
+            ("repeat_rate", "repeat_rate"),
+            ("over_repeat_threshold", "over"),
+            ("work_completed", "work"),
+            ("planned_share", "planned"),
+            ("unplanned_share", "unplanned"),
+        ],
+    )
+    if report["kinds_over_threshold"]:
+        lines.append("over repeat threshold: " + ", ".join(report["kinds_over_threshold"]))
+    lines += [
+        f"repeat {row['code']} on {row['asset']} at {row['site']}"
+        f" ({row['asset_kind']}, {row['severity']}) detected {row['detected_at']}:"
+        f" {row['gap_days']}d after {row['prior_repair_kind']} {row['prior_repair_code']}"
+        f" repaired {row['prior_repair_at']}"
+        for row in report["repeat_faults"]
+    ]
+    lines += [
+        f"inconsistent {row['source']} {row['code']} on {row['asset']}"
+        f" at {row['site']}: {row['reason']}"
+        for row in report["inconsistent"]
+    ]
+    return lines
