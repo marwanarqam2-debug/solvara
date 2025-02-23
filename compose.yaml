@@ -1,0 +1,69 @@
+# Solvara under Docker Compose.
+#
+# Runtime (the CLI against a named data volume):
+#   docker compose run --rm solvara --actor ops.lead init
+#   docker compose run --rm solvara --actor ops.lead site list
+#   docker compose up solvara            # one status report
+#
+# The image entrypoint already supplies `--db /data/solvara.db`, so
+# arguments after the service name are plain solvara arguments:
+# global flags (--actor, --json) first, then the command. State
+# lives in the `solvara-data` volume; `docker compose down` keeps
+# it, `docker compose down -v` deletes the fleet database.
+#
+# Development (checkout bind-mounted, toolchain in the image):
+#   docker compose --profile dev run --rm dev make check
+#   docker compose --profile dev run --rm dev bash
+
+name: solvara
+
+services:
+  solvara:
+    build:
+      context: .
+      target: runtime
+    image: solvara:local
+    # Set SOLVARA_ACTOR in the shell (or a local .env, which compose
+    # reads automatically) and mutations need no --actor flag.
+    # SOLVARA_LOG=json turns on one structured log line per command.
+    environment:
+      SOLVARA_ACTOR: "${SOLVARA_ACTOR:-}"
+      SOLVARA_LOG: "${SOLVARA_LOG:-}"
+      SOLVARA_LOG_LEVEL: "${SOLVARA_LOG_LEVEL:-info}"
+    volumes:
+      - solvara-data:/data
+    # The CLI writes only its database on /data; everything else
+    # can be read-only, capability-free and non-privileged.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command: ["status"]
+
+  dev:
+    profiles: ["dev"]
+    build:
+      context: .
+      target: dev
+    image: solvara:dev
+    working_dir: /app
+    environment:
+      SOLVARA_DB: /data/solvara.db
+      SOLVARA_ACTOR: "${SOLVARA_ACTOR:-ops.lead}"
+    volumes:
+      # The checkout shadows the image's copy of the source; the
+      # virtualenv is in /opt/venv, outside the mount, so pytest,
+      # ruff and mypy stay installed. `make sync` refreshes it when
+      # uv.lock changes.
+      - .:/app
+      - solvara-data:/data
+    stdin_open: true
+    tty: true
+    command: ["sleep", "infinity"]
+
+volumes:
+  solvara-data:
+    name: solvara-data

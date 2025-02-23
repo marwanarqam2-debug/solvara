@@ -13,6 +13,30 @@ It is a single-file-database tool (SQLite) with no runtime dependencies,
 built for a small operations team that needs exact arithmetic and honest
 state machines rather than a spreadsheet.
 
+## Install and run
+
+Three supported ways in, all from this checkout:
+
+| Way | Command | State lives in |
+| --- | --- | --- |
+| Local (uv) | `make setup`, then `make run ARGS="--help"` | a SQLite file you name |
+| Docker Compose | `docker compose run --rm solvara --actor ops.lead init` | the `solvara-data` volume |
+| Devcontainer | open the folder in VS Code, "Reopen in Container" | the same `solvara-data` volume |
+
+The local path needs Python 3.10+ and
+[uv](https://docs.astral.sh/uv/); there are no runtime dependencies
+beyond the standard library. The Compose runtime service is
+read-only apart from its data volume, runs unprivileged, and its
+entrypoint already supplies `--db /data/solvara.db`, so arguments
+after the service name are plain solvara arguments. Set
+`SOLVARA_ACTOR` in your shell (or a local `.env`) and mutations
+need no `--actor` flag; `docker compose down` keeps the volume,
+`docker compose down -v` deletes the fleet database. Contributors
+get the same toolchain three ways -- `make setup` locally,
+`docker compose --profile dev run --rm dev make check` in the dev
+service, or the devcontainer -- see
+[Contributing](CONTRIBUTING.md).
+
 ## Quick start
 
 ```console
@@ -53,26 +77,23 @@ trail in the same transaction as the change.
   allowances split pro-rata, by priority or equally, and metered
   output intervals with derived clipping.
 - Tariffs, interval-priced settlements, price indices and escalation
-  clauses, settlement disputes, billing adjustments, and contracts
-  (PPA/offtake/lease/service) with billing cycles and invoicing.
+  clauses, settlement disputes and billing adjustments; contracts
+  (PPA/offtake/lease/service) with billing cycles anchored on the
+  contract start day, invoicing from fixed fees plus finalized
+  settlements, exact payment accumulation, and overdue reporting.
 - Corporate renewable PPA procurement: buyers with 24/7
   carbon-free-energy targets, physical and virtual contracts, hourly
   matching, additionality evidence, REC serial blocks and settlement.
 - Work orders gated by lockout/tagout safety permits, inspections,
-  faults, outages, preventive maintenance, safety incidents, site
-  access permits, crew certification and shift scheduling with
-  overlap, rest and duty rules, and spare-part consumption.
-- Battery dispatch with state-of-charge projection and measured
-  completion variance, BESS fire-safety operations, asset warranties
-  as a real budget, decommissioning plans, and environmental
-  reporting (avoided CO2e, renewable-energy certificates, bulk CSV
-  import with per-row typed failures).
-- Generation forecasts with recorded inputs, capacity-ceiling
-  validation, revision supersession and accuracy scoring; virtual
-  power plant aggregation with dispatch, market bids, baselines and
+  faults and outages; battery dispatch with state-of-charge
+  projection and measured completion variance, and BESS fire-safety
+  operations.
+- Generation forecasts with recorded inputs (source, confidence,
+  availability assumption), capacity-ceiling validation, revision
+  supersession and accuracy scoring against metered generation;
+  virtual power plant aggregation with dispatch, market bids, baselines and
   settlements; performance reporting, JSON export/import,
   backup/restore, health, metrics, user roles and audit trail.
-  faults, and outages.
 - Preventive maintenance plans with anchored day/month intervals,
   idempotent occurrence generation over a horizon, due/overdue and
   compliance reporting, and estimated-hours workload forecasts.
@@ -82,17 +103,10 @@ trail in the same transaction as the change.
 - Crew certifications and shift scheduling with overlap, rest, length,
   and duty-certification rules; spare-part consumption per work order.
 - Asset warranties with claim limits as a real budget, second-person
-  claim decisions, and expiring-cover reporting.
-- Environmental reporting: avoided CO2e from metered export at
-  regional emission factors, renewable-energy certificates with
-  remainders, and bulk CSV import of readings/samples with per-row
-  typed failures.
-- Generation forecasts with recorded inputs (source, confidence,
-  availability assumption), capacity-ceiling validation, revision
-  supersession, and accuracy scoring against metered generation.
-- Contracts (PPA/offtake/lease/service) with billing cycles anchored
-  on the contract start day, invoicing from fixed fees plus finalized
-  settlements, exact payment accumulation, and overdue reporting.
+  claim decisions, and expiring-cover reporting; environmental
+  reporting (avoided CO2e at regional emission factors,
+  renewable-energy certificates with remainders, bulk CSV import
+  with per-row typed failures).
 - Asset decommissioning plans with ordered safety steps, blocker
   checks (permits, work, faults, outages, dispatch), second-person
   approval, and meter retirement; sites decommission only when every
@@ -164,24 +178,34 @@ after efficiency); completion records the measured 57% and reports the
 ## Development
 
 ```console
-$ pip install -e ".[dev]"
-$ pytest
-$ ruff check src tests tools
-$ ruff format --check src tests tools
-$ mypy src
-$ python3 tools/duplication.py src tests
+$ make setup     # locked dev toolchain from uv.lock
+$ make check     # lint, format check, strict mypy, duplication, tests
+$ make test TEST=tests/test_weather.py
+$ make coverage  # full suite with the coverage gate
+$ make ci        # check + coverage + dependency audit, as in CI
 ```
 
-Coverage is gated at the measured level in `pyproject.toml`, and the
-duplication ceilings in `tools/duplication.py` only ratchet down.
+The Makefile is a thin wrapper over the locked uv toolchain; CI's
+quality job runs the same targets, so local and CI commands cannot
+drift. Without make (for example on Windows) the underlying
+commands are `pip install -e ".[dev]"`, `pytest`,
+`ruff check src tests tools`, `mypy src` and
+`uv run python tools/duplication.py src tests`. Coverage is gated
+at the measured level in `pyproject.toml`, and the duplication
+ceilings in `tools/duplication.py` only ratchet down. The
+[getting-started tour](docs/getting-started.md) doubles as an
+executable specification: the test suite runs every documented
+command against a fresh database.
 
 ## Documentation
 
+- [Getting started](docs/getting-started.md)
 - [Command reference](docs/commands.md)
 - [Architecture](docs/architecture.md)
 - [Operations runbook](docs/runbook.md)
 - [Observability](docs/observability.md)
 - [Security](SECURITY.md)
+- [Development guide](docs/development.md)
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
 

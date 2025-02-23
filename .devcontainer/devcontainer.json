@@ -1,0 +1,43 @@
+{
+  "build": {
+    "context": "..",
+    "dockerfile": "../Dockerfile",
+    "target": "dev"
+  },
+  "containerEnv": {
+    "SOLVARA_ACTOR": "ops.lead",
+    "SOLVARA_DB": "/data/solvara.db",
+    "UV_PROJECT_ENVIRONMENT": "/opt/venv"
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "charliermarsh.ruff"
+      ],
+      "settings": {
+        "[python]": {
+          "editor.defaultFormatter": "charliermarsh.ruff"
+        },
+        "editor.formatOnSave": true,
+        "files.eol": "\n",
+        "files.trimTrailingWhitespace": true,
+        "python.defaultInterpreterPath": "/opt/venv/bin/python",
+        "python.testing.pytestArgs": [
+          "tests"
+        ],
+        "python.testing.pytestEnabled": true
+      }
+    }
+  },
+  "mounts": [
+    "source=solvara-data,target=/data,type=volume"
+  ],
+  "name": "Solvara",
+  "postCreateCommand": "make setup",
+  "postStartCommand": "solvara --db /data/solvara.db --actor ops.lead init",
+  "remoteUser": "solvara",
+  "workspaceFolder": "/app",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/app,type=bind,consistency=cached"
+}

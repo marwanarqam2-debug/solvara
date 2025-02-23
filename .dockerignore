@@ -1,0 +1,32 @@
+# Keep the build context to what the image copies: source, tests,
+# tools and packaging metadata. Local state (databases, virtualenvs,
+# caches, coverage) must never ride into an image layer, where it
+# would bloat the build and could leak a real fleet database.
+.git
+.github
+.venv
+__pycache__
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+htmlcov
+dist
+build
+*.egg-info
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+*~
+*.swp
+*.swo
+docs
+CHANGELOG.md
+CONTRIBUTING.md
+SECURITY.md
