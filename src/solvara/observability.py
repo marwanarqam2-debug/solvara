@@ -19,7 +19,11 @@ without guessing from timestamps. When nobody supplies one, the CLI
 mints a short random id per invocation. The id is held in a context
 variable, so code running inside a command can attach the same id
 to its own structured events through :func:`log_event` without
-threading a parameter through every domain function.
+threading a parameter through every domain function. Events carry
+a component logger (``solvara.store``, ``solvara.transfer``, …) so
+a wrapper can filter by subsystem on the ``logger`` field alone;
+all components share the one JSON handler installed on the parent
+``solvara`` logger by :func:`configure_logging`.
 """
 
 from __future__ import annotations
@@ -257,24 +261,56 @@ def _level_for_status(status: int) -> int:
     return logging.ERROR
 
 
-def log_event(event: str, *, level: int = logging.INFO, **fields: object) -> None:
+def get_logger(component: str = "") -> logging.Logger:
+    """The logger for one subsystem: ``solvara.<component>``.
+
+    Child loggers inherit the parent's JSON handler and level, so
+    production code names its component once and every record it
+    emits is filterable by subsystem without a second handler
+    stack. An empty component is the root ``solvara`` logger the
+    command lifecycle records use.
+    """
+    return logging.getLogger(f"{LOGGER_NAME}.{component}" if component else LOGGER_NAME)
+
+
+def _emit(
+    event: str,
+    level: int,
+    fields: dict[str, object],
+    *,
+    component: str = "",
+    request_id: str | None = None,
+) -> None:
+    """One structured record through the component logger.
+
+    The single emission path for lifecycle and in-command events:
+    it attaches the correlation ids (explicit ``request_id`` wins,
+    else the bound one) under both names and stays a no-op when
+    structured logging is not enabled.
+    """
+    if not logging_enabled():
+        return
+    bound = request_id if request_id is not None else current_request_id()
+    if bound:
+        fields.setdefault("request_id", bound)
+        # command_id is the lifecycle name for the same correlation
+        # value: one invocation == one command execution.
+        fields.setdefault("command_id", bound)
+    get_logger(component).log(level, event, extra={"fields": fields})
+
+
+def log_event(
+    event: str, *, level: int = logging.INFO, component: str = "", **fields: object
+) -> None:
     """Emit one structured event inside the current command.
 
     The bound request id is attached automatically when present, so
     an event emitted deep in a command correlates with the command
-    record that closes the invocation. A no-op when structured
-    logging is not enabled, like :func:`log_command`.
+    record that closes the invocation. ``component`` names the
+    emitting subsystem (``store``, ``transfer``, ``health`` …) and
+    becomes the record's ``solvara.<component>`` logger.
     """
-    if not logging_enabled():
-        return
-    payload: dict[str, object] = dict(fields)
-    request_id = current_request_id()
-    if request_id:
-        payload.setdefault("request_id", request_id)
-        # command_id is the lifecycle name for the same correlation
-        # value: one invocation == one command execution.
-        payload.setdefault("command_id", request_id)
-    logging.getLogger(LOGGER_NAME).log(level, event, extra={"fields": payload})
+    _emit(event, level, dict(fields), component=component)
 
 
 def outcome_for_status(status: int) -> str:
@@ -301,14 +337,11 @@ def log_command_started(command: str, actor: str) -> None:
     (kill, OOM, power), which a finish-only log cannot distinguish
     from a command that never ran.
     """
-    if not logging_enabled():
-        return
-    fields: dict[str, object] = {"command": command, "actor": actor, "phase": "started"}
-    bound = current_request_id()
-    if bound:
-        fields["request_id"] = bound
-        fields["command_id"] = bound
-    logging.getLogger(LOGGER_NAME).log(logging.INFO, "command_started", extra={"fields": fields})
+    _emit(
+        "command_started",
+        logging.INFO,
+        {"command": command, "actor": actor, "phase": "started"},
+    )
 
 
 def log_command(
@@ -321,8 +354,6 @@ def log_command(
     request_id: str | None = None,
 ) -> None:
     """Emit the closing lifecycle record for a finished command."""
-    if not logging_enabled():
-        return
     fields: dict[str, object] = {
         "command": command,
         "actor": actor,
@@ -331,12 +362,6 @@ def log_command(
         "status": status,
         "duration_ms": round((time.monotonic() - started) * 1000, 3),
     }
-    bound = request_id if request_id is not None else current_request_id()
-    if bound:
-        fields["request_id"] = bound
-        fields["command_id"] = bound
     if error_code is not None:
         fields["error"] = error_code
-    logging.getLogger(LOGGER_NAME).log(
-        _level_for_status(status), "command", extra={"fields": fields}
-    )
+    _emit("command", _level_for_status(status), fields, request_id=request_id)
