@@ -11,6 +11,17 @@ Keep a Changelog; versions follow semantic versioning.
   priority with per-site/asset rollups and estimated cost
   exposure, exiting 1 on work older than ``--max-age-days``.
 
+## [1.55.0] - 2023-12-25
+
+### Added
+
+- ``georeport performance``: geothermal plant capacity factor,
+  peer comparison and output decline.
+- ``purchase cycle``: requisition-to-receipt cycle time by
+  supplier and part, with late-line share.
+- ``maintenance effectiveness``: MTBF/MTTR and repeat-failure
+  rate by asset kind.
+
 ## [1.54.0] - 2023-12-25
 
 ### Added
