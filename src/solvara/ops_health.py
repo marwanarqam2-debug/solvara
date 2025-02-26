@@ -24,6 +24,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from solvara import __version__
+from solvara.error_log import summarize as error_log_summary
 from solvara.error_reports import list_reports, report_dir
 from solvara.render import Payload
 from solvara.schema import SCHEMA_VERSION
@@ -86,10 +87,25 @@ def _disk_facts(db_path: Path) -> tuple[int, int, int, int]:
     return usage.total, usage.used, usage.free, free_bp
 
 
-def _error_report_facts(db_path: Path) -> tuple[int, str | None]:
-    """(count, newest report name) among tracked error reports."""
-    reports = list_reports(report_dir(db_path))
-    return len(reports), (reports[-1].name if reports else None)
+def _error_facts(db_path: Path) -> Payload:
+    """Tracked-report count plus persistent error-log aggregates.
+
+    Report files are pruned to the newest few dozen while the log
+    keeps the long history, so health surfaces both: the file count
+    an operator can open today and the log totals (with crash
+    count) that survive pruning.
+    """
+    directory = report_dir(db_path)
+    reports = list_reports(directory)
+    summary = error_log_summary(directory)
+    return {
+        "error_report_count": len(reports),
+        "last_error_report": reports[-1].name if reports else None,
+        "error_log_total": summary["total"],
+        "error_log_crashes": summary["crashes"],
+        "error_log_last_at": summary["last_at"],
+        "error_log_last_error": summary["last_error"],
+    }
 
 
 def health(store: Store) -> Payload:
@@ -128,7 +144,9 @@ def health(store: Store) -> Payload:
             " WHERE name NOT LIKE 'sqlite_%' GROUP BY type"
         )
     }
-    error_report_count, last_error_report = _error_report_facts(store.path)
+    error_facts = _error_facts(store.path)
+    error_report_count = int(error_facts["error_report_count"])
+    last_error_report = error_facts["last_error_report"]
     if disk_total == 0:
         disk_status, disk_detail = "warn", "disk usage unavailable for the database volume"
     elif disk_free_bp < DISK_FAIL_FREE_BP:
@@ -210,9 +228,13 @@ def health(store: Store) -> Payload:
         ),
         _check(
             "error_reports",
-            "pass",
+            # Crashes on record warn (never fail: the database may
+            # be perfectly sound) so --strict wrappers notice them.
+            "warn" if error_facts["error_log_crashes"] else "pass",
             f"{error_report_count} tracked error reports"
-            + (f", newest {last_error_report}" if last_error_report else ""),
+            + (f", newest {last_error_report}" if last_error_report else "")
+            + f"; error log {error_facts['error_log_total']} entries"
+            + f" ({error_facts['error_log_crashes']} crashes)",
         ),
     ]
     failed = [str(c["name"]) for c in checks if c["status"] == "fail"]
@@ -242,8 +264,7 @@ def health(store: Store) -> Payload:
         "index_count": object_counts.get("index", 0),
         "trigger_count": object_counts.get("trigger", 0),
         "view_count": object_counts.get("view", 0),
-        "error_report_count": error_report_count,
-        "last_error_report": last_error_report,
+        **error_facts,
         "page_count": page_count,
         "page_size": page_size,
         "freelist_pages": freelist,
@@ -370,7 +391,7 @@ def metrics(store: Store) -> Payload:
         "database_bytes": page_count * page_size,
         "wal_bytes": _file_bytes(store.path.with_name(store.path.name + "-wal")),
         "disk_free_bp": _disk_facts(store.path)[3],
-        "error_report_count": _error_report_facts(store.path)[0],
+        **_error_facts(store.path),
         "table_count": len(counts),
         "total_rows": sum(counts.values()),
     }
