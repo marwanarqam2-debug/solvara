@@ -157,6 +157,7 @@ def _health(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str],
     # re-running health or parsing the payload it may not capture.
     log_event(
         "health_checked",
+        component="health",
         # Degraded/warning health is exactly what a log-stream alert
         # keys on, so it must not hide at info level.
         level=logging.WARNING if result["status"] != "ok" or result["warnings"] else logging.INFO,
@@ -165,6 +166,8 @@ def _health(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str],
         warnings=result["warnings"],
         disk_free_bp=result["disk_free_bp"],
         error_report_count=result["error_report_count"],
+        error_log_total=result["error_log_total"],
+        error_log_crashes=result["error_log_crashes"],
     )
     lines = [
         f"status {result['status']} schema {result['schema_version']}"

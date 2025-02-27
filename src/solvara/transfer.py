@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import sqlite3
 from pathlib import Path
@@ -22,6 +23,7 @@ from typing import Any
 
 from solvara import __version__, sqlident
 from solvara.errors import EnvironmentError_, ValidationError
+from solvara.observability import log_event
 from solvara.render import Payload
 from solvara.schema import SCHEMA_VERSION
 from solvara.store import Row, Store
@@ -58,6 +60,13 @@ def write_export(store: Store, path: Path) -> Payload:
     except OSError as exc:
         raise EnvironmentError_(f"cannot write export {path}: {exc}") from exc
     counts = {name: len(rows) for name, rows in document["tables"].items()}
+    log_event(
+        "export_written",
+        component="transfer",
+        file=path.name,
+        rows=sum(counts.values()),
+        checksum=str(document["checksum"])[:12],
+    )
     return {
         "path": str(path),
         "schema_version": document["schema_version"],
@@ -185,6 +194,12 @@ def import_document(
     except _DryRunRollback:
         pass
     result["dry_run"] = True
+    log_event(
+        "import_dry_run",
+        component="transfer",
+        rows=sum(result["imported"].values()),
+        failures=len(result["failures"]),
+    )
     return result
 
 
@@ -235,6 +250,13 @@ def _import_document(store: Store, actor: str, document: dict[str, Any]) -> Payl
             str(store.path),
             f"{sum(imported.values())} rows, {len(failures)} failures",
         )
+    log_event(
+        "import_applied",
+        level=logging.WARNING if failures else logging.INFO,
+        component="transfer",
+        rows=sum(imported.values()),
+        failures=len(failures),
+    )
     return {
         "imported": imported,
         "failures": failures,
@@ -274,10 +296,12 @@ def backup(store: Store, path: Path) -> Payload:
         os.chmod(path, 0o600)
     except (OSError, sqlite3.Error) as exc:
         raise EnvironmentError_(f"cannot write backup {path}: {exc}") from exc
+    size = path.stat().st_size
+    log_event("backup_written", component="transfer", file=path.name, bytes=size)
     return {
         "path": str(path),
         "schema_version": store.schema_version(),
-        "bytes": path.stat().st_size,
+        "bytes": size,
     }
 
 
@@ -310,6 +334,14 @@ def restore(source: Path, target: Path, *, force: bool = False) -> Payload:
         os.chmod(target, 0o600)
     except OSError as exc:
         raise EnvironmentError_(f"cannot restore to {target}: {exc}") from exc
+    log_event(
+        "restore_applied",
+        level=logging.WARNING,
+        component="transfer",
+        file=target.name,
+        schema_version=version,
+        bytes=len(data),
+    )
     return {"path": str(target), "schema_version": version, "bytes": len(data)}
 
 

@@ -189,6 +189,7 @@ def write_error_report(
     log_event(
         "error_report_written",
         level=logging.WARNING,
+        component="errors",
         error=error_code,
         report=target.name,
     )
