@@ -14,7 +14,7 @@ ACTOR ?= ops.lead
 
 .DEFAULT_GOAL := help
 .PHONY: help setup sync test coverage lint format format-check \
-	typecheck duplication audit sbom sbom-check check ci run init clean \
+	typecheck duplication audit audit-report sbom sbom-check check ci run init clean \
 	docker-build docker-dev compose-run compose-dev compose-down
 
 help: ## Show this help
@@ -54,6 +54,9 @@ audit: ## Audit locked dependencies for known vulnerabilities
 	# not on PyPI; without it --strict fails on the project instead
 	# of auditing the locked toolchain it exists to check.
 	$(UV) run pip-audit --strict --skip-editable
+
+audit-report: ## pip-audit with a JSON report (pip-audit.json, CI artifact)
+	$(UV) run pip-audit --strict --skip-editable --format json --output pip-audit.json
 
 sbom: ## Generate the CycloneDX SBOM (dist/solvara.cdx.json)
 	$(UV) run python tools/sbom.py --output dist/solvara.cdx.json
