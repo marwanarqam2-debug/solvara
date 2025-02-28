@@ -14,7 +14,7 @@ ACTOR ?= ops.lead
 
 .DEFAULT_GOAL := help
 .PHONY: help setup sync test coverage lint format format-check \
-	typecheck duplication audit check ci run init clean \
+	typecheck duplication audit sbom sbom-check check ci run init clean \
 	docker-build docker-dev compose-run compose-dev compose-down
 
 help: ## Show this help
@@ -50,11 +50,20 @@ duplication: ## Duplication ceilings gate
 	$(UV) run python tools/duplication.py src tests
 
 audit: ## Audit locked dependencies for known vulnerabilities
-	$(UV) run pip-audit --strict
+	# --skip-editable: solvara itself is installed editable and is
+	# not on PyPI; without it --strict fails on the project instead
+	# of auditing the locked toolchain it exists to check.
+	$(UV) run pip-audit --strict --skip-editable
+
+sbom: ## Generate the CycloneDX SBOM (dist/solvara.cdx.json)
+	$(UV) run python tools/sbom.py --output dist/solvara.cdx.json
+
+sbom-check: ## Verify the SBOM generates cleanly from uv.lock
+	$(UV) run python tools/sbom.py --check
 
 check: lint format-check typecheck duplication test ## Everything except coverage/audit
 
-ci: check coverage audit ## The full local mirror of CI
+ci: check coverage audit sbom-check ## The full local mirror of CI
 
 run: ## Run the CLI from the checkout (ARGS="...")
 	$(UV) run solvara $(ARGS)
