@@ -12,6 +12,12 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `init` — create or migrate the database.
 - `status` — version, schema version, and row counts per table.
 - `audit [--entity E] [--code C] [--limit N]` — audit trail, oldest first.
+- `errors list [--code C] [--kind error|crash] [--command PATH] [--limit N]`
+  — persistent error log entries, oldest first (`--limit 0` = all).
+- `errors show ID` — one entry by report id, unique id prefix or
+  request id, with its full report while that file still exists.
+- `errors summary` — error totals by code/kind/command; exits `1`
+  while crashes are on record.
 
 ## Sites
 

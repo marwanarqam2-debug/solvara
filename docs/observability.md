@@ -35,10 +35,17 @@ an error record carries the stable error `code` (for example
 - `error` — present only on error records
 
 Events inside a command ride the same stream under the same
-`command_id`: `schema_migrated` (from/to versions, after the commit),
-`health_checked` (status, failed checks, warnings, disk headroom,
-tracked-report count) and `error_report_written` (error code and
-report file name). `SOLVARA_LOG_LEVEL` raises/lowers severity
+`command_id`, each under its component logger (`solvara.store`,
+`solvara.health`, `solvara.transfer`, `solvara.access`,
+`solvara.errors`) so a wrapper can filter by subsystem on the
+`logger` field: `schema_migrated` (from/to versions, after the
+commit), `health_checked` (status, failed checks, warnings, disk
+headroom, tracked-report and error-log counts),
+`error_report_written` (error code and report file name),
+`export_written` / `backup_written` / `restore_applied` /
+`import_applied` / `import_dry_run` (file basename, row/byte
+counts — never a directory layout) and `authorization_denied`
+(command, actor, error code) for refused mutations. `SOLVARA_LOG_LEVEL` raises/lowers severity
 filtering; an unrecognised value falls back to `info` rather than
 failing the command being observed.
 
@@ -83,6 +90,30 @@ Reports live in `<db>.errors/` beside the database; override with
 0600, and a report that cannot be written never masks the original
 error.
 
+## Persistent error log
+
+Every written report also appends one compact line to
+`errors.jsonl` in the same directory (0600, newest
+`SOLVARA_ERROR_LOG_KEEP` entries kept, default 1000). The log is
+the long memory the pruned report files are not: it records
+failures — including database errors against a database that will
+not open, which is why it is a file and not a table — long after
+their report files rotate away. Inspect it with:
+
+```console
+$ solvara --db fleet.db errors list --kind crash --limit 5
+$ solvara --db fleet.db errors show <report-id-prefix|request-id>
+$ solvara --db fleet.db errors summary   # exit 1 while crashes exist
+```
+
+`errors show` joins the log entry with its full report (traceback
+for crashes) while that file still exists and reports
+`report_available: false` after pruning. A torn or hand-edited log
+line is counted as `corrupt_lines` and skipped, never fatal.
+`health` and `metrics` carry the log totals (`error_log_total`,
+`error_log_crashes`, last error/time); crashes warn in the health
+`error_reports` check so `--strict` wrappers notice them.
+
 ## Health
 
 `solvara --db fleet.db health` reports named checks (`pass`, `warn`
@@ -97,7 +128,8 @@ or `fail`, each with a detail) plus the facts behind them:
 - foreign-key enforcement, `synchronous`, busy timeout, encoding,
   SQLite version, index/trigger/view counts
 - timestamp of the most recent audit entry, row counts per table
-- tracked error-report count and the newest report's name
+- tracked error-report count, the newest report's name, and the
+  persistent error-log totals (entries, crashes, last error)
 
 Status is `ok` only when no check fails; otherwise the command
 reports `degraded` and exits `1`, so a cron wrapper can alert on it.

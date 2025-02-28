@@ -58,6 +58,8 @@ Python, Pylance and Ruff extensions are preconfigured against
 | Full local mirror of CI | `make ci` |
 | One test file | `make test TEST=tests/test_weather.py` |
 | Coverage gate | `make coverage` |
+| Dependency audit (pip-audit) | `make audit` |
+| SBOM from the lockfile | `make sbom` / `make sbom-check` |
 | Format the tree | `make format` |
 | Run the CLI | `make run ARGS="--db fleet.db status"` |
 | Scratch database | `make init DB=fleet.db ACTOR=ops.lead` |
@@ -68,7 +70,12 @@ Python, Pylance and Ruff extensions are preconfigured against
 
 CI's quality job runs these same Makefile targets; the test matrix
 (three operating systems, Python 3.10-3.12) runs plain uv because
-make is not in the Windows base image. If a command here and CI
+make is not in the Windows base image. Dependency auditing is its
+own CI job (`make audit-report`, JSON report kept as an artifact)
+so it can also run weekly on a schedule -- new advisories land
+against pinned versions without a commit here -- and tagged
+releases attach a CycloneDX SBOM (`make sbom`), `SHA256SUMS` and
+signed provenance/SBOM attestations. If a command here and CI
 ever disagree, that is a bug in one of them -- the
 dev-experience guard test (`tests/test_devexperience.py`) checks
 that every target named in CI and the docs exists.
@@ -93,7 +100,8 @@ that every target named in CI and the docs exists.
   suite), command reference, architecture, runbook, observability
   and decision records under `docs/adr/`.
 - `tools/duplication.py` -- the duplication gate; its ceilings
-  only ratchet down.
+  only ratchet down. `tools/sbom.py` -- the deterministic
+  CycloneDX SBOM generator over `uv.lock`.
 - `Dockerfile`, `compose.yaml`, `.devcontainer/` -- the container
   setups above. `Makefile` -- the task runner.
 
