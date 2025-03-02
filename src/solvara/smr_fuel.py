@@ -184,8 +184,7 @@ def set_assembly_status(
                 )
                 if taken is not None:
                     raise errors.ConflictError(
-                        f"core position {position} in {core_code} already holds"
-                        f" {taken['code']}",
+                        f"core position {position} in {core_code} already holds {taken['code']}",
                         code="core_position_taken",
                     )
             extra = {"core_id": core["id"], "position": position}

@@ -97,7 +97,7 @@ def add_cleaning(
         membrane = require_live_membrane(store, membrane_code)
         if day < str(membrane["installed_on"]):
             raise errors.ValidationError(
-                f"planned_on {day} precedes membrane installation" f" {membrane['installed_on']}",
+                f"planned_on {day} precedes membrane installation {membrane['installed_on']}",
                 code="cleaning_before_installation",
             )
         return entity.create_row(
@@ -155,12 +155,12 @@ def set_cleaning_status(
             )
             if flux_recovery_bp is None or not 0 <= flux_recovery_bp <= 10000:
                 raise errors.ValidationError(
-                    "completing a cleaning needs flux_recovery" " between 0% and 100%",
+                    "completing a cleaning needs flux_recovery between 0% and 100%",
                     code="flux_recovery_required",
                 )
             if day < str(row["planned_on"]):
                 raise errors.ValidationError(
-                    f"completed_on {day} precedes planned_on" f" {row['planned_on']}",
+                    f"completed_on {day} precedes planned_on {row['planned_on']}",
                     code="completed_before_planned",
                 )
             extra = {

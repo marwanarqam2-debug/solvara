@@ -154,7 +154,7 @@ def get_alarm(store: Store, code: str) -> Payload:
     """One alarm with its full event ledger, oldest first."""
     row = alarm_row(store, code)
     events = store.fetch_all(
-        "SELECT at, actor, kind, detail FROM alarm_events" " WHERE alarm_id = ? ORDER BY at, id",
+        "SELECT at, actor, kind, detail FROM alarm_events WHERE alarm_id = ? ORDER BY at, id",
         (row["id"],),
     )
     return {**present_alarm(row), "events": events}

@@ -38,7 +38,7 @@ _RECENT_30_31_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX electrolysers_site_idx" " ON electrolysers(site_id, status)",
+            "CREATE INDEX electrolysers_site_idx ON electrolysers(site_id, status)",
             """
             CREATE TABLE hydrogen_production (
                 id INTEGER PRIMARY KEY,
@@ -92,7 +92,7 @@ _RECENT_30_31_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX hydrogen_storage_site_idx" " ON hydrogen_storage(site_id, status)",
+            "CREATE INDEX hydrogen_storage_site_idx ON hydrogen_storage(site_id, status)",
             """
             CREATE TABLE storage_movements (
                 id INTEGER PRIMARY KEY,
@@ -171,8 +171,7 @@ _RECENT_30_31_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             """,
             "CREATE INDEX offtake_deliveries_contract_idx"
             " ON offtake_deliveries(contract_id, delivery_on, status)",
-            "CREATE INDEX offtake_deliveries_storage_idx"
-            " ON offtake_deliveries(storage_id, status)",
+            "CREATE INDEX offtake_deliveries_storage_idx ON offtake_deliveries(storage_id, status)",
             """
             CREATE TABLE quality_tests (
                 id INTEGER PRIMARY KEY,
@@ -192,8 +191,7 @@ _RECENT_30_31_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (result = 'fail' OR purity_bp >= 9900)
             )
             """,
-            "CREATE INDEX quality_tests_storage_idx"
-            " ON quality_tests(storage_id, test_on, result)",
+            "CREATE INDEX quality_tests_storage_idx ON quality_tests(storage_id, test_on, result)",
             "CREATE INDEX quality_tests_production_idx"
             " ON quality_tests(production_id, test_on, result)",
         ),

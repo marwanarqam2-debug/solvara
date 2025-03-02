@@ -145,7 +145,7 @@ def add_flash(
     require_positive(max_power_w, "max_power")
     if not min_power_w <= mean_power_w <= max_power_w:
         raise errors.ValidationError(
-            f"mean power {mean_power_w} W outside measured" f" {min_power_w}..{max_power_w} W",
+            f"mean power {mean_power_w} W outside measured {min_power_w}..{max_power_w} W",
             code="flash_power_out_of_range",
         )
     note = validate.optional_text(note, "note")

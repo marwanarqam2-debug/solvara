@@ -108,8 +108,7 @@ def add_test(
             )
         if kind == "capacity" and measured_milli > int(module["nominal_wh"]):
             raise errors.ValidationError(
-                f"measured {measured_milli} Wh exceeds module nominal"
-                f" {module['nominal_wh']} Wh",
+                f"measured {measured_milli} Wh exceeds module nominal {module['nominal_wh']} Wh",
                 code="measured_exceeds_nominal",
             )
         draft = store.fetch_one(

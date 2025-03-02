@@ -40,7 +40,7 @@ _LATEST_51_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX ccus_capture_units_idx" " ON ccus_capture_units(site_id, status)",
+            "CREATE INDEX ccus_capture_units_idx ON ccus_capture_units(site_id, status)",
             """
             CREATE TABLE ccus_solvent_stocks (
                 id INTEGER PRIMARY KEY,
@@ -66,7 +66,7 @@ _LATEST_51_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (reorder_grams <= capacity_grams)
             )
             """,
-            "CREATE INDEX ccus_solvent_stocks_idx" " ON ccus_solvent_stocks(unit_id, status)",
+            "CREATE INDEX ccus_solvent_stocks_idx ON ccus_solvent_stocks(unit_id, status)",
             """
             CREATE TABLE ccus_solvent_moves (
                 id INTEGER PRIMARY KEY,
@@ -141,7 +141,7 @@ _LATEST_51_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX ccus_storage_sites_idx" " ON ccus_storage_sites(site_id, status)",
+            "CREATE INDEX ccus_storage_sites_idx ON ccus_storage_sites(site_id, status)",
             """
             CREATE TABLE ccus_injection_wells (
                 id INTEGER PRIMARY KEY,
@@ -161,7 +161,7 @@ _LATEST_51_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX ccus_injection_wells_idx" " ON ccus_injection_wells(storage_id, status)",
+            "CREATE INDEX ccus_injection_wells_idx ON ccus_injection_wells(storage_id, status)",
             """
             CREATE TABLE ccus_monitoring_wells (
                 id INTEGER PRIMARY KEY,
@@ -181,8 +181,7 @@ _LATEST_51_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX ccus_monitoring_wells_idx"
-            " ON ccus_monitoring_wells(storage_id, status)",
+            "CREATE INDEX ccus_monitoring_wells_idx ON ccus_monitoring_wells(storage_id, status)",
             """
             CREATE TABLE ccus_monitoring_readings (
                 id INTEGER PRIMARY KEY,

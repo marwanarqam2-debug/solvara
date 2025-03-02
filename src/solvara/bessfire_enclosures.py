@@ -257,8 +257,7 @@ def add_suppression(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"enclosure {enclosure_code} already has live {kind}"
-                f" suppression {clash['code']}",
+                f"enclosure {enclosure_code} already has live {kind} suppression {clash['code']}",
                 code="suppression_kind_taken",
             )
         return entity.create_row(

@@ -166,7 +166,7 @@ def _resolve_limits(
             )
         if visibility < int(vessel["min_visibility_milli_km"]):
             raise errors.ValidationError(
-                f"limit_visibility_km relaxes vessel {vessel['code']}'s" " visibility minimum",
+                f"limit_visibility_km relaxes vessel {vessel['code']}'s visibility minimum",
                 code="window_limit_relaxes_vessel",
             )
     require_positive(wave, "limit_wave_m")

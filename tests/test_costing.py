@@ -68,7 +68,7 @@ def test_contractor_registry_update_and_lifecycle(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "contractor add CON-02 --name Bad --kind general" " --contact-email a@localhost",
+            "contractor add CON-02 --name Bad --kind general --contact-email a@localhost",
         )
         == "bad_email"
     )
@@ -157,8 +157,7 @@ def test_assignment_guards_and_lifecycle(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "assignment add ASG-02 --work-order WO-01 --contractor CON-01"
-            " --starts-on 2026-02-15",
+            "assignment add ASG-02 --work-order WO-01 --contractor CON-01 --starts-on 2026-02-15",
         )
         == "assignment_overlap"
     )
@@ -201,16 +200,14 @@ def test_assignment_guards_and_lifecycle(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "assignment add ASG-04 --work-order WO-99 --contractor CON-01"
-            " --starts-on 2026-05-01",
+            "assignment add ASG-04 --work-order WO-99 --contractor CON-01 --starts-on 2026-05-01",
         )
         == "work_order_not_found"
     )
     assert (
         err(
             seeded,
-            "assignment add ASG-04 --work-order WO-01 --contractor CON-99"
-            " --starts-on 2026-05-01",
+            "assignment add ASG-04 --work-order WO-01 --contractor CON-99 --starts-on 2026-05-01",
         )
         == "contractor_not_found"
     )
@@ -218,8 +215,7 @@ def test_assignment_guards_and_lifecycle(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "assignment add ASG-04 --work-order WO-01 --contractor CON-01"
-            " --starts-on 2026-05-01",
+            "assignment add ASG-04 --work-order WO-01 --contractor CON-01 --starts-on 2026-05-01",
         )
         == "contractor_not_active"
     )
@@ -230,8 +226,7 @@ def test_assignment_guards_and_lifecycle(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "assignment add ASG-05 --work-order WO-02 --contractor CON-02"
-            " --starts-on 2026-05-01",
+            "assignment add ASG-05 --work-order WO-02 --contractor CON-02 --starts-on 2026-05-01",
         )
         == "work_closed"
     )
@@ -521,7 +516,7 @@ def test_performance_without_assessed_work(seeded: Runner) -> None:
 def test_contractor_insurance_update_and_internal_actualize(seeded: Runner) -> None:
     add_contractor(seeded)
     updated = ok(
-        seeded, "contractor update CON-01 --insurance-expiry-on 2028-03-31" " --hourly-rate-usd 99"
+        seeded, "contractor update CON-01 --insurance-expiry-on 2028-03-31 --hourly-rate-usd 99"
     )["contractor"]
     assert updated["insurance_expiry_on"] == "2028-03-31"
     assert updated["hourly_rate_cents"] == 9_900

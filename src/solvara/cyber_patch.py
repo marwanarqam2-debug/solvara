@@ -171,7 +171,7 @@ def add_campaign_device(
         device = device_row(store, device_code)
         if device["kind"] != campaign["device_kind"]:
             raise ConflictError(
-                f"device {device_code} is a {device['kind']}," f" not a {campaign['device_kind']}",
+                f"device {device_code} is a {device['kind']}, not a {campaign['device_kind']}",
                 code="device_kind_mismatch",
             )
         if device["status"] == "retired":

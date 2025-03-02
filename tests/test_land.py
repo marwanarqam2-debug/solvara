@@ -506,7 +506,7 @@ def test_community_fund_lifecycle_and_validation(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "community fund-add FUND-01 --site SITE-01 --annual-amount 100" " --start-year 1800",
+            "community fund-add FUND-01 --site SITE-01 --annual-amount 100 --start-year 1800",
         )
         == "bad_year"
     )

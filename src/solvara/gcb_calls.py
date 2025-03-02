@@ -227,8 +227,7 @@ def add_call(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"terminal {terminal_code} already has live call"
-                f" {clash['code']} for {call_ref}",
+                f"terminal {terminal_code} already has live call {clash['code']} for {call_ref}",
                 code="gcb_call_duplicate_ref",
             )
         fuel = str(parcel["fuel_kind"])

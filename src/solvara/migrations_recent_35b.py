@@ -54,8 +54,7 @@ RECENT_35_B_STATEMENTS: tuple[str, ...] = (
                     OR result != 'pending')
             )
             """,
-    "CREATE INDEX resilience_drills_site_idx"
-    " ON resilience_drills(site_id, status, scheduled_on)",
+    "CREATE INDEX resilience_drills_site_idx ON resilience_drills(site_id, status, scheduled_on)",
     """
             CREATE TABLE drill_remediations (
                 id INTEGER PRIMARY KEY,
@@ -80,7 +79,7 @@ RECENT_35_B_STATEMENTS: tuple[str, ...] = (
                 CHECK ((closed_by IS NULL) = (closed_on IS NULL))
             )
             """,
-    "CREATE INDEX drill_remediations_drill_idx" " ON drill_remediations(drill_id, status, due_on)",
+    "CREATE INDEX drill_remediations_drill_idx ON drill_remediations(drill_id, status, due_on)",
     """
             CREATE TABLE readiness_checks (
                 id INTEGER PRIMARY KEY,
@@ -114,7 +113,7 @@ RECENT_35_B_STATEMENTS: tuple[str, ...] = (
                     OR verified_on >= checked_on)
             )
             """,
-    "CREATE INDEX readiness_checks_unit_idx" " ON readiness_checks(unit_id, status, checked_on)",
+    "CREATE INDEX readiness_checks_unit_idx ON readiness_checks(unit_id, status, checked_on)",
     """
             CREATE TABLE islanding_events (
                 id INTEGER PRIMARY KEY,
@@ -145,5 +144,5 @@ RECENT_35_B_STATEMENTS: tuple[str, ...] = (
                 CHECK ((load_shed_w = 0) = (tiers_shed = 0))
             )
             """,
-    "CREATE INDEX islanding_events_zone_idx" " ON islanding_events(zone_id, status, started_at)",
+    "CREATE INDEX islanding_events_zone_idx ON islanding_events(zone_id, status, started_at)",
 )

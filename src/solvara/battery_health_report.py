@@ -139,7 +139,7 @@ def health_report(
         "sites": sites,
         "below_min_soh": pick(
             below,
-            "asset site status nameplate_kwh soh_bp soh" " soh_samples latest_soh_bp age_days",
+            "asset site status nameplate_kwh soh_bp soh soh_samples latest_soh_bp age_days",
         ),
         "idle": pick(
             idle_rows,
@@ -148,7 +148,7 @@ def health_report(
         ),
         "deep_discharge": pick(
             [i for i in items if i["deep_discharge_events"]],
-            "asset site status deep_discharge_events deepest_soc_bp" " last_deep_discharge_plan",
+            "asset site status deep_discharge_events deepest_soc_bp last_deep_discharge_plan",
         ),
         "unknown_soh": pick(
             [i for i in items if i["soh_bp"] is None],

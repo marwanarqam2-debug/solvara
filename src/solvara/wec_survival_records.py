@@ -112,8 +112,7 @@ def add_event(
         device = devices.require_operating_device(store, device_code)
         if started < str(device["commissioned_on"]):
             raise errors.ValidationError(
-                f"started_on {started} precedes device commissioned_on"
-                f" {device['commissioned_on']}",
+                f"started_on {started} precedes device commissioned_on {device['commissioned_on']}",
                 code="wec_survival_before_device",
             )
         if trigger_kind != "drill" and peak_hs_tenths < int(device["survival_hs_tenths"]):
@@ -124,12 +123,12 @@ def add_event(
                 code="wec_survival_below_threshold",
             )
         clash = store.fetch_one(
-            "SELECT code FROM wec_survival_events WHERE device_id = ?" " AND status = 'entered'",
+            "SELECT code FROM wec_survival_events WHERE device_id = ? AND status = 'entered'",
             (device["id"],),
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"device {device_code} is already in survival mode" f" under event {clash['code']}",
+                f"device {device_code} is already in survival mode under event {clash['code']}",
                 code="wec_survival_already_open",
             )
         return entity.create_row(

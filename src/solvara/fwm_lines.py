@@ -182,8 +182,7 @@ def add_line(
         spread = units.line_totals(store, unit["id"])
         if int(spread["lines"]) >= int(unit["planned_lines"]):
             raise errors.ConflictError(
-                f"unit {unit_code} already carries its planned"
-                f" {unit['planned_lines']} live lines",
+                f"unit {unit_code} already carries its planned {unit['planned_lines']} live lines",
                 code="fwm_spread_full",
             )
         clash = store.fetch_one(
@@ -259,7 +258,7 @@ def set_line_status(
             )
             if found is not None:
                 raise errors.ConflictError(
-                    f"mooring line {code} still has" f" unverified check {found['code']}",
+                    f"mooring line {code} still has unverified check {found['code']}",
                     code="fwm_checks_unverified",
                 )
         entity.apply_status_change(

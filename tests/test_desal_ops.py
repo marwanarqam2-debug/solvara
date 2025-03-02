@@ -45,8 +45,7 @@ def test_tank_moves_apply_on_confirmation(seeded: Runner) -> None:
     des_active_plant(seeded)
     ok(
         seeded,
-        "destank add TNK-01 --plant DES-01 --name ProductTank"
-        " --kind product --capacity-m3 20000",
+        "destank add TNK-01 --plant DES-01 --name ProductTank --kind product --capacity-m3 20000",
     )
     ok(seeded, "destank status TNK-01 active")
     move = (
@@ -182,9 +181,7 @@ def test_offtake_deliveries_and_reports(seeded: Runner) -> None:
         == "offtake_exceeds_plant"
     )
     ok(seeded, "desofftake status OFF-01 active")
-    delivery = (
-        "desdelivery add DLV-01 --offtake OFF-01" " --delivered-on 2026-02-01 --volume-m3 5000"
-    )
+    delivery = "desdelivery add DLV-01 --offtake OFF-01 --delivered-on 2026-02-01 --volume-m3 5000"
     row = ok(seeded, delivery)["des_delivery"]
     assert row["amount_cents"] == 600_000
     assert (

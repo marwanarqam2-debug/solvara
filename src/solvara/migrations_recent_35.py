@@ -77,7 +77,7 @@ _RECENT_35_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((approved_by IS NULL) = (approved_on IS NULL))
             )
             """,
-            "CREATE INDEX cranking_paths_unit_idx" " ON cranking_paths(unit_id, status, path_kind)",
+            "CREATE INDEX cranking_paths_unit_idx ON cranking_paths(unit_id, status, path_kind)",
             """
             CREATE TABLE island_zones (
                 id INTEGER PRIMARY KEY,
@@ -104,7 +104,7 @@ _RECENT_35_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (min_generation_w <= max_island_load_w)
             )
             """,
-            "CREATE INDEX island_zones_site_idx" " ON island_zones(site_id, status, zone_kind)",
+            "CREATE INDEX island_zones_site_idx ON island_zones(site_id, status, zone_kind)",
             """
             CREATE TABLE critical_loads (
                 id INTEGER PRIMARY KEY,
@@ -125,7 +125,7 @@ _RECENT_35_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (tier != 1 OR status != 'suspended')
             )
             """,
-            "CREATE INDEX critical_loads_zone_idx" " ON critical_loads(zone_id, tier, status)",
+            "CREATE INDEX critical_loads_zone_idx ON critical_loads(zone_id, tier, status)",
             """
             CREATE TABLE restoration_sequences (
                 id INTEGER PRIMARY KEY,

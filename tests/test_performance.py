@@ -128,7 +128,7 @@ def test_ratio_missing_data_and_errors(seeded: Runner) -> None:
     empty = report_payload(
         seeded,
         "performance",
-        "performance ratio --site SITE-01 --from 2026-06-02T10:00:00Z" " --to 2026-06-02T12:00:00Z",
+        "performance ratio --site SITE-01 --from 2026-06-02T10:00:00Z --to 2026-06-02T12:00:00Z",
         expect=1,
     )
     assert empty["expected_wh"] is None and empty["performance_ratio_bp"] is None
@@ -226,7 +226,7 @@ def test_wind_curve_underperformance(seeded: Runner) -> None:
     report_payload(
         seeded,
         "performance",
-        f"performance wind-curve --asset WT-01 --station WS-W {window}" " --threshold-percent 70",
+        f"performance wind-curve --asset WT-01 --station WS-W {window} --threshold-percent 70",
         expect=0,
     )
     status, _, text = seeded(
@@ -286,8 +286,7 @@ def test_forecast_baseline_and_summary(seeded: Runner) -> None:
     empty = report_payload(
         seeded,
         "performance",
-        "performance baseline --site SITE-01 --from 2026-06-02T10:00:00Z"
-        " --to 2026-06-02T12:00:00Z",
+        "performance baseline --site SITE-01 --from 2026-06-02T10:00:00Z --to 2026-06-02T12:00:00Z",
         expect=1,
     )
     assert empty["forecasts"] == 0 and empty["ratio_bp"] is None

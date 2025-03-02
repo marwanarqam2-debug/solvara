@@ -192,8 +192,7 @@ def kpis(store: Store, *, site_code: str, start: datetime, end: datetime) -> Pay
         window,
     )
     cleared_row = store.fetch_one(
-        "SELECT COUNT(*) AS n FROM alarms WHERE site_id = ?"
-        " AND cleared_at >= ? AND cleared_at < ?",
+        "SELECT COUNT(*) AS n FROM alarms WHERE site_id = ? AND cleared_at >= ? AND cleared_at < ?",
         window,
     )
     ack_total = ack_count = within = target_count = 0

@@ -53,7 +53,7 @@ def _resolve_station(store: Store, site: Row, station_code: str | None) -> int |
     station = soiling.require_live_station(store, station_code)
     if int(station["site_id"]) != int(site["id"]):
         raise errors.ConflictError(
-            f"soiling station {station_code} is at {station['site_code']}," f" not {site['code']}",
+            f"soiling station {station_code} is at {station['site_code']}, not {site['code']}",
             code="station_site_mismatch",
         )
     return int(station["id"])

@@ -334,7 +334,7 @@ def test_dispute_and_adjustment_attribution(seeded: Runner) -> None:
     january_contract(seeded)
     ok(
         seeded,
-        "dispute raise DSP-01 --settlement SET-01 --reason meter-read" " --disputed-usd 30",
+        "dispute raise DSP-01 --settlement SET-01 --reason meter-read --disputed-usd 30",
     )
     status, report, _ = variance(seeded, "--max-variance-bp", "0")
     assert status == 0  # contested money is explained, not unexplained

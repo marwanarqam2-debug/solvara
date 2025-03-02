@@ -218,7 +218,7 @@ def approve_plan(store: Store, actor: str, code: str) -> Payload:
             "decommission.approve",
             "decommission_plan",
             str(plan["code"]),
-            f"asset {plan['asset_code']} decommissioned;" f" {len(retired)} meters retired",
+            f"asset {plan['asset_code']} decommissioned; {len(retired)} meters retired",
         )
         result = _present_plan(store, _plan_row(store, code))
         result["retired_meters"] = [str(row["code"]) for row in retired]

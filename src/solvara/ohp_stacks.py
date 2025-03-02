@@ -230,8 +230,7 @@ def add_stack(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"platform {platform_code} already has live stack"
-                f" {clash['code']} for {stack_ref}",
+                f"platform {platform_code} already has live stack {clash['code']} for {stack_ref}",
                 code="ohp_stack_duplicate_ref",
             )
         grade = stack_grade(nominal_efficiency_bp, degradation_bp_1000h)
@@ -309,8 +308,7 @@ def set_stack_status(
             )
         if target == "rejected" and produced_kg_milli(store, row["id"]) > 0:
             raise errors.ConflictError(
-                f"electrolyser stack {code} has already produced hydrogen;"
-                " it may not be rejected",
+                f"electrolyser stack {code} has already produced hydrogen; it may not be rejected",
                 code="ohp_stack_already_produced",
             )
         entity.apply_status_change(

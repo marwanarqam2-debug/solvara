@@ -171,7 +171,7 @@ def add_batch(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"train {train_code} already has live batch {clash['code']}" f" for {batch_ref}",
+                f"train {train_code} already has live batch {clash['code']} for {batch_ref}",
                 code="saf_batch_duplicate_ref",
             )
         grade = derive_grade(

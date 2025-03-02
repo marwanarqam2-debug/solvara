@@ -265,7 +265,7 @@ def test_dispatch_overdelivery_and_failure(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "vppdispatch status SIG-02 failed --delivered-power-kw 10" " --delivered-energy-kwh 10",
+            "vppdispatch status SIG-02 failed --delivered-power-kw 10 --delivered-energy-kwh 10",
         )
         == "delivered_not_applicable"
     )

@@ -653,7 +653,7 @@ def test_campaign_for_other_station_does_not_clean_this_one(seeded: Runner) -> N
 def test_campaign_for_other_array_does_not_clean_this_one(seeded: Runner) -> None:
     ok(
         seeded,
-        "asset add PV-02 --site SITE-01 --kind solar_array" " --name Array2 --rated-kw 300",
+        "asset add PV-02 --site SITE-01 --kind solar_array --name Array2 --rated-kw 300",
     )
     ok(seeded, "asset status PV-02 installed")
     ok(seeded, "asset status PV-02 operating")
@@ -1717,7 +1717,7 @@ def test_generated_campaign_applicability(
 ) -> None:
     ok(
         seeded,
-        "asset add PV-02 --site SITE-01 --kind solar_array" " --name Array2 --rated-kw 300",
+        "asset add PV-02 --site SITE-01 --kind solar_array --name Array2 --rated-kw 300",
     )
     ok(seeded, "asset status PV-02 installed")
     ok(seeded, "asset status PV-02 operating")

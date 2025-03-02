@@ -135,8 +135,7 @@ def add_measurement(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"station {station_code} already has {method} measurement"
-                f" {clash['code']} on {day}",
+                f"station {station_code} already has {method} measurement {clash['code']} on {day}",
                 code="measurement_duplicate",
             )
         return entity.create_row(
@@ -176,7 +175,7 @@ _MEASUREMENT_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="soiling_measurement",
     label="soiling measurement",
-    message="soiling measurement {code} was recorded by {actor};" " a second person must verify it",
+    message="soiling measurement {code} was recorded by {actor}; a second person must verify it",
     on_column="verified_on",
     table="soiling_measurements",
     transitions=MEASUREMENT_TRANSITIONS,

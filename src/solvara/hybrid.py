@@ -174,7 +174,7 @@ def add_component(
             )
         if int(asset["site_id"]) != int(plant["site_id"]):
             raise errors.ConflictError(
-                f"asset {asset_code} is not at plant {plant_code} site" f" {plant['site_code']}",
+                f"asset {asset_code} is not at plant {plant_code} site {plant['site_code']}",
                 code="asset_wrong_site",
             )
         if asset["status"] == "decommissioned":

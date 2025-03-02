@@ -146,7 +146,7 @@ def add_receiver(
             )
         if max_temp_tenths_c < int(plant["hot_temp_tenths_c"]):
             raise errors.ConflictError(
-                f"receiver max temperature is below plant {plant_code}" " hot loop temperature",
+                f"receiver max temperature is below plant {plant_code} hot loop temperature",
                 code="receiver_below_hot_loop",
             )
         return entity.create_row(

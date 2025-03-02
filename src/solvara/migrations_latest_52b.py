@@ -8,7 +8,7 @@ in original order and the registry sequence is unchanged.
 from __future__ import annotations
 
 LATEST_52_B_STATEMENTS: tuple[str, ...] = (
-    "CREATE INDEX sl_batch_modules_idx" " ON sl_batch_modules(batch_id)",
+    "CREATE INDEX sl_batch_modules_idx ON sl_batch_modules(batch_id)",
     """
             CREATE TABLE sl_deployments (
                 id INTEGER PRIMARY KEY,
@@ -29,7 +29,7 @@ LATEST_52_B_STATEMENTS: tuple[str, ...] = (
                 CHECK (status = 'planned' OR installed_on IS NOT NULL)
             )
             """,
-    "CREATE INDEX sl_deployments_idx" " ON sl_deployments(batch_id, status)",
+    "CREATE INDEX sl_deployments_idx ON sl_deployments(batch_id, status)",
     """
             CREATE TABLE sl_contracts (
                 id INTEGER PRIMARY KEY,
@@ -50,7 +50,7 @@ LATEST_52_B_STATEMENTS: tuple[str, ...] = (
                 CHECK (ends_on > starts_on)
             )
             """,
-    "CREATE INDEX sl_contracts_idx" " ON sl_contracts(deployment_id, status, starts_on)",
+    "CREATE INDEX sl_contracts_idx ON sl_contracts(deployment_id, status, starts_on)",
     """
             CREATE TABLE sl_warranties (
                 id INTEGER PRIMARY KEY,
@@ -74,7 +74,7 @@ LATEST_52_B_STATEMENTS: tuple[str, ...] = (
                 CHECK (ends_on > starts_on)
             )
             """,
-    "CREATE INDEX sl_warranties_idx" " ON sl_warranties(deployment_id, status, ends_on)",
+    "CREATE INDEX sl_warranties_idx ON sl_warranties(deployment_id, status, ends_on)",
     """
             CREATE TABLE sl_warranty_claims (
                 id INTEGER PRIMARY KEY,
@@ -102,7 +102,7 @@ LATEST_52_B_STATEMENTS: tuple[str, ...] = (
                 CHECK (paid_on IS NULL OR paid_on >= claimed_on)
             )
             """,
-    "CREATE INDEX sl_warranty_claims_idx" " ON sl_warranty_claims(warranty_id, status, claimed_on)",
+    "CREATE INDEX sl_warranty_claims_idx ON sl_warranty_claims(warranty_id, status, claimed_on)",
     """
             CREATE TABLE sl_incidents (
                 id INTEGER PRIMARY KEY,
@@ -132,7 +132,7 @@ LATEST_52_B_STATEMENTS: tuple[str, ...] = (
                 CHECK (closed_on IS NULL OR closed_on >= detected_on)
             )
             """,
-    "CREATE INDEX sl_incidents_idx" " ON sl_incidents(status, severity, detected_on)",
+    "CREATE INDEX sl_incidents_idx ON sl_incidents(status, severity, detected_on)",
     """
             CREATE TABLE sl_dispositions (
                 id INTEGER PRIMARY KEY,
@@ -159,7 +159,7 @@ LATEST_52_B_STATEMENTS: tuple[str, ...] = (
                 CHECK (confirmed_on IS NULL OR confirmed_on >= occurred_on)
             )
             """,
-    "CREATE INDEX sl_dispositions_idx" " ON sl_dispositions(pack_id, status, occurred_on)",
+    "CREATE INDEX sl_dispositions_idx ON sl_dispositions(pack_id, status, occurred_on)",
     "CREATE UNIQUE INDEX sl_deployments_live_idx"
     " ON sl_deployments(batch_id)"
     " WHERE status IN ('planned','active','suspended')",

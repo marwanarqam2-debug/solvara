@@ -66,8 +66,7 @@ def test_radiation_monitoring_exceedance(seeded: Runner) -> None:
     ok(seeded, "smrradmon status RAD-01 active")
     reading = ok(
         seeded,
-        "smrrad add RR-01 --monitor RAD-01 --read-on 2026-01-10"
-        " --dose-rate-micro-sv-per-hour 40",
+        "smrrad add RR-01 --monitor RAD-01 --read-on 2026-01-10 --dose-rate-micro-sv-per-hour 40",
     )["smr_radiation_reading"]
     assert reading["exceeds_limit"] is False
     # One live reading per monitor per day.
@@ -82,8 +81,7 @@ def test_radiation_monitoring_exceedance(seeded: Runner) -> None:
     # Above the limit is flagged as evidence, not refused.
     hot = ok(
         seeded,
-        "smrrad add RR-03 --monitor RAD-01 --read-on 2026-01-11"
-        " --dose-rate-micro-sv-per-hour 250",
+        "smrrad add RR-03 --monitor RAD-01 --read-on 2026-01-11 --dose-rate-micro-sv-per-hour 250",
     )["smr_radiation_reading"]
     assert hot["exceeds_limit"] is True
     assert err_status(seeded, "smrrad status RR-03 verified --on 2026-01-12")[1] == (

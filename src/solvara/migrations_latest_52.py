@@ -39,7 +39,7 @@ _LATEST_52_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX sl_packs_idx" " ON sl_packs(site_id, status, received_on)",
+            "CREATE INDEX sl_packs_idx ON sl_packs(site_id, status, received_on)",
             """
             CREATE TABLE sl_grades (
                 id INTEGER PRIMARY KEY,
@@ -66,7 +66,7 @@ _LATEST_52_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (verified_on IS NULL OR verified_on >= assessed_on)
             )
             """,
-            "CREATE INDEX sl_grades_idx" " ON sl_grades(pack_id, status, assessed_on)",
+            "CREATE INDEX sl_grades_idx ON sl_grades(pack_id, status, assessed_on)",
             """
             CREATE TABLE sl_modules (
                 id INTEGER PRIMARY KEY,
@@ -86,7 +86,7 @@ _LATEST_52_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 UNIQUE (pack_id, position)
             )
             """,
-            "CREATE INDEX sl_modules_idx" " ON sl_modules(pack_id, status)",
+            "CREATE INDEX sl_modules_idx ON sl_modules(pack_id, status)",
             """
             CREATE TABLE sl_module_tests (
                 id INTEGER PRIMARY KEY,
@@ -132,7 +132,7 @@ _LATEST_52_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX sl_lines_idx" " ON sl_lines(site_id, status)",
+            "CREATE INDEX sl_lines_idx ON sl_lines(site_id, status)",
             """
             CREATE TABLE sl_batches (
                 id INTEGER PRIMARY KEY,
@@ -159,7 +159,7 @@ _LATEST_52_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'certified') = (certified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX sl_batches_idx" " ON sl_batches(line_id, status)",
+            "CREATE INDEX sl_batches_idx ON sl_batches(line_id, status)",
             """
             CREATE TABLE sl_batch_modules (
                 id INTEGER PRIMARY KEY,

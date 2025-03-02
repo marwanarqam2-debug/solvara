@@ -143,7 +143,7 @@ def add_loading(
     fill_bp = ratio_bp(loaded_g, nominated_g)
     if fill_bp is not None and fill_bp > MAX_NOMINATION_OVERSHOOT_BP:
         raise errors.ValidationError(
-            f"loaded cargo is {fill_bp}bp of the nomination;" " two percent over is the tolerance",
+            f"loaded cargo is {fill_bp}bp of the nomination; two percent over is the tolerance",
             code="hxt_loading_above_nomination",
         )
     loaded_day = parse_day(loaded_on, "loaded_on").isoformat()
@@ -171,7 +171,7 @@ def add_loading(
             )
         if loaded_day < str(terminal["starts_on"]):
             raise errors.ValidationError(
-                f"loaded_on {loaded_day} precedes terminal" f" starts_on {terminal['starts_on']}",
+                f"loaded_on {loaded_day} precedes terminal starts_on {terminal['starts_on']}",
                 code="hxt_loading_before_terminal_start",
             )
         clash = store.fetch_one(
@@ -191,12 +191,12 @@ def add_loading(
             totals["tank_capacity_g"]
         ):
             raise errors.ConflictError(
-                "storage level exceeds the live tank farm" f" at {terminal_code}",
+                f"storage level exceeds the live tank farm at {terminal_code}",
                 code="hxt_loading_storage_above_tanks",
             )
         if loaded_g > int(totals["usable_g"]):
             raise errors.ConflictError(
-                "loaded cargo exceeds usable tank capacity" f" at {terminal_code}",
+                f"loaded cargo exceeds usable tank capacity at {terminal_code}",
                 code="hxt_loading_above_usable",
             )
         if loaded_g > int(terminal["design_throughput_g_day"]) * WINDOW_DAYS:
@@ -215,7 +215,7 @@ def add_loading(
             > storage_start_g * int(terminal["boiloff_limit_bp"]) * WINDOW_DAYS
         ):
             raise errors.ConflictError(
-                "boil-off exceeds the terminal daily limit over" " the loading window",
+                "boil-off exceeds the terminal daily limit over the loading window",
                 code="hxt_loading_boiloff_above_limit",
             )
         exported = entity.require_written(
@@ -228,7 +228,7 @@ def add_loading(
         )
         if int(exported["loaded_g"]) + loaded_g > int(terminal["annual_export_cap_g"]):
             raise errors.ConflictError(
-                "cumulative loadings would pass the annual export cap" f" at {terminal_code}",
+                f"cumulative loadings would pass the annual export cap at {terminal_code}",
                 code="hxt_loading_above_annual_cap",
             )
         return entity.create_row(

@@ -197,7 +197,7 @@ def add_scaling(
         )
         if existing is not None:
             raise errors.ConflictError(
-                f"well {well_code} already has scaling sample" f" {existing['code']} on {day}",
+                f"well {well_code} already has scaling sample {existing['code']} on {day}",
                 code="scaling_exists",
             )
         return entity.create_row(
@@ -250,8 +250,7 @@ def set_scaling_status(
             decisive="verified",
             entity="gh_scaling_sample",
             label="scaling sample",
-            message="scaling sample {code} was recorded by {actor};"
-            " a second person must verify it",
+            message="scaling sample {code} was recorded by {actor}; a second person must verify it",
             on_column="verified_on",
             table="gh_scaling_samples",
             transitions=SCALING_TRANSITIONS,

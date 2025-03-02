@@ -86,7 +86,7 @@ LATEST_91_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX ofs_foundations_idx" " ON ofs_foundations(site_id, kind, status)",
+            "CREATE INDEX ofs_foundations_idx ON ofs_foundations(site_id, kind, status)",
             "CREATE UNIQUE INDEX ofs_foundations_live_idx"
             " ON ofs_foundations(site_id, turbine_ref)"
             " WHERE status <> 'retired'",
@@ -127,7 +127,7 @@ LATEST_91_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX ofs_surveys_idx" " ON ofs_surveys(foundation_id, status, surveyed_on)",
+            "CREATE INDEX ofs_surveys_idx ON ofs_surveys(foundation_id, status, surveyed_on)",
             "CREATE UNIQUE INDEX ofs_surveys_live_idx"
             " ON ofs_surveys(foundation_id, kind, surveyed_on)"
             " WHERE status <> 'void'",
@@ -166,9 +166,7 @@ LATEST_91_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (closed_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX ofs_rock_idx"
-            " ON ofs_rock_placements"
-            "(foundation_id, status, scheduled_on)",
+            "CREATE INDEX ofs_rock_idx ON ofs_rock_placements(foundation_id, status, scheduled_on)",
             "CREATE UNIQUE INDEX ofs_rock_placing_idx"
             " ON ofs_rock_placements(foundation_id)"
             " WHERE status = 'placing'",
@@ -207,9 +205,7 @@ LATEST_91_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR verified_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX ofs_cable_idx"
-            " ON ofs_cable_protections"
-            "(foundation_id, status, cable_ref)",
+            "CREATE INDEX ofs_cable_idx ON ofs_cable_protections(foundation_id, status, cable_ref)",
             "CREATE UNIQUE INDEX ofs_cable_live_idx"
             " ON ofs_cable_protections"
             "(foundation_id, cable_ref, kind)"

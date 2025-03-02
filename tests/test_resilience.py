@@ -63,7 +63,7 @@ def conducted_drill(run: Runner, result: str = "fail") -> dict:  # type: ignore[
     add_drill(run)
     return ok(
         run,
-        f"drill status DR-01 conducted --on 2026-02-02 --result {result}" " --duration-minutes 90",
+        f"drill status DR-01 conducted --on 2026-02-02 --result {result} --duration-minutes 90",
         actor="drill.lead",
     )["resilience_drill"]
 
@@ -87,14 +87,14 @@ def test_drill_validation(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "drill add DR-01 --site SITE-01 --drill-kind islanding" " --scheduled-on 2026-02-01",
+            "drill add DR-01 --site SITE-01 --drill-kind islanding --scheduled-on 2026-02-01",
         )
         == "drill_zone_required"
     )
     assert (
         err(
             seeded,
-            "drill add DR-01 --site SITE-01 --drill-kind restoration" " --scheduled-on 2026-02-01",
+            "drill add DR-01 --site SITE-01 --drill-kind restoration --scheduled-on 2026-02-01",
         )
         == "drill_sequence_required"
     )
@@ -103,12 +103,12 @@ def test_drill_validation(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "drill status DR-01 conducted --on 2026-01-01" " --result pass --duration-minutes 30",
+            "drill status DR-01 conducted --on 2026-01-01 --result pass --duration-minutes 30",
         )
         == "conducted_before_scheduled"
     )
     assert (
-        err(seeded, "drill status DR-01 conducted --on 2026-02-02" " --result pass")
+        err(seeded, "drill status DR-01 conducted --on 2026-02-02 --result pass")
         == "duration_out_of_range"
     )
     shown = show(seeded, "drill show DR-01", "resilience_drill")
@@ -150,19 +150,19 @@ def test_remediation_validation(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "remediation add REM-01 --drill DR-01 --title X" " --owner tech.b --due-on 2026-03-01",
+            "remediation add REM-01 --drill DR-01 --title X --owner tech.b --due-on 2026-03-01",
         )
         == "drill_not_conducted"
     )
     ok(
         seeded,
-        "drill status DR-01 conducted --on 2026-02-02 --result pass" " --duration-minutes 30",
+        "drill status DR-01 conducted --on 2026-02-02 --result pass --duration-minutes 30",
         actor="drill.lead",
     )
     assert (
         err(
             seeded,
-            "remediation add REM-01 --drill DR-01 --title X" " --owner tech.b --due-on 2026-03-01",
+            "remediation add REM-01 --drill DR-01 --title X --owner tech.b --due-on 2026-03-01",
         )
         == "drill_passed"
     )
@@ -301,7 +301,7 @@ def test_islanding_event_happy_path(seeded: Runner) -> None:
     )
     closed = show(
         seeded,
-        "islandevent status EV-01 resynchronised --at 2026-02-01T04:00:00Z" " --served-kwh 500",
+        "islandevent status EV-01 resynchronised --at 2026-02-01T04:00:00Z --served-kwh 500",
         "islanding_event",
     )
     assert closed["status"] == "resynchronised"
@@ -387,20 +387,19 @@ def test_islanding_event_close_validation(seeded: Runner) -> None:
     islandable_zone(seeded)
     add_event(seeded)
     assert (
-        err(seeded, "islandevent status EV-01 resynchronised" " --at 2026-01-01T00:00:00Z")
+        err(seeded, "islandevent status EV-01 resynchronised --at 2026-01-01T00:00:00Z")
         == "bad_period"
     )
     assert (
         err(
             seeded,
-            "islandevent status EV-01 resynchronised"
-            " --at 2026-02-01T02:00:00Z --unserved-kwh 10",
+            "islandevent status EV-01 resynchronised --at 2026-02-01T02:00:00Z --unserved-kwh 10",
         )
         == "unserved_without_shed"
     )
     failed = show(
         seeded,
-        "islandevent status EV-01 failed --at 2026-02-01T02:00:00Z" " --unserved-kwh 10",
+        "islandevent status EV-01 failed --at 2026-02-01T02:00:00Z --unserved-kwh 10",
         "islanding_event",
     )
     assert failed["status"] == "failed"
@@ -416,7 +415,7 @@ def test_event_ledger_report(seeded: Runner) -> None:
     assert report["open_count"] == 1 and report["attention"] is True
     ok(
         seeded,
-        "islandevent status EV-01 resynchronised" " --at 2026-02-01T04:00:00Z --served-kwh 500",
+        "islandevent status EV-01 resynchronised --at 2026-02-01T04:00:00Z --served-kwh 500",
     )
     report = report_payload(seeded, "event_ledger", "islandevent ledger")
     assert report["event_count"] == 1
@@ -453,7 +452,7 @@ def test_coverage_report(seeded: Runner) -> None:
     add_drill(seeded)
     ok(
         seeded,
-        "drill status DR-01 conducted --on 2026-02-02 --result pass" " --duration-minutes 60",
+        "drill status DR-01 conducted --on 2026-02-02 --result pass --duration-minutes 60",
         actor="drill.lead",
     )
     report = report_payload(seeded, "coverage_report", "resilience coverage --as-of 2026-02-10")
@@ -655,7 +654,7 @@ def test_zone_retire_guards_and_retired_zone_use(seeded: Runner) -> None:
     assert zone["status"] == "islanded"
     ok(
         seeded,
-        "islandevent status EV-01 resynchronised --at 2026-02-01T04:00:00Z" " --served-kwh 500",
+        "islandevent status EV-01 resynchronised --at 2026-02-01T04:00:00Z --served-kwh 500",
     )
     retired = ok(seeded, "islandzone status ZONE-01 retired")["island_zone"]
     assert retired["status"] == "retired"

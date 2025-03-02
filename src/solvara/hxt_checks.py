@@ -169,7 +169,7 @@ def add_check(
             )
             if clash is not None:
                 raise errors.ConflictError(
-                    f"{kind} check {clash['code']} already covers" f" {terminal_code} on {checked}",
+                    f"{kind} check {clash['code']} already covers {terminal_code} on {checked}",
                     code="hxt_check_duplicate_day",
                 )
         return entity.create_row(
@@ -209,8 +209,7 @@ _CHECK_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="hxt_check",
     label="hydrogen export check",
-    message="hydrogen export check {code} was recorded by {actor};"
-    " a second person must verify it",
+    message="hydrogen export check {code} was recorded by {actor}; a second person must verify it",
     on_column="verified_on",
     table="hxt_checks",
     transitions=CHECK_TRANSITIONS,

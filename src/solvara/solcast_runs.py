@@ -169,7 +169,7 @@ def add_run(
         )
     if minutes % step_minutes:
         raise errors.ValidationError(
-            f"window of {minutes} minutes is not a whole number of" f" {step_minutes}-minute steps",
+            f"window of {minutes} minutes is not a whole number of {step_minutes}-minute steps",
             code="solcast_run_window_not_stepped",
         )
     if issued >= end:

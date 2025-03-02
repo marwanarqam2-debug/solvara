@@ -66,8 +66,7 @@ def unit_report(
     )
     checks = grouped_by_id(
         store.fetch_all(
-            "SELECT * FROM ihp_refrigerant_checks WHERE status <> 'void'"
-            " ORDER BY checked_on, code"
+            "SELECT * FROM ihp_refrigerant_checks WHERE status <> 'void' ORDER BY checked_on, code"
         ),
         "unit_id",
     )

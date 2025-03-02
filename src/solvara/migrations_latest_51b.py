@@ -34,8 +34,8 @@ LATEST_51_B_STATEMENTS: tuple[str, ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-    "CREATE INDEX ccus_transport_routes_idx" " ON ccus_transport_routes(storage_id, status)",
-    "CREATE INDEX ccus_transport_routes_2_idx" " ON ccus_transport_routes(unit_id, status)",
+    "CREATE INDEX ccus_transport_routes_idx ON ccus_transport_routes(storage_id, status)",
+    "CREATE INDEX ccus_transport_routes_2_idx ON ccus_transport_routes(unit_id, status)",
     """
             CREATE TABLE ccus_shipments (
                 id INTEGER PRIMARY KEY,
@@ -63,7 +63,7 @@ LATEST_51_B_STATEMENTS: tuple[str, ...] = (
                 CHECK (delivered_on IS NULL OR delivered_on >= shipped_on)
             )
             """,
-    "CREATE INDEX ccus_shipments_idx" " ON ccus_shipments(route_id, status)",
+    "CREATE INDEX ccus_shipments_idx ON ccus_shipments(route_id, status)",
     """
             CREATE TABLE ccus_injections (
                 id INTEGER PRIMARY KEY,
@@ -86,7 +86,7 @@ LATEST_51_B_STATEMENTS: tuple[str, ...] = (
                 CHECK (confirmed_on IS NULL OR confirmed_on >= injected_on)
             )
             """,
-    "CREATE INDEX ccus_injections_idx" " ON ccus_injections(well_id, status, injected_on)",
+    "CREATE INDEX ccus_injections_idx ON ccus_injections(well_id, status, injected_on)",
     """
             CREATE TABLE ccus_leakage_events (
                 id INTEGER PRIMARY KEY,
@@ -115,8 +115,7 @@ LATEST_51_B_STATEMENTS: tuple[str, ...] = (
                 CHECK (closed_on IS NULL OR closed_on >= detected_on)
             )
             """,
-    "CREATE INDEX ccus_leakage_events_idx"
-    " ON ccus_leakage_events(storage_id, status, detected_on)",
+    "CREATE INDEX ccus_leakage_events_idx ON ccus_leakage_events(storage_id, status, detected_on)",
     """
             CREATE TABLE ccus_credits (
                 id INTEGER PRIMARY KEY,
@@ -138,7 +137,7 @@ LATEST_51_B_STATEMENTS: tuple[str, ...] = (
                 CHECK (expires_on > issued_on)
             )
             """,
-    "CREATE INDEX ccus_credits_idx" " ON ccus_credits(status, expires_on)",
+    "CREATE INDEX ccus_credits_idx ON ccus_credits(status, expires_on)",
     """
             CREATE TABLE ccus_credit_moves (
                 id INTEGER PRIMARY KEY,
@@ -161,7 +160,7 @@ LATEST_51_B_STATEMENTS: tuple[str, ...] = (
                 CHECK (confirmed_on IS NULL OR confirmed_on >= occurred_on)
             )
             """,
-    "CREATE INDEX ccus_credit_moves_idx" " ON ccus_credit_moves(credit_id, status, occurred_on)",
+    "CREATE INDEX ccus_credit_moves_idx ON ccus_credit_moves(credit_id, status, occurred_on)",
     """
             CREATE TABLE ccus_mrv_reports (
                 id INTEGER PRIMARY KEY,
@@ -187,12 +186,12 @@ LATEST_51_B_STATEMENTS: tuple[str, ...] = (
                 CHECK ((status = 'verified') = (verified_by IS NOT NULL))
             )
             """,
-    "CREATE INDEX ccus_mrv_reports_idx" " ON ccus_mrv_reports(storage_id, status, period)",
+    "CREATE INDEX ccus_mrv_reports_idx ON ccus_mrv_reports(storage_id, status, period)",
     "CREATE UNIQUE INDEX ccus_capture_records_day_idx"
     " ON ccus_capture_records(unit_id, period_on) WHERE status != 'void'",
     "CREATE UNIQUE INDEX ccus_monitoring_readings_day_idx"
     " ON ccus_monitoring_readings(well_id, read_on) WHERE status != 'void'",
-    "CREATE UNIQUE INDEX ccus_injections_day_idx" " ON ccus_injections(well_id, injected_on)",
+    "CREATE UNIQUE INDEX ccus_injections_day_idx ON ccus_injections(well_id, injected_on)",
     "CREATE UNIQUE INDEX ccus_mrv_reports_period_idx"
     " ON ccus_mrv_reports(storage_id, period) WHERE status != 'rejected'",
 )

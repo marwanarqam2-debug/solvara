@@ -163,7 +163,7 @@ def test_incident_blocks_activation_and_closes_second_person(seeded: Runner) -> 
     assert (
         err(
             seeded,
-            "slincident add INC-01 --kind thermal --severity critical" " --detected-on 2026-01-20",
+            "slincident add INC-01 --kind thermal --severity critical --detected-on 2026-01-20",
         )
         == "incident_scope_required"
     )

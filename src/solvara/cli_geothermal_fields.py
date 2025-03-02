@@ -130,8 +130,7 @@ _performance_lines = _cf.report_lines(
 
 def _summary_lines(report: Payload) -> list[str]:
     return [
-        f"as of {report['as_of']}: {report['plant_count']} plants,"
-        f" {report['well_count']} wells",
+        f"as of {report['as_of']}: {report['plant_count']} plants, {report['well_count']} wells",
         f"confirmed output {report['confirmed_electric_kwh']} kWh electric,"
         f" {report['confirmed_heat_kwh']} kWh heat",
         f"heat settled {report['heat_settled_usd']} USD, outstanding"

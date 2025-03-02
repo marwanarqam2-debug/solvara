@@ -78,15 +78,14 @@ def test_clause_and_index_errors(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "clause add ESC-X --contract CON-01 --index CPI --base-period 2026-01" " --cap-bp=-1",
+            "clause add ESC-X --contract CON-01 --index CPI --base-period 2026-01 --cap-bp=-1",
         )
         == "bad_cap"
     )
     assert (
         err(
             seeded,
-            "clause add ESC-X --contract CON-01 --index CPI --base-period 2026-01"
-            " --floor-bp 100",
+            "clause add ESC-X --contract CON-01 --index CPI --base-period 2026-01 --floor-bp 100",
         )
         == "bad_floor"
     )
@@ -139,14 +138,14 @@ def test_dispute_and_adjustment_lifecycle(seeded: Runner) -> None:
     january_contract(seeded)
     dispute = ok(
         seeded,
-        "dispute raise DSP-01 --settlement SET-01 --reason meter-reading" " --disputed-usd 50",
+        "dispute raise DSP-01 --settlement SET-01 --reason meter-reading --disputed-usd 50",
     )["dispute"]
     assert dispute["status"] == "open"
     assert dispute["disputed_cents"] == 5000
     assert (
         err(
             seeded,
-            "dispute raise DSP-02 --settlement SET-01 --reason again" " --disputed-usd 10",
+            "dispute raise DSP-02 --settlement SET-01 --reason again --disputed-usd 10",
         )
         == "dispute_already_open"
     )
@@ -194,7 +193,7 @@ def test_dispute_and_adjustment_errors(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "dispute raise DSP-01 --settlement SET-01 --reason early" " --disputed-usd 10",
+            "dispute raise DSP-01 --settlement SET-01 --reason early --disputed-usd 10",
         )
         == "settlement_not_finalized"
     )
@@ -202,14 +201,14 @@ def test_dispute_and_adjustment_errors(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "dispute raise DSP-01 --settlement SET-01 --reason too-much" " --disputed-usd 999",
+            "dispute raise DSP-01 --settlement SET-01 --reason too-much --disputed-usd 999",
         )
         == "dispute_exceeds_settlement"
     )
     january_contract(seeded)
     ok(
         seeded,
-        "dispute raise DSP-01 --settlement SET-01 --reason claim" " --disputed-usd 40",
+        "dispute raise DSP-01 --settlement SET-01 --reason claim --disputed-usd 40",
     )
     assert (
         err(
@@ -292,7 +291,7 @@ def test_more_indexation_error_paths(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "clause add ESC-09 --contract CON-01 --index CPI" " --base-period 2026-01",
+            "clause add ESC-09 --contract CON-01 --index CPI --base-period 2026-01",
         )
         == "contract_closed"
     )
@@ -315,7 +314,7 @@ def test_more_dispute_error_paths(seeded: Runner) -> None:
     assert (status, payload["error"]) == (2, "note_required")  # type: ignore[index]
     ok(
         seeded,
-        "dispute raise DSP-01 --settlement SET-01 --reason claim" " --disputed-usd 40",
+        "dispute raise DSP-01 --settlement SET-01 --reason claim --disputed-usd 40",
     )
     ok(seeded, "dispute review DSP-01", actor="finance.lead")
     status, payload, _ = seeded(

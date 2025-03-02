@@ -184,7 +184,7 @@ def add_run(
         batch = batches.batch_row(store, batch_code)
         if batch["status"] != "accepted":
             raise errors.ConflictError(
-                f"intake batch {batch_code} is {batch['status']};" " runs need an accepted batch",
+                f"intake batch {batch_code} is {batch['status']}; runs need an accepted batch",
                 code="pvre_batch_not_accepted",
             )
         line = lines.line_row(store, line_code)
@@ -195,7 +195,7 @@ def add_run(
             )
         if line["status"] != "operating":
             raise errors.ConflictError(
-                f"dismantling line {line_code} is {line['status']};" " runs need an operating line",
+                f"dismantling line {line_code} is {line['status']}; runs need an operating line",
                 code="pvre_line_not_operating",
             )
         if run_day < str(batch["received_on"]):
@@ -210,7 +210,7 @@ def add_run(
         cap_bp = int(entity.require_written(plant_cap)["hazardous_cap_bp"])
         if hazardous_bp is not None and hazardous_bp > cap_bp:
             raise errors.ConflictError(
-                f"hazardous fraction is {hazardous_bp}bp of input;" f" the plant cap is {cap_bp}bp",
+                f"hazardous fraction is {hazardous_bp}bp of input; the plant cap is {cap_bp}bp",
                 code="pvre_run_hazardous_above_cap",
             )
         if input_g > int(line["capacity_g_day"]):
@@ -231,7 +231,7 @@ def add_run(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"run {clash['code']} already covers {batch_code}" f" on {line_code} on {run_day}",
+                f"run {clash['code']} already covers {batch_code} on {line_code} on {run_day}",
                 code="pvre_run_duplicate",
             )
         return entity.create_row(

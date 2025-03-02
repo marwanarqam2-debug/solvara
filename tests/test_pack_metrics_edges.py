@@ -98,7 +98,7 @@ def test_empty_period_is_refused(tmp_path: Path) -> None:
 def test_pack_ending_at_date_max_generates(run: Runner) -> None:
     ok(
         run,
-        "pack add PACK-MAX --title T" " --period-start 9999-12-01 --period-end 9999-12-31",
+        "pack add PACK-MAX --title T --period-start 9999-12-01 --period-end 9999-12-31",
     )
     status, payload, _ = run("pack", "generate", "PACK-MAX")
     assert status == 0

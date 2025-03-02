@@ -37,7 +37,7 @@ _RECENT_46_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             )
             """,
             "CREATE INDEX ev_hubs_site_idx ON ev_hubs(site_id, status)",
-            "ALTER TABLE ev_chargers ADD COLUMN hub_id INTEGER" " REFERENCES ev_hubs(id)",
+            "ALTER TABLE ev_chargers ADD COLUMN hub_id INTEGER REFERENCES ev_hubs(id)",
             "CREATE INDEX ev_chargers_hub_idx ON ev_chargers(hub_id, status)",
             """
             CREATE TABLE ev_connectors (
@@ -92,7 +92,7 @@ _RECENT_46_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (valid_to IS NULL OR valid_to > valid_from)
             )
             """,
-            "CREATE INDEX ev_tariffs_site_idx" " ON ev_tariffs(site_id, kind, status, valid_from)",
+            "CREATE INDEX ev_tariffs_site_idx ON ev_tariffs(site_id, kind, status, valid_from)",
             """
             CREATE TABLE ev_load_caps (
                 id INTEGER PRIMARY KEY,
@@ -115,7 +115,7 @@ _RECENT_46_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (status != 'active' OR approved_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX ev_load_caps_hub_idx" " ON ev_load_caps(hub_id, status, starts_at)",
+            "CREATE INDEX ev_load_caps_hub_idx ON ev_load_caps(hub_id, status, starts_at)",
             """
             CREATE TABLE ev_roaming_partners (
                 id INTEGER PRIMARY KEY,

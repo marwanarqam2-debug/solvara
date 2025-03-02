@@ -31,7 +31,7 @@ RECENT_31_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX ev_chargers_site_idx" " ON ev_chargers(site_id, status, connector_type)",
+            "CREATE INDEX ev_chargers_site_idx ON ev_chargers(site_id, status, connector_type)",
             """
             CREATE TABLE ev_vehicles (
                 id INTEGER PRIMARY KEY,
@@ -55,7 +55,7 @@ RECENT_31_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((v2g_capable = 1) = (max_discharge_w > 0))
             )
             """,
-            "CREATE INDEX ev_vehicles_fleet_idx" " ON ev_vehicles(fleet_name, status)",
+            "CREATE INDEX ev_vehicles_fleet_idx ON ev_vehicles(fleet_name, status)",
             """
             CREATE TABLE charging_sessions (
                 id INTEGER PRIMARY KEY,
@@ -200,7 +200,7 @@ RECENT_31_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     <= solar_self_consumed_wh + grid_import_wh)
             )
             """,
-            "CREATE INDEX depot_energy_site_idx" " ON depot_energy(site_id, period_on, status)",
+            "CREATE INDEX depot_energy_site_idx ON depot_energy(site_id, period_on, status)",
         ),
     ),
 )

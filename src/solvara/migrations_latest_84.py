@@ -120,7 +120,7 @@ LATEST_84_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR accepted_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX pvre_batches_idx" " ON pvre_batches(plant_id, status, received_on)",
+            "CREATE INDEX pvre_batches_idx ON pvre_batches(plant_id, status, received_on)",
             "CREATE UNIQUE INDEX pvre_batches_live_idx"
             " ON pvre_batches(plant_id, source_ref, received_on)"
             " WHERE status <> 'rejected'",
@@ -181,7 +181,7 @@ LATEST_84_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (confirmed_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX pvre_certs_idx" " ON pvre_certs(plant_id, status, material, issued_on)",
+            "CREATE INDEX pvre_certs_idx ON pvre_certs(plant_id, status, material, issued_on)",
         ),
     ),
 )

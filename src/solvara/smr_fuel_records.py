@@ -122,8 +122,7 @@ def add_core(
         )
         if existing is not None:
             raise errors.ConflictError(
-                f"module {module_code} already has cycle {cycle_number}"
-                f" core {existing['code']}",
+                f"module {module_code} already has cycle {cycle_number} core {existing['code']}",
                 code="core_cycle_exists",
             )
         return entity.create_row(

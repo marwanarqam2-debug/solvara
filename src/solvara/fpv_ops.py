@@ -165,7 +165,7 @@ def set_fouling_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"biofouling case {code} was reported by {actor};" " a second person must close it",
+                f"biofouling case {code} was reported by {actor}; a second person must close it",
             )
             extra = {"closed_by": actor, "closed_on": day}
         entity.apply_status_change(
@@ -299,7 +299,7 @@ _INSPECTION_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="fpv_mooring_inspection",
     label="mooring inspection",
-    message="mooring inspection {code} was recorded by {actor};" " a second person must verify it",
+    message="mooring inspection {code} was recorded by {actor}; a second person must verify it",
     on_column="verified_on",
     table="fpv_mooring_inspections",
     transitions=INSPECTION_TRANSITIONS,

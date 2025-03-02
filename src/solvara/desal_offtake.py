@@ -51,7 +51,7 @@ def _offtake_guard(store: Store, code: str, target: str) -> Callable[[Row], None
             )
             if found is not None:
                 raise errors.ConflictError(
-                    f"water offtake {code} still has draft delivery" f" {found['code']}",
+                    f"water offtake {code} still has draft delivery {found['code']}",
                     code="offtake_deliveries_draft",
                 )
 
@@ -193,7 +193,7 @@ _DELIVERY_DECISION = entity.DatedDecision(
     decisive="confirmed",
     entity="des_delivery",
     label="water delivery",
-    message="water delivery {code} was recorded by {actor};" " a second person must confirm it",
+    message="water delivery {code} was recorded by {actor}; a second person must confirm it",
     on_column="confirmed_on",
     table="des_deliveries",
     transitions=DELIVERY_TRANSITIONS,

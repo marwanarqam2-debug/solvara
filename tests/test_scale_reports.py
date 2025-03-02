@@ -111,7 +111,7 @@ def test_telemetry_month_gaps_and_quality_clean(seeded: Runner, tmp_path: Path) 
 def seed_weather_month(run: Runner, tmp_path: Path) -> tuple[dict, float]:  # type: ignore[type-arg]
     ok(
         run,
-        "weather station-add WS-01 --site SITE-01 --kind combined" " --interval-seconds 3600",
+        "weather station-add WS-01 --site SITE-01 --kind combined --interval-seconds 3600",
     )
     lines = ["code,station,at,irradiance_wm2,ambient_temp_c,rainfall_mm"]
     for hour in range(DAYS * 24):
@@ -163,8 +163,7 @@ def test_performance_ratio_over_weather_month(seeded: Runner, tmp_path: Path) ->
     ok(seeded, f"reading add M-GEN-01 --at {stamp(JUNE)} --cumulative-kwh 0")
     ok(
         seeded,
-        f"reading add M-GEN-01 --at {stamp(JUNE + timedelta(days=DAYS))}"
-        " --cumulative-kwh 144000",
+        f"reading add M-GEN-01 --at {stamp(JUNE + timedelta(days=DAYS))} --cumulative-kwh 144000",
     )
     payload, elapsed = report(
         seeded,

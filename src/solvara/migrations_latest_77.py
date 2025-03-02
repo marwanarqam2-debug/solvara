@@ -54,7 +54,7 @@ LATEST_77_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (status <> 'active' OR commissioned_on IS NOT NULL)
             )
             """,
-            "CREATE INDEX scp_canopies_idx" " ON scp_canopies(site_id, status, structure)",
+            "CREATE INDEX scp_canopies_idx ON scp_canopies(site_id, status, structure)",
             """
             CREATE TABLE scp_bays (
                 id INTEGER PRIMARY KEY,
@@ -106,9 +106,8 @@ LATEST_77_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (confirmed_on IS NULL OR confirmed_on >= occurred_on)
             )
             """,
-            "CREATE INDEX scp_sessions_idx" " ON scp_sessions(bay_id, status, occurred_on)",
-            "CREATE INDEX scp_sessions_day_idx"
-            " ON scp_sessions(occurred_on, status, vehicle_kind)",
+            "CREATE INDEX scp_sessions_idx ON scp_sessions(bay_id, status, occurred_on)",
+            "CREATE INDEX scp_sessions_day_idx ON scp_sessions(occurred_on, status, vehicle_kind)",
             """
             CREATE TABLE scp_inspections (
                 id INTEGER PRIMARY KEY,

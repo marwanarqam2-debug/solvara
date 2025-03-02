@@ -113,7 +113,7 @@ def add_withdrawal(
         held = _paid_deposits_cents(store, request["id"])
         if refund_cents > held:
             raise errors.ValidationError(
-                f"refund {refund_cents} exceeds paid deposits held {held};" " refused, not clamped",
+                f"refund {refund_cents} exceeds paid deposits held {held}; refused, not clamped",
                 code="refund_above_deposits",
             )
         clash = store.fetch_one(
@@ -170,7 +170,7 @@ def set_withdrawal_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"withdrawal {code} was requested by {actor};" " a second person must decide it",
+                f"withdrawal {code} was requested by {actor}; a second person must decide it",
             )
             if day < str(row["requested_on"]):
                 raise errors.ValidationError(
@@ -183,7 +183,7 @@ def set_withdrawal_status(
             held = _paid_deposits_cents(store, request["id"])
             if int(row["refund_cents"]) > held:
                 raise errors.ConflictError(
-                    f"refund {row['refund_cents']} now exceeds paid deposits" f" held {held}",
+                    f"refund {row['refund_cents']} now exceeds paid deposits held {held}",
                     code="refund_above_deposits",
                 )
             transitions = {

@@ -210,21 +210,21 @@ def set_shipment_status(
         if target == "loading":
             if row["contract_status"] != "active":
                 raise errors.ConflictError(
-                    f"offtake contract {row['contract_code']} is" f" {row['contract_status']}",
+                    f"offtake contract {row['contract_code']} is {row['contract_status']}",
                     code="contract_not_active",
                 )
             ef_offtake.require_active_terminal(store, str(row["terminal_code"]))
             ef_storage.require_active_tank(store, str(row["tank_code"]))
             if ef_safety.active_safety_case(store, int(row["plant_id"]), day) is None:
                 raise errors.ConflictError(
-                    f"plant {row['plant_code']} has no active safety case" f" on {day}",
+                    f"plant {row['plant_code']} has no active safety case on {day}",
                     code="safety_case_missing",
                 )
         if target == "loaded":
             carbon = ef_intensity.latest_verified_carbon(store, int(row["plant_id"]), day)
             if carbon is None:
                 raise errors.ConflictError(
-                    f"plant {row['plant_code']} has no verified intensity" f" record up to {day}",
+                    f"plant {row['plant_code']} has no verified intensity record up to {day}",
                     code="intensity_missing",
                 )
             if carbon > int(row["max_carbon"]):

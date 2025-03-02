@@ -98,8 +98,7 @@ def require_active_terminal(store: Store, code: str) -> Row:
     row = require_open_terminal(store, code)
     if row["status"] != "active":
         raise errors.ConflictError(
-            f"bunkering terminal {code} is {row['status']};"
-            " a vessel call needs an active terminal",
+            f"bunkering terminal {code} is {row['status']}; a vessel call needs an active terminal",
             code="gcb_terminal_not_active",
         )
     return row
@@ -158,7 +157,7 @@ def add_terminal(
     purity_floor = MIN_PURITY_FLOOR_BP[fuel_kind]
     if min_purity_bp < purity_floor:
         raise errors.ValidationError(
-            f"min_purity_bp {min_purity_bp} is below the" f" {fuel_kind} floor {purity_floor}",
+            f"min_purity_bp {min_purity_bp} is below the {fuel_kind} floor {purity_floor}",
             code="gcb_purity_floor_too_low",
         )
     note = validate.optional_text(note, "note")
@@ -227,7 +226,7 @@ def set_terminal_status(
         if target == "active":
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"activation on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                    f"activation on {day} precedes commissioned_on {row['commissioned_on']}",
                     code="gcb_terminal_activated_before_commissioned",
                 )
             if row["status"] == "draft":
@@ -253,7 +252,7 @@ def set_terminal_status(
             )
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"retired_on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                    f"retired_on {day} precedes commissioned_on {row['commissioned_on']}",
                     code="gcb_terminal_retired_before_commissioned",
                 )
             entity.require_no_blockers(

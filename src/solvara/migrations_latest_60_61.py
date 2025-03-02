@@ -67,7 +67,7 @@ _LATEST_60_61_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (verified_on IS NULL OR verified_on >= inspected_on)
             )
             """,
-            "CREATE INDEX wr_inspections_idx" " ON wr_inspections(blade_id, status, inspected_on)",
+            "CREATE INDEX wr_inspections_idx ON wr_inspections(blade_id, status, inspected_on)",
             """
             CREATE TABLE wr_damage (
                 id INTEGER PRIMARY KEY,
@@ -100,7 +100,7 @@ _LATEST_60_61_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (closed_on IS NULL OR closed_on >= reported_on)
             )
             """,
-            "CREATE INDEX wr_damage_idx" " ON wr_damage(blade_id, status, severity, due_on)",
+            "CREATE INDEX wr_damage_idx ON wr_damage(blade_id, status, severity, due_on)",
             """
             CREATE TABLE wr_campaigns (
                 id INTEGER PRIMARY KEY,
@@ -161,8 +161,8 @@ _LATEST_60_61_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR completed_on >= planned_start_on)
             )
             """,
-            "CREATE INDEX wr_repair_jobs_campaign_idx" " ON wr_repair_jobs(campaign_id, status)",
-            "CREATE INDEX wr_repair_jobs_damage_idx" " ON wr_repair_jobs(damage_id, status)",
+            "CREATE INDEX wr_repair_jobs_campaign_idx ON wr_repair_jobs(campaign_id, status)",
+            "CREATE INDEX wr_repair_jobs_damage_idx ON wr_repair_jobs(damage_id, status)",
             """
             CREATE TABLE wr_lep (
                 id INTEGER PRIMARY KEY,
@@ -226,7 +226,7 @@ _LATEST_60_61_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (extension_tenths_years > 0))
             )
             """,
-            "CREATE INDEX wr_life_idx" " ON wr_life_assessments(blade_id, status, assessed_on)",
+            "CREATE INDEX wr_life_idx ON wr_life_assessments(blade_id, status, assessed_on)",
             """
             CREATE TABLE wr_warranties (
                 id INTEGER PRIMARY KEY,
@@ -250,7 +250,7 @@ _LATEST_60_61_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (deductible_cents < limit_cents)
             )
             """,
-            "CREATE INDEX wr_warranties_idx" " ON wr_warranties(blade_id, kind, status)",
+            "CREATE INDEX wr_warranties_idx ON wr_warranties(blade_id, kind, status)",
             """
             CREATE TABLE wr_warranty_claims (
                 id INTEGER PRIMARY KEY,
@@ -282,7 +282,7 @@ _LATEST_60_61_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (settled_cents IS NOT NULL))
             )
             """,
-            "CREATE INDEX wr_claims_idx" " ON wr_warranty_claims(warranty_id, status)",
+            "CREATE INDEX wr_claims_idx ON wr_warranty_claims(warranty_id, status)",
         ),
     ),
 )

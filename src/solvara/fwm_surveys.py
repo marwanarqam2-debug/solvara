@@ -190,7 +190,7 @@ def add_survey(
         weakest = _weakest_operating_breaking(store, unit["id"])
         if not weakest:
             raise errors.ConflictError(
-                f"floating wind unit {unit_code} has no operating line" " to survey against",
+                f"floating wind unit {unit_code} has no operating line to survey against",
                 code="fwm_no_operating_line",
             )
         if max_tension_milli_kn > weakest:
@@ -202,8 +202,7 @@ def add_survey(
             )
         if offset_milli_m > int(unit["watch_circle_milli_m"]) * MAX_OFFSET_WATCH_MULTIPLE:
             raise errors.ConflictError(
-                f"offset {offset_milli_m} milli-m is beyond twice the"
-                f" watch circle at {unit_code}",
+                f"offset {offset_milli_m} milli-m is beyond twice the watch circle at {unit_code}",
                 code="fwm_survey_offset_beyond_watch",
             )
         return entity.create_row(
@@ -230,8 +229,7 @@ def add_survey(
             audit_action="fwmsurvey.add",
             entity="fwm_survey",
             detail=(
-                f"{recorded} peak {max_tension_milli_kn} milli-kN"
-                f" offset {offset_milli_m} milli-m"
+                f"{recorded} peak {max_tension_milli_kn} milli-kN offset {offset_milli_m} milli-m"
             ),
             present_row=lambda s, c: get_survey(s, c),
         )
@@ -246,7 +244,7 @@ _VERIFIED_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="fwm_survey",
     label="mooring survey",
-    message="mooring survey {code} was recorded by {actor};" " a second person must verify it",
+    message="mooring survey {code} was recorded by {actor}; a second person must verify it",
     on_column="verified_on",
     table="fwm_surveys",
     transitions=SURVEY_TRANSITIONS,

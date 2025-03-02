@@ -117,7 +117,7 @@ def add_supply(
     floor = MIN_PURITY_BP[source_kind]
     if purity_bp < floor:
         raise errors.ValidationError(
-            f"purity_bp {purity_bp} is below the {source_kind}" f" floor {floor}",
+            f"purity_bp {purity_bp} is below the {source_kind} floor {floor}",
             code="dri_purity_below_source_floor",
         )
     note = validate.optional_text(note, "note")
@@ -130,8 +130,7 @@ def add_supply(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"site {site_code} already has live supply"
-                f" {clash['code']} for supply {supply_ref}",
+                f"site {site_code} already has live supply {clash['code']} for supply {supply_ref}",
                 code="dri_supply_duplicate_ref",
             )
         return entity.create_row(
@@ -182,7 +181,7 @@ def set_supply_status(
         if target == "active":
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"activation on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                    f"activation on {day} precedes commissioned_on {row['commissioned_on']}",
                     code="dri_supply_activated_before_commissioned",
                 )
             if row["status"] == "draft":
@@ -208,7 +207,7 @@ def set_supply_status(
             )
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"retired_on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                    f"retired_on {day} precedes commissioned_on {row['commissioned_on']}",
                     code="dri_supply_retired_before_commissioned",
                 )
             entity.require_no_blockers(

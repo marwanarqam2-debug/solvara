@@ -823,7 +823,7 @@ def test_text_rendering_names_headline_bands_and_oldest(run: Runner) -> None:
     _work(run, "WO-NEW", start="2026-03-25")
     status, _payload, text = run("work", "backlog", "--as-of", AS_OF, as_json=False)
     assert status == 1
-    assert "fleet backlog as of 2026-04-01: 2 open" " (open 2, in progress 0, on hold 0)" in text
+    assert "fleet backlog as of 2026-04-01: 2 open (open 2, in progress 0, on hold 0)" in text
     assert "oldest 91d" in text
     assert "exposure 200.00 USD (estimated 200.00 USD)" in text
     assert "1 overdue, 1 unpriced, 1 beyond 90d" in text

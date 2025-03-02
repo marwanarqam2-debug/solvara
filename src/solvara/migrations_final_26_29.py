@@ -84,7 +84,7 @@ _FINAL_26_29_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             """,
             "CREATE INDEX service_events_enrollment_idx"
             " ON service_events(enrollment_id, status, starts_at)",
-            "CREATE INDEX service_events_window_idx" " ON service_events(starts_at, status)",
+            "CREATE INDEX service_events_window_idx ON service_events(starts_at, status)",
         ),
     ),
     (
@@ -122,7 +122,7 @@ _FINAL_26_29_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     + book_value_cents = cost_cents)
             )
             """,
-            "CREATE INDEX asset_valuations_asset_idx" " ON asset_valuations(asset_id, as_of)",
+            "CREATE INDEX asset_valuations_asset_idx ON asset_valuations(asset_id, as_of)",
             """
             CREATE TABLE repowering_projects (
                 id INTEGER PRIMARY KEY,
@@ -147,7 +147,7 @@ _FINAL_26_29_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((approved_by IS NULL) = (approved_at IS NULL))
             )
             """,
-            "CREATE INDEX repowering_projects_site_idx" " ON repowering_projects(site_id, status)",
+            "CREATE INDEX repowering_projects_site_idx ON repowering_projects(site_id, status)",
             """
             CREATE TABLE repowering_assets (
                 id INTEGER PRIMARY KEY,
@@ -163,8 +163,7 @@ _FINAL_26_29_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((action = 'retire') = (new_rated_w = 0))
             )
             """,
-            "CREATE INDEX repowering_assets_asset_idx"
-            " ON repowering_assets(asset_id, project_id)",
+            "CREATE INDEX repowering_assets_asset_idx ON repowering_assets(asset_id, project_id)",
         ),
     ),
 )

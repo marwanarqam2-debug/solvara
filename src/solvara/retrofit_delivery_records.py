@@ -100,7 +100,7 @@ def _require_contractor(store: Store, code: str, starts_on: str) -> Row:
     expiry = contractor["insurance_expiry_on"]
     if expiry is not None and str(expiry) < starts_on:
         raise errors.ConflictError(
-            f"contractor {code} insurance expired {expiry} before" f" work starts {starts_on}",
+            f"contractor {code} insurance expired {expiry} before work starts {starts_on}",
             code="contractor_insurance_expired",
         )
     return contractor
@@ -141,7 +141,7 @@ def add_installation(
         )
         if live is not None:
             raise errors.ConflictError(
-                f"package {package_code} already has live installation" f" {live['code']}",
+                f"package {package_code} already has live installation {live['code']}",
                 code="installation_already_live",
             )
         contractor = _require_contractor(store, contractor_code, starts)

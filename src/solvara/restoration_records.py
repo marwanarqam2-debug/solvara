@@ -66,7 +66,7 @@ sequence_row = entity.row_lookup(_SEQUENCE_SELECT, "restoration_sequences", "res
 
 def sequence_steps(store: Store, sequence_id: object) -> list[Row]:
     return store.fetch_all(
-        "SELECT * FROM restoration_steps WHERE sequence_id = ?" " ORDER BY step_order",
+        "SELECT * FROM restoration_steps WHERE sequence_id = ? ORDER BY step_order",
         (sequence_id,),
     )
 

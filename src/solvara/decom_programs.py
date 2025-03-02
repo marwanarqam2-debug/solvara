@@ -83,7 +83,7 @@ def add_program(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"site {site_code} already has open restoration" f" program {clash['code']}",
+                f"site {site_code} already has open restoration program {clash['code']}",
                 code="decom_program_exists",
             )
         return entity.create_row(
@@ -113,7 +113,7 @@ def add_program(
 
 def _activation_guard(store: Store, row: Row) -> None:
     task = store.fetch_one(
-        "SELECT code FROM decom_tasks WHERE program_id = ?" " AND status != 'cancelled' LIMIT 1",
+        "SELECT code FROM decom_tasks WHERE program_id = ? AND status != 'cancelled' LIMIT 1",
         (row["id"],),
     )
     if task is None:
@@ -179,7 +179,7 @@ def _completion_guard(store: Store, actor: str, row: Row, on: str) -> None:
                 code=error_code,
             )
     done = store.fetch_one(
-        "SELECT code FROM decom_tasks WHERE program_id = ?" " AND status = 'completed' LIMIT 1",
+        "SELECT code FROM decom_tasks WHERE program_id = ? AND status = 'completed' LIMIT 1",
         (row["id"],),
     )
     if done is None:
@@ -195,7 +195,7 @@ def _completion_guard(store: Store, actor: str, row: Row, on: str) -> None:
     )
     if final is None:
         raise errors.ConflictError(
-            f"restoration program {row['code']} has no verified" " passing final survey",
+            f"restoration program {row['code']} has no verified passing final survey",
             code="decom_final_survey_missing",
         )
 

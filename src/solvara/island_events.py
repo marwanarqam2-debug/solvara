@@ -196,7 +196,7 @@ def add_event(
         )
         if open_event is not None:
             raise ConflictError(
-                f"island zone {zone_code} already has open event" f" {open_event['code']}",
+                f"island zone {zone_code} already has open event {open_event['code']}",
                 code="zone_already_islanded",
             )
         _require_shed_accounting(

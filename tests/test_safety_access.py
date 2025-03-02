@@ -57,8 +57,7 @@ def test_incident_investigation_lifecycle(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "action add ACT-03 --incident INC-01 --title Late"
-            " --owner tech.a --due-on 2026-04-01",
+            "action add ACT-03 --incident INC-01 --title Late --owner tech.a --due-on 2026-04-01",
         )
         == "incident_closed"
     )
@@ -175,7 +174,7 @@ def test_more_safety_error_paths(seeded: Runner) -> None:
     ok(seeded, "incident root-cause INC-01 --root-cause ProcedureGap", actor="safety.lead")
     ok(
         seeded,
-        "action add ACT-01 --incident INC-01 --title Fix --owner tech.a" " --due-on 2026-03-10",
+        "action add ACT-01 --incident INC-01 --title Fix --owner tech.a --due-on 2026-03-10",
     )
     assert err(seeded, "action verify ACT-01", actor="safety.lead") == "bad_transition"
     ok(seeded, "action complete ACT-01", actor="tech.a")

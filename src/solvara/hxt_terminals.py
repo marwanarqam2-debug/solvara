@@ -97,7 +97,7 @@ def add_terminal(
     require_positive(annual_export_cap_g, "annual_export_cap")
     if annual_export_cap_g > design_throughput_g_day * DAYS_PER_YEAR:
         raise errors.ValidationError(
-            "annual export cap exceeds what design throughput" " could load in a full year",
+            "annual export cap exceeds what design throughput could load in a full year",
             code="hxt_cap_above_throughput",
         )
     require_positive(conversion_capacity_g_day, "conversion_capacity")

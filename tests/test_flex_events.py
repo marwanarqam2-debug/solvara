@@ -11,12 +11,11 @@ def seed_samples(run: Runner) -> None:
     for index, kw in enumerate((140, 150, 160, 130, 170), start=1):
         ok(
             run,
-            f"flexsample add S1-{index} --load FL-01"
-            f" --sample-on 2026-02-0{index} --avg-kw {kw}",
+            f"flexsample add S1-{index} --load FL-01 --sample-on 2026-02-0{index} --avg-kw {kw}",
         )
         ok(
             run,
-            f"flexsample add S2-{index} --load FL-02" f" --sample-on 2026-02-0{index} --avg-kw 110",
+            f"flexsample add S2-{index} --load FL-02 --sample-on 2026-02-0{index} --avg-kw 110",
         )
 
 
@@ -411,7 +410,7 @@ def test_rolling_average_and_increase_direction(seeded: Runner) -> None:
     for index, kw in enumerate((10, 20, 30, 20, 20), start=1):
         ok(
             seeded,
-            f"flexsample add S-{index} --load FL-01" f" --sample-on 2026-02-0{index} --avg-kw {kw}",
+            f"flexsample add S-{index} --load FL-01 --sample-on 2026-02-0{index} --avg-kw {kw}",
         )
     add_event(seeded, target="50", **{"--direction": "increase"})
     ok(seeded, "flexevent status EV-01 dispatched --at 2026-02-10T16:00:00Z")

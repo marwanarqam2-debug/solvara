@@ -199,7 +199,7 @@ def add_batch(
             )
         if cured < str(lot["received_on"]):
             raise errors.ValidationError(
-                f"cured_on {cured} precedes lot {lot_code}'s" f" received_on {lot['received_on']}",
+                f"cured_on {cured} precedes lot {lot_code}'s received_on {lot['received_on']}",
                 code="ccon_batch_before_lot",
             )
         if concrete_m3_milli > int(chamber["capacity_m3_milli"]):
@@ -228,8 +228,7 @@ def add_batch(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"chamber {chamber_code} already has live batch"
-                f" {clash['code']} for {batch_ref}",
+                f"chamber {chamber_code} already has live batch {clash['code']} for {batch_ref}",
                 code="ccon_batch_duplicate_ref",
             )
         uptake = uptake_kg_milli(co2_injected_kg_milli, co2_vented_kg_milli)
@@ -285,7 +284,7 @@ _BATCH_DECISION = DatedDecision(
     decisive="verified",
     entity="ccon_batch",
     label="concrete batch",
-    message="concrete batch {code} was recorded by {actor};" " a second person must verify it",
+    message="concrete batch {code} was recorded by {actor}; a second person must verify it",
     on_column="verified_on",
     table="ccon_batches",
     transitions=BATCH_TRANSITIONS,

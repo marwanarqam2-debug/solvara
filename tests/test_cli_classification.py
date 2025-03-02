@@ -169,9 +169,9 @@ def test_no_dead_group_parsers() -> None:
     for name, parser in PARSERS:
         if not name or parser.get_default("handler") is not None:
             continue
-        assert any(
-            isinstance(action, argparse._SubParsersAction) for action in parser._actions
-        ), f"group {name!r} has neither handler nor subcommands"
+        assert any(isinstance(action, argparse._SubParsersAction) for action in parser._actions), (
+            f"group {name!r} has neither handler nor subcommands"
+        )
 
 
 def test_registrars_are_unique() -> None:

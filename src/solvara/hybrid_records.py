@@ -159,7 +159,7 @@ def add_plant(
         site = get_site_row(store, site_code)
         if site["kind"] != "hybrid":
             raise errors.ConflictError(
-                f"site {site_code} is {site['kind']}; a co-located plant" " needs a hybrid site",
+                f"site {site_code} is {site['kind']}; a co-located plant needs a hybrid site",
                 code="site_not_hybrid",
             )
         if site["status"] == "decommissioned":

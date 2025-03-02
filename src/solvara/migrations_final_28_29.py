@@ -36,7 +36,7 @@ FINAL_28_29_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (vintage_end >= vintage_start)
             )
             """,
-            "CREATE INDEX carbon_projects_site_idx" " ON carbon_projects(site_id, status)",
+            "CREATE INDEX carbon_projects_site_idx ON carbon_projects(site_id, status)",
             """
             CREATE TABLE credit_batches (
                 id INTEGER PRIMARY KEY,
@@ -60,7 +60,7 @@ FINAL_28_29_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             """,
             "CREATE INDEX credit_batches_project_idx"
             " ON credit_batches(project_id, vintage_year, status)",
-            "CREATE INDEX credit_batches_serial_idx" " ON credit_batches(serial_start, serial_end)",
+            "CREATE INDEX credit_batches_serial_idx ON credit_batches(serial_start, serial_end)",
             """
             CREATE TABLE credit_transfers (
                 id INTEGER PRIMARY KEY,
@@ -159,7 +159,7 @@ FINAL_28_29_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE UNIQUE INDEX ot_devices_ip_ref_idx" " ON ot_devices(ip_ref) WHERE ip_ref != ''",
+            "CREATE UNIQUE INDEX ot_devices_ip_ref_idx ON ot_devices(ip_ref) WHERE ip_ref != ''",
             "CREATE INDEX ot_devices_asset_idx ON ot_devices(asset_id, kind, status)",
             "CREATE INDEX ot_devices_zone_idx ON ot_devices(zone, status, kind)",
             """

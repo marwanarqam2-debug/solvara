@@ -109,7 +109,7 @@ def add_lagoon(
         )
     if design_annual_wh > grid_export_cap_w * HOURS_PER_YEAR:
         raise errors.ValidationError(
-            "design annual energy exceeds what the grid export cap" " could carry in a full year",
+            "design annual energy exceeds what the grid export cap could carry in a full year",
             code="tlag_design_above_grid_cap",
         )
     annual_cap = theoretical_wh(basin_area_milli_km2, mean_range_milli_m, 0) * CYCLES_PER_YEAR

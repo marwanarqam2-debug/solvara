@@ -518,7 +518,7 @@ def test_renewal_successor_covers_expired_lease(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "lease renew LSE-01 LSE-02 --starts-on 2026-06-01" " --ends-on 2029-06-01",
+            "lease renew LSE-01 LSE-02 --starts-on 2026-06-01 --ends-on 2029-06-01",
         )
         == "no_renewal_option"
     )
@@ -565,7 +565,7 @@ def test_exercised_renewal_option_covers_and_prices_successor(
     )
     ok(
         seeded,
-        "lease renew LSE-01 LSE-02 --starts-on 2026-01-01" " --ends-on 2028-01-01",
+        "lease renew LSE-01 LSE-02 --starts-on 2026-01-01 --ends-on 2028-01-01",
     )
     report = _report(seeded, "lease obligations --as-of 2026-02-01")
     row = _one(report)
@@ -933,13 +933,13 @@ def test_site_filter_scopes_rows_and_rollups(seeded: Runner) -> None:
     assert clean["breach"] is False
     both = _report(
         seeded,
-        "lease obligations --as-of 2026-06-01 --site SITE-01" " --landlord AcmeFarms",
+        "lease obligations --as-of 2026-06-01 --site SITE-01 --landlord AcmeFarms",
         expect=1,
     )
     assert sorted(row["lease"] for row in both["leases"]) == ["LSE-A", "LSE-B"]
     mismatch = _report(
         seeded,
-        "lease obligations --as-of 2026-06-01 --site SITE-02" " --landlord AcmeFarms",
+        "lease obligations --as-of 2026-06-01 --site SITE-02 --landlord AcmeFarms",
     )
     assert mismatch["lease_count"] == 0
     assert mismatch["breach"] is False

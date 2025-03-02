@@ -177,7 +177,7 @@ def set_manifest_status(
             if target == "received":
                 if int(recycled_grams or 0) > int(row["mass_grams"]):
                     raise errors.ValidationError(
-                        "recycled mass exceeds manifest mass;" " refused, not clamped",
+                        "recycled mass exceeds manifest mass; refused, not clamped",
                         code="decom_recycled_above_mass",
                     )
                 if row["shipped_on"] is not None and str(moved_on) < str(row["shipped_on"]):

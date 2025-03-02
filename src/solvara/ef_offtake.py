@@ -60,7 +60,7 @@ def _terminal_status_guard(store: Store, code: str, target: str) -> Callable[[Ro
         )
         if found is not None:
             raise errors.ConflictError(
-                f"loading terminal {code} still has open shipment" f" {found['code']}",
+                f"loading terminal {code} still has open shipment {found['code']}",
                 code="terminal_shipments_open",
             )
 
@@ -212,8 +212,7 @@ def _contract_status_guard(store: Store, code: str, target: str) -> Callable[[Ro
             )
             if clash is not None:
                 raise errors.ConflictError(
-                    f"offtake contract {code} overlaps live contract {clash}"
-                    f" for {row['buyer']}",
+                    f"offtake contract {code} overlaps live contract {clash} for {row['buyer']}",
                     code="contract_overlap",
                 )
         if target in ("expired", "terminated"):
@@ -225,7 +224,7 @@ def _contract_status_guard(store: Store, code: str, target: str) -> Callable[[Ro
             )
             if found is not None:
                 raise errors.ConflictError(
-                    f"offtake contract {code} still has open shipment" f" {found['code']}",
+                    f"offtake contract {code} still has open shipment {found['code']}",
                     code="contract_shipments_open",
                 )
 

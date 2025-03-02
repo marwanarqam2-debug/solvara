@@ -38,8 +38,7 @@ def receive(run: Runner, code: str, part: str, qty: int, site: str = "SITE-01") 
 def adjust(run: Runner, code: str, part: str, delta: int, site: str = "SITE-01") -> None:
     ok(
         run,
-        f"part adjust {code} --part {part} --site {site}"
-        f" --quantity-delta {delta} --reason count",
+        f"part adjust {code} --part {part} --site {site} --quantity-delta {delta} --reason count",
     )
 
 

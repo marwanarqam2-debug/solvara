@@ -93,8 +93,7 @@ def test_incident_lifecycle_and_critical_guard(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "marineincident status MI-01 closed --root-cause RailGap"
-            " --corrective-action FitRails",
+            "marineincident status MI-01 closed --root-cause RailGap --corrective-action FitRails",
             actor="safety.lead",
         )
         == "critical_needs_investigation"
@@ -104,7 +103,7 @@ def test_incident_lifecycle_and_critical_guard(seeded: Runner) -> None:
     ok(seeded, "marineincident status MI-01 root_cause --root-cause RailGap")
     # Closure is second-person and needs a corrective action.
     assert (
-        err(seeded, "marineincident status MI-01 closed" " --corrective-action FitRails")
+        err(seeded, "marineincident status MI-01 closed --corrective-action FitRails")
         == "segregation_of_duties"
     )
     assert err(seeded, "marineincident status MI-01 closed", actor="safety.lead") == (
@@ -112,7 +111,7 @@ def test_incident_lifecycle_and_critical_guard(seeded: Runner) -> None:
     )
     closed = ok(
         seeded,
-        "marineincident status MI-01 closed --corrective-action FitRails" " --on 2026-06-20",
+        "marineincident status MI-01 closed --corrective-action FitRails --on 2026-06-20",
         actor="safety.lead",
     )["marine_incident"]
     assert closed["status"] == "closed" and closed["closed_by"] == "safety.lead"
@@ -124,7 +123,7 @@ def test_incident_lifecycle_and_critical_guard(seeded: Runner) -> None:
     add_incident(seeded, "MI-02")
     direct = ok(
         seeded,
-        "marineincident status MI-02 closed --root-cause Lookout" " --corrective-action BriefCrew",
+        "marineincident status MI-02 closed --root-cause Lookout --corrective-action BriefCrew",
         actor="safety.lead",
     )["marine_incident"]
     assert direct["status"] == "closed"

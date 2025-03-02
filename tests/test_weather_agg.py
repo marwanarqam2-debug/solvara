@@ -116,7 +116,7 @@ def test_summarize_empty_bucket_is_partial_with_null_means() -> None:
 def test_monthly_bucket_clips_to_window_and_counts_expected(seeded: Runner) -> None:
     ok(
         seeded,
-        "weather station-add WS-01 --site SITE-01 --kind combined" " --interval-seconds 86400",
+        "weather station-add WS-01 --site SITE-01 --kind combined --interval-seconds 86400",
     )
     for code, at, irradiance in (
         ("OBS-01", "2026-01-15T12:00:00Z", "400"),
@@ -140,7 +140,7 @@ def test_monthly_bucket_clips_to_window_and_counts_expected(seeded: Runner) -> N
     report = report_payload(
         seeded,
         "weather",
-        "weather monthly --station WS-01" " --from 2026-01-15T00:00:00Z --to 2026-02-15T00:00:00Z",
+        "weather monthly --station WS-01 --from 2026-01-15T00:00:00Z --to 2026-02-15T00:00:00Z",
         expect=1,  # far from complete at a daily interval
     )
     january, february = report["buckets"]

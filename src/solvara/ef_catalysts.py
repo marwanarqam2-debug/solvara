@@ -174,7 +174,7 @@ def set_catalyst_status(
             )
             if other is not None:
                 raise errors.ConflictError(
-                    f"loop {row['loop_code']} already has active catalyst" f" {other['code']}",
+                    f"loop {row['loop_code']} already has active catalyst {other['code']}",
                     code="catalyst_already_active",
                 )
             extra = {"activated_by": actor, "activated_on": day}

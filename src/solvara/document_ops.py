@@ -95,8 +95,7 @@ def withdraw_document(
             )
         if row["status"] == "superseded":
             raise ConflictError(
-                f"document {code}@{row['revision']} is superseded history"
-                " and cannot be withdrawn",
+                f"document {code}@{row['revision']} is superseded history and cannot be withdrawn",
                 code="bad_transition",
             )
         if row["status"] == "approved" and row["kind"] == "manual" and row["asset_id"]:

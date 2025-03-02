@@ -273,7 +273,7 @@ def _status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]
             )
             if agreement is None:
                 raise errors.ConflictError(
-                    f"request {code} reaches agreement only through an" " executed agreement",
+                    f"request {code} reaches agreement only through an executed agreement",
                     code="ix_agreement_missing",
                 )
         if target == "connected":

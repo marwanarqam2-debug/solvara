@@ -125,8 +125,7 @@ def add_assay(
         field = fields.require_field(store, field_code)
         if field["status"] == "planned":
             raise errors.ConflictError(
-                f"brine field {field_code} is planned;"
-                " assays need a field at least commissioning",
+                f"brine field {field_code} is planned; assays need a field at least commissioning",
                 code="glith_field_not_commissioning",
             )
         if field["commissioned_on"] is not None and sampled < str(field["commissioned_on"]):
@@ -169,7 +168,7 @@ _ASSAY_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="glith_assay",
     label="brine assay",
-    message="brine assay {code} was recorded by {actor};" " a second person must verify it",
+    message="brine assay {code} was recorded by {actor}; a second person must verify it",
     on_column="verified_on",
     table="glith_assays",
     transitions=ASSAY_TRANSITIONS,

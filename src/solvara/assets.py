@@ -65,8 +65,7 @@ _SPEC: Spec = (
 
 
 _SELECT = (
-    "SELECT assets.*, sites.code AS site_code FROM assets"
-    " JOIN sites ON sites.id = assets.site_id"
+    "SELECT assets.*, sites.code AS site_code FROM assets JOIN sites ON sites.id = assets.site_id"
 )
 
 

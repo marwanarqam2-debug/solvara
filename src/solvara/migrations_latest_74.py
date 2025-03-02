@@ -48,7 +48,7 @@ LATEST_74_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                        OR retired_on IS NOT NULL)
             )
             """,
-            "CREATE INDEX brec_passports_idx" " ON brec_passports(site_id, status, chemistry)",
+            "CREATE INDEX brec_passports_idx ON brec_passports(site_id, status, chemistry)",
             """
             CREATE TABLE brec_transfers (
                 id INTEGER PRIMARY KEY,
@@ -74,7 +74,7 @@ LATEST_74_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'received') = (received_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX brec_transfers_idx" " ON brec_transfers(passport_id, status, shipped_on)",
+            "CREATE INDEX brec_transfers_idx ON brec_transfers(passport_id, status, shipped_on)",
             """
             CREATE TABLE brec_lots (
                 id INTEGER PRIMARY KEY,
@@ -103,7 +103,7 @@ LATEST_74_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (verified_on IS NULL OR verified_on >= processed_on)
             )
             """,
-            "CREATE INDEX brec_lots_idx" " ON brec_lots(passport_id, status, processed_on)",
+            "CREATE INDEX brec_lots_idx ON brec_lots(passport_id, status, processed_on)",
             """
             CREATE TABLE brec_assays (
                 id INTEGER PRIMARY KEY,
@@ -136,7 +136,7 @@ LATEST_74_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (verified_on IS NULL OR verified_on >= sampled_on)
             )
             """,
-            "CREATE INDEX brec_assays_idx" " ON brec_assays(lot_id, status, element)",
+            "CREATE INDEX brec_assays_idx ON brec_assays(lot_id, status, element)",
             "CREATE UNIQUE INDEX brec_assays_element_idx"
             " ON brec_assays(lot_id, element) WHERE status <> 'void'",
         ),

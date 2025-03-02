@@ -39,7 +39,7 @@ def test_duplicate_codes_conflict_and_write_nothing(seeded: Runner) -> None:
     ) == (1, "duplicate_code")
     assert err_status(
         seeded,
-        "asset add PV-01 --site SITE-01 --kind solar_array" " --name Duplicate --rated-kw 1",
+        "asset add PV-01 --site SITE-01 --kind solar_array --name Duplicate --rated-kw 1",
     ) == (1, "duplicate_code")
     counts = ok(seeded, "status")["counts"]
     assert counts["sites"] == 1

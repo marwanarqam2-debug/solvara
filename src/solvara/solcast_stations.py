@@ -179,7 +179,7 @@ def set_station_status(
         if target == "active":
             if day < str(row["installed_on"]):
                 raise errors.ValidationError(
-                    f"activation on {day} precedes installed_on" f" {row['installed_on']}",
+                    f"activation on {day} precedes installed_on {row['installed_on']}",
                     code="solcast_activated_before_installed",
                 )
             if row["status"] == "draft":
@@ -212,7 +212,7 @@ def set_station_status(
             )
             if day < str(row["installed_on"]):
                 raise errors.ValidationError(
-                    f"retired_on {day} precedes installed_on" f" {row['installed_on']}",
+                    f"retired_on {day} precedes installed_on {row['installed_on']}",
                     code="solcast_retired_before_installed",
                 )
             entity.require_no_blockers(

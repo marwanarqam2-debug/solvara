@@ -78,7 +78,7 @@ def add_project(
         )
     if target_annual_wh > grid_export_cap_w * HOURS_PER_YEAR:
         raise errors.ValidationError(
-            "target annual energy exceeds what the grid export cap" " could carry in a full year",
+            "target annual energy exceeds what the grid export cap could carry in a full year",
             code="wrp_target_above_grid_cap",
         )
     starts = parse_day(starts_on, "starts_on").isoformat()
@@ -126,7 +126,7 @@ def _approval_guard(store: Store, row: Row) -> None:
     layout = layout_totals(store, row["id"])
     if not int(layout["old_turbines"]) or not int(layout["new_turbines"]):
         raise errors.ConflictError(
-            f"wind repowering project {row['code']} needs old and new" " turbines before approval",
+            f"wind repowering project {row['code']} needs old and new turbines before approval",
             code="wrp_layout_incomplete",
         )
     if int(layout["new_capacity_w"]) <= int(layout["old_capacity_w"]):
@@ -141,12 +141,12 @@ def _completion_guard(store: Store, row: Row) -> None:
     layout = layout_totals(store, row["id"])
     if int(layout["removed_old"]) < int(layout["old_turbines"]):
         raise errors.ConflictError(
-            f"wind repowering project {row['code']} still has old" " turbines standing",
+            f"wind repowering project {row['code']} still has old turbines standing",
             code="wrp_old_turbines_standing",
         )
     if int(layout["commissioned_new"]) < int(layout["new_turbines"]):
         raise errors.ConflictError(
-            f"wind repowering project {row['code']} still has new" " turbines uncommissioned",
+            f"wind repowering project {row['code']} still has new turbines uncommissioned",
             code="wrp_new_turbines_uncommissioned",
         )
     blockers = (

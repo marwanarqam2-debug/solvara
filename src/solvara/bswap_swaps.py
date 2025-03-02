@@ -190,8 +190,7 @@ def add_swap(
             )
         if swapped < str(lot["received_on"]):
             raise errors.ValidationError(
-                f"swapped_on {swapped} precedes lot {lot_code}'s"
-                f" received_on {lot['received_on']}",
+                f"swapped_on {swapped} precedes lot {lot_code}'s received_on {lot['received_on']}",
                 code="bswap_swap_before_lot",
             )
         if incoming_soc_bp >= int(station["min_ready_soc_bp"]):
@@ -220,7 +219,7 @@ def add_swap(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"station {station_code} already has live swap {clash['code']}" f" for {swap_ref}",
+                f"station {station_code} already has live swap {clash['code']} for {swap_ref}",
                 code="bswap_swap_duplicate_ref",
             )
         gain = soc_gain_bp(incoming_soc_bp, outgoing_soc_bp)
@@ -273,7 +272,7 @@ _SWAP_DECISION = DatedDecision(
     decisive="verified",
     entity="bswap_swap",
     label="swap transaction",
-    message="swap transaction {code} was recorded by {actor};" " a second person must verify it",
+    message="swap transaction {code} was recorded by {actor}; a second person must verify it",
     on_column="verified_on",
     table="bswap_swaps",
     transitions=SWAP_TRANSITIONS,

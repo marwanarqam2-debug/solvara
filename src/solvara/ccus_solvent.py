@@ -281,7 +281,7 @@ def set_move_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"solvent move {code} was recorded by {actor};" " a second person must confirm it",
+                f"solvent move {code} was recorded by {actor}; a second person must confirm it",
             )
             if day < str(row["occurred_on"]):
                 raise errors.ValidationError(
@@ -304,7 +304,7 @@ def set_move_status(
                 )
             delta = quantity if row["kind"] in _INBOUND_MOVES else -quantity
             store.execute(
-                "UPDATE ccus_solvent_stocks SET on_hand_grams = on_hand_grams + ?" " WHERE id = ?",
+                "UPDATE ccus_solvent_stocks SET on_hand_grams = on_hand_grams + ? WHERE id = ?",
                 (delta, stock["id"]),
             )
             extra = {"confirmed_by": actor, "confirmed_on": day}

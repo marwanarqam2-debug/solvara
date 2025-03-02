@@ -38,17 +38,17 @@ def test_campaign_target_must_be_catalogued_and_available(seeded: Runner) -> Non
     fleet(seeded)
     assert err_status(
         seeded,
-        "patch add PC-01 --title T --device-kind inverter_controller" " --target-version 9.9",
+        "patch add PC-01 --title T --device-kind inverter_controller --target-version 9.9",
     ) == (2, "firmware_not_found")
     assert err_status(
         seeded,
-        "patch add PC-01 --title T --device-kind inverter_controller" " --target-version 1.x",
+        "patch add PC-01 --title T --device-kind inverter_controller --target-version 1.x",
     ) == (2, "bad_version")
     ok(seeded, "firmware status FW-01 withdrawn")
     assert (
         err(
             seeded,
-            "patch add PC-01 --title T --device-kind inverter_controller" " --target-version 1.10",
+            "patch add PC-01 --title T --device-kind inverter_controller --target-version 1.10",
         )
         == "firmware_withdrawn"
     )
@@ -58,7 +58,7 @@ def test_campaign_target_must_be_catalogued_and_available(seeded: Runner) -> Non
     assert (
         err(
             seeded,
-            "patch add PC-01 --title T --device-kind inverter_controller" " --target-version 1.10",
+            "patch add PC-01 --title T --device-kind inverter_controller --target-version 1.10",
         )
         == "duplicate_code"
     )

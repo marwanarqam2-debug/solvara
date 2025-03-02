@@ -34,7 +34,7 @@ RECENT_41_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX soiling_stations_site_idx" " ON soiling_stations(site_id, status, kind)",
+            "CREATE INDEX soiling_stations_site_idx ON soiling_stations(site_id, status, kind)",
             """
             CREATE TABLE soiling_measurements (
                 id INTEGER PRIMARY KEY,
@@ -94,7 +94,7 @@ RECENT_41_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR water_tank_milli_l > 0)
             )
             """,
-            "CREATE INDEX cleaning_robots_site_idx" " ON cleaning_robots(site_id, status, kind)",
+            "CREATE INDEX cleaning_robots_site_idx ON cleaning_robots(site_id, status, kind)",
             """
             CREATE TABLE cleaning_campaigns (
                 id INTEGER PRIMARY KEY,
@@ -203,7 +203,7 @@ RECENT_41_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     AND max_angle_tenths_deg)
             )
             """,
-            "CREATE INDEX tracker_fleets_site_idx" " ON tracker_fleets(site_id, status, axis_kind)",
+            "CREATE INDEX tracker_fleets_site_idx ON tracker_fleets(site_id, status, axis_kind)",
             """
             CREATE TABLE tracker_stow_events (
                 id INTEGER PRIMARY KEY,

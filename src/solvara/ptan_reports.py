@@ -72,8 +72,7 @@ def line_report(
     )
     checks = _by_line(
         store.fetch_all(
-            "SELECT * FROM ptan_stability_checks WHERE status <> 'void'"
-            " ORDER BY checked_on, code"
+            "SELECT * FROM ptan_stability_checks WHERE status <> 'void' ORDER BY checked_on, code"
         )
     )
     presented: list[Payload] = []

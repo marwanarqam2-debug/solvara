@@ -53,7 +53,7 @@ def test_table_order_is_exactly_the_migrated_schema(conn: sqlite3.Connection) ->
     tables = {
         row[0]
         for row in conn.execute(
-            "SELECT name FROM sqlite_master WHERE type = 'table'" " AND name NOT LIKE 'sqlite_%'"
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
         )
     }
     assert tables == set(TABLE_ORDER), (
@@ -103,9 +103,9 @@ def test_coded_tables_carry_a_unique_not_null_code(conn: sqlite3.Connection) -> 
 
 def test_uncoded_tables_have_no_code(conn: sqlite3.Connection) -> None:
     for table in sorted(UNCODED_TABLES):
-        assert "code" not in _columns(
-            conn, table
-        ), f"{table} is uncoded but carries a code; register it as coded"
+        assert "code" not in _columns(conn, table), (
+            f"{table} is uncoded but carries a code; register it as coded"
+        )
 
 
 def test_coded_and_uncoded_partition_the_registry() -> None:
@@ -128,7 +128,7 @@ def test_index_names_are_unique_and_suffixed(conn: sqlite3.Connection) -> None:
     indexes = [
         row[0]
         for row in conn.execute(
-            "SELECT name FROM sqlite_master WHERE type = 'index'" " AND name NOT LIKE 'sqlite_%'"
+            "SELECT name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_%'"
         )
     ]
     assert len(indexes) == len(set(indexes))

@@ -200,8 +200,7 @@ def verified_status_setter(
             decisive="verified",
             entity=entity,
             label=label,
-            message=f"{label} {{code}} was recorded by {{actor}};"
-            " a second person must verify it",
+            message=f"{label} {{code}} was recorded by {{actor}}; a second person must verify it",
             on_column="verified_on",
             table=table,
             transitions=transitions,

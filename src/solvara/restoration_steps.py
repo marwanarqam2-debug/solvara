@@ -159,7 +159,7 @@ def add_step(
                 code="sequence_not_draft",
             )
         clash = store.fetch_one(
-            "SELECT code FROM restoration_steps WHERE sequence_id = ?" " AND step_order = ?",
+            "SELECT code FROM restoration_steps WHERE sequence_id = ? AND step_order = ?",
             (sequence["id"], step_order),
         )
         if clash is not None:
@@ -173,7 +173,7 @@ def add_step(
             unit = blackstart.require_live_unit(store, unit_code)
             if int(unit["site_id"]) != int(sequence["site_id"]):
                 raise ValidationError(
-                    f"black-start unit {unit_code} is not at site" f" {sequence['site_code']}",
+                    f"black-start unit {unit_code} is not at site {sequence['site_code']}",
                     code="unit_site_mismatch",
                 )
             unit_id = int(unit["id"])
@@ -182,7 +182,7 @@ def add_step(
             zone = islanding.require_live_zone(store, zone_code)
             if int(zone["site_id"]) != int(sequence["site_id"]):
                 raise ValidationError(
-                    f"island zone {zone_code} is not at site" f" {sequence['site_code']}",
+                    f"island zone {zone_code} is not at site {sequence['site_code']}",
                     code="zone_site_mismatch",
                 )
             zone_id = int(zone["id"])
@@ -248,8 +248,7 @@ def set_step_status(
             if blockers:
                 first = blockers[0]
                 raise ConflictError(
-                    f"step {code} cannot start; earlier step"
-                    f" {first['code']} is {first['status']}",
+                    f"step {code} cannot start; earlier step {first['code']} is {first['status']}",
                     code="step_out_of_order",
                 )
             dependency = row["depends_on_order"]
@@ -260,7 +259,7 @@ def set_step_status(
                 )
                 if dep is None or dep["status"] != "done":
                     raise ConflictError(
-                        f"step {code} depends on step order {dependency}," " which is not done",
+                        f"step {code} depends on step order {dependency}, which is not done",
                         code="step_dependency_unmet",
                     )
         if (

@@ -47,7 +47,7 @@ _WINDOW = (_A("--region", **_REQ), cc.FROM_ARG, cc.TO_ARG, _A("--kind", default=
 
 def _bulk_import(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     result = bulk.import_file(store, require_actor(str(args.actor)), kind=args.kind, path=args.path)
-    lines = [f"imported {result['imported']}/{result['rows']} rows," f" {result['failed']} failed"]
+    lines = [f"imported {result['imported']}/{result['rows']} rows, {result['failed']} failed"]
     failures = cast("list[Payload]", result["failures"])
     lines += [f"line {failure['line']}: {failure['error']}" for failure in failures]
     return {"bulk_import": result}, lines, 1 if result["partial"] else 0

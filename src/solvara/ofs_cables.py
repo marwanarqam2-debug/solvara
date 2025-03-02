@@ -151,12 +151,12 @@ def add_cable(
     validate.require_range("ofs", "burial_milli_m", burial_milli_m, 0, 4_000)
     if kind == "split_pipe" and burial_milli_m != 0:
         raise errors.ValidationError(
-            "a split pipe rides on the seabed surface;" " burial_milli_m must be 0",
+            "a split pipe rides on the seabed surface; burial_milli_m must be 0",
             code="ofs_cable_split_pipe_burial",
         )
     if kind == "rock_berm" and burial_milli_m == 0:
         raise errors.ValidationError(
-            "a rock berm that buries nothing is not a berm;" " burial_milli_m must be positive",
+            "a rock berm that buries nothing is not a berm; burial_milli_m must be positive",
             code="ofs_cable_berm_burial_missing",
         )
     note = validate.optional_text(note, "note")
@@ -234,7 +234,7 @@ def set_cable_status(
             )
             if row["installed_on"] is not None and day < str(row["installed_on"]):
                 raise errors.ValidationError(
-                    f"verified_on {day} precedes installed_on" f" {row['installed_on']}",
+                    f"verified_on {day} precedes installed_on {row['installed_on']}",
                     code="ofs_cable_verified_before_installed",
                 )
             extra = {"verified_by": actor, "verified_on": day}
@@ -244,7 +244,7 @@ def set_cable_status(
             and day < str(row["installed_on"])
         ):
             raise errors.ValidationError(
-                f"removed on {day} precedes installed_on" f" {row['installed_on']}",
+                f"removed on {day} precedes installed_on {row['installed_on']}",
                 code="ofs_cable_removed_before_installed",
             )
         entity.apply_status_change(

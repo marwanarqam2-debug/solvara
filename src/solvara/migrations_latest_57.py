@@ -39,7 +39,7 @@ LATEST_57_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (min_level_milli_m < max_level_milli_m)
             )
             """,
-            "CREATE INDEX fpv_reservoirs_idx" " ON fpv_reservoirs(site_id, status)",
+            "CREATE INDEX fpv_reservoirs_idx ON fpv_reservoirs(site_id, status)",
             """
             CREATE TABLE fpv_arrays (
                 id INTEGER PRIMARY KEY,
@@ -62,7 +62,7 @@ LATEST_57_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX fpv_arrays_idx" " ON fpv_arrays(reservoir_id, status)",
+            "CREATE INDEX fpv_arrays_idx ON fpv_arrays(reservoir_id, status)",
             """
             CREATE TABLE fpv_moorings (
                 id INTEGER PRIMARY KEY,
@@ -106,7 +106,7 @@ LATEST_57_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX fpv_inverters_idx" " ON fpv_inverters(array_id, status)",
+            "CREATE INDEX fpv_inverters_idx ON fpv_inverters(array_id, status)",
             """
             CREATE TABLE fpv_water_levels (
                 id INTEGER PRIMARY KEY,
@@ -160,7 +160,7 @@ LATEST_57_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (closed_on IS NULL OR closed_on >= observed_on)
             )
             """,
-            "CREATE INDEX fpv_biofouling_idx" " ON fpv_biofouling(array_id, status, observed_on)",
+            "CREATE INDEX fpv_biofouling_idx ON fpv_biofouling(array_id, status, observed_on)",
             """
             CREATE TABLE fpv_boats (
                 id INTEGER PRIMARY KEY,
@@ -208,8 +208,8 @@ LATEST_57_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (completed_on IS NULL OR completed_on >= trip_on)
             )
             """,
-            "CREATE INDEX fpv_boat_trips_boat_idx" " ON fpv_boat_trips(boat_id, status, trip_on)",
-            "CREATE INDEX fpv_boat_trips_array_idx" " ON fpv_boat_trips(array_id, status, trip_on)",
+            "CREATE INDEX fpv_boat_trips_boat_idx ON fpv_boat_trips(boat_id, status, trip_on)",
+            "CREATE INDEX fpv_boat_trips_array_idx ON fpv_boat_trips(array_id, status, trip_on)",
             """
             CREATE TABLE fpv_mooring_inspections (
                 id INTEGER PRIMARY KEY,
@@ -259,8 +259,8 @@ LATEST_57_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (confirmed_on IS NULL OR confirmed_on >= period_on)
             )
             """,
-            "CREATE INDEX fpv_generation_idx" " ON fpv_generation(array_id, status, period_on)",
-            "CREATE UNIQUE INDEX fpv_generation_day_idx" " ON fpv_generation(array_id, period_on)",
+            "CREATE INDEX fpv_generation_idx ON fpv_generation(array_id, status, period_on)",
+            "CREATE UNIQUE INDEX fpv_generation_day_idx ON fpv_generation(array_id, period_on)",
         ),
     ),
 )

@@ -82,8 +82,7 @@ def require_approved_exchanger(store: Store, code: str) -> Row:
     row = exchanger_row(store, code)
     if row["status"] != "approved":
         raise errors.ConflictError(
-            f"heat exchanger {code} is {row['status']};"
-            " a delivery run needs an approved exchanger",
+            f"heat exchanger {code} is {row['status']}; a delivery run needs an approved exchanger",
             code="dcw_exchanger_not_approved",
         )
     return row

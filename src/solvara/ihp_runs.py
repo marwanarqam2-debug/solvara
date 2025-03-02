@@ -215,7 +215,7 @@ def add_run(
             <= int(unit["sink_temp_max_milli_c"])
         ):
             raise errors.ValidationError(
-                f"sink {sink_temp_milli_c} milli-C is outside" f" unit {unit_code}'s sink envelope",
+                f"sink {sink_temp_milli_c} milli-C is outside unit {unit_code}'s sink envelope",
                 code="ihp_run_sink_outside_envelope",
             )
         # Nameplate caps, exact: milli-kWh over the duration at
@@ -236,7 +236,7 @@ def add_run(
                 code="ihp_run_input_above_nameplate",
             )
         clash = store.fetch_one(
-            "SELECT code FROM ihp_runs WHERE unit_id = ?" " AND run_ref = ? AND status <> 'void'",
+            "SELECT code FROM ihp_runs WHERE unit_id = ? AND run_ref = ? AND status <> 'void'",
             (unit["id"], run_ref),
         )
         if clash is not None:

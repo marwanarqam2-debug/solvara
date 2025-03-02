@@ -47,7 +47,7 @@ def place_purchase(store: Store, actor: str, code: str, *, placed_on: str | None
         row = purchases.purchase_row(store, code)
         if row["status"] != "approved":
             raise ConflictError(
-                f"purchase order {code} is {row['status']}; only approved orders" " can be placed",
+                f"purchase order {code} is {row['status']}; only approved orders can be placed",
                 code="bad_transition",
             )
         suppliers.require_active_supplier(suppliers.supplier_row(store, row["supplier_code"]))
@@ -76,7 +76,7 @@ def cancel_purchase(store: Store, actor: str, code: str, *, reason: str = "") ->
         )
         if received > 0 or row["status"] in ("partially_received", "received"):
             raise ConflictError(
-                f"purchase order {code} has {received} received units and" " cannot be cancelled",
+                f"purchase order {code} has {received} received units and cannot be cancelled",
                 code="purchase_has_receipts",
             )
         set_status(

@@ -70,8 +70,7 @@ _AS_OF = _F("--as-of", **REQ)
 
 
 _schedule_lines = report_lines(
-    "{code} {method} schedule for {asset} (age {age_months} months, book {book_value_cents} "
-    "cents)",
+    "{code} {method} schedule for {asset} (age {age_months} months, book {book_value_cents} cents)",
     (
         "months",
         [

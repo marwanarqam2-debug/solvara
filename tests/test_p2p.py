@@ -88,14 +88,13 @@ def test_member_cap_names_roles_and_meters(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "p2pmeter add MTR-X --member MEM-02 --name Exporter"
-            " --direction export --capacity-kw 5",
+            "p2pmeter add MTR-X --member MEM-02 --name Exporter --direction export --capacity-kw 5",
         )
         == "meter_role_mismatch"
     )
     ok(
         seeded,
-        "p2pmeter add MTR-02 --member MEM-02 --name Importer" " --direction import --capacity-kw 5",
+        "p2pmeter add MTR-02 --member MEM-02 --name Importer --direction import --capacity-kw 5",
     )
     ok(seeded, "p2pmeter status MTR-02 active")
     ok(

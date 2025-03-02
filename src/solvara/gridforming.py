@@ -132,7 +132,7 @@ def tuning_proven(store: Store, unit_id: object) -> bool:
     if unit is None:  # pragma: no cover - caller resolved the unit
         return False
     rows = store.fetch_all(
-        "SELECT * FROM gf_tests WHERE unit_id = ? AND status = 'verified'" " AND response_ms <= ?",
+        "SELECT * FROM gf_tests WHERE unit_id = ? AND status = 'verified' AND response_ms <= ?",
         (unit_id, MAX_TEST_RESPONSE_MS),
     )
     return any(

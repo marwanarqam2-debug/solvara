@@ -149,7 +149,7 @@ _LATEST_62_64_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (expires_on > effective_on)
             )
             """,
-            "CREATE INDEX ix_agreements_idx" " ON ix_agreements(request_id, status)",
+            "CREATE INDEX ix_agreements_idx ON ix_agreements(request_id, status)",
             """
             CREATE TABLE ix_milestones (
                 id INTEGER PRIMARY KEY,
@@ -171,7 +171,7 @@ _LATEST_62_64_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'completed') = (completed_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX ix_milestones_idx" " ON ix_milestones(request_id, kind, status)",
+            "CREATE INDEX ix_milestones_idx ON ix_milestones(request_id, kind, status)",
             """
             CREATE TABLE ix_withdrawals (
                 id INTEGER PRIMARY KEY,
@@ -193,7 +193,7 @@ _LATEST_62_64_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (decided_on IS NULL OR decided_on >= requested_on)
             )
             """,
-            "CREATE INDEX ix_withdrawals_idx" " ON ix_withdrawals(request_id, status)",
+            "CREATE INDEX ix_withdrawals_idx ON ix_withdrawals(request_id, status)",
         ),
     ),
 )

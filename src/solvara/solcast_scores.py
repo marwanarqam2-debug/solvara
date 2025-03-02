@@ -160,7 +160,7 @@ def add_score(
         steps = runs.window_minutes(run) // int(run["step_minutes"])
         if sample_count > steps:
             raise errors.ValidationError(
-                f"sample_count {sample_count} exceeds the run's" f" {steps} steps",
+                f"sample_count {sample_count} exceeds the run's {steps} steps",
                 code="solcast_samples_above_steps",
             )
         sampled_bp = ratio_bp(sample_count, steps) or 0
@@ -172,7 +172,7 @@ def add_score(
                 code="solcast_coverage_above_samples",
             )
         clash = store.fetch_one(
-            "SELECT code FROM solcast_scores WHERE run_id = ?" " AND status <> 'void'",
+            "SELECT code FROM solcast_scores WHERE run_id = ? AND status <> 'void'",
             (run["id"],),
         )
         if clash is not None:
@@ -236,7 +236,7 @@ def set_score_status(
             )
             if day < str(row["scored_on"]):
                 raise errors.ValidationError(
-                    f"verified_on {day} precedes scored_on" f" {row['scored_on']}",
+                    f"verified_on {day} precedes scored_on {row['scored_on']}",
                     code="solcast_score_verified_before_scored",
                 )
             extra = {"verified_by": actor, "verified_on": day}

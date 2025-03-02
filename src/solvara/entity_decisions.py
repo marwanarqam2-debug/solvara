@@ -317,7 +317,7 @@ def confirmed_lifecycle(
             require_second_person(
                 row["created_by"],
                 actor,
-                f"{label} {code} was recorded by {actor};" " a second person must confirm it",
+                f"{label} {code} was recorded by {actor}; a second person must confirm it",
             )
             if day < str(row[period_column]):
                 raise ValidationError(

@@ -251,12 +251,12 @@ def set_batch_status(
             )
             if critical is not None:
                 raise errors.ConflictError(
-                    f"batch {code} still has open critical defect" f" {critical['code']}",
+                    f"batch {code} still has open critical defect {critical['code']}",
                     code="batch_critical_defect_open",
                 )
             if day < str(row["started_on"]):
                 raise errors.ValidationError(
-                    f"completed_on {day} precedes started_on" f" {row['started_on']}",
+                    f"completed_on {day} precedes started_on {row['started_on']}",
                     code="completed_before_started",
                 )
             extra = {"completed_on": day}

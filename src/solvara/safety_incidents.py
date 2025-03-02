@@ -164,7 +164,7 @@ def cancel_action(store: Store, actor: str, code: str) -> Payload:
                 code="bad_transition",
             )
         store.execute(
-            "UPDATE corrective_actions SET status = 'cancelled', updated_at = ?" " WHERE id = ?",
+            "UPDATE corrective_actions SET status = 'cancelled', updated_at = ? WHERE id = ?",
             (now_stamp(), row["id"]),
         )
         store.audit(actor, "action.cancel", "corrective_action", str(row["code"]))

@@ -190,7 +190,7 @@ def add_portfolio(
     require_positive(max_capacity_w, "max_capacity")
     if max_capacity_w < target_capacity_w:
         raise errors.ValidationError(
-            f"max_capacity {max_capacity_w} W is below target_capacity" f" {target_capacity_w} W",
+            f"max_capacity {max_capacity_w} W is below target_capacity {target_capacity_w} W",
             code="portfolio_capacity_inverted",
         )
     if not 1 <= response_time_seconds <= 3600:

@@ -93,9 +93,7 @@ def test_csv_with_binary_row_is_bad_csv_and_writes_nothing(seeded: Runner, tmp_p
     add_generation_meter(seeded)
     path = tmp_path / "mixed.csv"
     path.write_bytes(
-        b"meter,at,cumulative_kwh\n"
-        b"M-GEN-01,2026-01-01T00:00:00Z,100\n"
-        b"M-GEN-01,\xff\xfe,200\n"
+        b"meter,at,cumulative_kwh\nM-GEN-01,2026-01-01T00:00:00Z,100\nM-GEN-01,\xff\xfe,200\n"
     )
     assert _error(seeded, "bulk-import", "readings", str(path)) == (2, "bad_csv")
     assert _counts(seeded)["readings"] == 0

@@ -108,7 +108,7 @@ def retire_guard(
             )
             if found is not None:
                 raise errors.ConflictError(
-                    f"{label} {code} still has open thermal dispatch" f" {found['code']}",
+                    f"{label} {code} still has open thermal dispatch {found['code']}",
                     code=error,
                 )
 
@@ -197,7 +197,7 @@ def add_storage(
     require_non_negative(cold_tank_capacity_kg, "cold_tank_capacity")
     if medium == "molten_salt" and (hot_tank_capacity_kg == 0 or cold_tank_capacity_kg == 0):
         raise errors.ValidationError(
-            "molten-salt storage records both hot and cold tank" " capacities in kilograms",
+            "molten-salt storage records both hot and cold tank capacities in kilograms",
             code="salt_tanks_required",
         )
     if medium != "molten_salt" and (hot_tank_capacity_kg or cold_tank_capacity_kg):

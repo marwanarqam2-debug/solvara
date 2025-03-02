@@ -56,7 +56,7 @@ _FLASH_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="pvm_flash_test",
     label="flash test",
-    message="flash test {code} was recorded by {actor};" " a second person must verify it",
+    message="flash test {code} was recorded by {actor}; a second person must verify it",
     on_column="verified_on",
     table="pvm_flash_tests",
     transitions=FLASH_TRANSITIONS,
@@ -139,7 +139,7 @@ def add_defect(
             )
         if batch["started_on"] is not None and day < str(batch["started_on"]):
             raise errors.ValidationError(
-                f"detected_on {day} precedes batch start" f" {batch['started_on']}",
+                f"detected_on {day} precedes batch start {batch['started_on']}",
                 code="defect_before_batch_start",
             )
         station_id: int | None = None
@@ -224,7 +224,7 @@ def set_defect_status(
             entity.second_person(row, "created_by", actor, "defect", code, "recorded", "resolve it")
             if day < str(row["detected_on"]):
                 raise errors.ValidationError(
-                    f"resolved_on {day} precedes detected_on" f" {row['detected_on']}",
+                    f"resolved_on {day} precedes detected_on {row['detected_on']}",
                     code="resolved_before_detected",
                 )
             extra = {"resolved_by": actor, "resolved_on": day}

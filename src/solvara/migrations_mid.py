@@ -110,7 +110,7 @@ MID_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX decommission_plans_asset_idx" " ON decommission_plans(asset_id, status)",
+            "CREATE INDEX decommission_plans_asset_idx ON decommission_plans(asset_id, status)",
             """
             CREATE TABLE decommission_steps (
                 id INTEGER PRIMARY KEY,
@@ -149,8 +149,7 @@ MID_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 created_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX stock_movements_part_site_idx"
-            " ON stock_movements(part_id, site_id, id)",
+            "CREATE INDEX stock_movements_part_site_idx ON stock_movements(part_id, site_id, id)",
         ),
     ),
     (
@@ -178,8 +177,7 @@ MID_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (ends_on > starts_on)
             )
             """,
-            "CREATE INDEX grid_agreements_site_idx"
-            " ON grid_agreements(site_id, status, starts_on)",
+            "CREATE INDEX grid_agreements_site_idx ON grid_agreements(site_id, status, starts_on)",
             """
             CREATE TABLE grid_limit_schedules (
                 id INTEGER PRIMARY KEY,
@@ -269,7 +267,7 @@ MID_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 UNIQUE (channel_id, at)
             )
             """,
-            "CREATE INDEX telemetry_samples_channel_idx" " ON telemetry_samples(channel_id, at)",
+            "CREATE INDEX telemetry_samples_channel_idx ON telemetry_samples(channel_id, at)",
         ),
     ),
 )

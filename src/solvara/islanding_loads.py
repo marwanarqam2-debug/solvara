@@ -126,7 +126,7 @@ def add_load(
                 code="zone_islanded",
             )
         clash = store.fetch_one(
-            "SELECT code FROM critical_loads WHERE zone_id = ?" " AND shed_priority = ?",
+            "SELECT code FROM critical_loads WHERE zone_id = ? AND shed_priority = ?",
             (zone["id"], shed_priority),
         )
         if clash is not None:
@@ -155,7 +155,7 @@ def add_load(
             audit_action="critload.add",
             entity="critical_load",
             detail=(
-                f"tier {tier} {format_kw(demand_w)} kW" f" priority {shed_priority} in {zone_code}"
+                f"tier {tier} {format_kw(demand_w)} kW priority {shed_priority} in {zone_code}"
             ),
             present_row=lambda s, c: get_load(s, c),
         )

@@ -120,7 +120,7 @@ def add_remediation(
             )
         if due.isoformat() < str(drill["conducted_on"]):
             raise ValidationError(
-                f"due_on {due.isoformat()} precedes conducted_on" f" {drill['conducted_on']}",
+                f"due_on {due.isoformat()} precedes conducted_on {drill['conducted_on']}",
                 code="due_before_conducted",
             )
         return entity.create_row(

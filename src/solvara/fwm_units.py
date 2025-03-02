@@ -167,7 +167,7 @@ def add_unit(
             audit_action="fwmunit.add",
             entity="fwm_unit",
             detail=(
-                f"{site_code} {platform_kind} depth {water_depth_milli_m}" f" lines {planned_lines}"
+                f"{site_code} {platform_kind} depth {water_depth_milli_m} lines {planned_lines}"
             ),
             present_row=lambda s, c: get_unit(s, c),
         )

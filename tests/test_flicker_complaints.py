@@ -292,13 +292,13 @@ def test_complaint_sla_dates_and_lifecycle(seeded: Runner) -> None:
     assert (
         err(
             run,
-            "complaint status CMP-01 resolved --on 2026-03-10" " --findings TonalNoiseConfirmed",
+            "complaint status CMP-01 resolved --on 2026-03-10 --findings TonalNoiseConfirmed",
             actor="env.lead",
         )
         == "segregation_of_duties"
     )
     resolved = ok(
-        run, "complaint status CMP-01 resolved --on 2026-03-20" " --findings TonalNoiseConfirmed"
+        run, "complaint status CMP-01 resolved --on 2026-03-20 --findings TonalNoiseConfirmed"
     )["complaint"]
     assert resolved["resolved_late"] is True and resolved["days_to_resolve"] == 19
     assert err(run, "complaint status CMP-01 closed --on 2026-03-21") == "segregation_of_duties"
@@ -316,12 +316,12 @@ def test_complaint_severity_sla_and_rejection(seeded: Runner) -> None:
     assert minor["resolve_due_on"] == "2026-03-31"
     assert err(run, "complaint status CMP-C rejected --on 2026-03-02") == "findings_required"
     assert (
-        err(run, "complaint status CMP-C rejected --on 2026-03-02" " --findings NotOurTurbine")
+        err(run, "complaint status CMP-C rejected --on 2026-03-02 --findings NotOurTurbine")
         == "segregation_of_duties"
     )
     rejected = ok(
         run,
-        "complaint status CMP-C rejected --on 2026-03-02" " --findings NotOurTurbine",
+        "complaint status CMP-C rejected --on 2026-03-02 --findings NotOurTurbine",
         actor="env.lead",
     )["complaint"]
     assert rejected["status"] == "rejected" and rejected["findings"] == "NotOurTurbine"

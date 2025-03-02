@@ -43,7 +43,7 @@ def record_progress(store: Store, actor: str, *, code: str, measures_completed: 
         row = installation_row(store, code)
         if row["status"] != "in_progress":
             raise errors.ConflictError(
-                f"installation {code} is {row['status']};" " progress needs work in progress",
+                f"installation {code} is {row['status']}; progress needs work in progress",
                 code="installation_not_in_progress",
             )
         total = int(package_totals(store, int(row["package_id"]))["measures"])
@@ -60,8 +60,7 @@ def record_progress(store: Store, actor: str, *, code: str, measures_completed: 
                 code="progress_backwards",
             )
         store.execute(
-            "UPDATE retrofit_installations SET measures_completed = ?,"
-            " updated_at = ? WHERE id = ?",
+            "UPDATE retrofit_installations SET measures_completed = ?, updated_at = ? WHERE id = ?",
             (measures_completed, now_stamp(), row["id"]),
         )
         store.audit(
@@ -161,11 +160,11 @@ def set_installation_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"installation {code} was recorded by {actor};" " a second person must verify it",
+                f"installation {code} was recorded by {actor}; a second person must verify it",
             )
             if day < str(row["completed_on"]):
                 raise errors.ValidationError(
-                    f"verified_on {day} precedes completed_on" f" {row['completed_on']}",
+                    f"verified_on {day} precedes completed_on {row['completed_on']}",
                     code="verified_before_completed",
                 )
             extra = {"verified_by": actor, "verified_on": day}

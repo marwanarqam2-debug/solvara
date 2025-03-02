@@ -95,7 +95,7 @@ LATEST_78_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (event_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX wrp_turbines_idx" " ON wrp_turbines(project_id, role, status)",
+            "CREATE INDEX wrp_turbines_idx ON wrp_turbines(project_id, role, status)",
             """
             CREATE TABLE wrp_works (
                 id INTEGER PRIMARY KEY,
@@ -131,8 +131,8 @@ LATEST_78_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'completed') = (actual_cents IS NOT NULL))
             )
             """,
-            "CREATE INDEX wrp_works_idx" " ON wrp_works(project_id, status, planned_start_on)",
-            "CREATE INDEX wrp_works_turbine_idx" " ON wrp_works(turbine_id, status)",
+            "CREATE INDEX wrp_works_idx ON wrp_works(project_id, status, planned_start_on)",
+            "CREATE INDEX wrp_works_turbine_idx ON wrp_works(turbine_id, status)",
             """
             CREATE TABLE wrp_assessments (
                 id INTEGER PRIMARY KEY,

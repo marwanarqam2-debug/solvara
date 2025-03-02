@@ -97,7 +97,7 @@ def processing_batch(run: Runner, code: str = "EOL-01", **over: str | None) -> d
     ok(run, f"custody status CUS-{code} dispatched --on 2026-02-03")
     ok(
         run,
-        f"custody status CUS-{code} received --on 2026-02-05" " --received-mass-kg 1990",
+        f"custody status CUS-{code} received --on 2026-02-05 --received-mass-kg 1990",
         actor="receiver",
     )
     ok(run, f"eolbatch status {code} processing")
@@ -237,7 +237,7 @@ def test_batch_validation_and_asset_rules(seeded: Runner) -> None:
     # Turbine blade from a turbine asset is fine; without asset too.
     ok(
         seeded,
-        "asset add WT-01 --site SITE-01 --kind wind_turbine --name Turbine1" " --rated-kw 3000",
+        "asset add WT-01 --site SITE-01 --kind wind_turbine --name Turbine1 --rated-kw 3000",
     )
     ok(seeded, "asset status WT-01 installed")
     blade = add_batch(
@@ -314,18 +314,18 @@ def test_composition_caps_and_verification(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "composition add CMP-02 --batch EOL-01 --material glass" " --expected-mass-kg 10",
+            "composition add CMP-02 --batch EOL-01 --material glass --expected-mass-kg 10",
         )
         == "composition_duplicate"
     )
     status, code = err_status(
         seeded,
-        "composition add CMP-03 --batch EOL-01 --material steel" " --expected-mass-kg 700",
+        "composition add CMP-03 --batch EOL-01 --material steel --expected-mass-kg 700",
     )
     assert (status, code) == (2, "composition_exceeds_input")
     ok(
         seeded,
-        "composition add CMP-03 --batch EOL-01 --material steel" " --expected-mass-kg 600",
+        "composition add CMP-03 --batch EOL-01 --material steel --expected-mass-kg 600",
     )
     batch = show(seeded, "eolbatch show EOL-01", "eol_batch")
     assert batch["composition_bp"] == 10000

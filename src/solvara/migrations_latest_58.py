@@ -115,7 +115,7 @@ _LATEST_58_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (flux_recovery_bp IS NULL OR status = 'completed')
             )
             """,
-            "CREATE INDEX des_cleanings_idx" " ON des_cleanings(membrane_id, status, planned_on)",
+            "CREATE INDEX des_cleanings_idx ON des_cleanings(membrane_id, status, planned_on)",
             """
             CREATE TABLE des_intakes (
                 id INTEGER PRIMARY KEY,
@@ -189,8 +189,8 @@ _LATEST_58_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (verified_on IS NULL OR verified_on >= disposed_on)
             )
             """,
-            "CREATE INDEX des_brine_idx" " ON des_brine(plant_id, status, disposed_on)",
-            "CREATE INDEX des_brine_outfall_idx" " ON des_brine(outfall_id, status, disposed_on)",
+            "CREATE INDEX des_brine_idx ON des_brine(plant_id, status, disposed_on)",
+            "CREATE INDEX des_brine_outfall_idx ON des_brine(outfall_id, status, disposed_on)",
             """
             CREATE TABLE des_tanks (
                 id INTEGER PRIMARY KEY,

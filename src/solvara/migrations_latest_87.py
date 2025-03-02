@@ -72,7 +72,7 @@ LATEST_87_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX wec_devices_idx" " ON wec_devices(site_id, device_type, status)",
+            "CREATE INDEX wec_devices_idx ON wec_devices(site_id, device_type, status)",
             "CREATE UNIQUE INDEX wec_devices_position_idx"
             " ON wec_devices(site_id, position_ref)"
             " WHERE status <> 'retired'",
@@ -112,8 +112,7 @@ LATEST_87_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                        AND confirmed_by IS NULL))
             )
             """,
-            "CREATE INDEX wec_moorings_idx"
-            " ON wec_moorings(device_id, status, inspection_due_on)",
+            "CREATE INDEX wec_moorings_idx ON wec_moorings(device_id, status, inspection_due_on)",
             "CREATE UNIQUE INDEX wec_moorings_line_idx"
             " ON wec_moorings(device_id, line_ref)"
             " WHERE status <> 'retired'",
@@ -149,7 +148,7 @@ LATEST_87_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR approved_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX wec_pto_systems_idx" " ON wec_pto_systems(device_id, status)",
+            "CREATE INDEX wec_pto_systems_idx ON wec_pto_systems(device_id, status)",
             "CREATE UNIQUE INDEX wec_pto_systems_active_idx"
             " ON wec_pto_systems(device_id) WHERE status = 'active'",
             """
@@ -182,7 +181,7 @@ LATEST_87_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX wec_pto_tests_idx" " ON wec_pto_tests(pto_id, status, tested_on)",
+            "CREATE INDEX wec_pto_tests_idx ON wec_pto_tests(pto_id, status, tested_on)",
             "CREATE UNIQUE INDEX wec_pto_tests_live_idx"
             " ON wec_pto_tests(pto_id, tested_on, hs_tenths)"
             " WHERE status <> 'void'",

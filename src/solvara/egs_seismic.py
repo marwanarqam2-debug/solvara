@@ -172,8 +172,7 @@ def add_event(
             )
         if detected_iso[:10] < str(well["drilled_on"]):
             raise errors.ValidationError(
-                f"detected_at {detected_iso} precedes the well's"
-                f" drilled_on {well['drilled_on']}",
+                f"detected_at {detected_iso} precedes the well's drilled_on {well['drilled_on']}",
                 code="egs_event_before_drilled",
             )
         if detected_iso[:10] < str(monitor["installed_on"]):
@@ -238,9 +237,7 @@ def add_event(
             },
             audit_action="egsseis.add",
             entity="egs_seismic_event",
-            detail=(
-                f"{well_code} {traffic_light(magnitude_milli)}" f" magnitude {magnitude_milli}"
-            ),
+            detail=(f"{well_code} {traffic_light(magnitude_milli)} magnitude {magnitude_milli}"),
             present_row=lambda s, c: get_event(s, c),
         )
 
@@ -272,7 +269,7 @@ def set_event_status(
             )
             if day < str(row["detected_at"])[:10]:
                 raise errors.ValidationError(
-                    f"verified_on {day} precedes detected_at" f" {row['detected_at']}",
+                    f"verified_on {day} precedes detected_at {row['detected_at']}",
                     code="egs_event_verified_before_detected",
                 )
             extra = {"verified_by": actor, "verified_on": day}

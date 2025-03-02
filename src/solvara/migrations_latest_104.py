@@ -92,7 +92,7 @@ LATEST_104_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX nh3_terminals_idx" " ON nh3_terminals(site_id, role, status)",
+            "CREATE INDEX nh3_terminals_idx ON nh3_terminals(site_id, role, status)",
             "CREATE UNIQUE INDEX nh3_terminals_live_idx"
             " ON nh3_terminals(site_id, corridor_ref, terminal_ref)"
             " WHERE status <> 'retired'",
@@ -133,7 +133,7 @@ LATEST_104_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR approved_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX nh3_spheres_idx" " ON nh3_spheres(terminal_id, status)",
+            "CREATE INDEX nh3_spheres_idx ON nh3_spheres(terminal_id, status)",
             "CREATE UNIQUE INDEX nh3_spheres_live_idx"
             " ON nh3_spheres(terminal_id, sphere_ref)"
             " WHERE status <> 'quarantined'",
@@ -177,7 +177,7 @@ LATEST_104_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX nh3_calls_idx" " ON nh3_calls(terminal_id, status, loaded_on)",
+            "CREATE INDEX nh3_calls_idx ON nh3_calls(terminal_id, status, loaded_on)",
             "CREATE UNIQUE INDEX nh3_calls_live_idx"
             " ON nh3_calls(terminal_id, call_ref)"
             " WHERE status <> 'void'",
@@ -215,7 +215,7 @@ LATEST_104_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX nh3_checks_idx" " ON nh3_checks(terminal_id, status, checked_on)",
+            "CREATE INDEX nh3_checks_idx ON nh3_checks(terminal_id, status, checked_on)",
             "CREATE UNIQUE INDEX nh3_checks_live_idx"
             " ON nh3_checks(terminal_id, checked_on)"
             " WHERE status <> 'void'",

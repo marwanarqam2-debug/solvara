@@ -209,8 +209,7 @@ def add_cycle(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"cycle {clash['code']} already covers part of this window"
-                f" on lagoon {lagoon_code}",
+                f"cycle {clash['code']} already covers part of this window on lagoon {lagoon_code}",
                 code="tlag_cycle_overlap",
             )
         floor = int(lagoon["min_level_milli_m"])

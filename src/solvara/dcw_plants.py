@@ -103,7 +103,7 @@ def require_active_plant(store: Store, code: str) -> Row:
     row = require_open_plant(store, code)
     if row["status"] != "active":
         raise errors.ConflictError(
-            f"recovery plant {code} is {row['status']};" " a delivery run needs an active plant",
+            f"recovery plant {code} is {row['status']}; a delivery run needs an active plant",
             code="dcw_plant_not_active",
         )
     return row
@@ -148,7 +148,7 @@ def add_plant(
     flow_cap = MAX_FLOW_L_S_MILLI[source_kind]
     if max_flow_l_s_milli > flow_cap:
         raise errors.ValidationError(
-            f"max_flow_l_s_milli {max_flow_l_s_milli}" f" exceeds the {source_kind} cap {flow_cap}",
+            f"max_flow_l_s_milli {max_flow_l_s_milli} exceeds the {source_kind} cap {flow_cap}",
             code="dcw_flow_above_source",
         )
     supply_cap = MAX_SUPPLY_PROMISE_MILLI_C[source_kind]
@@ -167,7 +167,7 @@ def add_plant(
     floor = MIN_EFFICIENCY_PROMISE_BP[source_kind]
     if min_efficiency_bp < floor:
         raise errors.ValidationError(
-            f"min_efficiency_bp {min_efficiency_bp} is below" f" the {source_kind} floor {floor}",
+            f"min_efficiency_bp {min_efficiency_bp} is below the {source_kind} floor {floor}",
             code="dcw_efficiency_promise_too_low",
         )
     note = validate.optional_text(note, "note")
@@ -236,7 +236,7 @@ def set_plant_status(
         if target == "active":
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"activation on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                    f"activation on {day} precedes commissioned_on {row['commissioned_on']}",
                     code="dcw_plant_activated_before_commissioned",
                 )
             if row["status"] == "draft":
@@ -262,7 +262,7 @@ def set_plant_status(
             )
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"retired_on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                    f"retired_on {day} precedes commissioned_on {row['commissioned_on']}",
                     code="dcw_plant_retired_before_commissioned",
                 )
             entity.require_no_blockers(

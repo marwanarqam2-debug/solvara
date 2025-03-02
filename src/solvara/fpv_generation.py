@@ -126,12 +126,12 @@ def add_generation(
                 code="generation_exceeds_rating",
             )
         existing = store.fetch_one(
-            "SELECT code FROM fpv_generation WHERE array_id = ?" " AND period_on = ?",
+            "SELECT code FROM fpv_generation WHERE array_id = ? AND period_on = ?",
             (array["id"], day),
         )
         if existing is not None:
             raise errors.ConflictError(
-                f"array {array_code} already has generation record" f" {existing['code']} on {day}",
+                f"array {array_code} already has generation record {existing['code']} on {day}",
                 code="generation_exists",
             )
         return entity.create_row(

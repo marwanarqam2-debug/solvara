@@ -361,7 +361,7 @@ def test_new_mutations_require_authorized_actor(seeded: Runner) -> None:
     seeded("user", "add", "ADMIN1", "--name", "Ada", "--role", "admin", actor="ADMIN1")
     seeded("user", "add", "VIEWER1", "--name", "Vic", "--role", "viewer", actor="ADMIN1")
     for argv in (
-        "training course-add CRS-01 --title T --provider P --kind electrical" " --duration-hours 2",
+        "training course-add CRS-01 --title T --provider P --kind electrical --duration-hours 2",
         "training course-status CRS-01 retired",
         "training record-add REC-01 --crew CR-01 --course CRS-01"
         " --completed-on 2026-01-01 --assessor a --result pass",

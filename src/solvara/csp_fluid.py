@@ -73,7 +73,7 @@ def add_stock(
     require_non_negative(unit_cost_cents_per_kg, "unit_cost")
     if inventory_kg > capacity_kg:
         raise errors.ValidationError(
-            f"opening inventory {inventory_kg} kg exceeds capacity" f" {capacity_kg} kg",
+            f"opening inventory {inventory_kg} kg exceeds capacity {capacity_kg} kg",
             code="inventory_above_capacity",
         )
     if min_level_kg > capacity_kg:
@@ -92,7 +92,7 @@ def add_stock(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"plant {plant_code} already has live {fluid_kind} stock" f" {clash['code']}",
+                f"plant {plant_code} already has live {fluid_kind} stock {clash['code']}",
                 code="fluid_stock_duplicate",
             )
         return entity.create_row(
@@ -141,7 +141,7 @@ def _set_stock_status_guard(store: Store, code: str, target: str) -> Callable[[R
             )
             if found is not None:
                 raise errors.ConflictError(
-                    f"csp fluid stock {code} still has unverified" f" movement {found['code']}",
+                    f"csp fluid stock {code} still has unverified movement {found['code']}",
                     code="stock_movements_open",
                 )
 
@@ -251,7 +251,7 @@ def set_movement_status(
             verified_on = day or str(row["occurred_on"])
             if verified_on < str(row["occurred_on"]):
                 raise errors.ValidationError(
-                    f"verified_on {verified_on} precedes occurred_on" f" {row['occurred_on']}",
+                    f"verified_on {verified_on} precedes occurred_on {row['occurred_on']}",
                     code="verified_before_occurred",
                 )
             stock = require_active_stock(store, str(row["stock_code"]))

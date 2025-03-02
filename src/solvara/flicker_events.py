@@ -105,8 +105,7 @@ def add_event(
         calendar = flicker.calendar_row(store, calendar_code)
         if calendar["status"] in ("superseded", "closed"):
             raise errors.ConflictError(
-                f"flicker calendar {calendar_code} is {calendar['status']};"
-                " it takes no new events",
+                f"flicker calendar {calendar_code} is {calendar['status']}; it takes no new events",
                 code="calendar_closed",
             )
         if starts.year != int(calendar["year"]):

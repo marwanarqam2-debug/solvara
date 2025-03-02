@@ -207,7 +207,7 @@ def set_credit_move_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"credit move {code} was recorded by {actor};" " a second person must confirm it",
+                f"credit move {code} was recorded by {actor}; a second person must confirm it",
             )
             if day < str(row["occurred_on"]):
                 raise errors.ValidationError(

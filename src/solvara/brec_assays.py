@@ -186,7 +186,7 @@ def add_assay(
                 code="brec_sampled_before_processing",
             )
         clash = store.fetch_one(
-            "SELECT code FROM brec_assays" " WHERE lot_id = ? AND element = ? AND status <> 'void'",
+            "SELECT code FROM brec_assays WHERE lot_id = ? AND element = ? AND status <> 'void'",
             (lot["id"], element),
         )
         if clash is not None:
@@ -228,7 +228,7 @@ _ASSAY_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="brec_assay",
     label="element assay",
-    message="element assay {code} was recorded by {actor};" " a second person must verify it",
+    message="element assay {code} was recorded by {actor}; a second person must verify it",
     on_column="verified_on",
     table="brec_assays",
     transitions=ASSAY_TRANSITIONS,

@@ -123,8 +123,7 @@ def require_stage_for_event(store: Store, code: str, well_id: object) -> Row:
     row = stage_row(store, code)
     if int(row["well_id"]) != int(str(well_id)):
         raise errors.ValidationError(
-            f"stimulation stage {code} belongs to well"
-            f" {row['well_code']}, not the event's well",
+            f"stimulation stage {code} belongs to well {row['well_code']}, not the event's well",
             code="egs_event_stage_well_mismatch",
         )
     if row["status"] not in ("pumping", "completed", "aborted"):
@@ -180,7 +179,7 @@ def add_stage(
             )
         if scheduled < str(well["drilled_on"]):
             raise errors.ValidationError(
-                f"scheduled_on {scheduled} precedes the well's" f" drilled_on {well['drilled_on']}",
+                f"scheduled_on {scheduled} precedes the well's drilled_on {well['drilled_on']}",
                 code="egs_stage_before_drilled",
             )
         if design_pressure_milli_bar > int(well["max_pressure_milli_bar"]):
@@ -198,13 +197,12 @@ def add_stage(
                 code="egs_stage_rate_above_envelope",
             )
         clash = store.fetch_one(
-            "SELECT code FROM egs_stages WHERE well_id = ?"
-            " AND stage_no = ? AND status <> 'void'",
+            "SELECT code FROM egs_stages WHERE well_id = ? AND stage_no = ? AND status <> 'void'",
             (well["id"], stage_no),
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"well {well_code} already has live stage" f" {clash['code']} numbered {stage_no}",
+                f"well {well_code} already has live stage {clash['code']} numbered {stage_no}",
                 code="egs_stage_duplicate_number",
             )
         return entity.create_row(
@@ -252,13 +250,13 @@ def set_stage_status(
         if target == "pumping":
             if day < str(row["scheduled_on"]):
                 raise errors.ValidationError(
-                    f"pumping on {day} precedes scheduled_on" f" {row['scheduled_on']}",
+                    f"pumping on {day} precedes scheduled_on {row['scheduled_on']}",
                     code="egs_stage_pumped_before_scheduled",
                 )
             well = wells.well_row(store, str(row["well_code"]))
             if well["status"] != "active":
                 raise errors.ConflictError(
-                    f"well {row['well_code']} is {well['status']};" " pumping needs an active well",
+                    f"well {row['well_code']} is {well['status']}; pumping needs an active well",
                     code="egs_well_not_active",
                 )
             pumping = store.fetch_one(
@@ -285,7 +283,7 @@ def set_stage_status(
             )
             if day < str(row["scheduled_on"]):
                 raise errors.ValidationError(
-                    f"closed_on {day} precedes scheduled_on" f" {row['scheduled_on']}",
+                    f"closed_on {day} precedes scheduled_on {row['scheduled_on']}",
                     code="egs_stage_closed_before_scheduled",
                 )
             extra = {"closed_by": actor, "closed_on": day}

@@ -264,8 +264,7 @@ def record_sample(
             f"{stamp} {value_milli} {effective_quality}",
         )
         row = store.fetch_one(
-            f"{_SAMPLE_SELECT} WHERE telemetry_samples.channel_id = ?"
-            " AND telemetry_samples.at = ?",
+            f"{_SAMPLE_SELECT} WHERE telemetry_samples.channel_id = ? AND telemetry_samples.at = ?",
             (channel["id"], stamp),
         )
         return _present_sample(entity.require_row(row, "telemetry sample", stamp))

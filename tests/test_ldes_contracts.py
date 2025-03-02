@@ -134,8 +134,7 @@ def test_augmentation_restores_capacity_with_segregation(seeded: Runner) -> None
     assert (
         err(
             seeded,
-            "ldesaugment add AUG-02 --unit LDES-01 --kind capacity_test"
-            " --scheduled-on 2026-03-02",
+            "ldesaugment add AUG-02 --unit LDES-01 --kind capacity_test --scheduled-on 2026-03-02",
         )
         == "augmentation_open"
     )
@@ -211,8 +210,7 @@ def test_reading_verification_reconciles_inventory(seeded: Runner) -> None:
     operating_unit(seeded)
     reading = ok(
         seeded,
-        "ldesreading add RDG-01 --unit LDES-01 --read-at 2026-02-01T00:00:00Z"
-        " --measured-kwh 4400",
+        "ldesreading add RDG-01 --unit LDES-01 --read-at 2026-02-01T00:00:00Z --measured-kwh 4400",
     )["ldes_reading"]
     assert reading["variance_wh"] == -100_000
     assert err(seeded, "ldesreading status RDG-01 verified") == "segregation_of_duties"
@@ -221,8 +219,7 @@ def test_reading_verification_reconciles_inventory(seeded: Runner) -> None:
     # A variance beyond 2% of capacity needs an explanation up front.
     status, code = err_status(
         seeded,
-        "ldesreading add RDG-02 --unit LDES-01 --read-at 2026-02-02T00:00:00Z"
-        " --measured-kwh 4000",
+        "ldesreading add RDG-02 --unit LDES-01 --read-at 2026-02-02T00:00:00Z --measured-kwh 4000",
     )
     assert (status, code) == (2, "note_required")
     ok(
@@ -244,14 +241,12 @@ def test_reading_cannot_reconcile_backwards_or_mid_cycle(seeded: Runner) -> None
     operating_unit(seeded)
     ok(
         seeded,
-        "ldesreading add RDG-01 --unit LDES-01 --read-at 2026-02-02T00:00:00Z"
-        " --measured-kwh 4400",
+        "ldesreading add RDG-01 --unit LDES-01 --read-at 2026-02-02T00:00:00Z --measured-kwh 4400",
     )
     ok(seeded, "ldesreading status RDG-01 verified", actor="metering.lead")
     ok(
         seeded,
-        "ldesreading add RDG-02 --unit LDES-01 --read-at 2026-02-01T00:00:00Z"
-        " --measured-kwh 4450",
+        "ldesreading add RDG-02 --unit LDES-01 --read-at 2026-02-01T00:00:00Z --measured-kwh 4450",
     )
     assert err(seeded, "ldesreading status RDG-02 verified", actor="metering.lead") == (
         "reading_out_of_order"
@@ -266,8 +261,7 @@ def test_reading_cannot_reconcile_backwards_or_mid_cycle(seeded: Runner) -> None
     ok(seeded, "ldescycle status CYC-01 active")
     ok(
         seeded,
-        "ldesreading add RDG-03 --unit LDES-01 --read-at 2026-02-03T01:00:00Z"
-        " --measured-kwh 4450",
+        "ldesreading add RDG-03 --unit LDES-01 --read-at 2026-02-03T01:00:00Z --measured-kwh 4450",
     )
     assert err(seeded, "ldesreading status RDG-03 verified", actor="metering.lead") == (
         "unit_cycle_active"

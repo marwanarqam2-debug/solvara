@@ -143,7 +143,7 @@ def add_module(
         )
         if int(totals["n"]) >= int(pack["module_count"]):
             raise errors.ConflictError(
-                f"retired pack {pack_code} already yielded" f" {pack['module_count']} modules",
+                f"retired pack {pack_code} already yielded {pack['module_count']} modules",
                 code="pack_modules_exhausted",
             )
         if int(totals["wh"]) + nominal_wh > int(pack["original_capacity_wh"]):

@@ -217,7 +217,7 @@ def buyer_exposure_cents(store: Store, member_id: object) -> int:
     """Open-bid remaining value plus issued unpaid settlements."""
     exposure = 0
     for bid in store.fetch_all(
-        "SELECT * FROM p2p_orders WHERE member_id = ? AND side = 'buy'" " AND status = 'open'",
+        "SELECT * FROM p2p_orders WHERE member_id = ? AND side = 'buy' AND status = 'open'",
         (member_id,),
     ):
         exposure += energy_value_cents(
@@ -269,8 +269,7 @@ def _open_checks(store: Store, row: Row, day: str) -> None:
     capacity_wh = int(meter["capacity_w"]) * window_hours
     if int(row["quantity_wh"]) > capacity_wh:
         raise errors.ValidationError(
-            f"quantity exceeds meter {meter['code']} capacity of"
-            f" {capacity_wh} Wh in the window",
+            f"quantity exceeds meter {meter['code']} capacity of {capacity_wh} Wh in the window",
             code="quantity_exceeds_meter_capacity",
         )
     if row["side"] == "buy":
@@ -300,7 +299,7 @@ def set_order_status(
                 _open_checks(store, row, day)
             if target == "expired" and day < str(row["delivery_on"]):
                 raise errors.ConflictError(
-                    f"order {code} delivers on {row['delivery_on']}" " and cannot expire yet",
+                    f"order {code} delivers on {row['delivery_on']} and cannot expire yet",
                     code="not_ended",
                 )
 

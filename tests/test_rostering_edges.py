@@ -114,7 +114,7 @@ def test_rostering_error_paths(seeded: Runner) -> None:
     assert (
         err_status(
             seeded,
-            "shift roster --from 2026-02-01T00:00:00Z --to 2026-02-02T00:00:00Z" " --site NOPE-01",
+            "shift roster --from 2026-02-01T00:00:00Z --to 2026-02-02T00:00:00Z --site NOPE-01",
         )[1]
         == "site_not_found"
     )

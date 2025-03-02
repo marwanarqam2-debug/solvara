@@ -81,7 +81,7 @@ def require_pair_ready(store: Store, charger: Row, vehicle: Row) -> None:
         )
     if vehicle["status"] != "active":
         raise ConflictError(
-            f"ev vehicle {vehicle['code']} is {vehicle['status']};" " only active vehicles charge",
+            f"ev vehicle {vehicle['code']} is {vehicle['status']}; only active vehicles charge",
             code="vehicle_not_active",
         )
     for column, row, label in (
@@ -108,8 +108,7 @@ def resolve_connector(
         booked = str(reservation["connector_code"])
         if connector_code is not None and connector_code != booked:
             raise ValidationError(
-                f"reservation {reservation['code']} books connector {booked},"
-                f" not {connector_code}",
+                f"reservation {reservation['code']} books connector {booked}, not {connector_code}",
                 code="reservation_connector_mismatch",
             )
         connector_code = booked

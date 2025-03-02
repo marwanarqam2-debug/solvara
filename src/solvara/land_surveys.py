@@ -140,9 +140,7 @@ _SURVEY_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="biodiversity_survey",
     label="biodiversity survey",
-    message=(
-        "biodiversity survey {code} was recorded by {actor};" " a second person must verify it"
-    ),
+    message=("biodiversity survey {code} was recorded by {actor}; a second person must verify it"),
     on_column="verified_on",
     table="biodiversity_surveys",
     transitions=SURVEY_TRANSITIONS,

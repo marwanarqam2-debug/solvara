@@ -154,7 +154,7 @@ def add_dispatch(
     require_non_negative(electric_wh, "electric_energy")
     if mode == "charge" and electric_wh != 0:
         raise errors.ValidationError(
-            "a charge dispatch produces no electric output; electric" " energy must be 0",
+            "a charge dispatch produces no electric output; electric energy must be 0",
             code="charge_electric_output",
         )
     if mode == "discharge":
@@ -263,17 +263,17 @@ def set_dispatch_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"thermal dispatch {code} was drafted by {actor};" " execution needs another hand",
+                f"thermal dispatch {code} was drafted by {actor}; execution needs another hand",
             )
             entity.require_second_person(
                 row["approved_by"],
                 actor,
-                f"thermal dispatch {code} was approved by {actor};" " execution needs a third hand",
+                f"thermal dispatch {code} was approved by {actor}; execution needs a third hand",
             )
             executed_on = day or str(row["ends_at"])[:10]
             if executed_on < str(row["approved_on"]):
                 raise errors.ValidationError(
-                    f"executed_on {executed_on} precedes approved_on" f" {row['approved_on']}",
+                    f"executed_on {executed_on} precedes approved_on {row['approved_on']}",
                     code="executed_before_approved",
                 )
             _require_no_overlap(store, row)

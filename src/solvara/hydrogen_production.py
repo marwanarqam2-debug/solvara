@@ -173,7 +173,7 @@ def add_production(
                 code="electricity_above_capacity",
             )
         clash = store.fetch_one(
-            "SELECT code FROM hydrogen_production" " WHERE electrolyser_id = ? AND period_on = ?",
+            "SELECT code FROM hydrogen_production WHERE electrolyser_id = ? AND period_on = ?",
             (unit["id"], period.isoformat()),
         )
         if clash is not None:

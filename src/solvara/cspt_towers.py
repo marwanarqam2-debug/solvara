@@ -96,7 +96,7 @@ def add_tower(
                     code=f"cspt_{label}_plant_mismatch",
                 )
         clash = store.fetch_one(
-            "SELECT code FROM cspt_towers WHERE receiver_id = ?" " AND status <> 'retired'",
+            "SELECT code FROM cspt_towers WHERE receiver_id = ? AND status <> 'retired'",
             (receiver["id"],),
         )
         if clash is not None:
@@ -159,7 +159,7 @@ def set_tower_status(
         if target == "active":
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"activation on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                    f"activation on {day} precedes commissioned_on {row['commissioned_on']}",
                     code="cspt_activated_before_commissioned",
                 )
             if row["status"] == "draft":
@@ -198,7 +198,7 @@ def set_tower_status(
             )
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"retired_on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                    f"retired_on {day} precedes commissioned_on {row['commissioned_on']}",
                     code="cspt_retired_before_commissioned",
                 )
             blockers = tuple(

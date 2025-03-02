@@ -128,7 +128,7 @@ def add_train(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"site {site_code} already has live SAF train {clash['code']}" f" for {train_ref}",
+                f"site {site_code} already has live SAF train {clash['code']} for {train_ref}",
                 code="saf_train_duplicate_ref",
             )
         return entity.create_row(

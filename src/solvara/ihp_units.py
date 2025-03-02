@@ -123,13 +123,13 @@ def add_unit(
     lift = envelope_lift_milli_c(source_temp_min_milli_c, sink_temp_max_milli_c)
     if lift > MAX_LIFT_MILLI_C:
         raise errors.ValidationError(
-            f"envelope lift {lift} milli-C is above the" f" {MAX_LIFT_MILLI_C} milli-C cap",
+            f"envelope lift {lift} milli-C is above the {MAX_LIFT_MILLI_C} milli-C cap",
             code="ihp_lift_too_high",
         )
     rated = rated_cop_milli(rated_heat_kw, rated_power_kw)
     if rated_heat_kw * 1_000 > MAX_RATED_COP_MILLI * rated_power_kw:
         raise errors.ValidationError(
-            f"rated COP {rated} milli is above the" f" {MAX_RATED_COP_MILLI} milli cap",
+            f"rated COP {rated} milli is above the {MAX_RATED_COP_MILLI} milli cap",
             code="ihp_rated_cop_too_high",
         )
     if min_cop_milli * rated_power_kw > rated_heat_kw * 1_000:
@@ -207,7 +207,7 @@ def set_unit_status(
         if target == "active":
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"activation on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                    f"activation on {day} precedes commissioned_on {row['commissioned_on']}",
                     code="ihp_unit_activated_before_commissioned",
                 )
             if row["status"] == "draft":
@@ -233,7 +233,7 @@ def set_unit_status(
             )
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"retired_on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                    f"retired_on {day} precedes commissioned_on {row['commissioned_on']}",
                     code="ihp_unit_retired_before_commissioned",
                 )
             entity.require_no_blockers(

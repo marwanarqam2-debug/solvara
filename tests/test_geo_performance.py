@@ -1292,7 +1292,7 @@ def test_threshold_combination_table(seeded: Runner) -> None:
     for minimum, threshold, expected in rows:
         status, payload = report(
             seeded,
-            f"--min-capacity-factor-percent {minimum}" f" --decline-threshold-percent {threshold}",
+            f"--min-capacity-factor-percent {minimum} --decline-threshold-percent {threshold}",
         )
         assert status == expected, (minimum, threshold)
         plant = entry(payload)

@@ -222,8 +222,6 @@ def set_habitat_status(
             audit_action="habitat.status",
             entity="habitat_unit",
             extra=extra,
-            audit_detail=(
-                f"{row['status']}->{target} current" f" {format_milliunits(current)} units"
-            ),
+            audit_detail=(f"{row['status']}->{target} current {format_milliunits(current)} units"),
         )
         return get_habitat(store, code)

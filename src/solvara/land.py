@@ -190,7 +190,7 @@ def add_parcel(
     acquired = parse_day(acquired_on, "acquired_on")
     note = validate.optional_text(note, "note")
     detail = (
-        f"{format_milliunits(area_milli_ha)} ha {current_use}" f" grade {land_grade} at {site_code}"
+        f"{format_milliunits(area_milli_ha)} ha {current_use} grade {land_grade} at {site_code}"
     )
     with store.transaction():
         site = sites.require_open_site(store, site_code)

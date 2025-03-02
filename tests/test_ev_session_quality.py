@@ -1977,7 +1977,7 @@ def test_generated_connector_rating_idle_sweep(seeded: Runner) -> None:
     for index, (connector, kw, day) in enumerate(specs, start=1):
         ok(
             seeded,
-            f"evconnector add {connector} --charger CH-01 --type ccs" f" --max-power-kw {kw}",
+            f"evconnector add {connector} --charger CH-01 --type ccs --max-power-kw {kw}",
         )
         ok(seeded, f"evconnector status {connector} available")
         _session(

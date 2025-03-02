@@ -137,8 +137,7 @@ def _resolve_asset(store: Store, asset_code: str | None, vessel: Row) -> int | N
         raise errors.NotFoundError(f"asset not found: {asset_code}", code="asset_not_found")
     if int(asset["site_id"]) != int(vessel["site_id"]):
         raise errors.ConflictError(
-            f"asset {asset_code} is not at vessel {vessel['code']}'s site"
-            f" {vessel['site_code']}",
+            f"asset {asset_code} is not at vessel {vessel['code']}'s site {vessel['site_code']}",
             code="asset_site_mismatch",
         )
     if asset["kind"] != "wind_turbine":

@@ -147,8 +147,7 @@ def add_assessment(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"{kind} assessment {clash['code']} already covers"
-                f" {project_code} on {assessed}",
+                f"{kind} assessment {clash['code']} already covers {project_code} on {assessed}",
                 code="wrp_assessment_duplicate_day",
             )
         return entity.create_row(

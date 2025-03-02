@@ -99,8 +99,7 @@ def test_estimated_reading_makes_partial_close_explicit(seeded: Runner) -> None:
     # silently present the estimate as a clean month.
     ok(
         seeded,
-        "reading add M-EXP-01 --at 2026-02-28T00:00:00Z"
-        " --cumulative-kwh 4000 --quality estimated",
+        "reading add M-EXP-01 --at 2026-02-28T00:00:00Z --cumulative-kwh 4000 --quality estimated",
     )
     status, payload, _ = seeded(
         "settlement",

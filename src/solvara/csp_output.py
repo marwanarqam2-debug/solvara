@@ -113,7 +113,7 @@ def add_output(
         )
     if operating_minutes == 0 and electric_wh > 0:
         raise errors.ValidationError(
-            "electric output with zero operating minutes is not" " physically recordable",
+            "electric output with zero operating minutes is not physically recordable",
             code="output_without_operation",
         )
     note = validate.optional_text(note, "note")
@@ -150,7 +150,7 @@ def add_output(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"plant {plant_code} already has output record" f" {clash['code']} on {day}",
+                f"plant {plant_code} already has output record {clash['code']} on {day}",
                 code="output_duplicate",
             )
         return entity.create_row(
@@ -186,7 +186,7 @@ _OUTPUT_DECISION = entity.DatedDecision(
     decisive="confirmed",
     entity="csp_output_record",
     label="csp output record",
-    message="csp output record {code} was recorded by {actor};" " a second person must confirm it",
+    message="csp output record {code} was recorded by {actor}; a second person must confirm it",
     on_column="confirmed_on",
     table="csp_output_records",
     transitions=OUTPUT_TRANSITIONS,

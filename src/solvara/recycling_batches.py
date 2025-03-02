@@ -125,8 +125,7 @@ def assign_batch(
         row = batch_row(store, code)
         if row["status"] not in ("collected", "stored", "quarantined"):
             raise errors.ConflictError(
-                f"eol batch {code} is {row['status']}; assignment is only"
-                " possible before dispatch",
+                f"eol batch {code} is {row['status']}; assignment is only possible before dispatch",
                 code="batch_not_assignable",
             )
         if day < str(row["retired_on"]):
@@ -235,7 +234,7 @@ def set_batch_status(
             (row["id"],),
         ):
             raise errors.ConflictError(
-                f"eol batch {code} has an open custody transfer;" " cancel or complete it first",
+                f"eol batch {code} has an open custody transfer; cancel or complete it first",
                 code="custody_open",
             )
         extra: dict[str, object] = {}

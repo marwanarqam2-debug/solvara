@@ -150,6 +150,6 @@ def _range(label: str, value: int, low: int, high: int) -> None:
 def _not_before_commissioned(tower: Row, day: str, label: str) -> None:
     if day < str(tower["commissioned_on"]):
         raise errors.ValidationError(
-            f"{label} {day} precedes tower commissioned_on" f" {tower['commissioned_on']}",
+            f"{label} {day} precedes tower commissioned_on {tower['commissioned_on']}",
             code=f"cspt_{label}_before_commissioned",
         )

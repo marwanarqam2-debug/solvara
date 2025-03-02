@@ -182,8 +182,7 @@ def test_kpis_exact_arithmetic(seeded: Runner) -> None:
     raise_alarm(seeded, "ALM-S", "70", "2026-01-02T12:00:00Z", "R-05")
     ok(
         seeded,
-        "alarm shelve ALM-S --at 2026-01-02T12:05:00Z"
-        " --until 2026-01-03T12:00:00Z --reason Window",
+        "alarm shelve ALM-S --at 2026-01-02T12:05:00Z --until 2026-01-03T12:00:00Z --reason Window",
     )
     report = ok(
         seeded,
@@ -237,7 +236,7 @@ def test_kpis_empty_window_and_errors(seeded: Runner) -> None:
     rule_ok(seeded)
     report = ok(
         seeded,
-        "alarm-report kpis --site SITE-01 --from 2025-12-01T00:00:00Z" " --to 2025-12-02T00:00:00Z",
+        "alarm-report kpis --site SITE-01 --from 2025-12-01T00:00:00Z --to 2025-12-02T00:00:00Z",
     )["report"]
     assert report["raised"] == 0
     assert report["cleared"] == 0

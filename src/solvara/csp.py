@@ -184,7 +184,7 @@ def add_plant(
     require_positive(thermal_capacity_w, "thermal_capacity")
     if thermal_capacity_w <= rated_power_w:
         raise errors.ValidationError(
-            "thermal capacity must exceed rated electric power;" " conversion cannot be lossless",
+            "thermal capacity must exceed rated electric power; conversion cannot be lossless",
             code="thermal_not_above_rated",
         )
     require_positive(aperture_area_milli_m2, "aperture_area")

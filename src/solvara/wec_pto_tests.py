@@ -70,8 +70,7 @@ def require_active_pto(store: Store, code: str) -> Row:
     row = pto_systems.pto_row(store, code)
     if row["status"] != "active":
         raise errors.ConflictError(
-            f"WEC PTO system {code} is {row['status']};"
-            " performance tests measure an active system",
+            f"WEC PTO system {code} is {row['status']}; performance tests measure an active system",
             code="wec_pto_not_active",
         )
     return row
@@ -140,7 +139,7 @@ def add_test(
         )
     if absorbed_kw <= 0 or electrical_kw < 0 or peak_pressure_bar <= 0:
         raise errors.ValidationError(
-            "absorbed and peak pressure must be positive and" " electrical power non-negative",
+            "absorbed and peak pressure must be positive and electrical power non-negative",
             code="wec_test_measurement_out_of_range",
         )
     if electrical_kw > absorbed_kw:
@@ -155,7 +154,7 @@ def add_test(
         device = devices.device_row(store, str(pto["device_code"]))
         if tested < str(pto["commissioned_on"]):
             raise errors.ValidationError(
-                f"tested_on {tested} precedes PTO commissioned_on" f" {pto['commissioned_on']}",
+                f"tested_on {tested} precedes PTO commissioned_on {pto['commissioned_on']}",
                 code="wec_test_before_pto",
             )
         if hs_tenths > int(device["operating_hs_tenths"]):

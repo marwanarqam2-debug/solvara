@@ -71,12 +71,12 @@ DOCUMENT_ERROR_CASES = [
         "document_family_mismatch",
     ),
     (
-        "document add DOC-OTHER --revision 0 --kind manual --title X" " --review-due-on 2027-01-01",
+        "document add DOC-OTHER --revision 0 --kind manual --title X --review-due-on 2027-01-01",
         2,
         "non_positive_value",
     ),
     (
-        "document add DOC-OTHER --revision 1 --kind manual --title X" " --review-due-on 2027-13-01",
+        "document add DOC-OTHER --revision 1 --kind manual --title X --review-due-on 2027-13-01",
         2,
         "bad_date",
     ),

@@ -119,8 +119,9 @@ def _policy_group(sub: cc.SubParsers) -> None:
                 "coverage",
                 insurance.coverage_report,
                 (_F("--as-of", **cf.REQ),),
-                negative=lambda r: r["uninsured_count"] > 0
-                or len(r["sites_without_liability"]) > 0,
+                negative=lambda r: (
+                    r["uninsured_count"] > 0 or len(r["sites_without_liability"]) > 0
+                ),
             ),
         ),
     )

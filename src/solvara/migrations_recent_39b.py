@@ -8,9 +8,8 @@ in original order and the registry sequence is unchanged.
 from __future__ import annotations
 
 RECENT_39_B_STATEMENTS: tuple[str, ...] = (
-    "CREATE INDEX marine_transfers_vessel_idx"
-    " ON marine_transfers(vessel_id, status, scheduled_at)",
-    "CREATE INDEX marine_transfers_person_idx" " ON marine_transfers(person_name, status)",
+    "CREATE INDEX marine_transfers_vessel_idx ON marine_transfers(vessel_id, status, scheduled_at)",
+    "CREATE INDEX marine_transfers_person_idx ON marine_transfers(person_name, status)",
     """
             CREATE TABLE marine_port_calls (
                 id INTEGER PRIMARY KEY,
@@ -52,7 +51,7 @@ RECENT_39_B_STATEMENTS: tuple[str, ...] = (
                     OR cargo_on_kg + cargo_off_kg > 0)
             )
             """,
-    "CREATE INDEX marine_port_calls_vessel_idx" " ON marine_port_calls(vessel_id, status, eta_at)",
+    "CREATE INDEX marine_port_calls_vessel_idx ON marine_port_calls(vessel_id, status, eta_at)",
     """
             CREATE TABLE marine_permits (
                 id INTEGER PRIMARY KEY,
@@ -86,7 +85,7 @@ RECENT_39_B_STATEMENTS: tuple[str, ...] = (
                     OR approved_on <= valid_to)
             )
             """,
-    "CREATE INDEX marine_permits_site_idx" " ON marine_permits(site_id, status, valid_from)",
+    "CREATE INDEX marine_permits_site_idx ON marine_permits(site_id, status, valid_from)",
     """
             CREATE TABLE marine_incidents (
                 id INTEGER PRIMARY KEY,
@@ -127,8 +126,7 @@ RECENT_39_B_STATEMENTS: tuple[str, ...] = (
                 CHECK ((closed_by IS NULL) = (closed_on IS NULL))
             )
             """,
-    "CREATE INDEX marine_incidents_vessel_idx"
-    " ON marine_incidents(vessel_id, status, occurred_at)",
+    "CREATE INDEX marine_incidents_vessel_idx ON marine_incidents(vessel_id, status, occurred_at)",
     """
             CREATE TABLE marine_fuel_logs (
                 id INTEGER PRIMARY KEY,
@@ -158,6 +156,5 @@ RECENT_39_B_STATEMENTS: tuple[str, ...] = (
                     OR verified_on >= recorded_on)
             )
             """,
-    "CREATE INDEX marine_fuel_logs_vessel_idx"
-    " ON marine_fuel_logs(vessel_id, status, recorded_on)",
+    "CREATE INDEX marine_fuel_logs_vessel_idx ON marine_fuel_logs(vessel_id, status, recorded_on)",
 )

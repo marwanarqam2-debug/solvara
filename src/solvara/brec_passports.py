@@ -226,17 +226,17 @@ def set_passport_status(store: Store, actor: str, code: str, status: str) -> Pay
         if target == "closed":
             if int(counts["dispatched"]):
                 raise errors.ConflictError(
-                    f"battery passport {code} still has a dispatched" " custody transfer",
+                    f"battery passport {code} still has a dispatched custody transfer",
                     code="brec_transfer_open",
                 )
             if int(counts["open_lots"]) or int(counts["open_assays"]):
                 raise errors.ConflictError(
-                    f"battery passport {code} still has unverified" " lots or assays",
+                    f"battery passport {code} still has unverified lots or assays",
                     code="brec_records_unverified",
                 )
             if not int(counts["verified_assays"]):
                 raise errors.ConflictError(
-                    f"battery passport {code} has no verified assay" " proving recovered metal",
+                    f"battery passport {code} has no verified assay proving recovered metal",
                     code="brec_no_verified_assay",
                 )
 

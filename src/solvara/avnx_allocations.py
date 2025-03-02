@@ -212,7 +212,7 @@ def set_allocation_status(
                 )
                 if unverified is not None and int(unverified["n"]):
                     raise errors.ConflictError(
-                        "balances inside the allocation window are" " still unverified",
+                        "balances inside the allocation window are still unverified",
                         code="avnx_allocation_unverified_balances",
                     )
 

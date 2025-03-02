@@ -38,7 +38,7 @@ def test_asset_add_on_decommissioned_site_is_site_closed(seeded: Runner) -> None
     decommission_seeded_site(seeded)
     code = err(
         seeded,
-        "asset add PV-02 --site SITE-02 --kind solar_array" " --name Array2 --rated-kw 100",
+        "asset add PV-02 --site SITE-02 --kind solar_array --name Array2 --rated-kw 100",
     )
     assert code == "site_closed"
 

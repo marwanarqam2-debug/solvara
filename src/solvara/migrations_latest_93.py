@@ -83,7 +83,7 @@ LATEST_93_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX dri_shafts_idx" " ON dri_shafts(site_id, feed_kind, status)",
+            "CREATE INDEX dri_shafts_idx ON dri_shafts(site_id, feed_kind, status)",
             "CREATE UNIQUE INDEX dri_shafts_live_idx"
             " ON dri_shafts(site_id, line_ref, shaft_ref)"
             " WHERE status <> 'retired'",
@@ -124,7 +124,7 @@ LATEST_93_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX dri_supplies_idx" " ON dri_supplies(site_id, source_kind, status)",
+            "CREATE INDEX dri_supplies_idx ON dri_supplies(site_id, source_kind, status)",
             "CREATE UNIQUE INDEX dri_supplies_live_idx"
             " ON dri_supplies(site_id, supply_ref)"
             " WHERE status <> 'retired'",
@@ -167,8 +167,8 @@ LATEST_93_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX dri_lots_idx" " ON dri_lots(shaft_id, status, produced_on)",
-            "CREATE INDEX dri_lots_supply_idx" " ON dri_lots(supply_id, status, produced_on)",
+            "CREATE INDEX dri_lots_idx ON dri_lots(shaft_id, status, produced_on)",
+            "CREATE INDEX dri_lots_supply_idx ON dri_lots(supply_id, status, produced_on)",
             "CREATE UNIQUE INDEX dri_lots_live_idx"
             " ON dri_lots(shaft_id, lot_ref)"
             " WHERE status <> 'void'",
@@ -204,7 +204,7 @@ LATEST_93_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX dri_safety_idx" " ON dri_safety_checks(shaft_id, status, checked_on)",
+            "CREATE INDEX dri_safety_idx ON dri_safety_checks(shaft_id, status, checked_on)",
             "CREATE INDEX dri_safety_supply_idx"
             " ON dri_safety_checks(supply_id, status, checked_on)",
             "CREATE UNIQUE INDEX dri_safety_live_idx"

@@ -116,7 +116,7 @@ _ledger_lines = _cf.report_lines(
 
 
 _coverage_lines = _cf.report_lines(
-    "{covered_count} of {site_count} sites covered as of {as_of} (unit, sequence, passed " "drill)",
+    "{covered_count} of {site_count} sites covered as of {as_of} (unit, sequence, passed drill)",
     (
         "sites",
         [

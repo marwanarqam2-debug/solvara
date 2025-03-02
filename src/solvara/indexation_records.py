@@ -123,7 +123,7 @@ def record_value(
 def list_values(store: Store, index_code: str) -> list[Payload]:
     index = index_row(store, index_code)
     rows = store.fetch_all(
-        "SELECT period, value_milli FROM index_values WHERE index_id = ?" " ORDER BY period",
+        "SELECT period, value_milli FROM index_values WHERE index_id = ? ORDER BY period",
         (index["id"],),
     )
     previous: int | None = None

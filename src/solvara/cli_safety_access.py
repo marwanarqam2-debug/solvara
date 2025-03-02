@@ -59,7 +59,7 @@ def _trend_lines(report: Payload) -> list[str]:
         )
     ageing = report["open_action_ageing"]
     lines.append(
-        f"open actions {ageing['open']}, overdue {ageing['overdue']}" f" as of {ageing['as_of']}"
+        f"open actions {ageing['open']}, overdue {ageing['overdue']} as of {ageing['as_of']}"
     )
     for action in ageing["overdue_actions"]:
         lines.append(
@@ -167,8 +167,7 @@ def register(sub: cc.SubParsers) -> None:
             ),
             (
                 "trend",
-                "incident trend by month/site with action ageing"
-                " (exit 1 on overdue open actions)",
+                "incident trend by month/site with action ageing (exit 1 on overdue open actions)",
                 _trend,
                 (
                     _A("--from", dest="from_date", **_REQ),

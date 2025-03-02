@@ -123,7 +123,7 @@ def add_safety(
         )
         if live is not None:
             raise errors.ConflictError(
-                f"plant {plant_code} already has live {kind}" f" safety case {live['code']}",
+                f"plant {plant_code} already has live {kind} safety case {live['code']}",
                 code="safety_case_duplicate",
             )
         return entity.create_row(

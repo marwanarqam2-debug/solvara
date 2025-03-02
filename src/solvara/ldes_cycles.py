@@ -77,7 +77,7 @@ def check_power(unit: Row, direction: str, power_w: int) -> None:
     cap = power_cap(unit, direction)
     if power_w > cap:
         raise ConflictError(
-            f"{direction} power {power_w} W exceeds the {cap} W rating" f" of unit {unit['code']}",
+            f"{direction} power {power_w} W exceeds the {cap} W rating of unit {unit['code']}",
             code="power_above_rated",
         )
 
@@ -157,11 +157,13 @@ _CYCLE_SPEC: entity.Spec = (
     variance_field("planned_energy_wh"),
     (
         "loss_wh",
-        lambda r: abs(int(r["realised_energy_wh"])) - abs(int(r["realised_stored_delta_wh"]))
-        if r["realised_energy_wh"] is not None and r["direction"] == "charge"
-        else abs(int(r["realised_stored_delta_wh"])) - abs(int(r["realised_energy_wh"]))
-        if r["realised_energy_wh"] is not None
-        else None,
+        lambda r: (
+            abs(int(r["realised_energy_wh"])) - abs(int(r["realised_stored_delta_wh"]))
+            if r["realised_energy_wh"] is not None and r["direction"] == "charge"
+            else abs(int(r["realised_stored_delta_wh"])) - abs(int(r["realised_energy_wh"]))
+            if r["realised_energy_wh"] is not None
+            else None
+        ),
     ),
     "final_soc_bp",
     entity.bp_field("final_soc", "final_soc_bp", optional=True),

@@ -145,8 +145,7 @@ def add_cert(
         totals = material_totals(store, plant["id"], material)
         if int(totals["certified_live_g"]) + mass_g > int(totals["verified_recovered_g"]):
             raise errors.ConflictError(
-                f"certified {material} would exceed verified recovered"
-                f" {material} at {plant_code}",
+                f"certified {material} would exceed verified recovered {material} at {plant_code}",
                 code="pvre_cert_above_recovered",
             )
         return entity.create_row(
@@ -183,8 +182,7 @@ _CERT_DECISION = entity.DatedDecision(
     decisive="confirmed",
     entity="pvre_cert",
     label="offtake certificate",
-    message="offtake certificate {code} was recorded by {actor};"
-    " a second person must confirm it",
+    message="offtake certificate {code} was recorded by {actor}; a second person must confirm it",
     on_column="confirmed_on",
     table="pvre_certs",
     transitions=CERT_TRANSITIONS,

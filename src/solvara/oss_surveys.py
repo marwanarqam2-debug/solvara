@@ -171,7 +171,7 @@ def add_survey(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"survey {clash['code']} already covers {circuit_code}" f" on {recorded}",
+                f"survey {clash['code']} already covers {circuit_code} on {recorded}",
                 code="oss_survey_duplicate",
             )
         return entity.create_row(
@@ -215,7 +215,7 @@ _VERIFIED_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="oss_survey",
     label="burial survey",
-    message="burial survey {code} was recorded by {actor};" " a second person must verify it",
+    message="burial survey {code} was recorded by {actor}; a second person must verify it",
     on_column="verified_on",
     table="oss_surveys",
     transitions=SURVEY_TRANSITIONS,

@@ -226,7 +226,6 @@ def dispatch_event(store: Store, actor: str, event: Row, at: str | None) -> None
             audit_action="flexdispatch.add",
             entity="flex_dispatch",
             detail=(
-                f"{load['code']} instructed {format_kw(instructed)} kW"
-                f" for event {event['code']}"
+                f"{load['code']} instructed {format_kw(instructed)} kW for event {event['code']}"
             ),
         )

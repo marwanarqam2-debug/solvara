@@ -120,8 +120,7 @@ def _check_result(result: str, drift_bp: int, uncertainty_bp: int) -> None:
         )
     if result == "conditional" and abs(drift_bp) > CONDITIONAL_DRIFT_BP:
         raise errors.ValidationError(
-            "a conditional calibration needs drift within"
-            f" {CONDITIONAL_DRIFT_BP}bp; record fail",
+            f"a conditional calibration needs drift within {CONDITIONAL_DRIFT_BP}bp; record fail",
             code="solcast_calibration_conditional_inconsistent",
         )
 
@@ -233,7 +232,7 @@ def set_calibration_status(
             )
             if day < str(row["calibrated_on"]):
                 raise errors.ValidationError(
-                    f"verified_on {day} precedes calibrated_on" f" {row['calibrated_on']}",
+                    f"verified_on {day} precedes calibrated_on {row['calibrated_on']}",
                     code="solcast_verified_before_calibrated",
                 )
             extra = {"verified_by": actor, "verified_on": day}

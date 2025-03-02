@@ -214,7 +214,7 @@ def end_link(store: Store, actor: str, code: str, *, valid_to: str) -> Payload:
                 code="bad_period",
             )
         store.execute(
-            "UPDATE asset_links SET status = 'ended', valid_to = ?," " updated_at = ? WHERE id = ?",
+            "UPDATE asset_links SET status = 'ended', valid_to = ?, updated_at = ? WHERE id = ?",
             (ends.isoformat(), now_stamp(), row["id"]),
         )
         store.audit(

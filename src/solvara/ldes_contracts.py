@@ -116,9 +116,11 @@ _AUGMENT_SPEC: entity.Spec = (
     entity.kwh_field("capacity_after_kwh", "capacity_after_wh", optional=True),
     (
         "capacity_delta_wh",
-        lambda r: int(r["capacity_after_wh"]) - int(r["capacity_before_wh"])
-        if r["capacity_after_wh"] is not None
-        else None,
+        lambda r: (
+            int(r["capacity_after_wh"]) - int(r["capacity_before_wh"])
+            if r["capacity_after_wh"] is not None
+            else None
+        ),
     ),
     "cost_cents",
     entity.cents_field("cost", "cost_cents"),

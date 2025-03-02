@@ -80,12 +80,11 @@ def present_gardens(store: Store, rows: list[Row]) -> list[Payload]:
     garden_ids = [row["id"] for row in rows]
     reserved_rows = batchfetch.grouped(
         store,
-        "SELECT garden_id, is_low_income, COALESCE(SUM(shares), 0) AS shares"
-        " FROM cs_subscriptions",
+        "SELECT garden_id, is_low_income, COALESCE(SUM(shares), 0) AS shares FROM cs_subscriptions",
         "cs_subscriptions.garden_id",
         garden_ids,
         key="garden_id",
-        tail=" AND status IN ('pending','active','suspended')" " GROUP BY garden_id, is_low_income",
+        tail=" AND status IN ('pending','active','suspended') GROUP BY garden_id, is_low_income",
     )
     counts = {
         name: batchfetch.totals(

@@ -261,7 +261,7 @@ def set_pto_status(
                 )
                 if day < str(row["commissioned_on"]):
                     raise errors.ValidationError(
-                        f"approved_on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                        f"approved_on {day} precedes commissioned_on {row['commissioned_on']}",
                         code="wec_pto_approved_before_commissioned",
                     )
                 extra = {"approved_by": actor, "approved_on": day}

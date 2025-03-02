@@ -93,8 +93,7 @@ def set_deployment_status(
             incident = open_critical_incident(store, deployment_id=row["id"])
             if incident is not None:
                 raise errors.ConflictError(
-                    f"second-life deployment {code} has open critical"
-                    f" incident {incident['code']}",
+                    f"second-life deployment {code} has open critical incident {incident['code']}",
                     code="deployment_incident_open",
                 )
             if row["installed_on"] is None:

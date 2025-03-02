@@ -373,5 +373,5 @@ WORK_CONTRACTOR_SPEC_HEAD: Spec = (
     ("site", "site_code"),
 )
 WORK_ASSET_SITE_JOINS = (
-    " JOIN assets ON assets.id = work_orders.asset_id" " JOIN sites ON sites.id = assets.site_id"
+    " JOIN assets ON assets.id = work_orders.asset_id JOIN sites ON sites.id = assets.site_id"
 )

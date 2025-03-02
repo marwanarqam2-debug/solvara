@@ -88,7 +88,7 @@ def add_account(
             )
     if residual_factor_g_kwh < grid_factor_g_kwh:
         raise errors.ValidationError(
-            "residual-mix factor below the grid factor would flatter" " uncancelled consumption",
+            "residual-mix factor below the grid factor would flatter uncancelled consumption",
             code="go_residual_below_grid_factor",
         )
     registry_ref = validate.optional_text(registry_ref, "registry_ref", max_len=80)
@@ -101,7 +101,7 @@ def add_account(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"holder {holder_ref} already has live {scheme}" f" account {clash['code']}",
+                f"holder {holder_ref} already has live {scheme} account {clash['code']}",
                 code="go_account_duplicate_holder_scheme",
             )
         return entity.create_row(
@@ -140,8 +140,7 @@ def _close_guard(store: Store, row: Row) -> None:
     )
     if residual > 0:
         raise errors.ConflictError(
-            f"GO registry account {row['code']} still holds"
-            f" {residual} MWh of live certificates",
+            f"GO registry account {row['code']} still holds {residual} MWh of live certificates",
             code="go_account_live_balance",
         )
     blockers = (

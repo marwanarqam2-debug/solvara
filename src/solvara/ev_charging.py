@@ -290,7 +290,7 @@ def _close_session(
             target=target,
             audit_action=f"charge.{target}",
             audit_detail=(
-                f"delivered {delivered_wh} Wh exported {exported_wh} Wh" f" cost {cost} milli-cents"
+                f"delivered {delivered_wh} Wh exported {exported_wh} Wh cost {cost} milli-cents"
             ),
             extra={
                 "ends_at": format_instant(ends),

@@ -117,7 +117,7 @@ RECENT_47_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (verified_on IS NULL OR verified_on >= tested_on)
             )
             """,
-            "CREATE INDEX pvm_flash_batch_idx" " ON pvm_flash_tests(batch_id, status, tested_on)",
+            "CREATE INDEX pvm_flash_batch_idx ON pvm_flash_tests(batch_id, status, tested_on)",
             """
             CREATE TABLE pvm_defects (
                 id INTEGER PRIMARY KEY,
@@ -148,7 +148,7 @@ RECENT_47_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (resolved_on IS NULL OR resolved_on >= detected_on)
             )
             """,
-            "CREATE INDEX pvm_defects_batch_idx" " ON pvm_defects(batch_id, status, defect_class)",
+            "CREATE INDEX pvm_defects_batch_idx ON pvm_defects(batch_id, status, defect_class)",
             """
             CREATE TABLE pvm_certifications (
                 id INTEGER PRIMARY KEY,
@@ -176,8 +176,7 @@ RECENT_47_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (approved_on IS NULL OR approved_on >= issued_on)
             )
             """,
-            "CREATE INDEX pvm_certs_batch_idx"
-            " ON pvm_certifications(batch_id, status, expires_on)",
+            "CREATE INDEX pvm_certs_batch_idx ON pvm_certifications(batch_id, status, expires_on)",
             """
             CREATE TABLE pvm_shipments (
                 id INTEGER PRIMARY KEY,
@@ -202,8 +201,8 @@ RECENT_47_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (delivered_on IS NULL OR delivered_on >= shipped_on)
             )
             """,
-            "CREATE INDEX pvm_shipments_batch_idx" " ON pvm_shipments(batch_id, status)",
-            "CREATE INDEX pvm_shipments_site_idx" " ON pvm_shipments(site_id, status)",
+            "CREATE INDEX pvm_shipments_batch_idx ON pvm_shipments(batch_id, status)",
+            "CREATE INDEX pvm_shipments_site_idx ON pvm_shipments(site_id, status)",
             """
             CREATE TABLE pvm_claims (
                 id INTEGER PRIMARY KEY,
@@ -276,8 +275,7 @@ RECENT_47_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'draft') = (confirmed_by IS NULL))
             )
             """,
-            "CREATE UNIQUE INDEX pvm_scorecards_period_idx"
-            " ON pvm_scorecards(supplier_id, period)",
+            "CREATE UNIQUE INDEX pvm_scorecards_period_idx ON pvm_scorecards(supplier_id, period)",
             "CREATE INDEX pvm_scorecards_supplier_idx"
             " ON pvm_scorecards(supplier_id, status, period)",
         ),

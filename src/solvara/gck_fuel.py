@@ -202,8 +202,7 @@ def add_lot(
         )
     if chlorine_milli_ppm > chlorine_cap:
         raise errors.ValidationError(
-            f"chlorine_milli_ppm {chlorine_milli_ppm} exceeds"
-            f" the {fuel_kind} cap {chlorine_cap}",
+            f"chlorine_milli_ppm {chlorine_milli_ppm} exceeds the {fuel_kind} cap {chlorine_cap}",
             code="gck_fuel_chlorine_too_high",
         )
     if calorific_milli_mj_kg < calorific_floor:

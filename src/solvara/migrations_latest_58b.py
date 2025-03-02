@@ -32,7 +32,7 @@ LATEST_58_B_STATEMENTS: tuple[str, ...] = (
                 CHECK (confirmed_on IS NULL OR confirmed_on >= occurred_on)
             )
             """,
-    "CREATE INDEX des_tank_moves_idx" " ON des_tank_moves(tank_id, status, occurred_on)",
+    "CREATE INDEX des_tank_moves_idx ON des_tank_moves(tank_id, status, occurred_on)",
     """
             CREATE TABLE des_energy_links (
                 id INTEGER PRIMARY KEY,
@@ -54,7 +54,7 @@ LATEST_58_B_STATEMENTS: tuple[str, ...] = (
                 CHECK (max_daily_energy_wh <= contracted_power_w * 24)
             )
             """,
-    "CREATE INDEX des_energy_links_idx" " ON des_energy_links(plant_id, status)",
+    "CREATE INDEX des_energy_links_idx ON des_energy_links(plant_id, status)",
     """
             CREATE TABLE des_production (
                 id INTEGER PRIMARY KEY,
@@ -86,7 +86,7 @@ LATEST_58_B_STATEMENTS: tuple[str, ...] = (
                 CHECK (confirmed_on IS NULL OR confirmed_on >= period_on)
             )
             """,
-    "CREATE INDEX des_production_idx" " ON des_production(plant_id, status, period_on)",
+    "CREATE INDEX des_production_idx ON des_production(plant_id, status, period_on)",
     "CREATE UNIQUE INDEX des_production_train_day_idx"
     " ON des_production(train_id, period_on)"
     " WHERE train_id IS NOT NULL",
@@ -121,7 +121,7 @@ LATEST_58_B_STATEMENTS: tuple[str, ...] = (
                 CHECK (verified_on IS NULL OR verified_on >= sampled_on)
             )
             """,
-    "CREATE INDEX des_quality_idx" " ON des_quality(plant_id, status, sampled_on)",
+    "CREATE INDEX des_quality_idx ON des_quality(plant_id, status, sampled_on)",
     """
             CREATE TABLE des_offtakes (
                 id INTEGER PRIMARY KEY,
@@ -171,5 +171,5 @@ LATEST_58_B_STATEMENTS: tuple[str, ...] = (
                     OR confirmed_on >= delivered_on)
             )
             """,
-    "CREATE INDEX des_deliveries_idx" " ON des_deliveries(offtake_id, status, delivered_on)",
+    "CREATE INDEX des_deliveries_idx ON des_deliveries(offtake_id, status, delivered_on)",
 )

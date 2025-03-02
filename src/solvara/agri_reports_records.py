@@ -13,7 +13,7 @@ from solvara.store import Store
 from solvara.timeutil import parse_day
 from solvara.units import format_milliunits
 
-_PLOT_WHERE = " WHERE (? IS NULL OR sites.code = ?)" " AND (? IS NULL OR dual_use_plots.code = ?)"
+_PLOT_WHERE = " WHERE (? IS NULL OR sites.code = ?) AND (? IS NULL OR dual_use_plots.code = ?)"
 
 
 def _plot_params(store: Store, site_code: str | None, plot_code: str | None) -> list[object]:

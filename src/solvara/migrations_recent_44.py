@@ -68,7 +68,7 @@ RECENT_44_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR verified_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX cs_subscribers_status_idx" " ON cs_subscribers(status, kind)",
+            "CREATE INDEX cs_subscribers_status_idx ON cs_subscribers(status, kind)",
             """
             CREATE TABLE cs_subscriptions (
                 id INTEGER PRIMARY KEY,
@@ -113,7 +113,7 @@ RECENT_44_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "CREATE UNIQUE INDEX cs_subscriptions_live_idx"
             " ON cs_subscriptions(garden_id, subscriber_id)"
             " WHERE status IN ('pending','active','suspended')",
-            "CREATE INDEX cs_subscriptions_garden_idx" " ON cs_subscriptions(garden_id, status)",
+            "CREATE INDEX cs_subscriptions_garden_idx ON cs_subscriptions(garden_id, status)",
             """
             CREATE TABLE cs_waitlist (
                 id INTEGER PRIMARY KEY,
@@ -152,7 +152,7 @@ RECENT_44_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "CREATE UNIQUE INDEX cs_waitlist_live_idx"
             " ON cs_waitlist(garden_id, subscriber_id)"
             " WHERE status IN ('waiting','offered')",
-            "CREATE INDEX cs_waitlist_garden_idx" " ON cs_waitlist(garden_id, status, joined_on)",
+            "CREATE INDEX cs_waitlist_garden_idx ON cs_waitlist(garden_id, status, joined_on)",
             """
             CREATE TABLE cs_periods (
                 id INTEGER PRIMARY KEY,
@@ -193,7 +193,7 @@ RECENT_44_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "CREATE UNIQUE INDEX cs_periods_live_idx"
             " ON cs_periods(garden_id, period_start, period_end)"
             " WHERE status != 'void'",
-            "CREATE INDEX cs_periods_garden_idx" " ON cs_periods(garden_id, status, period_start)",
+            "CREATE INDEX cs_periods_garden_idx ON cs_periods(garden_id, status, period_start)",
             """
             CREATE TABLE cs_bill_credits (
                 id INTEGER PRIMARY KEY,
@@ -228,7 +228,7 @@ RECENT_44_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             """,
             "CREATE INDEX cs_bill_credits_subscription_idx"
             " ON cs_bill_credits(subscription_id, status)",
-            "CREATE INDEX cs_bill_credits_period_idx" " ON cs_bill_credits(period_id, status)",
+            "CREATE INDEX cs_bill_credits_period_idx ON cs_bill_credits(period_id, status)",
         ),
     ),
 )

@@ -169,7 +169,7 @@ def _resolve_robot(store: Store, site: Row, method: str, robot_code: str | None)
     robot = cleaning.robot_row(store, robot_code)
     if int(robot["site_id"]) != int(site["id"]):
         raise errors.ConflictError(
-            f"cleaning robot {robot_code} is at {robot['site_code']}," f" not {site['code']}",
+            f"cleaning robot {robot_code} is at {robot['site_code']}, not {site['code']}",
             code="robot_site_mismatch",
         )
     if robot["kind"] not in kinds:

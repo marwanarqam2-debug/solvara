@@ -32,7 +32,7 @@ _RECENT_32_33_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX land_parcels_site_idx" " ON land_parcels(site_id, status, current_use)",
+            "CREATE INDEX land_parcels_site_idx ON land_parcels(site_id, status, current_use)",
             """
             CREATE TABLE habitat_units (
                 id INTEGER PRIMARY KEY,
@@ -109,7 +109,7 @@ _RECENT_32_33_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (completed_on IS NULL OR completed_on >= planned_on)
             )
             """,
-            "CREATE INDEX land_works_parcel_idx" " ON land_works(parcel_id, status, planned_on)",
+            "CREATE INDEX land_works_parcel_idx ON land_works(parcel_id, status, planned_on)",
             """
             CREATE TABLE community_funds (
                 id INTEGER PRIMARY KEY,
@@ -128,8 +128,7 @@ _RECENT_32_33_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX community_funds_site_idx"
-            " ON community_funds(site_id, status, start_year)",
+            "CREATE INDEX community_funds_site_idx ON community_funds(site_id, status, start_year)",
             """
             CREATE TABLE community_grants (
                 id INTEGER PRIMARY KEY,

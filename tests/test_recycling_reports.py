@@ -137,7 +137,7 @@ def test_contract_performance_report(seeded: Runner) -> None:
     ok(seeded, "eolbatch status EOL-01 processed")
     ok(
         seeded,
-        "recyclecert add CERT-01 --batch EOL-01 --issuer ReGlass" " --issued-on 2026-02-15",
+        "recyclecert add CERT-01 --batch EOL-01 --issuer ReGlass --issued-on 2026-02-15",
     )
     report = report_payload(seeded, "contract_performance", "recycler performance --contract RC-01")
     assert report["contracts"][0]["certificate_count"] == 1
@@ -152,7 +152,7 @@ def test_circularity_summary_and_window(seeded: Runner) -> None:
     ok(seeded, "eolbatch status EOL-01 processed")
     ok(
         seeded,
-        "recyclecert add CERT-01 --batch EOL-01 --issuer ReGlass" " --issued-on 2026-02-15",
+        "recyclecert add CERT-01 --batch EOL-01 --issuer ReGlass --issued-on 2026-02-15",
     )
     ok(seeded, "recyclecert status CERT-01 verified --on 2026-02-16", actor="auditor")
     report = report_payload(seeded, "circularity_summary", "recyclecert summary")

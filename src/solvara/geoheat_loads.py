@@ -194,8 +194,7 @@ def add_link(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"cascade chain already linked by {clash['code']};"
-                " one live hand-off per load end",
+                f"cascade chain already linked by {clash['code']}; one live hand-off per load end",
                 code="cascade_link_exists",
             )
         return entity.create_row(

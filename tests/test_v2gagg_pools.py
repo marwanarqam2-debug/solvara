@@ -21,7 +21,7 @@ def add_vehicle(run: Runner, code: str = "EV-01", v2g: bool = True):
     suffix = " --max-discharge-kw 50 --v2g" if v2g else ""
     return ok(
         run,
-        f"evvehicle add {code} --fleet NorthDepot --battery-kwh 60" f" --max-charge-kw 100{suffix}",
+        f"evvehicle add {code} --fleet NorthDepot --battery-kwh 60 --max-charge-kw 100{suffix}",
     )["ev_vehicle"]
 
 

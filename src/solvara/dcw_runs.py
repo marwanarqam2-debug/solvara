@@ -201,7 +201,7 @@ def add_run(
     require_range("it_load_kw_milli", it_load_kw_milli, 1_000, 500_000_000)
     if supply_temp_milli_c <= return_temp_milli_c:
         raise errors.ValidationError(
-            "supply_temp_milli_c must exceed return_temp_milli_c" " or the run delivered no heat",
+            "supply_temp_milli_c must exceed return_temp_milli_c or the run delivered no heat",
             code="dcw_run_no_lift",
         )
     note = validate.optional_text(note, "note")
@@ -210,7 +210,7 @@ def add_run(
         exchanger = exchangers.require_approved_exchanger(store, exchanger_code)
         if int(exchanger["plant_id"]) != int(plant["id"]):
             raise errors.ValidationError(
-                f"exchanger {exchanger_code} is not installed" f" at plant {plant_code}",
+                f"exchanger {exchanger_code} is not installed at plant {plant_code}",
                 code="dcw_run_exchanger_plant_mismatch",
             )
         if ran < str(plant["commissioned_on"]):
@@ -266,12 +266,12 @@ def add_run(
                 code="dcw_run_power_above_it_load",
             )
         clash = store.fetch_one(
-            "SELECT code FROM dcw_runs WHERE plant_id = ?" " AND run_ref = ? AND status <> 'void'",
+            "SELECT code FROM dcw_runs WHERE plant_id = ? AND run_ref = ? AND status <> 'void'",
             (plant["id"], run_ref),
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"plant {plant_code} already has live run" f" {clash['code']} for {run_ref}",
+                f"plant {plant_code} already has live run {clash['code']} for {run_ref}",
                 code="dcw_run_duplicate_ref",
             )
         power = recovered_power_kw_milli(flow_l_s_milli, delta_t)
@@ -328,7 +328,7 @@ _RUN_DECISION = DatedDecision(
     decisive="verified",
     entity="dcw_run",
     label="delivery run",
-    message="delivery run {code} was recorded by {actor};" " a second person must verify it",
+    message="delivery run {code} was recorded by {actor}; a second person must verify it",
     on_column="verified_on",
     table="dcw_runs",
     transitions=RUN_TRANSITIONS,

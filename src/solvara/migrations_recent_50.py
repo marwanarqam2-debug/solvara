@@ -81,7 +81,7 @@ RECENT_50_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             """,
             "CREATE INDEX retrofit_mv_building_idx"
             " ON retrofit_mv_records(building_id, status, period_start)",
-            "CREATE INDEX retrofit_mv_package_idx" " ON retrofit_mv_records(package_id, status)",
+            "CREATE INDEX retrofit_mv_package_idx ON retrofit_mv_records(package_id, status)",
             """
             CREATE TABLE retrofit_incentives (
                 id INTEGER PRIMARY KEY,
@@ -146,8 +146,7 @@ RECENT_50_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (ends_on > starts_on)
             )
             """,
-            "CREATE INDEX retrofit_epc_building_idx"
-            " ON retrofit_epc_contracts(building_id, status)",
+            "CREATE INDEX retrofit_epc_building_idx ON retrofit_epc_contracts(building_id, status)",
             "CREATE INDEX retrofit_epc_contractor_idx"
             " ON retrofit_epc_contracts(contractor_id, status)",
             """

@@ -169,7 +169,7 @@ _EVENT_DECISION = entity.DatedDecision(
     entity="dra_event",
     label="demand-response event",
     message=(
-        "demand-response event {code} was recorded by {actor};" " a second person must verify it"
+        "demand-response event {code} was recorded by {actor}; a second person must verify it"
     ),
     on_column="verified_on",
     table="dra_events",

@@ -206,7 +206,7 @@ def test_crop_cycle_harvest_second_person_and_yield_math(seeded: Runner) -> None
     )
     # Segregation: the recorder cannot record their own harvest.
     status, code = err_status(
-        seeded, "cropcycle status CYC-01 harvested" " --on 2026-08-05 --actual-yield-t-ha 7.2"
+        seeded, "cropcycle status CYC-01 harvested --on 2026-08-05 --actual-yield-t-ha 7.2"
     )
     assert (status, code) == (1, "segregation_of_duties")
     harvested = ok(

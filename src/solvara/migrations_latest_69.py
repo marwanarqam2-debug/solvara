@@ -38,7 +38,7 @@ LATEST_69_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (status <> 'active' OR registered_on IS NOT NULL)
             )
             """,
-            "CREATE INDEX dra_aggregators_idx" " ON dra_aggregators(site_id, status, market)",
+            "CREATE INDEX dra_aggregators_idx ON dra_aggregators(site_id, status, market)",
             """
             CREATE TABLE dra_programs (
                 id INTEGER PRIMARY KEY,
@@ -75,7 +75,7 @@ LATEST_69_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (status <> 'draft' OR confirmed_by IS NULL)
             )
             """,
-            "CREATE INDEX dra_programs_idx" " ON dra_programs(aggregator_id, status, starts_on)",
+            "CREATE INDEX dra_programs_idx ON dra_programs(aggregator_id, status, starts_on)",
             """
             CREATE TABLE dra_events (
                 id INTEGER PRIMARY KEY,
@@ -111,7 +111,7 @@ LATEST_69_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                          THEN baseline_wh - actual_wh ELSE 0 END)
             )
             """,
-            "CREATE INDEX dra_events_idx" " ON dra_events(program_id, status, event_on)",
+            "CREATE INDEX dra_events_idx ON dra_events(program_id, status, event_on)",
             """
             CREATE TABLE dra_settlements (
                 id INTEGER PRIMARY KEY,
@@ -155,8 +155,7 @@ LATEST_69_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR confirmed_on >= period_end)
             )
             """,
-            "CREATE INDEX dra_settlements_idx"
-            " ON dra_settlements(program_id, status, period_start)",
+            "CREATE INDEX dra_settlements_idx ON dra_settlements(program_id, status, period_start)",
         ),
     ),
 )

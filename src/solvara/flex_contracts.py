@@ -217,7 +217,7 @@ def _check_activation(store: Store, actor: str, row: Row) -> None:
     entity.require_second_person(
         row["created_by"],
         actor,
-        f"flex contract {row['code']} was drafted by {actor};" " a second person must approve it",
+        f"flex contract {row['code']} was drafted by {actor}; a second person must approve it",
     )
     if row["portfolio_status"] != "active":
         raise ConflictError(

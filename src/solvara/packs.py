@@ -133,7 +133,7 @@ def list_packs(store: Store, *, status: str | None = None) -> list[Payload]:
         validate.require_choice(status, PACK_STATUSES, "status") if status is not None else None
     )
     rows = store.fetch_all(
-        "SELECT * FROM report_packs WHERE (? IS NULL OR status = ?)" " ORDER BY period_start, code",
+        "SELECT * FROM report_packs WHERE (? IS NULL OR status = ?) ORDER BY period_start, code",
         (status, status),
     )
     return [_present(store, row, with_lines=False) for row in rows]

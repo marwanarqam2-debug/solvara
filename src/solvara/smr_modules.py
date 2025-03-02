@@ -227,7 +227,7 @@ def set_licence_status(
                 entity.require_second_person(
                     row["created_by"],
                     actor,
-                    f"licence {code} was recorded by {actor};" " a second person must approve it",
+                    f"licence {code} was recorded by {actor}; a second person must approve it",
                 )
                 extra = {"approved_by": actor, "approved_on": day}
             if not str(row["issued_on"]) <= day <= str(row["expires_on"]):

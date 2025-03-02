@@ -92,8 +92,8 @@ LATEST_54_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX h2n_compressors_idx" " ON h2n_compressors(pipeline_id, status)",
-            "CREATE INDEX h2n_compressors_segment_idx" " ON h2n_compressors(segment_id, status)",
+            "CREATE INDEX h2n_compressors_idx ON h2n_compressors(pipeline_id, status)",
+            "CREATE INDEX h2n_compressors_segment_idx ON h2n_compressors(segment_id, status)",
             """
             CREATE TABLE h2n_caverns (
                 id INTEGER PRIMARY KEY,
@@ -124,7 +124,7 @@ LATEST_54_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             )
             """,
             "CREATE INDEX h2n_caverns_idx ON h2n_caverns(site_id, status)",
-            "CREATE INDEX h2n_caverns_pipeline_idx" " ON h2n_caverns(pipeline_id, status)",
+            "CREATE INDEX h2n_caverns_pipeline_idx ON h2n_caverns(pipeline_id, status)",
             """
             CREATE TABLE h2n_cavern_moves (
                 id INTEGER PRIMARY KEY,
@@ -148,8 +148,7 @@ LATEST_54_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (confirmed_on IS NULL OR confirmed_on >= occurred_on)
             )
             """,
-            "CREATE INDEX h2n_cavern_moves_idx"
-            " ON h2n_cavern_moves(cavern_id, status, occurred_on)",
+            "CREATE INDEX h2n_cavern_moves_idx ON h2n_cavern_moves(cavern_id, status, occurred_on)",
             """
             CREATE TABLE h2n_linepack (
                 id INTEGER PRIMARY KEY,
@@ -173,7 +172,7 @@ LATEST_54_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (verified_on IS NULL OR verified_on >= recorded_on)
             )
             """,
-            "CREATE INDEX h2n_linepack_idx" " ON h2n_linepack(pipeline_id, status, recorded_on)",
+            "CREATE INDEX h2n_linepack_idx ON h2n_linepack(pipeline_id, status, recorded_on)",
             "CREATE UNIQUE INDEX h2n_linepack_day_idx"
             " ON h2n_linepack(pipeline_id, recorded_on) WHERE status != 'void'",
             """
@@ -200,7 +199,7 @@ LATEST_54_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (verified_on IS NULL OR verified_on >= sampled_on)
             )
             """,
-            "CREATE INDEX h2n_purity_idx" " ON h2n_purity(pipeline_id, status, sampled_on)",
+            "CREATE INDEX h2n_purity_idx ON h2n_purity(pipeline_id, status, sampled_on)",
             """
             CREATE TABLE h2n_bookings (
                 id INTEGER PRIMARY KEY,
@@ -223,7 +222,7 @@ LATEST_54_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (ends_on > starts_on)
             )
             """,
-            "CREATE INDEX h2n_bookings_idx" " ON h2n_bookings(pipeline_id, status, starts_on)",
+            "CREATE INDEX h2n_bookings_idx ON h2n_bookings(pipeline_id, status, starts_on)",
             """
             CREATE TABLE h2n_nominations (
                 id INTEGER PRIMARY KEY,
@@ -247,7 +246,7 @@ LATEST_54_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR decided_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX h2n_nominations_idx" " ON h2n_nominations(booking_id, status, gas_day)",
+            "CREATE INDEX h2n_nominations_idx ON h2n_nominations(booking_id, status, gas_day)",
             """
             CREATE TABLE h2n_leaks (
                 id INTEGER PRIMARY KEY,
@@ -278,8 +277,8 @@ LATEST_54_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (closed_on IS NULL OR closed_on >= detected_on)
             )
             """,
-            "CREATE INDEX h2n_leaks_segment_idx" " ON h2n_leaks(segment_id, status, detected_on)",
-            "CREATE INDEX h2n_leaks_cavern_idx" " ON h2n_leaks(cavern_id, status, detected_on)",
+            "CREATE INDEX h2n_leaks_segment_idx ON h2n_leaks(segment_id, status, detected_on)",
+            "CREATE INDEX h2n_leaks_cavern_idx ON h2n_leaks(cavern_id, status, detected_on)",
         ),
     ),
 )

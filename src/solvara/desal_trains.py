@@ -61,7 +61,7 @@ def _train_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
             )
             if found is not None:
                 raise errors.ConflictError(
-                    f"desalination train {code} still has live membrane" f" set {found['code']}",
+                    f"desalination train {code} still has live membrane set {found['code']}",
                     code="train_membranes_live",
                 )
 
@@ -198,7 +198,7 @@ def add_membrane(
         train = require_live_train(store, train_code)
         if max_pressure_milli_bar > int(train["max_pressure_milli_bar"]):
             raise errors.ValidationError(
-                f"membrane pressure rating exceeds train {train_code}" " pressure rating",
+                f"membrane pressure rating exceeds train {train_code} pressure rating",
                 code="membrane_pressure_exceeds_train",
             )
         return entity.create_row(
@@ -244,7 +244,7 @@ def _membrane_guard(store: Store, code: str, target: str) -> Callable[[Row], Non
             )
             if found is not None:
                 raise errors.ConflictError(
-                    f"membrane set {code} still has open cleaning" f" {found['code']}",
+                    f"membrane set {code} still has open cleaning {found['code']}",
                     code="membrane_cleanings_open",
                 )
 

@@ -74,8 +74,8 @@ RECENT_33_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (closed_on IS NULL OR closed_on >= retired_on)
             )
             """,
-            "CREATE INDEX eol_batches_site_idx" " ON eol_batches(site_id, status, source_kind)",
-            "CREATE INDEX eol_batches_contract_idx" " ON eol_batches(contract_id, status)",
+            "CREATE INDEX eol_batches_site_idx ON eol_batches(site_id, status, source_kind)",
+            "CREATE INDEX eol_batches_contract_idx ON eol_batches(contract_id, status)",
             """
             CREATE TABLE batch_compositions (
                 id INTEGER PRIMARY KEY,

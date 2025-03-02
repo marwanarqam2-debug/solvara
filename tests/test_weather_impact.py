@@ -929,7 +929,7 @@ def test_multiple_stations_pool_with_summed_expectation(run: Runner) -> None:
     site = make_site(run)
     ok(
         run,
-        "weather station-add WS-02 --site SITE-01 --kind pyranometer" " --interval-seconds 86400",
+        "weather station-add WS-02 --site SITE-01 --kind pyranometer --interval-seconds 86400",
     )
     observe(run, site["station"], 0, irradiance="300", wind="4", temp="10")
     observe(run, "WS-02", 0, irradiance="500", wind=None, temp="30")

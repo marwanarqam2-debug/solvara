@@ -37,8 +37,8 @@ _RECENT_34_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX noise_receptors_site_idx" " ON noise_receptors(site_id, status, kind)",
-            "CREATE INDEX noise_receptors_asset_idx" " ON noise_receptors(asset_id, status)",
+            "CREATE INDEX noise_receptors_site_idx ON noise_receptors(site_id, status, kind)",
+            "CREATE INDEX noise_receptors_asset_idx ON noise_receptors(asset_id, status)",
             """
             CREATE TABLE noise_limits (
                 id INTEGER PRIMARY KEY,
@@ -164,8 +164,7 @@ _RECENT_34_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             """,
             "CREATE INDEX flicker_events_calendar_idx"
             " ON flicker_events(calendar_id, starts_at, status)",
-            "CREATE INDEX flicker_events_asset_idx"
-            " ON flicker_events(asset_id, starts_at, status)",
+            "CREATE INDEX flicker_events_asset_idx ON flicker_events(asset_id, starts_at, status)",
             """
             CREATE TABLE flicker_curtailments (
                 id INTEGER PRIMARY KEY,
@@ -239,7 +238,7 @@ _RECENT_34_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             """,
             "CREATE INDEX noise_complaints_receptor_idx"
             " ON noise_complaints(receptor_id, status, received_on)",
-            "CREATE INDEX noise_complaints_sla_idx" " ON noise_complaints(status, resolve_due_on)",
+            "CREATE INDEX noise_complaints_sla_idx ON noise_complaints(status, resolve_due_on)",
             """
             CREATE TABLE mitigation_actions (
                 id INTEGER PRIMARY KEY,
@@ -281,8 +280,7 @@ _RECENT_34_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             " ON mitigation_actions(receptor_id, status, due_on)",
             "CREATE INDEX mitigation_actions_complaint_idx"
             " ON mitigation_actions(complaint_id, status)",
-            "CREATE INDEX mitigation_actions_reading_idx"
-            " ON mitigation_actions(reading_id, status)",
+            "CREATE INDEX mitigation_actions_reading_idx ON mitigation_actions(reading_id, status)",
         ),
     ),
 )

@@ -84,7 +84,7 @@ LATEST_99_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX dcw_plants_idx" " ON dcw_plants(site_id, source_kind, status)",
+            "CREATE INDEX dcw_plants_idx ON dcw_plants(site_id, source_kind, status)",
             "CREATE UNIQUE INDEX dcw_plants_live_idx"
             " ON dcw_plants(site_id, hall_ref, plant_ref)"
             " WHERE status <> 'retired'",
@@ -128,8 +128,7 @@ LATEST_99_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR approved_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX dcw_exchangers_idx"
-            " ON dcw_exchangers(plant_id, exchanger_kind, status)",
+            "CREATE INDEX dcw_exchangers_idx ON dcw_exchangers(plant_id, exchanger_kind, status)",
             "CREATE UNIQUE INDEX dcw_exchangers_live_idx"
             " ON dcw_exchangers(plant_id, exchanger_ref)"
             " WHERE status <> 'rejected'",
@@ -185,7 +184,7 @@ LATEST_99_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX dcw_runs_idx" " ON dcw_runs(plant_id, status, ran_on)",
+            "CREATE INDEX dcw_runs_idx ON dcw_runs(plant_id, status, ran_on)",
             "CREATE UNIQUE INDEX dcw_runs_live_idx"
             " ON dcw_runs(plant_id, run_ref)"
             " WHERE status <> 'void'",
@@ -224,7 +223,7 @@ LATEST_99_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX dcw_water_idx" " ON dcw_water_checks(plant_id, status, checked_on)",
+            "CREATE INDEX dcw_water_idx ON dcw_water_checks(plant_id, status, checked_on)",
             "CREATE UNIQUE INDEX dcw_water_live_idx"
             " ON dcw_water_checks(plant_id, checked_on)"
             " WHERE status <> 'void'",

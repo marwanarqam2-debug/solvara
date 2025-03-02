@@ -84,7 +84,7 @@ def set_incident_status(
             )
             if row["status"] == "reported" and row["severity"] == "critical":
                 raise errors.ConflictError(
-                    f"critical marine incident {code} must be investigated" " before it can close",
+                    f"critical marine incident {code} must be investigated before it can close",
                     code="critical_needs_investigation",
                 )
             cause = root_cause or str(row["root_cause"])
@@ -261,8 +261,7 @@ def add_fuel(
             audit_action="fuellog.add",
             entity="marine_fuel_log",
             detail=(
-                f"{format_milliunits(quantity_milli_l)} l {fuel_kind}"
-                f" on {vessel_code} {recorded}"
+                f"{format_milliunits(quantity_milli_l)} l {fuel_kind} on {vessel_code} {recorded}"
             ),
             present_row=lambda s, c: get_fuel(s, c),
         )

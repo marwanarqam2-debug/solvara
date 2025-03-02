@@ -165,8 +165,7 @@ def _meter_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
             sides = (side,) if side else ("sell", "buy")
             found = store.fetch_one(
                 in_list_sql(
-                    "SELECT code FROM p2p_orders WHERE member_id = ?"
-                    " AND status = 'open' AND side",
+                    "SELECT code FROM p2p_orders WHERE member_id = ? AND status = 'open' AND side",
                     len(sides),
                     " ORDER BY code LIMIT 1",
                 ),

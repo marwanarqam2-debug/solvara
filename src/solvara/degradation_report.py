@@ -180,7 +180,7 @@ def degradation_report(
             "snapshot": "current rated power and status; no history stored",
             "caveat": "capacity-factor trend, not weather-normalised;"
             " seasonality and curtailment move it",
-            "fails_on": "judged asset/kind/fleet slope below" " -max_decline_bp_per_month exactly",
+            "fails_on": "judged asset/kind/fleet slope below -max_decline_bp_per_month exactly",
         },
         "months": fleet_months,
         "fleet": fleet,

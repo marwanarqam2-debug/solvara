@@ -90,7 +90,7 @@ def test_storm_damage_to_settled_claim_and_closed_incident(seeded: Runner) -> No
     # Eight storm hours on the 500 kW array price the lost day.
     report = ok(
         seeded,
-        "report asset --asset PV-01" " --from 2026-03-01T00:00:00Z --to 2026-03-02T00:00:00Z",
+        "report asset --asset PV-01 --from 2026-03-01T00:00:00Z --to 2026-03-02T00:00:00Z",
     )["report"]
     assert report["downtime_seconds"] == 8 * 3600
     assert report["estimated_lost_wh"] == 4_000_000

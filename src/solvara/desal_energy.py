@@ -156,8 +156,7 @@ def add_production(
             train = require_active_train(store, train_code)
             if int(train["plant_id"]) != int(plant["id"]):
                 raise errors.ConflictError(
-                    f"train {train_code} belongs to plant"
-                    f" {train['plant_code']}, not {plant_code}",
+                    f"train {train_code} belongs to plant {train['plant_code']}, not {plant_code}",
                     code="train_plant_mismatch",
                 )
             capacity = int(train["capacity_m3_day"])
@@ -193,8 +192,7 @@ def add_production(
         )
         if existing is not None:
             raise errors.ConflictError(
-                f"production record {existing['code']} already covers"
-                f" {day} for this plant/train",
+                f"production record {existing['code']} already covers {day} for this plant/train",
                 code="production_exists",
             )
         return entity.create_row(

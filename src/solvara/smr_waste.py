@@ -161,7 +161,7 @@ def set_cask_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"waste cask {code} was recorded by {actor};" " a second person must seal it",
+                f"waste cask {code} was recorded by {actor}; a second person must seal it",
             )
             loaded, _heat = cask_load(store, row["id"])
             if loaded == 0:

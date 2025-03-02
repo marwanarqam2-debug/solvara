@@ -108,7 +108,7 @@ def add_run(
         stack = stacks.require_approved_stack(store, stack_code)
         if int(stack["platform_id"]) != int(platform["id"]):
             raise errors.ValidationError(
-                f"electrolyser stack {stack_code} is not installed on" f" platform {platform_code}",
+                f"electrolyser stack {stack_code} is not installed on platform {platform_code}",
                 code="ohp_run_stack_platform_mismatch",
             )
         if produced < str(platform["commissioned_on"]):
@@ -147,13 +147,12 @@ def add_run(
                 code="ohp_run_pressure_above_ceiling",
             )
         clash = store.fetch_one(
-            "SELECT code FROM ohp_runs WHERE platform_id = ?"
-            " AND run_ref = ? AND status <> 'void'",
+            "SELECT code FROM ohp_runs WHERE platform_id = ? AND run_ref = ? AND status <> 'void'",
             (platform["id"], run_ref),
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"platform {platform_code} already has live run" f" {clash['code']} for {run_ref}",
+                f"platform {platform_code} already has live run {clash['code']} for {run_ref}",
                 code="ohp_run_duplicate_ref",
             )
         efficiency = efficiency_bp(h2_produced_kg_milli, energy_input_mwh_milli)
@@ -214,7 +213,7 @@ _RUN_DECISION = DatedDecision(
     decisive="verified",
     entity="ohp_run",
     label="production run",
-    message="production run {code} was recorded by {actor};" " a second person must verify it",
+    message="production run {code} was recorded by {actor}; a second person must verify it",
     on_column="verified_on",
     table="ohp_runs",
     transitions=RUN_TRANSITIONS,

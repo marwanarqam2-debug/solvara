@@ -149,7 +149,7 @@ def add_quality_test(
             production = hydrogen.production_row(store, production_code)
             if day.isoformat() < str(production["period_on"]):
                 raise ValidationError(
-                    f"test_on {day} precedes production period" f" {production['period_on']}",
+                    f"test_on {day} precedes production period {production['period_on']}",
                     code="test_before_production",
                 )
             production_id = production["id"]

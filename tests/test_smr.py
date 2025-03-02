@@ -101,7 +101,7 @@ def test_core_and_fuel_lifecycle(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "smrfuel add FA-09 --module SMR-01 --enrichment-percent 25" " --heavy-metal-kg 450",
+            "smrfuel add FA-09 --module SMR-01 --enrichment-percent 25 --heavy-metal-kg 450",
         )
         == "enrichment_out_of_range"
     )

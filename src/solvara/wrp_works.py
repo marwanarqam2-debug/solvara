@@ -214,8 +214,7 @@ def add_work(
                 )
                 if duplicate is not None:
                     raise errors.ConflictError(
-                        f"turbine {turbine_code} already has open {kind}"
-                        f" work {duplicate['code']}",
+                        f"turbine {turbine_code} already has open {kind} work {duplicate['code']}",
                         code="wrp_work_duplicate",
                     )
         return entity.create_row(
@@ -292,7 +291,7 @@ def set_work_status(
             )
             if day < str(row["planned_start_on"]):
                 raise errors.ValidationError(
-                    f"completed_on {day} precedes planned start" f" {row['planned_start_on']}",
+                    f"completed_on {day} precedes planned start {row['planned_start_on']}",
                     code="wrp_completed_before_start",
                 )
             extra = {

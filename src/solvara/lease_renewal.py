@@ -47,7 +47,7 @@ def renew_lease(
         old_end = parse_day(str(old["ends_on"]))
         if start < old_end:
             raise ConflictError(
-                f"renewal of {code} cannot start {start} before the old" f" lease ends {old_end}",
+                f"renewal of {code} cannot start {start} before the old lease ends {old_end}",
                 code="renewal_before_expiry",
             )
         entity.require_unique_code(store, "land_leases", new_code, "land lease")

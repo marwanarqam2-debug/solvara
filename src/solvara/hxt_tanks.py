@@ -139,7 +139,7 @@ def add_tank(
     heel_bp = ratio_bp(heel_g, capacity_g)
     if heel_bp is not None and heel_bp > MAX_HEEL_BP:
         raise errors.ValidationError(
-            f"heel is {heel_bp}bp of capacity; a tenth is the most" " a tank may keep on the floor",
+            f"heel is {heel_bp}bp of capacity; a tenth is the most a tank may keep on the floor",
             code="hxt_heel_too_large",
         )
     if not -2600 <= design_temp_tenths_c <= 500:
@@ -166,7 +166,7 @@ def add_tank(
         totals = terminals.tank_totals(store, terminal["id"])
         if int(totals["tank_capacity_g"]) + capacity_g > int(terminal["storage_capacity_g"]):
             raise errors.ConflictError(
-                f"tank farm would exceed the design storage envelope" f" at {terminal_code}",
+                f"tank farm would exceed the design storage envelope at {terminal_code}",
                 code="hxt_tanks_above_envelope",
             )
         return entity.create_row(
@@ -230,7 +230,7 @@ def set_tank_status(
             )
             if found is not None:
                 raise errors.ConflictError(
-                    f"hydrogen export tank {code} still has" f" unverified check {found['code']}",
+                    f"hydrogen export tank {code} still has unverified check {found['code']}",
                     code="hxt_checks_unverified",
                 )
         entity.apply_status_change(

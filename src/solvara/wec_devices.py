@@ -129,8 +129,7 @@ def add_device(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"position {position_ref} at {site_code} already"
-                f" holds live device {clash['code']}",
+                f"position {position_ref} at {site_code} already holds live device {clash['code']}",
                 code="wec_position_occupied",
             )
         return entity.create_row(
@@ -238,7 +237,7 @@ def set_device_status(
             )
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"approved_on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                    f"approved_on {day} precedes commissioned_on {row['commissioned_on']}",
                     code="wec_approved_before_commissioned",
                 )
             _approval_guard(store, row)
@@ -267,7 +266,7 @@ def set_device_status(
             )
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"retired_on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                    f"retired_on {day} precedes commissioned_on {row['commissioned_on']}",
                     code="wec_retired_before_commissioned",
                 )
             _retire_guard(store, row)

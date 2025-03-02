@@ -201,7 +201,7 @@ def set_share_status(
             entity.require_second_person(
                 row["confirmed_by"],
                 actor,
-                f"revenue share {code} was confirmed by {actor};" " settlement needs a third hand",
+                f"revenue share {code} was confirmed by {actor}; settlement needs a third hand",
             )
             settled_on = day or str(row["confirmed_on"])
             if settled_on < str(row["confirmed_on"]):

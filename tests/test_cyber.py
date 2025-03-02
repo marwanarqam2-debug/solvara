@@ -146,7 +146,7 @@ def test_device_registration_rules(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "otdevice add DEV-01 --asset INV-01 --kind rtu" " --firmware-version 1.0 --zone field",
+            "otdevice add DEV-01 --asset INV-01 --kind rtu --firmware-version 1.0 --zone field",
         )
         == "duplicate_code"
     )
@@ -160,12 +160,12 @@ def test_device_registration_rules(seeded: Runner) -> None:
     )
     assert err_status(
         seeded,
-        "otdevice add DEV-04 --asset INV-01 --kind rtu" " --firmware-version 1.x --zone field",
+        "otdevice add DEV-04 --asset INV-01 --kind rtu --firmware-version 1.x --zone field",
     ) == (2, "bad_version")
     assert (
         err(
             seeded,
-            "otdevice add DEV-05 --asset NOPE-01 --kind rtu" " --firmware-version 1.0 --zone field",
+            "otdevice add DEV-05 --asset NOPE-01 --kind rtu --firmware-version 1.0 --zone field",
         )
         == "asset_not_found"
     )
@@ -174,7 +174,7 @@ def test_device_registration_rules(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "otdevice add DEV-06 --asset INV-02 --kind rtu" " --firmware-version 1.0 --zone field",
+            "otdevice add DEV-06 --asset INV-02 --kind rtu --firmware-version 1.0 --zone field",
         )
         == "asset_closed"
     )

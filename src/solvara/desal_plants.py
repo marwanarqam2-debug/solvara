@@ -252,7 +252,7 @@ def set_plant_status(
                 )
                 if found is not None:
                     raise errors.ConflictError(
-                        f"desalination plant {code} still has live {label}" f" {found['code']}",
+                        f"desalination plant {code} still has live {label} {found['code']}",
                         code="plant_gear_live",
                     )
             found = store.fetch_one(
@@ -263,7 +263,7 @@ def set_plant_status(
             )
             if found is not None:
                 raise errors.ConflictError(
-                    f"desalination plant {code} still has live offtake" f" {found['code']}",
+                    f"desalination plant {code} still has live offtake {found['code']}",
                     code="plant_offtake_live",
                 )
         entity.apply_status_change(

@@ -63,7 +63,7 @@ _LATER_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 created_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX emission_region_idx" " ON emission_factors(region, valid_from)",
+            "CREATE INDEX emission_region_idx ON emission_factors(region, valid_from)",
         ),
     ),
     (
@@ -175,7 +175,7 @@ _LATER_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (ends_on > starts_on)
             )
             """,
-            "CREATE INDEX land_leases_site_idx" " ON land_leases(site_id, parcel_ref, status)",
+            "CREATE INDEX land_leases_site_idx ON land_leases(site_id, parcel_ref, status)",
             """
             CREATE TABLE lease_payments (
                 id INTEGER PRIMARY KEY,
@@ -200,7 +200,7 @@ _LATER_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 UNIQUE (lease_id, due_on)
             )
             """,
-            "CREATE INDEX lease_payments_due_idx" " ON lease_payments(status, due_on)",
+            "CREATE INDEX lease_payments_due_idx ON lease_payments(status, due_on)",
             """
             CREATE TABLE site_permits (
                 id INTEGER PRIMARY KEY,
@@ -223,7 +223,7 @@ _LATER_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                        OR expires_on > issued_on)
             )
             """,
-            "CREATE INDEX site_permits_site_idx" " ON site_permits(site_id, kind, status)",
+            "CREATE INDEX site_permits_site_idx ON site_permits(site_id, kind, status)",
             """
             CREATE TABLE insurance_policies (
                 id INTEGER PRIMARY KEY,
@@ -248,8 +248,7 @@ _LATER_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (deductible_cents <= cover_limit_cents)
             )
             """,
-            "CREATE INDEX insurance_policies_site_idx"
-            " ON insurance_policies(site_id, kind, status)",
+            "CREATE INDEX insurance_policies_site_idx ON insurance_policies(site_id, kind, status)",
             "CREATE INDEX insurance_policies_asset_idx"
             " ON insurance_policies(asset_id, kind, status)",
             """
@@ -280,7 +279,7 @@ _LATER_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX insurance_claims_policy_idx" " ON insurance_claims(policy_id, status)",
+            "CREATE INDEX insurance_claims_policy_idx ON insurance_claims(policy_id, status)",
         ),
     ),
 )

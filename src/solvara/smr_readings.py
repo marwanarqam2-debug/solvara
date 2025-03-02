@@ -136,8 +136,7 @@ def set_reading_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"radiation reading {code} was recorded by {actor};"
-                " a second person must verify it",
+                f"radiation reading {code} was recorded by {actor}; a second person must verify it",
             )
             if day < str(row["read_on"]):
                 raise errors.ValidationError(

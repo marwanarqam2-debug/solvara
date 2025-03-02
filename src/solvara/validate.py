@@ -15,8 +15,7 @@ def require_code(text: str, field: str = "code") -> str:
     code = text.strip()
     if not _CODE_RE.match(code):
         raise ValidationError(
-            f"{field} must be 2-32 chars of A-Z, 0-9, '-' or '_', starting "
-            f"alphanumeric: {text!r}",
+            f"{field} must be 2-32 chars of A-Z, 0-9, '-' or '_', starting alphanumeric: {text!r}",
             code="bad_code",
         )
     return code

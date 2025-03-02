@@ -123,7 +123,7 @@ def add_isolation(
         )
         if overlap is not None:
             raise errors.ConflictError(
-                f"open isolation {overlap['code']} already covers part of this scope" " and window",
+                f"open isolation {overlap['code']} already covers part of this scope and window",
                 code="isolation_overlap",
             )
         return entity.create_row(

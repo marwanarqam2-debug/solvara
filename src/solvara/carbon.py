@@ -147,7 +147,7 @@ def _set_project_status_guard(store: Store, code: str, target: str) -> Callable[
                 )
         if target in ("validated", "verified") and not str(row["validator"]).strip():
             raise ConflictError(
-                f"carbon project {code} names no validator; validation" " requires one on record",
+                f"carbon project {code} names no validator; validation requires one on record",
                 code="validator_required",
             )
 

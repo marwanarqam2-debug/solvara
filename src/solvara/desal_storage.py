@@ -134,7 +134,7 @@ def _tank_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
             )
         if target == "retired" and int(row["level_milli_m3"]) > 0:
             raise errors.ConflictError(
-                f"storage tank {code} still holds" f" {row['level_milli_m3']} milli-m3",
+                f"storage tank {code} still holds {row['level_milli_m3']} milli-m3",
                 code="tank_not_empty",
             )
         if target == "retired":
@@ -266,7 +266,7 @@ def set_move_status(
             )
             if day < str(row["occurred_on"]):
                 raise errors.ValidationError(
-                    f"confirmed_on {day} precedes occurred_on" f" {row['occurred_on']}",
+                    f"confirmed_on {day} precedes occurred_on {row['occurred_on']}",
                     code="confirmed_before_occurred",
                 )
             level = int(row["tank_level_milli_m3"])

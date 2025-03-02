@@ -166,12 +166,12 @@ def add_test(
         )
     if kind != "falloff" and wellhead_pressure_milli_bar == 0:
         raise errors.ValidationError(
-            f"a {kind} test needs a positive" " wellhead_pressure_milli_bar to derive its index",
+            f"a {kind} test needs a positive wellhead_pressure_milli_bar to derive its index",
             code="egs_flow_test_pressure_missing",
         )
     if kind == "falloff" and recovery_bp == 0:
         raise errors.ValidationError(
-            "a falloff test measures pressure recovery;" " recovery_bp must be positive",
+            "a falloff test measures pressure recovery; recovery_bp must be positive",
             code="egs_flow_test_recovery_missing",
         )
     note = validate.optional_text(note, "note")
@@ -179,12 +179,12 @@ def add_test(
         well = wells.require_open_well(store, well_code)
         if kind not in ROLE_KINDS[str(well["role"])]:
             raise errors.ValidationError(
-                f"a {kind} test cannot run on a {well['role']}" f" well ({well_code})",
+                f"a {kind} test cannot run on a {well['role']} well ({well_code})",
                 code="egs_flow_test_kind_role_mismatch",
             )
         if tested < str(well["drilled_on"]):
             raise errors.ValidationError(
-                f"tested_on {tested} precedes the well's" f" drilled_on {well['drilled_on']}",
+                f"tested_on {tested} precedes the well's drilled_on {well['drilled_on']}",
                 code="egs_flow_test_before_drilled",
             )
         if rate_milli_l_s > int(well["max_rate_milli_l_s"]):
@@ -217,7 +217,7 @@ def add_test(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"well {well_code} already has live {kind} test" f" {clash['code']} on {tested}",
+                f"well {well_code} already has live {kind} test {clash['code']} on {tested}",
                 code="egs_flow_test_duplicate_day",
             )
         return entity.create_row(
@@ -275,7 +275,7 @@ def set_test_status(
             )
             if day < str(row["tested_on"]):
                 raise errors.ValidationError(
-                    f"verified_on {day} precedes tested_on" f" {row['tested_on']}",
+                    f"verified_on {day} precedes tested_on {row['tested_on']}",
                     code="egs_flow_test_verified_before_tested",
                 )
             extra = {"verified_by": actor, "verified_on": day}

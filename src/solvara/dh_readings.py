@@ -160,8 +160,7 @@ def add_reading(
         )
         if duplicate is not None:
             raise errors.ConflictError(
-                f"heat meter {meter_code} already has live reading {duplicate['code']}"
-                f" on {day}",
+                f"heat meter {meter_code} already has live reading {duplicate['code']} on {day}",
                 code="reading_duplicate_day",
             )
         previous = store.fetch_one(
@@ -221,7 +220,7 @@ _READING_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="dh_meter_reading",
     label="heat meter reading",
-    message="heat meter reading {code} was recorded by {actor};" " a second person must verify it",
+    message="heat meter reading {code} was recorded by {actor}; a second person must verify it",
     on_column="verified_on",
     table="dh_meter_readings",
     transitions=READING_TRANSITIONS,

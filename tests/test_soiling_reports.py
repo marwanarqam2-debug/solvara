@@ -112,14 +112,13 @@ def test_stow_event_lifecycle(seeded: Runner) -> None:
     assert (
         err_status(
             seeded,
-            "stowevent status SW-01 completed --ends-at 2026-03-10T12:00:00Z"
-            " --lost-energy-kwh 300",
+            "stowevent status SW-01 completed --ends-at 2026-03-10T12:00:00Z --lost-energy-kwh 300",
         )[1]
         == "segregation_of_duties"
     )
     done = ok(
         seeded,
-        "stowevent status SW-01 completed --ends-at 2026-03-10T12:00:00Z" " --lost-energy-kwh 300",
+        "stowevent status SW-01 completed --ends-at 2026-03-10T12:00:00Z --lost-energy-kwh 300",
         actor="control.room",
     )["tracker_stow_event"]
     # Two hours at 400 kW expects 800 kWh; 300 lost is 3750 bp.
@@ -187,7 +186,7 @@ def test_tracker_stow_report(seeded: Runner) -> None:
     assert report["open_count"] == 1 and report["open_events"] == ["SW-01"]
     ok(
         seeded,
-        "stowevent status SW-01 completed --ends-at 2026-03-10T12:00:00Z" " --lost-energy-kwh 300",
+        "stowevent status SW-01 completed --ends-at 2026-03-10T12:00:00Z --lost-energy-kwh 300",
         actor="control.room",
     )
     report = report_payload(seeded, "tracker_stow", "stowevent report --fleet TF-01")
@@ -308,15 +307,14 @@ def test_stow_angle_actuals_and_overlap_guards(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "stowevent status SW-01 completed --ends-at 2026-03-10T09:00:00Z"
-            " --lost-energy-kwh 10",
+            "stowevent status SW-01 completed --ends-at 2026-03-10T09:00:00Z --lost-energy-kwh 10",
             actor="control.room",
         )
         == "bad_period"
     )
     ok(
         seeded,
-        "stowevent status SW-01 completed --ends-at 2026-03-10T12:00:00Z" " --lost-energy-kwh 300",
+        "stowevent status SW-01 completed --ends-at 2026-03-10T12:00:00Z --lost-energy-kwh 300",
         actor="control.room",
     )
     # A stow recorded late for an earlier start may be added, but it
@@ -329,8 +327,7 @@ def test_stow_angle_actuals_and_overlap_guards(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "stowevent status SW-02 completed --ends-at 2026-03-10T11:00:00Z"
-            " --lost-energy-kwh 10",
+            "stowevent status SW-02 completed --ends-at 2026-03-10T11:00:00Z --lost-energy-kwh 10",
             actor="control.room",
         )
         == "stow_overlap"

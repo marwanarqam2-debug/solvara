@@ -84,7 +84,7 @@ def _check_injection(
     storage = require_active_storage(store, str(well["storage_code"]))
     if day > str(storage["permit_expires_on"]):
         raise errors.ValidationError(
-            f"injected_on {day} is after storage permit expiry" f" {storage['permit_expires_on']}",
+            f"injected_on {day} is after storage permit expiry {storage['permit_expires_on']}",
             code="injection_after_permit_expiry",
         )
     if quantity_grams > int(well["max_rate_grams_per_day"]):
@@ -140,7 +140,7 @@ def add_injection(
         )
         if existing is not None:
             raise errors.ConflictError(
-                f"injection well {well_code} already has injection" f" {existing['code']} on {day}",
+                f"injection well {well_code} already has injection {existing['code']} on {day}",
                 code="injection_exists",
             )
         return entity.create_row(

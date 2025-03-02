@@ -111,7 +111,7 @@ def agreement_stage(run: Runner, code: str = "IX-01", export_kw: str = "4500") -
 def operating_asset(run: Runner, code: str, site: str, kw: str) -> None:
     ok(
         run,
-        f"asset add {code} --site {site} --kind solar_array" f" --name {code} --rated-kw {kw}",
+        f"asset add {code} --site {site} --kind solar_array --name {code} --rated-kw {kw}",
     )
     ok(run, f"asset status {code} installed")
     ok(run, f"asset status {code} operating")

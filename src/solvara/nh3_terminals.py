@@ -75,8 +75,7 @@ def require_active_terminal(store: Store, code: str) -> Row:
     row = require_open_terminal(store, code)
     if row["status"] != "active":
         raise errors.ConflictError(
-            f"ammonia terminal {code} is {row['status']};"
-            " a loading call needs an active terminal",
+            f"ammonia terminal {code} is {row['status']}; a loading call needs an active terminal",
             code="nh3_terminal_not_active",
         )
     return row

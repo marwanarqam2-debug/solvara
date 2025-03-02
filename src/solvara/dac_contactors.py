@@ -58,7 +58,7 @@ list_contactors = entity.presenting_lister(
     "list_contactors",
     _SELECT,
     _SPEC,
-    "dac_contactors.train_ref, dac_contactors.contactor_ref," " dac_contactors.code",
+    "dac_contactors.train_ref, dac_contactors.contactor_ref, dac_contactors.code",
     (
         ("site_code", "sites.code", validate.optional_code),
         (
@@ -143,8 +143,7 @@ def add_contactor(
     promised = nominal_bp(nominal_co2_kg_day, sorbent_mass_kg)
     if nominal_co2_kg_day * 10_000 > MAX_NOMINAL_BP * sorbent_mass_kg:
         raise errors.ValidationError(
-            f"nominal capture is {promised} bp of sorbent mass,"
-            f" above the {MAX_NOMINAL_BP} bp cap",
+            f"nominal capture is {promised} bp of sorbent mass, above the {MAX_NOMINAL_BP} bp cap",
             code="dac_nominal_above_sorbent",
         )
     note = validate.optional_text(note, "note")
@@ -215,7 +214,7 @@ def set_contactor_status(
         if target == "active":
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"activation on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                    f"activation on {day} precedes commissioned_on {row['commissioned_on']}",
                     code="dac_contactor_activated_before_commissioned",
                 )
             if row["status"] == "draft":
@@ -241,7 +240,7 @@ def set_contactor_status(
             )
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"retired_on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                    f"retired_on {day} precedes commissioned_on {row['commissioned_on']}",
                     code="dac_contactor_retired_before_commissioned",
                 )
             entity.require_no_blockers(

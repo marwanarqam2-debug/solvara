@@ -94,7 +94,7 @@ def test_fault_repair_returns_array_to_service(seeded: Runner) -> None:
     # the 500 kW array: 75% available, 3,000 kWh estimated lost.
     report = ok(
         seeded,
-        "report asset --asset PV-01" " --from 2026-01-05T00:00:00Z --to 2026-01-06T00:00:00Z",
+        "report asset --asset PV-01 --from 2026-01-05T00:00:00Z --to 2026-01-06T00:00:00Z",
     )["report"]
     assert report["downtime_seconds"] == 6 * 3600
     assert report["availability_bp"] == 7500

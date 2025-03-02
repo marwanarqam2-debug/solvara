@@ -300,7 +300,7 @@ def test_charge_cards_token_uniqueness(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "evdriver card-add CC-02 --driver DR-01 --token-ref TOK-1" " --issued-on 2026-01-02",
+            "evdriver card-add CC-02 --driver DR-01 --token-ref TOK-1 --issued-on 2026-01-02",
         )
         == "duplicate_token_ref"
     )
@@ -308,7 +308,7 @@ def test_charge_cards_token_uniqueness(seeded: Runner) -> None:
     # A revoked token may be reissued.
     ok(
         seeded,
-        "evdriver card-add CC-02 --driver DR-01 --token-ref TOK-1" " --issued-on 2026-02-01",
+        "evdriver card-add CC-02 --driver DR-01 --token-ref TOK-1 --issued-on 2026-02-01",
     )
     driver = ok(seeded, "evdriver show DR-01")["ev_driver"]
     assert driver["active_cards"] == 1
@@ -341,8 +341,7 @@ def test_battery_health_lifecycle_and_report(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "evvehicle health-add BH-02 --vehicle EV-01 --measured-on 2026-03-01"
-            " --capacity-kwh 61",
+            "evvehicle health-add BH-02 --vehicle EV-01 --measured-on 2026-03-01 --capacity-kwh 61",
         )
         == "capacity_above_nameplate"
     )

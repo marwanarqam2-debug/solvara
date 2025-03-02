@@ -40,7 +40,7 @@ _LATEST_56_57_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX p2p_communities_idx" " ON p2p_communities(site_id, status)",
+            "CREATE INDEX p2p_communities_idx ON p2p_communities(site_id, status)",
             """
             CREATE TABLE p2p_members (
                 id INTEGER PRIMARY KEY,
@@ -63,7 +63,7 @@ _LATEST_56_57_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX p2p_members_idx" " ON p2p_members(community_id, status)",
+            "CREATE INDEX p2p_members_idx ON p2p_members(community_id, status)",
             "CREATE UNIQUE INDEX p2p_members_name_idx"
             " ON p2p_members(community_id, name) WHERE status != 'left'",
             """
@@ -84,7 +84,7 @@ _LATEST_56_57_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX p2p_member_meters_idx" " ON p2p_member_meters(member_id, status)",
+            "CREATE INDEX p2p_member_meters_idx ON p2p_member_meters(member_id, status)",
             "CREATE UNIQUE INDEX p2p_member_meters_active_idx"
             " ON p2p_member_meters(member_id, direction)"
             " WHERE status = 'active'",
@@ -140,7 +140,7 @@ _LATEST_56_57_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (end_hour > start_hour)
             )
             """,
-            "CREATE INDEX p2p_orders_idx" " ON p2p_orders(member_id, side, status, delivery_on)",
+            "CREATE INDEX p2p_orders_idx ON p2p_orders(member_id, side, status, delivery_on)",
             """
             CREATE TABLE p2p_trades (
                 id INTEGER PRIMARY KEY,
@@ -174,7 +174,7 @@ _LATEST_56_57_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'cancelled') = (cancelled_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX p2p_trades_idx" " ON p2p_trades(community_id, status, delivery_on)",
+            "CREATE INDEX p2p_trades_idx ON p2p_trades(community_id, status, delivery_on)",
             "CREATE INDEX p2p_trades_offer_idx ON p2p_trades(offer_id)",
             "CREATE INDEX p2p_trades_bid_idx ON p2p_trades(bid_id)",
             """
@@ -202,7 +202,7 @@ _LATEST_56_57_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'paid') = (paid_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX p2p_settlements_idx" " ON p2p_settlements(trade_id, status, due_on)",
+            "CREATE INDEX p2p_settlements_idx ON p2p_settlements(trade_id, status, due_on)",
             "CREATE UNIQUE INDEX p2p_settlements_live_idx"
             " ON p2p_settlements(trade_id) WHERE status != 'void'",
             """
@@ -232,7 +232,7 @@ _LATEST_56_57_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (status != 'resolved' OR resolution_cents IS NOT NULL)
             )
             """,
-            "CREATE INDEX p2p_disputes_idx" " ON p2p_disputes(trade_id, status)",
+            "CREATE INDEX p2p_disputes_idx ON p2p_disputes(trade_id, status)",
         ),
     ),
 )

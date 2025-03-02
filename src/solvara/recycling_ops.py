@@ -167,7 +167,7 @@ def add_recovery(
         )
     if (material == "hazardous") != (disposition == "hazardous_treatment"):
         raise errors.ValidationError(
-            "hazardous material must go to hazardous treatment, and only" " hazardous material may",
+            "hazardous material must go to hazardous treatment, and only hazardous material may",
             code="hazardous_disposition_mismatch",
         )
     if disposition in ("landfill", "energy_recovery") and purity_bp is not None:

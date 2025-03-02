@@ -146,7 +146,7 @@ def set_load_cap_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"ev load cap {code} was drafted by {actor};" " a second person must approve it",
+                f"ev load cap {code} was drafted by {actor}; a second person must approve it",
             )
             from solvara.timeutil import now_stamp
 

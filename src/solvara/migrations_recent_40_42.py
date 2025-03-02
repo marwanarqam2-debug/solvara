@@ -73,7 +73,7 @@ _RECENT_40_41_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (completed_on IS NULL OR completed_on >= drilled_on)
             )
             """,
-            "CREATE INDEX geo_wells_plant_idx" " ON geo_wells(plant_id, status, well_kind)",
+            "CREATE INDEX geo_wells_plant_idx ON geo_wells(plant_id, status, well_kind)",
             """
             CREATE TABLE geo_reservoir_readings (
                 id INTEGER PRIMARY KEY,
@@ -129,7 +129,7 @@ _RECENT_40_41_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (verified_on IS NULL OR verified_on >= sampled_on)
             )
             """,
-            "CREATE INDEX geo_brine_well_idx" " ON geo_brine_samples(well_id, status, sampled_on)",
+            "CREATE INDEX geo_brine_well_idx ON geo_brine_samples(well_id, status, sampled_on)",
             """
             CREATE TABLE geo_reinjection_records (
                 id INTEGER PRIMARY KEY,
@@ -188,8 +188,7 @@ _RECENT_40_41_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (completed_on IS NULL OR completed_on >= scheduled_on)
             )
             """,
-            "CREATE INDEX geo_workovers_well_idx"
-            " ON geo_workovers(well_id, status, scheduled_on)",
+            "CREATE INDEX geo_workovers_well_idx ON geo_workovers(well_id, status, scheduled_on)",
             """
             CREATE TABLE geo_output_records (
                 id INTEGER PRIMARY KEY,
@@ -246,8 +245,7 @@ _RECENT_40_41_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (settled_on IS NULL OR settled_on >= confirmed_on)
             )
             """,
-            "CREATE INDEX geo_heat_sales_plant_idx"
-            " ON geo_heat_sales(plant_id, status, output_id)",
+            "CREATE INDEX geo_heat_sales_plant_idx ON geo_heat_sales(plant_id, status, output_id)",
         ),
     ),
 )

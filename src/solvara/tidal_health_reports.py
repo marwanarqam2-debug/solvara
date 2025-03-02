@@ -171,7 +171,7 @@ def cleaning_report(
     device_ids = [dev["id"] for dev in devices]
     inspections = batchfetch.latest(
         store,
-        "SELECT device_id, code, completed_on, marine_growth_bp" " FROM subsea_inspections",
+        "SELECT device_id, code, completed_on, marine_growth_bp FROM subsea_inspections",
         "subsea_inspections.device_id",
         device_ids,
         key="device_id",

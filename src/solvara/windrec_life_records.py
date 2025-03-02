@@ -125,7 +125,7 @@ def add_lep(
                 code="lep_before_install",
             )
         clash = store.fetch_one(
-            "SELECT code FROM wr_lep WHERE blade_id = ?" " AND status IN ('applied','verified')",
+            "SELECT code FROM wr_lep WHERE blade_id = ? AND status IN ('applied','verified')",
             (blade["id"],),
         )
         if clash is not None:

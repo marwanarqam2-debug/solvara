@@ -111,6 +111,6 @@ def test_stale_and_kpis_near_calendar_minimum(seeded: Runner) -> None:
     assert payload["report"]["count"] == 0  # type: ignore[index]
     kpis = ok(
         seeded,
-        "alarm-report kpis --site SITE-01" " --from 0001-01-01T00:00:00Z --to 0001-01-01T01:00:00Z",
+        "alarm-report kpis --site SITE-01 --from 0001-01-01T00:00:00Z --to 0001-01-01T01:00:00Z",
     )["report"]
     assert kpis["raised"] == 0 and kpis["stale_active"] == []

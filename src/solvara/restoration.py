@@ -114,7 +114,7 @@ def _require_approvable(store: Store, row: Row) -> None:
     orders = [int(step["step_order"]) for step in steps]
     if orders != list(range(1, len(steps) + 1)):
         raise ConflictError(
-            f"restoration sequence {code} step orders {orders} are not" " contiguous from 1",
+            f"restoration sequence {code} step orders {orders} are not contiguous from 1",
             code="sequence_orders_gap",
         )
     kinds = {str(step["action_kind"]) for step in steps}

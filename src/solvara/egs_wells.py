@@ -98,7 +98,7 @@ def add_well(
     validate.require_range("egs", "max_rate_milli_l_s", max_rate_milli_l_s, 0, 500_000)
     if reservoir_top_milli_m >= reservoir_bottom_milli_m:
         raise errors.ValidationError(
-            "reservoir_top_milli_m must be above" " reservoir_bottom_milli_m",
+            "reservoir_top_milli_m must be above reservoir_bottom_milli_m",
             code="egs_reservoir_interval_inverted",
         )
     if reservoir_bottom_milli_m > depth_milli_m:
@@ -109,12 +109,12 @@ def add_well(
         )
     if role == "monitor" and max_rate_milli_l_s != 0:
         raise errors.ValidationError(
-            "a monitor well flows nothing; max_rate_milli_l_s" " must be 0",
+            "a monitor well flows nothing; max_rate_milli_l_s must be 0",
             code="egs_monitor_well_rate",
         )
     if role != "monitor" and max_rate_milli_l_s == 0:
         raise errors.ValidationError(
-            f"an {role} well needs a positive" " max_rate_milli_l_s envelope",
+            f"an {role} well needs a positive max_rate_milli_l_s envelope",
             code="egs_well_rate_envelope_missing",
         )
     note = validate.optional_text(note, "note")
@@ -182,7 +182,7 @@ def set_well_status(
         if target == "active":
             if day < str(row["drilled_on"]):
                 raise errors.ValidationError(
-                    f"activation on {day} precedes drilled_on" f" {row['drilled_on']}",
+                    f"activation on {day} precedes drilled_on {row['drilled_on']}",
                     code="egs_well_activated_before_drilled",
                 )
             if row["status"] == "draft":
@@ -208,7 +208,7 @@ def set_well_status(
             )
             if day < str(row["drilled_on"]):
                 raise errors.ValidationError(
-                    f"retired_on {day} precedes drilled_on" f" {row['drilled_on']}",
+                    f"retired_on {day} precedes drilled_on {row['drilled_on']}",
                     code="egs_well_retired_before_drilled",
                 )
             entity.require_no_blockers(

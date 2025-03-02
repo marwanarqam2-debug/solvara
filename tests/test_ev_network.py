@@ -138,7 +138,7 @@ def test_hub_lifecycle_and_totals(seeded: Runner) -> None:
     active = ok(seeded, "evhub status HUB-01 active")["ev_hub"]
     assert active["status"] == "active"
     assert (
-        err(seeded, "evhub add HUB-01 --site SITE-01 --name Again" " --grid-connection-kw 100")
+        err(seeded, "evhub add HUB-01 --site SITE-01 --name Again --grid-connection-kw 100")
         == "duplicate_code"
     )
     assert err_status(seeded, "evhub show HUB-99")[0] == 1
@@ -158,14 +158,14 @@ def test_charger_assignment_capacity_and_site(seeded: Runner) -> None:
     # A second 150 kW charger would rate the hub over its 200 kW link.
     status, code = err_status(
         seeded,
-        "evcharger add CH-02 --site SITE-01 --connector ccs --max-power-kw 150" " --hub HUB-01",
+        "evcharger add CH-02 --site SITE-01 --connector ccs --max-power-kw 150 --hub HUB-01",
     )
     assert (status, code) == (1, "hub_capacity_exceeded")
     add_second_site(seeded)
     assert (
         err(
             seeded,
-            "evcharger add CH-03 --site SITE-02 --connector ccs --max-power-kw 50" " --hub HUB-01",
+            "evcharger add CH-03 --site SITE-02 --connector ccs --max-power-kw 50 --hub HUB-01",
         )
         == "hub_wrong_site"
     )
@@ -212,8 +212,7 @@ def test_connector_bidirectional_needs_charger(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "evconnector add CN-01 --charger CH-01 --type ccs --max-power-kw 100"
-            " --bidirectional",
+            "evconnector add CN-01 --charger CH-01 --type ccs --max-power-kw 100 --bidirectional",
         )
         == "connector_not_bidirectional"
     )
@@ -583,7 +582,7 @@ def test_viewer_cannot_mutate_network(seeded: Runner) -> None:
         "evreservation add RS-01 --connector CN-01 --vehicle EV-01"
         " --starts-at 2026-02-01T08:00:00Z --ends-at 2026-02-01T10:00:00Z",
         "evcharger assign-hub CH-01",
-        "evvehicle health-add BH-01 --vehicle EV-01" " --measured-on 2026-02-01 --capacity-kwh 54",
+        "evvehicle health-add BH-01 --vehicle EV-01 --measured-on 2026-02-01 --capacity-kwh 54",
     ):
         status, payload, _ = seeded(*argv.split(), actor="VIEWER1")
         assert (status, payload["error"]) == (1, "viewer_read_only"), argv  # type: ignore[index]

@@ -51,8 +51,8 @@ LATER_20_21_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (ends_on IS NULL OR ends_on > starts_on)
             )
             """,
-            "CREATE INDEX assignments_contractor_idx" " ON work_assignments(contractor_id, status)",
-            "CREATE INDEX assignments_work_idx" " ON work_assignments(work_order_id, status)",
+            "CREATE INDEX assignments_contractor_idx ON work_assignments(contractor_id, status)",
+            "CREATE INDEX assignments_work_idx ON work_assignments(work_order_id, status)",
             """
             CREATE TABLE cost_entries (
                 id INTEGER PRIMARY KEY,
@@ -75,7 +75,7 @@ LATER_20_21_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             )
             """,
             "CREATE INDEX cost_work_idx ON cost_entries(work_order_id, status)",
-            "CREATE INDEX cost_contractor_idx" " ON cost_entries(contractor_id, status)",
+            "CREATE INDEX cost_contractor_idx ON cost_entries(contractor_id, status)",
             "CREATE INDEX cost_incurred_idx ON cost_entries(incurred_on, status)",
             """
             CREATE TABLE budgets (
@@ -106,8 +106,7 @@ LATER_20_21_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 UNIQUE (budget_id, category, month)
             )
             """,
-            "CREATE INDEX allocations_budget_idx"
-            " ON budget_allocations(budget_id, category, month)",
+            "CREATE INDEX allocations_budget_idx ON budget_allocations(budget_id, category, month)",
         ),
     ),
     (
@@ -133,8 +132,8 @@ LATER_20_21_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (valid_to IS NULL OR valid_to > valid_from)
             )
             """,
-            "CREATE INDEX asset_links_child_idx" " ON asset_links(child_asset_id, kind, status)",
-            "CREATE INDEX asset_links_parent_idx" " ON asset_links(parent_asset_id, status)",
+            "CREATE INDEX asset_links_child_idx ON asset_links(child_asset_id, kind, status)",
+            "CREATE INDEX asset_links_parent_idx ON asset_links(parent_asset_id, status)",
             """
             CREATE TABLE availability_guarantees (
                 id INTEGER PRIMARY KEY,
@@ -168,7 +167,7 @@ LATER_20_21_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (period_end > period_start)
             )
             """,
-            "CREATE INDEX guarantees_site_idx" " ON availability_guarantees(site_id, status)",
+            "CREATE INDEX guarantees_site_idx ON availability_guarantees(site_id, status)",
             "CREATE INDEX guarantees_contractor_idx"
             " ON availability_guarantees(contractor_id, status)",
         ),

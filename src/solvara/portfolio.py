@@ -80,8 +80,7 @@ def _open_counts(store: Store) -> dict[int, dict[str, int]]:
             " WHERE faults.status != 'resolved' GROUP BY assets.site_id"
         ),
         "open_alarms": (
-            "SELECT site_id, COUNT(*) AS n FROM alarms"
-            " WHERE status != 'cleared' GROUP BY site_id"
+            "SELECT site_id, COUNT(*) AS n FROM alarms WHERE status != 'cleared' GROUP BY site_id"
         ),
         "open_incidents": (
             "SELECT site_id, COUNT(*) AS n FROM safety_incidents"

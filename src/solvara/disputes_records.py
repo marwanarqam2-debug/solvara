@@ -77,7 +77,7 @@ def raise_dispute(
         )
         if open_dispute is not None:
             raise ConflictError(
-                f"settlement {settlement_code} already has open dispute" f" {open_dispute['code']}",
+                f"settlement {settlement_code} already has open dispute {open_dispute['code']}",
                 code="dispute_already_open",
             )
         entity.require_unique_code(store, "settlement_disputes", code, "settlement dispute")

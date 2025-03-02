@@ -29,7 +29,7 @@ def _day(base: str, offset: int) -> str:
 def _supplier(run: Runner, code: str, lead: int) -> None:
     ok(
         run,
-        f"supplier add {code} --name {code}Parts --kind distributor" f" --lead-time-days {lead}",
+        f"supplier add {code} --name {code}Parts --kind distributor --lead-time-days {lead}",
     )
 
 
@@ -41,7 +41,7 @@ def _catalog(run: Runner, supplier: str, part: str, price: str, lead: int | None
     extra = f" --lead-time-days {lead}" if lead is not None else ""
     ok(
         run,
-        f"supplier catalog-add {supplier} --part {part}" f" --unit-price-usd {price}{extra}",
+        f"supplier catalog-add {supplier} --part {part} --unit-price-usd {price}{extra}",
     )
 
 
@@ -59,7 +59,7 @@ def _order(
     """Draft, line, approve and place one order (placed on ordered day)."""
     ok(
         run,
-        f"purchase add {code} --supplier {supplier} --site {site}" f" --ordered-on {ordered}",
+        f"purchase add {code} --supplier {supplier} --site {site} --ordered-on {ordered}",
     )
     for part, quantity in lines:
         price = (prices or {}).get(part)
@@ -72,7 +72,7 @@ def _order(
 def _receive(run: Runner, code: str, purchase: str, on: str, lines: str) -> None:
     ok(
         run,
-        f"receipt record {code} --purchase {purchase} --received-on {on}" f" --lines {lines}",
+        f"receipt record {code} --purchase {purchase} --received-on {on} --lines {lines}",
     )
 
 

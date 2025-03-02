@@ -74,7 +74,7 @@ def test_placeholders_and_in_lists() -> None:
         sqlident.in_list_sql("SELECT code FROM sites; DROP TABLE sites WHERE code", 1)
     assert sqlident.in_clause_sql(
         "SELECT * FROM soil_records", "soil_records.plot_id", 2, " ORDER BY recorded_on"
-    ) == ("SELECT * FROM soil_records WHERE soil_records.plot_id IN (?, ?)" " ORDER BY recorded_on")
+    ) == ("SELECT * FROM soil_records WHERE soil_records.plot_id IN (?, ?) ORDER BY recorded_on")
     with pytest.raises(ValidationError):
         sqlident.in_clause_sql("SELECT * FROM soil_records", "nope.plot_id", 1)
     with pytest.raises(ValidationError):
@@ -121,11 +121,10 @@ def test_first_child_code_variants() -> None:
     assert sqlident.first_child_code_sql(
         "des_trains", "plant_id", ("retired",), negate_status=True
     ) == (
-        "SELECT code FROM des_trains WHERE plant_id = ?"
-        " AND status NOT IN (?) ORDER BY code LIMIT 1"
+        "SELECT code FROM des_trains WHERE plant_id = ? AND status NOT IN (?) ORDER BY code LIMIT 1"
     )
     assert sqlident.first_child_code_sql("outages", "asset_id", null_column="ends_at") == (
-        "SELECT code FROM outages WHERE asset_id = ?" " AND ends_at IS NULL ORDER BY code LIMIT 1"
+        "SELECT code FROM outages WHERE asset_id = ? AND ends_at IS NULL ORDER BY code LIMIT 1"
     )
     assert sqlident.first_child_code_sql(
         "sl_incidents",

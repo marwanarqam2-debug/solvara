@@ -170,7 +170,7 @@ def add_stow(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"fleet {fleet_code} already has stow event {clash['code']}" " covering this start",
+                f"fleet {fleet_code} already has stow event {clash['code']} covering this start",
                 code="stow_overlap",
             )
         return entity.create_row(

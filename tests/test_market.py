@@ -206,7 +206,7 @@ def test_completeness_and_average_exact(seeded: Runner) -> None:
     empty = report_payload(
         seeded,
         "average",
-        "market average --region FR --kind balancing" f" --from {FROM} --to {TO4}",
+        f"market average --region FR --kind balancing --from {FROM} --to {TO4}",
         expect=1,
     )
     assert empty["present_slots"] == 0
@@ -276,7 +276,7 @@ def test_position_limits_and_validation(seeded: Runner) -> None:
 
 def test_position_limit_over_after_decommission(seeded: Runner) -> None:
     add_second_site(seeded)
-    ok(seeded, "asset add PV-02 --site SITE-02 --kind solar_array" " --name Array2 --rated-kw 10")
+    ok(seeded, "asset add PV-02 --site SITE-02 --kind solar_array --name Array2 --rated-kw 10")
     ok(seeded, "asset status PV-02 installed")
     ok(seeded, "asset status PV-02 operating")
     status, _, _ = add_trade(seeded, "TR-SMALL", volume="40", site="SITE-02")
@@ -438,7 +438,7 @@ def test_imbalance_charges(seeded: Runner) -> None:
     for hour, cumulative in ((0, "0"), (1, "500"), (2, "1000"), (3, "1500")):
         ok(
             seeded,
-            f"reading add M-GEN-01 --at {DAY}T{hour:02d}:00:00Z" f" --cumulative-kwh {cumulative}",
+            f"reading add M-GEN-01 --at {DAY}T{hour:02d}:00:00Z --cumulative-kwh {cumulative}",
         )
     derived = report_payload(seeded, "imbalance", base)
     assert derived["forecast_wh"] == 2_000_000

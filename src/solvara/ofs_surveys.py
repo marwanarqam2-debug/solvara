@@ -224,7 +224,7 @@ def add_survey(
             )
         if foundation["kind"] == "gravity" and exposed_milli_m != 0:
             raise errors.ValidationError(
-                "a gravity base has no pile to expose;" " exposed_milli_m must be 0",
+                "a gravity base has no pile to expose; exposed_milli_m must be 0",
                 code="ofs_survey_gravity_exposed",
             )
         clash = store.fetch_one(
@@ -289,7 +289,7 @@ def set_survey_status(
             )
             if day < str(row["surveyed_on"]):
                 raise errors.ValidationError(
-                    f"verified_on {day} precedes surveyed_on" f" {row['surveyed_on']}",
+                    f"verified_on {day} precedes surveyed_on {row['surveyed_on']}",
                     code="ofs_survey_verified_before_surveyed",
                 )
             extra = {"verified_by": actor, "verified_on": day}

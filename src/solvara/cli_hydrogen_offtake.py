@@ -62,7 +62,7 @@ _KG = _F("--quantity-kg", kw="quantity_kg_milli", conv=milli("quantity_kg"), **R
 
 
 _history_lines = _cf.report_lines(
-    "{month_count} months, {shortfall_months} short, liability {shortfall_liability_usd} " "USD",
+    "{month_count} months, {shortfall_months} short, liability {shortfall_liability_usd} USD",
     (
         "months",
         [
@@ -78,7 +78,7 @@ _history_lines = _cf.report_lines(
 
 
 _delivery_ledger_lines = _cf.report_lines(
-    "{count} deliveries; delivered {delivered_kg_milli} milli-kg, invoiced {invoiced_usd} " "USD",
+    "{count} deliveries; delivered {delivered_kg_milli} milli-kg, invoiced {invoiced_usd} USD",
     (
         "entries",
         [

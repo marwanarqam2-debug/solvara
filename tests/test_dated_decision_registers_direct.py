@@ -157,7 +157,7 @@ def test_decision_declaration_fields(
     assert decision.on_column == "verified_on"
     assert decision.date_label == "verified_on"
     assert decision.message == (
-        f"{label} {{code}} was recorded by {{actor}};" " a second person must verify it"
+        f"{label} {{code}} was recorded by {{actor}}; a second person must verify it"
     )
     assert statuses == ("recorded", "verified", "void")
     assert decision.transitions == {
@@ -274,7 +274,7 @@ def test_recorder_cannot_verify_their_own_record(
         with pytest.raises(ConflictError) as exc:
             run(store, "ops.lead", "X-01", "verified", "2027-01-11")
         assert str(exc.value) == (
-            f"{label} X-01 was recorded by ops.lead;" " a second person must verify it"
+            f"{label} X-01 was recorded by ops.lead; a second person must verify it"
         )
         row = store.fetch_one(f"SELECT * FROM {table} WHERE code = 'X-01'")  # noqa: S608
         assert row is not None and row["status"] == "recorded"

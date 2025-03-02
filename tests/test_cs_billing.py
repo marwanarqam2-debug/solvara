@@ -88,7 +88,7 @@ def test_credit_application_partial_and_full(seeded: Runner) -> None:
     _settled_period(seeded)
     # Over-application is refused, never clamped.
     assert (
-        err_status(seeded, "cscredit apply PD-01 SS-01 --amount-usd 89.68" " --on 2026-02-10")[1]
+        err_status(seeded, "cscredit apply PD-01 SS-01 --amount-usd 89.68 --on 2026-02-10")[1]
         == "credit_overapplied"
     )
     partial = ok(seeded, "cscredit apply PD-01 SS-01 --amount-usd 40 --on 2026-02-10")[
@@ -220,6 +220,6 @@ def test_negative_net_and_ledger_report(seeded: Runner) -> None:
     # Settled negative credit still cannot be applied.
     ok(seeded, "csperiod status PD-01 settled --on 2026-02-03", actor="finance.lead")
     assert (
-        err_status(seeded, "cscredit apply PD-01 SS-01 --amount-usd 1" " --on 2026-02-10")[1]
+        err_status(seeded, "cscredit apply PD-01 SS-01 --amount-usd 1 --on 2026-02-10")[1]
         == "credit_overapplied"
     )

@@ -259,8 +259,7 @@ def _set_zone_status_guard(store: Store, code: str, target: str) -> Callable[[Ro
             )
             if open_event is None:
                 raise ConflictError(
-                    f"island zone {code} has no open islanding event;"
-                    " start one to island the zone",
+                    f"island zone {code} has no open islanding event; start one to island the zone",
                     code="zone_without_event",
                 )
         if target == "retired":

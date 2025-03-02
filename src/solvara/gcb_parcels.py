@@ -156,7 +156,7 @@ def require_approved_parcel(store: Store, code: str) -> Row:
     row = parcel_row(store, code)
     if row["status"] != "approved":
         raise errors.ConflictError(
-            f"fuel parcel {code} is {row['status']};" " a vessel call needs an approved parcel",
+            f"fuel parcel {code} is {row['status']}; a vessel call needs an approved parcel",
             code="gcb_parcel_not_approved",
         )
     return row
@@ -287,12 +287,12 @@ def set_parcel_status(
             remaining = int(row["quantity_kg_milli"]) - drawn_kg_milli(store, row["id"])
             if remaining > 0:
                 raise errors.ConflictError(
-                    f"fuel parcel {code} still holds {remaining} milli-kg;" " it is not consumed",
+                    f"fuel parcel {code} still holds {remaining} milli-kg; it is not consumed",
                     code="gcb_parcel_not_consumed",
                 )
         if target == "rejected" and drawn_kg_milli(store, row["id"]) > 0:
             raise errors.ConflictError(
-                f"fuel parcel {code} has already bunkered a vessel;" " it may not be rejected",
+                f"fuel parcel {code} has already bunkered a vessel; it may not be rejected",
                 code="gcb_parcel_already_drawn",
             )
         entity.apply_status_change(

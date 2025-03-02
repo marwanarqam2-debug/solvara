@@ -70,7 +70,7 @@ LATEST_81_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'retired') = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX hxt_terminals_idx" " ON hxt_terminals(site_id, status, product)",
+            "CREATE INDEX hxt_terminals_idx ON hxt_terminals(site_id, status, product)",
             """
             CREATE TABLE hxt_tanks (
                 id INTEGER PRIMARY KEY,
@@ -103,7 +103,7 @@ LATEST_81_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR commissioned_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX hxt_tanks_idx" " ON hxt_tanks(terminal_id, status, kind)",
+            "CREATE INDEX hxt_tanks_idx ON hxt_tanks(terminal_id, status, kind)",
             """
             CREATE TABLE hxt_loadings (
                 id INTEGER PRIMARY KEY,
@@ -136,7 +136,7 @@ LATEST_81_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX hxt_loadings_idx" " ON hxt_loadings(terminal_id, status, loaded_on)",
+            "CREATE INDEX hxt_loadings_idx ON hxt_loadings(terminal_id, status, loaded_on)",
             "CREATE UNIQUE INDEX hxt_loadings_live_idx"
             " ON hxt_loadings(terminal_id, vessel_ref, loaded_on)"
             " WHERE status <> 'void'",
@@ -173,8 +173,8 @@ LATEST_81_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX hxt_checks_idx" " ON hxt_checks(terminal_id, status, kind, checked_on)",
-            "CREATE INDEX hxt_checks_tank_idx" " ON hxt_checks(tank_id, status)",
+            "CREATE INDEX hxt_checks_idx ON hxt_checks(terminal_id, status, kind, checked_on)",
+            "CREATE INDEX hxt_checks_tank_idx ON hxt_checks(tank_id, status)",
             "CREATE UNIQUE INDEX hxt_checks_live_idx"
             " ON hxt_checks(terminal_id, kind, checked_on)"
             " WHERE status <> 'void' AND tank_id IS NULL",

@@ -211,8 +211,7 @@ def set_exceedance(
             )
         if row["status"] != "validated":
             raise errors.ConflictError(
-                f"noise reading {code} is {row['status']}; validate it before"
-                " exceedance actions",
+                f"noise reading {code} is {row['status']}; validate it before exceedance actions",
                 code="reading_not_validated",
             )
         if day < str(row["measured_at"])[:10]:

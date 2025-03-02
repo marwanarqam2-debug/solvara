@@ -57,7 +57,7 @@ def plant_report(
     )
     exchangers = _by_plant(
         store.fetch_all(
-            "SELECT * FROM dcw_exchangers WHERE status = 'approved'" " ORDER BY installed_on, code"
+            "SELECT * FROM dcw_exchangers WHERE status = 'approved' ORDER BY installed_on, code"
         )
     )
     runs = _by_plant(
@@ -65,7 +65,7 @@ def plant_report(
     )
     checks = _by_plant(
         store.fetch_all(
-            "SELECT * FROM dcw_water_checks WHERE status <> 'void'" " ORDER BY checked_on, code"
+            "SELECT * FROM dcw_water_checks WHERE status <> 'void' ORDER BY checked_on, code"
         )
     )
     presented: list[Payload] = []

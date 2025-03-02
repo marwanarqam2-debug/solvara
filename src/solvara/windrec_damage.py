@@ -257,8 +257,7 @@ def set_damage_status(
             )
             if done is None:
                 raise errors.ConflictError(
-                    f"blade damage {code} has no completed repair job;"
-                    " it cannot close unrepaired",
+                    f"blade damage {code} has no completed repair job; it cannot close unrepaired",
                     code="damage_no_completed_job",
                 )
             extra = {"closed_by": actor, "closed_on": day}

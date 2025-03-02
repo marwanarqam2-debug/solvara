@@ -47,7 +47,7 @@ def test_weather_buckets_on_final_day(seeded: Runner) -> None:
     daily = report_payload(
         seeded,
         "weather",
-        "weather daily --station WS-01" " --from 9999-12-31T00:00:00Z --to 9999-12-31T23:59:59Z",
+        "weather daily --station WS-01 --from 9999-12-31T00:00:00Z --to 9999-12-31T23:59:59Z",
         expect=1,  # no observations: partial
     )
     assert [bucket["period"] for bucket in daily["buckets"]] == ["9999-12-31"]
@@ -55,7 +55,7 @@ def test_weather_buckets_on_final_day(seeded: Runner) -> None:
     monthly = report_payload(
         seeded,
         "weather",
-        "weather monthly --station WS-01" " --from 9999-12-01T00:00:00Z --to 9999-12-31T23:59:59Z",
+        "weather monthly --station WS-01 --from 9999-12-01T00:00:00Z --to 9999-12-31T23:59:59Z",
         expect=1,
     )
     assert [bucket["period"] for bucket in monthly["buckets"]] == ["9999-12"]

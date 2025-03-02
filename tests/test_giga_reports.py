@@ -190,7 +190,7 @@ def test_grade_site_mismatch(seeded: Runner) -> None:
     hall(seeded)
     ok(
         seeded,
-        "site add SITE-02 --name OtherHall --kind storage" " --grid-limit-kw 500",
+        "site add SITE-02 --name OtherHall --kind storage --grid-limit-kw 500",
     )
     active_rack(seeded, "RK-02", site="SITE-02")
     mismatch = GRADE.format(**_grade_fields("GR-X", rack="RK-02"))
@@ -334,7 +334,7 @@ def test_safety_check_rack_link(seeded: Runner) -> None:
     assert rack["safety_checks"] == 1
     ok(
         seeded,
-        "site add SITE-02 --name OtherHall --kind storage" " --grid-limit-kw 500",
+        "site add SITE-02 --name OtherHall --kind storage --grid-limit-kw 500",
     )
     active_rack(seeded, "RK-02", site="SITE-02")
     mismatch = CHECK.format(**_check_fields("SC-X", kind="vent_gas")) + " --rack RK-02"

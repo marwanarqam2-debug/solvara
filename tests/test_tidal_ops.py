@@ -161,8 +161,7 @@ def test_inspection_kind_and_cable_rules(seeded: Runner) -> None:
     )
     done = ok(
         seeded,
-        base + " --result pass --marine-growth-percent 10 --exposure-m 0"
-        " --next-due-on 2026-09-10",
+        base + " --result pass --marine-growth-percent 10 --exposure-m 0 --next-due-on 2026-09-10",
         actor="qa.lead",
     )["subsea_inspection"]
     assert done["growth_exceeds_trigger"] is False
@@ -187,7 +186,7 @@ def test_cleaning_rules(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "marineclean status CL-02 completed --on 2026-04-01" " --growth-before-percent 10",
+            "marineclean status CL-02 completed --on 2026-04-01 --growth-before-percent 10",
             actor="diver.lead",
         )
         == "actuals_required"

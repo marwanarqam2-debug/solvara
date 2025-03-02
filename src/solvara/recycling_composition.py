@@ -107,11 +107,11 @@ def add_composition(
         batch = batch_row(store, batch_code)
         if batch["status"] in ("closed", "cancelled", "processed"):
             raise errors.ConflictError(
-                f"eol batch {batch_code} is {batch['status']};" " its composition is frozen",
+                f"eol batch {batch_code} is {batch['status']}; its composition is frozen",
                 code="batch_frozen",
             )
         existing = store.fetch_one(
-            "SELECT code FROM batch_compositions" " WHERE batch_id = ? AND material = ?",
+            "SELECT code FROM batch_compositions WHERE batch_id = ? AND material = ?",
             (batch["id"], material),
         )
         if existing is not None:

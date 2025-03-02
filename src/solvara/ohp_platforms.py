@@ -153,8 +153,7 @@ def add_platform(
     deck_cap = MAX_DECK_POWER_MW_MILLI[platform_kind]
     if deck_power_mw_milli > deck_cap:
         raise errors.ValidationError(
-            f"deck_power_mw_milli {deck_power_mw_milli} exceeds the"
-            f" {platform_kind} cap {deck_cap}",
+            f"deck_power_mw_milli {deck_power_mw_milli} exceeds the {platform_kind} cap {deck_cap}",
             code="ohp_deck_power_above_kind",
         )
     pressure_cap = MAX_EXPORT_PRESSURE_BAR_MILLI[platform_kind]
@@ -176,7 +175,7 @@ def add_platform(
     floor = MIN_EFFICIENCY_FLOOR_BP[power_source]
     if min_efficiency_bp < floor:
         raise errors.ValidationError(
-            f"min_efficiency_bp {min_efficiency_bp} is below the" f" {power_source} floor {floor}",
+            f"min_efficiency_bp {min_efficiency_bp} is below the {power_source} floor {floor}",
             code="ohp_efficiency_floor_too_low",
         )
     if min_efficiency_bp > MAX_EFFICIENCY_PROMISE_BP:

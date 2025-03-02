@@ -152,7 +152,7 @@ def add_allocation(
                 code="v2gagg_member_wrong_pool",
             )
         pool = store.fetch_one(
-            "SELECT degradation_micro_cents_per_kwh FROM v2gagg_pools" " WHERE id = ?",
+            "SELECT degradation_micro_cents_per_kwh FROM v2gagg_pools WHERE id = ?",
             (settlement["pool_id"],),
         )
         rate = int(pool["degradation_micro_cents_per_kwh"]) if pool else 0
@@ -167,7 +167,7 @@ def add_allocation(
                 code="v2gagg_degradation_exceeds_share",
             )
         existing = store.fetch_one(
-            "SELECT code FROM v2gagg_allocations" " WHERE settlement_id = ? AND member_id = ?",
+            "SELECT code FROM v2gagg_allocations WHERE settlement_id = ? AND member_id = ?",
             (settlement["id"], member["id"]),
         )
         if existing is not None:
@@ -222,7 +222,7 @@ def add_allocation(
             },
             audit_action="v2gaggalloc.add",
             entity="v2gagg_allocation",
-            detail=f"{member_code} net {gross_share_cents - degradation}c" f" of {settlement_code}",
+            detail=f"{member_code} net {gross_share_cents - degradation}c of {settlement_code}",
             present_row=lambda s, c: get_allocation(s, c),
         )
 
@@ -236,7 +236,7 @@ _ALLOCATION_DECISION = entity.DatedDecision(
     decisive="approved",
     entity="v2gagg_allocation",
     label="member allocation",
-    message="member allocation {code} was recorded by {actor};" " a second person must approve it",
+    message="member allocation {code} was recorded by {actor}; a second person must approve it",
     on_column="confirmed_on",
     table="v2gagg_allocations",
     transitions=ALLOCATION_TRANSITIONS,

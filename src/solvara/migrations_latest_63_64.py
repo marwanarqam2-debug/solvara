@@ -69,7 +69,7 @@ LATEST_63_64_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (annual_volume_wh <= capacity_w * 8760)
             )
             """,
-            "CREATE INDEX cpp_contracts_idx" " ON cpp_contracts(buyer_id, status, starts_on)",
+            "CREATE INDEX cpp_contracts_idx ON cpp_contracts(buyer_id, status, starts_on)",
             """
             CREATE TABLE cpp_hours (
                 id INTEGER PRIMARY KEY,
@@ -91,7 +91,7 @@ LATEST_63_64_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 UNIQUE (contract_id, hour_start)
             )
             """,
-            "CREATE INDEX cpp_hours_idx" " ON cpp_hours(contract_id, status, hour_start)",
+            "CREATE INDEX cpp_hours_idx ON cpp_hours(contract_id, status, hour_start)",
             """
             CREATE TABLE cpp_evidence (
                 id INTEGER PRIMARY KEY,
@@ -115,7 +115,7 @@ LATEST_63_64_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (verified_on IS NULL OR verified_on >= project_cod_on)
             )
             """,
-            "CREATE INDEX cpp_evidence_idx" " ON cpp_evidence(contract_id, status, kind)",
+            "CREATE INDEX cpp_evidence_idx ON cpp_evidence(contract_id, status, kind)",
             """
             CREATE TABLE cpp_recs (
                 id INTEGER PRIMARY KEY,
@@ -141,7 +141,7 @@ LATEST_63_64_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (retired_on IS NULL OR retired_on >= issued_on)
             )
             """,
-            "CREATE INDEX cpp_recs_idx" " ON cpp_recs(registry, status, serial_start)",
+            "CREATE INDEX cpp_recs_idx ON cpp_recs(registry, status, serial_start)",
             """
             CREATE TABLE cpp_settlements (
                 id INTEGER PRIMARY KEY,
@@ -218,7 +218,7 @@ LATEST_63_64_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX hyb_components_idx" " ON hyb_components(plant_id, technology, status)",
+            "CREATE INDEX hyb_components_idx ON hyb_components(plant_id, technology, status)",
             """
             CREATE TABLE hyb_forecasts (
                 id INTEGER PRIMARY KEY,
@@ -245,7 +245,7 @@ LATEST_63_64_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'verified') = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX hyb_forecasts_idx" " ON hyb_forecasts(plant_id, status, period_start)",
+            "CREATE INDEX hyb_forecasts_idx ON hyb_forecasts(plant_id, status, period_start)",
             """
             CREATE TABLE hyb_curtailments (
                 id INTEGER PRIMARY KEY,
@@ -275,7 +275,7 @@ LATEST_63_64_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'verified') = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX hyb_curtailments_idx" " ON hyb_curtailments(plant_id, status, starts_at)",
+            "CREATE INDEX hyb_curtailments_idx ON hyb_curtailments(plant_id, status, starts_at)",
             """
             CREATE TABLE hyb_intervals (
                 id INTEGER PRIMARY KEY,
@@ -300,7 +300,7 @@ LATEST_63_64_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'verified') = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX hyb_intervals_idx" " ON hyb_intervals(plant_id, status, interval_start)",
+            "CREATE INDEX hyb_intervals_idx ON hyb_intervals(plant_id, status, interval_start)",
         ),
     ),
 )

@@ -45,8 +45,7 @@ RECENT_43_B_STATEMENTS: tuple[str, ...] = (
             """,
     "CREATE INDEX thermal_dispatches_storage_idx"
     " ON thermal_dispatches(storage_id, status, starts_at)",
-    "CREATE INDEX thermal_dispatches_plant_idx"
-    " ON thermal_dispatches(plant_id, status, starts_at)",
+    "CREATE INDEX thermal_dispatches_plant_idx ON thermal_dispatches(plant_id, status, starts_at)",
     """
             CREATE TABLE mirror_washes (
                 id INTEGER PRIMARY KEY,
@@ -105,7 +104,7 @@ RECENT_43_B_STATEMENTS: tuple[str, ...] = (
                     OR completed_on >= starts_on)
             )
             """,
-    "CREATE INDEX mirror_washes_field_idx" " ON mirror_washes(field_id, status, starts_on)",
+    "CREATE INDEX mirror_washes_field_idx ON mirror_washes(field_id, status, starts_on)",
     """
             CREATE TABLE reflectivity_readings (
                 id INTEGER PRIMARY KEY,
@@ -163,6 +162,5 @@ RECENT_43_B_STATEMENTS: tuple[str, ...] = (
                     OR confirmed_on >= period_on)
             )
             """,
-    "CREATE INDEX csp_output_records_plant_idx"
-    " ON csp_output_records(plant_id, status, period_on)",
+    "CREATE INDEX csp_output_records_plant_idx ON csp_output_records(plant_id, status, period_on)",
 )

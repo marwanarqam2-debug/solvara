@@ -173,7 +173,7 @@ def test_transport_route_and_shipment_loss(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "ccusshipment status SH-01 delivered --on 2026-01-14" " --delivered-tonnes 810",
+            "ccusshipment status SH-01 delivered --on 2026-01-14 --delivered-tonnes 810",
         )
         == "delivered_exceeds_shipped"
     )

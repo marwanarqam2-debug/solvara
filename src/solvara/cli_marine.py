@@ -78,8 +78,7 @@ def _charter_group(sub: SubParsers) -> None:
             ),
             _cf.status_leaf(
                 "status",
-                "draft/active (second person)/suspended/completed"
-                "/settled (third hand)/terminated",
+                "draft/active (second person)/suspended/completed/settled (third hand)/terminated",
                 "marine_charter",
                 marine_charters.set_charter_status,
                 marine_charters.CHARTER_STATUSES,

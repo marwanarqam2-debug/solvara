@@ -51,7 +51,7 @@ _FINAL_22_25_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 UNIQUE (supplier_id, part_id)
             )
             """,
-            "CREATE INDEX supplier_parts_part_idx" " ON supplier_parts(part_id, unit_price_cents)",
+            "CREATE INDEX supplier_parts_part_idx ON supplier_parts(part_id, unit_price_cents)",
             """
             CREATE TABLE purchase_orders (
                 id INTEGER PRIMARY KEY,
@@ -73,8 +73,7 @@ _FINAL_22_25_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             """,
             "CREATE INDEX purchase_orders_supplier_idx"
             " ON purchase_orders(supplier_id, status, ordered_on)",
-            "CREATE INDEX purchase_orders_site_idx"
-            " ON purchase_orders(site_id, status, ordered_on)",
+            "CREATE INDEX purchase_orders_site_idx ON purchase_orders(site_id, status, ordered_on)",
             """
             CREATE TABLE purchase_lines (
                 id INTEGER PRIMARY KEY,
@@ -107,7 +106,7 @@ _FINAL_22_25_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX goods_receipts_po_idx" " ON goods_receipts(po_id, status, received_on)",
+            "CREATE INDEX goods_receipts_po_idx ON goods_receipts(po_id, status, received_on)",
             """
             CREATE TABLE receipt_lines (
                 id INTEGER PRIMARY KEY,
@@ -146,7 +145,7 @@ _FINAL_22_25_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             )
             """,
             "CREATE INDEX documents_family_idx ON documents(code, revision)",
-            "CREATE INDEX documents_status_idx" " ON documents(status, kind, review_due_on)",
+            "CREATE INDEX documents_status_idx ON documents(status, kind, review_due_on)",
             "CREATE INDEX documents_asset_idx ON documents(asset_id, kind, status)",
             "CREATE INDEX documents_site_idx ON documents(site_id, kind, status)",
         ),
@@ -177,7 +176,7 @@ _FINAL_22_25_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX training_courses_kind_idx" " ON training_courses(kind, status, level)",
+            "CREATE INDEX training_courses_kind_idx ON training_courses(kind, status, level)",
             """
             CREATE TABLE competency_requirements (
                 id INTEGER PRIMARY KEY,
@@ -198,9 +197,8 @@ _FINAL_22_25_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX competency_req_role_idx"
-            " ON competency_requirements(role, status, kind)",
-            "CREATE INDEX competency_req_site_idx" " ON competency_requirements(site_id, status)",
+            "CREATE INDEX competency_req_role_idx ON competency_requirements(role, status, kind)",
+            "CREATE INDEX competency_req_site_idx ON competency_requirements(site_id, status)",
             """
             CREATE TABLE training_records (
                 id INTEGER PRIMARY KEY,
@@ -225,7 +223,7 @@ _FINAL_22_25_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             " ON training_records(crew_id, result, expires_on)",
             "CREATE INDEX training_records_course_idx"
             " ON training_records(course_id, result, completed_on)",
-            "CREATE INDEX training_records_expiry_idx" " ON training_records(expires_on, result)",
+            "CREATE INDEX training_records_expiry_idx ON training_records(expires_on, result)",
             """
             CREATE TABLE report_packs (
                 id INTEGER PRIMARY KEY,
@@ -246,7 +244,7 @@ _FINAL_22_25_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (period_end > period_start)
             )
             """,
-            "CREATE INDEX report_packs_status_idx" " ON report_packs(status, period_start)",
+            "CREATE INDEX report_packs_status_idx ON report_packs(status, period_start)",
             """
             CREATE TABLE pack_lines (
                 id INTEGER PRIMARY KEY,

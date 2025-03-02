@@ -54,7 +54,7 @@ def require_temps(supply_tenths_c: int, return_tenths_c: int, min_delta_tenths: 
             )
     if supply_tenths_c < return_tenths_c + min_delta_tenths:
         raise errors.ValidationError(
-            f"supply temperature must exceed return by at least" f" {min_delta_tenths / 10:g} C",
+            f"supply temperature must exceed return by at least {min_delta_tenths / 10:g} C",
             code="supply_not_above_return",
         )
 

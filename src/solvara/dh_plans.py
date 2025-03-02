@@ -143,8 +143,7 @@ def add_plan(
                 code="temp_outside_design",
             )
         duplicate = store.fetch_one(
-            "SELECT code FROM dh_seasonal_plans WHERE network_id = ? AND season = ?"
-            " AND year = ?",
+            "SELECT code FROM dh_seasonal_plans WHERE network_id = ? AND season = ? AND year = ?",
             (network["id"], season, year),
         )
         if duplicate is not None:
@@ -194,7 +193,7 @@ def set_plan_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"seasonal plan {code} was drafted by {actor};" " a second person must approve it",
+                f"seasonal plan {code} was drafted by {actor}; a second person must approve it",
             )
             servable = int(row["network_capacity_w"]) + _active_discharge_w(
                 store, int(row["network_id"])

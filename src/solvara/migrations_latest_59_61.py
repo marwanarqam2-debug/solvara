@@ -104,7 +104,7 @@ _LATEST_59_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (min_supply_tenths_c <= design_supply_tenths_c)
             )
             """,
-            "CREATE INDEX gh_loads_idx" " ON gh_loads(exchanger_id, status, cascade_order)",
+            "CREATE INDEX gh_loads_idx ON gh_loads(exchanger_id, status, cascade_order)",
             "CREATE UNIQUE INDEX gh_loads_order_idx"
             " ON gh_loads(exchanger_id, cascade_order)"
             " WHERE status != 'retired'",
@@ -127,8 +127,8 @@ _LATEST_59_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (upstream_load_id != downstream_load_id)
             )
             """,
-            "CREATE INDEX gh_cascade_up_idx" " ON gh_cascade_links(upstream_load_id, status)",
-            "CREATE INDEX gh_cascade_down_idx" " ON gh_cascade_links(downstream_load_id, status)",
+            "CREATE INDEX gh_cascade_up_idx ON gh_cascade_links(upstream_load_id, status)",
+            "CREATE INDEX gh_cascade_down_idx ON gh_cascade_links(downstream_load_id, status)",
             """
             CREATE TABLE gh_contracts (
                 id INTEGER PRIMARY KEY,
@@ -152,7 +152,7 @@ _LATEST_59_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (ends_on > starts_on)
             )
             """,
-            "CREATE INDEX gh_contracts_idx" " ON gh_contracts(load_id, status, starts_on)",
+            "CREATE INDEX gh_contracts_idx ON gh_contracts(load_id, status, starts_on)",
             """
             CREATE TABLE gh_deliveries (
                 id INTEGER PRIMARY KEY,
@@ -180,8 +180,8 @@ _LATEST_59_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (confirmed_on IS NULL OR confirmed_on >= period_on)
             )
             """,
-            "CREATE INDEX gh_deliveries_idx" " ON gh_deliveries(contract_id, status, period_on)",
-            "CREATE UNIQUE INDEX gh_deliveries_day_idx" " ON gh_deliveries(contract_id, period_on)",
+            "CREATE INDEX gh_deliveries_idx ON gh_deliveries(contract_id, status, period_on)",
+            "CREATE UNIQUE INDEX gh_deliveries_day_idx ON gh_deliveries(contract_id, period_on)",
             """
             CREATE TABLE gh_reinjections (
                 id INTEGER PRIMARY KEY,
@@ -208,7 +208,7 @@ _LATEST_59_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (verified_on IS NULL OR verified_on >= recorded_on)
             )
             """,
-            "CREATE INDEX gh_reinjections_idx" " ON gh_reinjections(well_id, status, recorded_on)",
+            "CREATE INDEX gh_reinjections_idx ON gh_reinjections(well_id, status, recorded_on)",
             "CREATE UNIQUE INDEX gh_reinjections_day_idx"
             " ON gh_reinjections(well_id, recorded_on)"
             " WHERE status != 'void'",
@@ -243,7 +243,7 @@ _LATEST_59_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (verified_on IS NULL OR verified_on >= sampled_on)
             )
             """,
-            "CREATE INDEX gh_scaling_idx" " ON gh_scaling_samples(well_id, status, sampled_on)",
+            "CREATE INDEX gh_scaling_idx ON gh_scaling_samples(well_id, status, sampled_on)",
             "CREATE UNIQUE INDEX gh_scaling_day_idx"
             " ON gh_scaling_samples(well_id, sampled_on)"
             " WHERE status != 'void'",

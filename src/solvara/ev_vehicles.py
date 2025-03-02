@@ -217,7 +217,7 @@ def set_health_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"battery health {code} was recorded by {actor};" " a second person must verify it",
+                f"battery health {code} was recorded by {actor}; a second person must verify it",
             )
             if day < str(row["measured_on"]):
                 raise ValidationError(

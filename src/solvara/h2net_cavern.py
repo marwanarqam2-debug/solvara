@@ -245,7 +245,7 @@ def set_move_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"cavern move {code} was recorded by {actor};" " a second person must confirm it",
+                f"cavern move {code} was recorded by {actor}; a second person must confirm it",
             )
             if day < str(row["occurred_on"]):
                 raise errors.ValidationError(

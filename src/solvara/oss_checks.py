@@ -181,7 +181,7 @@ def add_check(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"{kind} check {clash['code']} already covers" f" {circuit_code} on {checked}",
+                f"{kind} check {clash['code']} already covers {circuit_code} on {checked}",
                 code="oss_check_duplicate_day",
             )
         return entity.create_row(
@@ -222,7 +222,7 @@ _VERIFIED_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="oss_check",
     label="thermal check",
-    message="thermal check {code} was recorded by {actor};" " a second person must verify it",
+    message="thermal check {code} was recorded by {actor}; a second person must verify it",
     on_column="verified_on",
     table="oss_checks",
     transitions=CHECK_TRANSITIONS,

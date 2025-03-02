@@ -109,7 +109,7 @@ LATEST_82_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR commissioned_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX fwm_lines_idx" " ON fwm_lines(unit_id, status, kind)",
+            "CREATE INDEX fwm_lines_idx ON fwm_lines(unit_id, status, kind)",
             """
             CREATE TABLE fwm_surveys (
                 id INTEGER PRIMARY KEY,
@@ -142,7 +142,7 @@ LATEST_82_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX fwm_surveys_idx" " ON fwm_surveys(unit_id, status, recorded_on)",
+            "CREATE INDEX fwm_surveys_idx ON fwm_surveys(unit_id, status, recorded_on)",
             "CREATE UNIQUE INDEX fwm_surveys_live_idx"
             " ON fwm_surveys(unit_id, recorded_on)"
             " WHERE status <> 'void'",
@@ -178,8 +178,8 @@ LATEST_82_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX fwm_checks_idx" " ON fwm_checks(unit_id, status, kind, checked_on)",
-            "CREATE INDEX fwm_checks_line_idx" " ON fwm_checks(line_id, status)",
+            "CREATE INDEX fwm_checks_idx ON fwm_checks(unit_id, status, kind, checked_on)",
+            "CREATE INDEX fwm_checks_line_idx ON fwm_checks(line_id, status)",
             "CREATE UNIQUE INDEX fwm_checks_live_idx"
             " ON fwm_checks(unit_id, kind, checked_on)"
             " WHERE status <> 'void' AND line_id IS NULL",

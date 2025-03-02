@@ -263,8 +263,7 @@ def add_generation(
         capacity_wh = int(module["electric_power_w"]) * 24
         if generated_wh > capacity_wh:
             raise errors.ValidationError(
-                f"generated {generated_wh} Wh exceeds one day at electric"
-                f" power {capacity_wh} Wh",
+                f"generated {generated_wh} Wh exceeds one day at electric power {capacity_wh} Wh",
                 code="generated_exceeds_capacity",
             )
         existing = store.fetch_one(
@@ -273,8 +272,7 @@ def add_generation(
         )
         if existing is not None:
             raise errors.ConflictError(
-                f"module {module_code} already has generation record"
-                f" {existing['code']} on {day}",
+                f"module {module_code} already has generation record {existing['code']} on {day}",
                 code="generation_record_exists",
             )
         return entity.create_row(

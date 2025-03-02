@@ -169,12 +169,12 @@ def add_mitigation(
                 )
             if reading["exceedance_status"] == "compliant":
                 raise errors.ConflictError(
-                    f"reading {reading_code} is compliant;" " there is no exceedance to mitigate",
+                    f"reading {reading_code} is compliant; there is no exceedance to mitigate",
                     code="no_exceedance",
                 )
             if reading["status"] == "invalidated":
                 raise errors.ConflictError(
-                    f"reading {reading_code} is invalidated;" " it takes no mitigation",
+                    f"reading {reading_code} is invalidated; it takes no mitigation",
                     code="reading_invalidated",
                 )
             reading_id = reading["id"]

@@ -153,7 +153,7 @@ def _boat_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
             )
             if planned is not None:
                 raise errors.ConflictError(
-                    f"maintenance boat {code} still has planned trip" f" {planned['code']}",
+                    f"maintenance boat {code} still has planned trip {planned['code']}",
                     code="boat_trips_planned",
                 )
 

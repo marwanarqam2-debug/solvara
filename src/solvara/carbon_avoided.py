@@ -37,7 +37,7 @@ KINDS = ("export", "generation")
 KIND_CHOICES = (*KINDS, "both")
 _WH_PER_MWH = 1_000_000
 
-_SITES_SQL = "SELECT code, kind, status FROM sites" " WHERE (? IS NULL OR code = ?) ORDER BY code"
+_SITES_SQL = "SELECT code, kind, status FROM sites WHERE (? IS NULL OR code = ?) ORDER BY code"
 _METERS_SQL = (
     "SELECT sites.code AS site_code, meters.code, meters.kind, meters.status"
     " FROM meters JOIN sites ON sites.id = meters.site_id"

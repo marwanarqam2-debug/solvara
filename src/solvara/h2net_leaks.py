@@ -172,7 +172,7 @@ def set_leak_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"hydrogen leak {code} was reported by {actor};" " a second person must close it",
+                f"hydrogen leak {code} was reported by {actor}; a second person must close it",
             )
             extra = {"closed_by": actor, "closed_on": day}
         entity.apply_status_change(

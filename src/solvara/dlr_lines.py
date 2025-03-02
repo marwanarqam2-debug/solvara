@@ -164,13 +164,12 @@ def set_line_status(store: Store, actor: str, code: str, status: str) -> Payload
             )
         if target == "retired":
             open_bookings = store.fetch_one(
-                "SELECT COUNT(*) AS n FROM dlr_bookings"
-                " WHERE line_id = ? AND status = 'confirmed'",
+                "SELECT COUNT(*) AS n FROM dlr_bookings WHERE line_id = ? AND status = 'confirmed'",
                 (row["id"],),
             )
             if open_bookings is not None and int(open_bookings["n"]):
                 raise errors.ConflictError(
-                    f"transmission line {code} still has confirmed" " capacity bookings",
+                    f"transmission line {code} still has confirmed capacity bookings",
                     code="dlr_line_bookings_open",
                 )
 

@@ -60,8 +60,7 @@ def add_turbine(
     extra = " --capacity-kwh 1000" if kind == "battery" else ""
     ok(
         run,
-        f"asset add {code} --site {site} --kind {kind} --name {code}"
-        f" --rated-kw {rated_kw}{extra}",
+        f"asset add {code} --site {site} --kind {kind} --name {code} --rated-kw {rated_kw}{extra}",
     )
     path = {
         "planned": [],
@@ -1075,7 +1074,7 @@ def test_multiple_stations_pool_wind(run: Runner) -> None:
     station = add_site(run)
     ok(
         run,
-        "weather station-add WS-01B --site WIND-01 --kind met_mast" " --interval-seconds 86400",
+        "weather station-add WS-01B --site WIND-01 --kind met_mast --interval-seconds 86400",
     )
     meter = add_turbine(run, "WIND-01", "WT-01")
     observe(run, station, 0, wind="6")
@@ -1094,7 +1093,7 @@ def test_one_silent_station_halves_completeness(run: Runner) -> None:
     station = add_site(run)
     ok(
         run,
-        "weather station-add WS-01B --site WIND-01 --kind met_mast" " --interval-seconds 86400",
+        "weather station-add WS-01B --site WIND-01 --kind met_mast --interval-seconds 86400",
     )
     meter = add_turbine(run, "WIND-01", "WT-01")
     observe(run, station, 0, wind="8")
@@ -1297,16 +1296,15 @@ def test_leap_day_and_month_boundary(run: Runner) -> None:
             "site_not_found",
         ),
         (
-            "turbine performance --from 2026-06-01 --to 2026-06-01" " --min-peer-ratio-percent 0",
+            "turbine performance --from 2026-06-01 --to 2026-06-01 --min-peer-ratio-percent 0",
             "bad_threshold",
         ),
         (
-            "turbine performance --from 2026-06-01 --to 2026-06-01"
-            " --min-peer-ratio-percent 100.01",
+            "turbine performance --from 2026-06-01 --to 2026-06-01 --min-peer-ratio-percent 100.01",
             "bad_threshold",
         ),
         (
-            "turbine performance --from 2026-06-01 --to 2026-06-01" " --min-peer-ratio-percent -5",
+            "turbine performance --from 2026-06-01 --to 2026-06-01 --min-peer-ratio-percent -5",
             "bad_threshold",
         ),
         (
@@ -1327,13 +1325,11 @@ def test_leap_day_and_month_boundary(run: Runner) -> None:
         ),
         ("turbine performance --from 2020-01-01 --to 2031-01-01", "period_too_long"),
         (
-            "turbine performance --from 2026-06-01 --to 2026-06-01"
-            " --min-peer-ratio-percent eighty",
+            "turbine performance --from 2026-06-01 --to 2026-06-01 --min-peer-ratio-percent eighty",
             "not_a_number",
         ),
         (
-            "turbine performance --from 2026-06-01 --to 2026-06-01"
-            " --min-peer-ratio-percent 80.123",
+            "turbine performance --from 2026-06-01 --to 2026-06-01 --min-peer-ratio-percent 80.123",
             "fractional_unit",
         ),
     ],
@@ -1480,7 +1476,7 @@ def test_mean_wind_rounding_is_half_up(run: Runner) -> None:
     station = add_site(run)
     ok(
         run,
-        "weather station-add WS-01B --site WIND-01 --kind met_mast" " --interval-seconds 86400",
+        "weather station-add WS-01B --site WIND-01 --kind met_mast --interval-seconds 86400",
     )
     meter = add_turbine(run, "WIND-01", "WT-01")
     observe(run, station, 0, wind="8.001")

@@ -456,7 +456,7 @@ def test_policy_closed_site_asset_and_claim_paths(seeded: Runner) -> None:
     assert error == "site_closed"  # type: ignore[index]
     ok(
         seeded,
-        "asset add PV-OLD --site SITE-01 --kind solar_array --name OldArray" " --rated-kw 10",
+        "asset add PV-OLD --site SITE-01 --kind solar_array --name OldArray --rated-kw 10",
     )
     ok(seeded, "asset status PV-OLD decommissioned")
     status, error = command_error(

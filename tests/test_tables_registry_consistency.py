@@ -33,8 +33,7 @@ def test_registry_covers_exactly_the_schema(tmp_path: Path) -> None:
         in_db = {
             str(row[0])
             for row in store.conn.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table'"
-                " AND name NOT LIKE 'sqlite_%'"
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
             )
         }
     assert set(tables.TABLE_ORDER) == in_db

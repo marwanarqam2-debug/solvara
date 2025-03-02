@@ -130,7 +130,7 @@ def add_drill(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"enclosure {enclosure_code} already has {kind} drill" f" {clash['code']} on {day}",
+                f"enclosure {enclosure_code} already has {kind} drill {clash['code']} on {day}",
                 code="drill_exists",
             )
         return entity.create_row(

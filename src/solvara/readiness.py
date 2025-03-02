@@ -167,7 +167,7 @@ def add_check(
                 )
             if charge_level_bp is None:
                 raise ValidationError(
-                    f"unit {unit_code} holds charge; the check must" " report charge_level",
+                    f"unit {unit_code} holds charge; the check must report charge_level",
                     code="charge_level_required",
                 )
             if runtime_minutes:
@@ -191,7 +191,7 @@ def add_check(
                 )
             if fuel_level_bp is None:
                 raise ValidationError(
-                    f"unit {unit_code} burns {fuel_kind}; the check must" " report fuel_level",
+                    f"unit {unit_code} burns {fuel_kind}; the check must report fuel_level",
                     code="fuel_level_required",
                 )
         else:
@@ -254,7 +254,7 @@ def set_check_status(
             verified = day or today_iso()
             if verified < str(row["checked_on"]):
                 raise ValidationError(
-                    f"verified_on {verified} precedes checked_on" f" {row['checked_on']}",
+                    f"verified_on {verified} precedes checked_on {row['checked_on']}",
                     code="verified_before_checked",
                 )
             unit = blackstart.unit_row(store, str(row["unit_code"]))

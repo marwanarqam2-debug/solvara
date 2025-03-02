@@ -144,7 +144,7 @@ def add_batch(
         lot = fuel.require_active_lot(store, fuel_lot_code)
         if int(lot["line_id"]) != int(line["id"]):
             raise errors.ValidationError(
-                f"fuel lot {fuel_lot_code} belongs to line {lot['line_code']}," f" not {line_code}",
+                f"fuel lot {fuel_lot_code} belongs to line {lot['line_code']}, not {line_code}",
                 code="gck_batch_lot_line_mismatch",
             )
         if produced < str(line["commissioned_on"]):

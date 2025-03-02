@@ -212,7 +212,7 @@ def set_shipment_status(
             require_non_negative(delivered_grams, "delivered")
             if delivered_grams > int(row["quantity_grams"]):
                 raise errors.ValidationError(
-                    f"delivered {delivered_grams} g exceeds shipped" f" {row['quantity_grams']} g",
+                    f"delivered {delivered_grams} g exceeds shipped {row['quantity_grams']} g",
                     code="delivered_exceeds_shipped",
                 )
             extra["delivered_grams"] = delivered_grams

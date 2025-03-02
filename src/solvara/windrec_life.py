@@ -171,7 +171,7 @@ def add_assessment(
         )
     if extension_tenths_years > remaining_tenths_years:
         raise errors.ValidationError(
-            "extension years exceed the remaining life assessed;" " refused, not clamped",
+            "extension years exceed the remaining life assessed; refused, not clamped",
             code="extension_past_remaining",
         )
     if recommendation == "extend" and remaining_tenths_years == 0:

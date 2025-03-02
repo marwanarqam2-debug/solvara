@@ -98,8 +98,7 @@ def require_active_chamber(store: Store, code: str) -> Row:
     row = require_open_chamber(store, code)
     if row["status"] != "active":
         raise errors.ConflictError(
-            f"curing chamber {code} is {row['status']};"
-            " a concrete batch needs an active chamber",
+            f"curing chamber {code} is {row['status']}; a concrete batch needs an active chamber",
             code="ccon_chamber_not_active",
         )
     return row

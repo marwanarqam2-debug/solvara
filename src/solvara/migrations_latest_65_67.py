@@ -45,7 +45,7 @@ _LATEST_65_67_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (energy_wh * 3600 <= response_w * duration_s + 3600)
             )
             """,
-            "CREATE INDEX gf_events_idx" " ON gf_events(unit_id, status, occurred_on)",
+            "CREATE INDEX gf_events_idx ON gf_events(unit_id, status, occurred_on)",
             """
             CREATE TABLE gf_settlements (
                 id INTEGER PRIMARY KEY,
@@ -76,8 +76,7 @@ _LATEST_65_67_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (confirmed_on IS NULL OR confirmed_on >= period_start)
             )
             """,
-            "CREATE INDEX gf_settlements_idx"
-            " ON gf_settlements(contract_id, status, period_start)",
+            "CREATE INDEX gf_settlements_idx ON gf_settlements(contract_id, status, period_start)",
         ),
     ),
     (
@@ -149,7 +148,7 @@ _LATEST_65_67_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (from_node <> to_node)
             )
             """,
-            "CREATE INDEX dlr_lines_idx" " ON dlr_lines(site_id, status)",
+            "CREATE INDEX dlr_lines_idx ON dlr_lines(site_id, status)",
             """
             CREATE TABLE dlr_sensors (
                 id INTEGER PRIMARY KEY,
@@ -172,7 +171,7 @@ _LATEST_65_67_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (calibration_due_on > installed_on)
             )
             """,
-            "CREATE INDEX dlr_sensors_idx" " ON dlr_sensors(line_id, status, kind)",
+            "CREATE INDEX dlr_sensors_idx ON dlr_sensors(line_id, status, kind)",
             """
             CREATE TABLE dlr_assessments (
                 id INTEGER PRIMARY KEY,
@@ -208,7 +207,7 @@ _LATEST_65_67_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                        OR verified_on >= assessed_on)
             )
             """,
-            "CREATE INDEX dlr_assessments_idx" " ON dlr_assessments(line_id, status, assessed_on)",
+            "CREATE INDEX dlr_assessments_idx ON dlr_assessments(line_id, status, assessed_on)",
             """
             CREATE TABLE dlr_bookings (
                 id INTEGER PRIMARY KEY,
@@ -238,7 +237,7 @@ _LATEST_65_67_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                        OR confirmed_on >= starts_on)
             )
             """,
-            "CREATE INDEX dlr_bookings_idx" " ON dlr_bookings(line_id, status, starts_on)",
+            "CREATE INDEX dlr_bookings_idx ON dlr_bookings(line_id, status, starts_on)",
         ),
     ),
 )

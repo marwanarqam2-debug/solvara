@@ -17,7 +17,7 @@ def test_warranty_claim_lifecycle_and_cover(seeded: Runner) -> None:
     _warranty(seeded)
     ok(
         seeded,
-        "claim add CLM-01 --warranty WAR-01 --title CrackedPanel" " --claimed-usd 400",
+        "claim add CLM-01 --warranty WAR-01 --title CrackedPanel --claimed-usd 400",
     )
     ok(seeded, "claim submit CLM-01 --on 2026-06-01")
     assert err(seeded, "claim approve CLM-01") == "segregation_of_duties"
@@ -111,7 +111,7 @@ def test_environment_avoided_and_fleet(seeded: Runner) -> None:
     assert report["factor_code"] == "EF-EG26"
     fleet = ok(
         seeded,
-        "environment fleet --region EG" " --from 2026-01-01T00:00:00Z --to 2026-02-01T00:00:00Z",
+        "environment fleet --region EG --from 2026-01-01T00:00:00Z --to 2026-02-01T00:00:00Z",
     )["environment"]
     assert fleet["energy_wh"] == 2_400_000
     assert fleet["certificates"] == 2
@@ -205,7 +205,7 @@ def test_more_warranty_claim_errors(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "claim add CLM-02 --warranty WAR-01 --title Faulty" " --claimed-usd 5 --fault F-99",
+            "claim add CLM-02 --warranty WAR-01 --title Faulty --claimed-usd 5 --fault F-99",
         )
         == "not_found"
     )
@@ -222,7 +222,7 @@ def test_bulk_csv_parsing_edges(seeded: Runner, tmp_path: Path) -> None:
     january_metering(seeded)
     csv_path = tmp_path / "edge.csv"
     csv_path.write_text(
-        "meter,at,cumulative_kwh\n" "\n" "M-EXP-01,2026-02-28T00:00:00Z,5800\n",
+        "meter,at,cumulative_kwh\n\nM-EXP-01,2026-02-28T00:00:00Z,5800\n",
         encoding="utf-8",
     )
     status, payload, _ = seeded("bulk-import", "readings", str(csv_path))
@@ -238,14 +238,14 @@ def test_environment_and_bulk_limits(seeded: Runner, tmp_path: Path) -> None:
     assert (
         err(
             seeded,
-            "environment factor-add EF-NEG --region EG --kg-per-mwh=-5" " --valid-from 2026-01-01",
+            "environment factor-add EF-NEG --region EG --kg-per-mwh=-5 --valid-from 2026-01-01",
         )
         == "negative_value"
     )
     january_metering(seeded)
     ok(
         seeded,
-        "environment factor-add EF-EG --region EG --kg-per-mwh 450" " --valid-from 2025-01-01",
+        "environment factor-add EF-EG --region EG --kg-per-mwh 450 --valid-from 2025-01-01",
     )
     generation = ok(
         seeded,
@@ -271,7 +271,7 @@ def test_warranty_unlimited_cover_and_void_twice(seeded: Runner) -> None:
     )
     ok(
         seeded,
-        "claim add CLM-U --warranty WAR-U --title YieldShortfall" " --claimed-usd 99999",
+        "claim add CLM-U --warranty WAR-U --title YieldShortfall --claimed-usd 99999",
     )
     submitted = ok(seeded, "claim submit CLM-U --on 2026-06-01")["claim"]
     assert submitted["status"] == "submitted"

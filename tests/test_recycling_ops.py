@@ -126,7 +126,7 @@ def test_recovery_mass_balance_and_composition_caps(seeded: Runner) -> None:
     processing_batch(seeded)
     ok(
         seeded,
-        "composition add CMP-01 --batch EOL-01 --material glass" " --expected-mass-kg 1400",
+        "composition add CMP-01 --batch EOL-01 --material glass --expected-mass-kg 1400",
     )
     status, code = err_status(
         seeded,
@@ -210,8 +210,7 @@ def test_custody_chain_and_discrepancy_gate(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "custody add CUS-02 --batch EOL-01 --from-party A --to-party B"
-            " --dispatched-mass-kg 10",
+            "custody add CUS-02 --batch EOL-01 --from-party A --to-party B --dispatched-mass-kg 10",
         )
         == "custody_already_open"
     )
@@ -282,8 +281,7 @@ def test_custody_requires_assignment_and_mass_cap(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "custody add CUS-01 --batch EOL-01 --from-party A --to-party B"
-            " --dispatched-mass-kg 10",
+            "custody add CUS-01 --batch EOL-01 --from-party A --to-party B --dispatched-mass-kg 10",
         )
         == "contract_required"
     )
@@ -340,7 +338,7 @@ def test_certificate_snapshot_verify_revoke(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "recyclecert add CERT-01 --batch EOL-01 --issuer ReGlass" " --issued-on 2026-02-15",
+            "recyclecert add CERT-01 --batch EOL-01 --issuer ReGlass --issued-on 2026-02-15",
         )
         == "batch_not_processed"
     )
@@ -348,7 +346,7 @@ def test_certificate_snapshot_verify_revoke(seeded: Runner) -> None:
     ok(seeded, "eolbatch status EOL-01 processed")
     cert = ok(
         seeded,
-        "recyclecert add CERT-01 --batch EOL-01 --issuer ReGlass" " --issued-on 2026-02-15",
+        "recyclecert add CERT-01 --batch EOL-01 --issuer ReGlass --issued-on 2026-02-15",
     )["recycled_certificate"]
     assert cert["input_mass_grams"] == 2_000_000
     assert cert["recovered_mass_grams"] == 1_900_000
@@ -358,7 +356,7 @@ def test_certificate_snapshot_verify_revoke(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "recyclecert add CERT-02 --batch EOL-01 --issuer ReGlass" " --issued-on 2026-02-16",
+            "recyclecert add CERT-02 --batch EOL-01 --issuer ReGlass --issued-on 2026-02-16",
         )
         == "certificate_already_issued"
     )
@@ -381,7 +379,7 @@ def test_certificate_snapshot_verify_revoke(seeded: Runner) -> None:
     # Reissue after revocation is allowed.
     ok(
         seeded,
-        "recyclecert add CERT-02 --batch EOL-01 --issuer ReGlass" " --issued-on 2026-02-18",
+        "recyclecert add CERT-02 --batch EOL-01 --issuer ReGlass --issued-on 2026-02-18",
     )
 
 

@@ -165,9 +165,7 @@ _INSURANCE_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="bf_insurance_inspection",
     label="insurance inspection",
-    message=(
-        "insurance inspection {code} was recorded by {actor};" " a second person must verify it"
-    ),
+    message=("insurance inspection {code} was recorded by {actor}; a second person must verify it"),
     on_column="verified_on",
     table="bf_insurance_inspections",
     transitions=RECORD_TRANSITIONS,

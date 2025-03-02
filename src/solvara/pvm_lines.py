@@ -103,7 +103,7 @@ def _line_status_guard(store: Store, code: str, target: str) -> Callable[[Row], 
             )
             if open_batch is not None:
                 raise errors.ConflictError(
-                    f"production line {code} still has open batch" f" {open_batch['code']}",
+                    f"production line {code} still has open batch {open_batch['code']}",
                     code="line_batches_open",
                 )
 

@@ -23,8 +23,7 @@ MOB = (
 def add_turbine(run: Runner, code: str = "WT-01") -> None:
     ok(
         run,
-        f"asset add {code} --site SITE-01 --kind wind_turbine"
-        f" --name Turbine{code} --rated-kw 8000",
+        f"asset add {code} --site SITE-01 --kind wind_turbine --name Turbine{code} --rated-kw 8000",
     )
 
 
@@ -113,7 +112,7 @@ def test_lift_crane_wind_and_site_gates(seeded: Runner) -> None:
     ok(seeded, "site add SITE-02 --name FarField --kind wind --grid-limit-kw 500")
     ok(
         seeded,
-        "asset add WT-02 --site SITE-02 --kind wind_turbine" " --name TurbineWT02 --rated-kw 8000",
+        "asset add WT-02 --site SITE-02 --kind wind_turbine --name TurbineWT02 --rated-kw 8000",
     )
     wrong_site = storm.replace("25.001", "12").replace("WT-01", "WT-02")
     assert err(seeded, wrong_site) == "ofl_asset_site_mismatch"

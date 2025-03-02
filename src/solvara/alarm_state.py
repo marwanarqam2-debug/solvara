@@ -80,7 +80,7 @@ def record_event(
 ) -> None:
     """Append one ledger row; caller owns the transaction and audit."""
     store.execute(
-        "INSERT INTO alarm_events(alarm_id, at, actor, kind, detail)" " VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO alarm_events(alarm_id, at, actor, kind, detail) VALUES (?, ?, ?, ?, ?)",
         (alarm_id, format_instant(at), actor, kind, detail),
     )
 
@@ -124,8 +124,7 @@ def alarm_asset_id(store: Store, rule: Row, asset_code: str | None) -> int | Non
         )
     if rule["asset_id"] is not None and int(asset["id"]) != int(rule["asset_id"]):
         raise ValidationError(
-            f"alarm rule {rule['code']} is scoped to asset {rule['asset_code']},"
-            f" not {asset_code}",
+            f"alarm rule {rule['code']} is scoped to asset {rule['asset_code']}, not {asset_code}",
             code="asset_rule_mismatch",
         )
     return int(asset["id"])

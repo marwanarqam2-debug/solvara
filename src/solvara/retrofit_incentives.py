@@ -178,7 +178,7 @@ def set_incentive_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"incentive {code} was applied for by {actor};" " a second person must decide it",
+                f"incentive {code} was applied for by {actor}; a second person must decide it",
             )
             if day < str(row["applied_on"]):
                 raise errors.ValidationError(
@@ -195,8 +195,7 @@ def set_incentive_status(
             require_non_negative(approved_cents, "approved")
             if approved_cents > int(row["applied_cents"]):
                 raise errors.ValidationError(
-                    f"approved {approved_cents} cents exceeds applied"
-                    f" {row['applied_cents']} cents",
+                    f"approved {approved_cents} cents exceeds applied {row['applied_cents']} cents",
                     code="approved_exceeds_applied",
                 )
             extra["approved_cents"] = approved_cents
@@ -209,7 +208,7 @@ def set_incentive_status(
             require_non_negative(paid_cents, "paid")
             if paid_cents > int(row["approved_cents"]):
                 raise errors.ValidationError(
-                    f"paid {paid_cents} cents exceeds approved" f" {row['approved_cents']} cents",
+                    f"paid {paid_cents} cents exceeds approved {row['approved_cents']} cents",
                     code="paid_exceeds_approved",
                 )
             if day < str(row["decided_on"]):

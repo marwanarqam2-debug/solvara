@@ -123,7 +123,7 @@ def add_transfer(
             },
             audit_action="gotransfer.add",
             entity="go_transfer",
-            detail=(f"{quantity_mwh} MWh {from_holder} -> {to_holder}" f" from {issuance_code}"),
+            detail=(f"{quantity_mwh} MWh {from_holder} -> {to_holder} from {issuance_code}"),
             present_row=lambda s, c: get_transfer(s, c),
         )
 
@@ -202,7 +202,7 @@ _TRANSFER_DECISION = entity.DatedDecision(
     decisive="confirmed",
     entity="go_transfer",
     label="GO transfer",
-    message="GO transfer {code} was recorded by {actor};" " a second person must confirm it",
+    message="GO transfer {code} was recorded by {actor}; a second person must confirm it",
     on_column="confirmed_on",
     table="go_transfers",
     transitions=MOVEMENT_TRANSITIONS,
@@ -223,7 +223,7 @@ _CANCEL_DECISION = entity.DatedDecision(
     decisive="confirmed",
     entity="go_cancellation",
     label="GO cancellation",
-    message="GO cancellation {code} was recorded by {actor};" " a second person must confirm it",
+    message="GO cancellation {code} was recorded by {actor}; a second person must confirm it",
     on_column="confirmed_on",
     table="go_cancellations",
     transitions=MOVEMENT_TRANSITIONS,

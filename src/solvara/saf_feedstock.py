@@ -198,8 +198,7 @@ def add_lot(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"site {site_code} already has live feedstock lot {clash['code']}"
-                f" for {lot_ref}",
+                f"site {site_code} already has live feedstock lot {clash['code']} for {lot_ref}",
                 code="saf_lot_duplicate_ref",
             )
         return entity.create_row(

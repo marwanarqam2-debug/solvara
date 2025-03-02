@@ -115,13 +115,13 @@ def test_overspend_report_only_judges_approved_baselines(seeded: Runner, db_path
     for category, amount in (("labour", 3000), ("parts", 6000), ("other", 3000)):
         ok(
             seeded,
-            f"budget allocate BUD-FLEET --category {category}" f" --month 1 --amount-usd {amount}",
+            f"budget allocate BUD-FLEET --category {category} --month 1 --amount-usd {amount}",
         )
     ok(seeded, "budget approve BUD-FLEET", actor="finance.lead")
     # A draft budget at the second site is wildly overspent on paper,
     # but a draft is not a baseline and must not be judged.
     add_second_site(seeded)
-    ok(seeded, "asset add PV-02 --site SITE-02 --kind solar_array --name South" " --rated-kw 100")
+    ok(seeded, "asset add PV-02 --site SITE-02 --kind solar_array --name South --rated-kw 100")
     ok(seeded, "work add WO-02 --asset PV-02 --title InspectSouth")
     add_budget(seeded, "BUD-DRAFT", amount="10", extra="--site SITE-02")
     ok(seeded, "budget allocate BUD-DRAFT --category parts --month 1 --amount-usd 10")

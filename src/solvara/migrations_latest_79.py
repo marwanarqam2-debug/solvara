@@ -100,7 +100,7 @@ LATEST_79_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (event_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX tlag_turbines_idx" " ON tlag_turbines(lagoon_id, status)",
+            "CREATE INDEX tlag_turbines_idx ON tlag_turbines(lagoon_id, status)",
             """
             CREATE TABLE tlag_sluices (
                 id INTEGER PRIMARY KEY,
@@ -122,7 +122,7 @@ LATEST_79_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((kind = 'sluice') = (discharge_milli_m3s > 0))
             )
             """,
-            "CREATE INDEX tlag_sluices_idx" " ON tlag_sluices(lagoon_id, kind, status)",
+            "CREATE INDEX tlag_sluices_idx ON tlag_sluices(lagoon_id, kind, status)",
             """
             CREATE TABLE tlag_cycles (
                 id INTEGER PRIMARY KEY,
@@ -154,7 +154,7 @@ LATEST_79_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'closed') = (actual_wh IS NOT NULL))
             )
             """,
-            "CREATE INDEX tlag_cycles_idx" " ON tlag_cycles(lagoon_id, status, starts_at)",
+            "CREATE INDEX tlag_cycles_idx ON tlag_cycles(lagoon_id, status, starts_at)",
             "CREATE UNIQUE INDEX tlag_cycles_live_idx"
             " ON tlag_cycles(lagoon_id, mode, starts_at)"
             " WHERE status <> 'void'",

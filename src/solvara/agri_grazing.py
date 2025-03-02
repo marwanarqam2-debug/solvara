@@ -126,7 +126,7 @@ def add_rotation(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"grazing rotation overlaps live rotation {clash['code']}" f" on plot {plot_code}",
+                f"grazing rotation overlaps live rotation {clash['code']} on plot {plot_code}",
                 code="rotation_overlap",
             )
         return entity.create_row(

@@ -78,7 +78,7 @@ def test_greenfield_site_commissions_and_proves_sound(
     ok(run, "reading add M-GEN-01 --at 2026-01-01T12:00:00Z --cumulative-kwh 2400")
     report = ok(
         run,
-        "report site --site SITE-01" " --from 2026-01-01T00:00:00Z --to 2026-01-02T00:00:00Z",
+        "report site --site SITE-01 --from 2026-01-01T00:00:00Z --to 2026-01-02T00:00:00Z",
     )["report"]
     assert report["generation_wh"] == 2_400_000
     # 2,400 kWh against 750 kW operating for 24 hours is 13.33%.

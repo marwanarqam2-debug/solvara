@@ -254,12 +254,12 @@ def add_lot(
                 code="dri_lot_above_supply_capacity",
             )
         clash = store.fetch_one(
-            "SELECT code FROM dri_lots WHERE shaft_id = ?" " AND lot_ref = ? AND status <> 'void'",
+            "SELECT code FROM dri_lots WHERE shaft_id = ? AND lot_ref = ? AND status <> 'void'",
             (shaft["id"], lot_ref),
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"shaft {shaft_code} already has live lot" f" {clash['code']} for lot {lot_ref}",
+                f"shaft {shaft_code} already has live lot {clash['code']} for lot {lot_ref}",
                 code="dri_lot_duplicate_ref",
             )
         grade = derive_grade(metallization_bp, carbon_bp, gangue_bp, fines_bp)

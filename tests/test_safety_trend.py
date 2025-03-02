@@ -545,8 +545,7 @@ def test_worked_hours_round_half_up_exactly(
         start_stamp = "2026-02-02T00:00:00Z"
         total = seconds
         end_stamp = (
-            f"{end.isoformat()}T{total // 3600:02d}:{(total % 3600) // 60:02d}"
-            f":{total % 60:02d}Z"
+            f"{end.isoformat()}T{total // 3600:02d}:{(total % 3600) // 60:02d}:{total % 60:02d}Z"
         )
         if seconds >= 86400:
             end_stamp = "2026-02-03T01:01:01Z"

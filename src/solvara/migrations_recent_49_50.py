@@ -42,7 +42,7 @@ _RECENT_49_50_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'draft') = (opened_on IS NULL))
             )
             """,
-            "CREATE INDEX retrofit_buildings_site_idx" " ON retrofit_buildings(site_id, status)",
+            "CREATE INDEX retrofit_buildings_site_idx ON retrofit_buildings(site_id, status)",
             """
             CREATE TABLE retrofit_audits (
                 id INTEGER PRIMARY KEY,
@@ -104,8 +104,7 @@ _RECENT_49_50_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR decided_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX retrofit_measures_building_idx"
-            " ON retrofit_measures(building_id, status)",
+            "CREATE INDEX retrofit_measures_building_idx ON retrofit_measures(building_id, status)",
             """
             CREATE TABLE retrofit_packages (
                 id INTEGER PRIMARY KEY,
@@ -133,8 +132,7 @@ _RECENT_49_50_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (completed_on IS NULL OR completed_on >= approved_on)
             )
             """,
-            "CREATE INDEX retrofit_packages_building_idx"
-            " ON retrofit_packages(building_id, status)",
+            "CREATE INDEX retrofit_packages_building_idx ON retrofit_packages(building_id, status)",
             """
             CREATE TABLE retrofit_package_measures (
                 id INTEGER PRIMARY KEY,

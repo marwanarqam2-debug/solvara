@@ -99,7 +99,7 @@ LATEST_96_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX ihp_units_idx" " ON ihp_units(site_id, source_kind, status)",
+            "CREATE INDEX ihp_units_idx ON ihp_units(site_id, source_kind, status)",
             "CREATE UNIQUE INDEX ihp_units_live_idx"
             " ON ihp_units(site_id, plant_ref, unit_ref)"
             " WHERE status <> 'retired'",
@@ -146,7 +146,7 @@ LATEST_96_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX ihp_loops_idx" " ON ihp_loops(unit_id, loop_kind, status)",
+            "CREATE INDEX ihp_loops_idx ON ihp_loops(unit_id, loop_kind, status)",
             "CREATE UNIQUE INDEX ihp_loops_live_idx"
             " ON ihp_loops(unit_id, loop_kind)"
             " WHERE status <> 'retired'",
@@ -194,7 +194,7 @@ LATEST_96_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX ihp_runs_idx" " ON ihp_runs(unit_id, status, run_on)",
+            "CREATE INDEX ihp_runs_idx ON ihp_runs(unit_id, status, run_on)",
             "CREATE UNIQUE INDEX ihp_runs_live_idx"
             " ON ihp_runs(unit_id, run_ref)"
             " WHERE status <> 'void'",

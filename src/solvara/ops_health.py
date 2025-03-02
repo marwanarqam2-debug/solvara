@@ -331,13 +331,12 @@ def metrics(store: Store) -> Payload:
         "assets_by_status": _by_status(store, "assets"),
         "operating_rated_w": _count(
             store,
-            "SELECT COALESCE(SUM(rated_power_w), 0) AS n FROM assets" " WHERE status = 'operating'",
+            "SELECT COALESCE(SUM(rated_power_w), 0) AS n FROM assets WHERE status = 'operating'",
         ),
         "open_faults": _count(store, "SELECT COUNT(*) AS n FROM faults WHERE status != 'resolved'"),
         "open_critical_faults": _count(
             store,
-            "SELECT COUNT(*) AS n FROM faults"
-            " WHERE status != 'resolved' AND severity = 'critical'",
+            "SELECT COUNT(*) AS n FROM faults WHERE status != 'resolved' AND severity = 'critical'",
         ),
         "open_outages": _count(store, "SELECT COUNT(*) AS n FROM outages WHERE ends_at IS NULL"),
         "open_work_orders": _count(
@@ -370,7 +369,7 @@ def metrics(store: Store) -> Payload:
         ),
         "overdue_billing_periods": _count(
             store,
-            "SELECT COUNT(*) AS n FROM billing_periods" " WHERE status = 'invoiced' AND due_on < ?",
+            "SELECT COUNT(*) AS n FROM billing_periods WHERE status = 'invoiced' AND due_on < ?",
             (today,),
         ),
         "readings": _count(store, "SELECT COUNT(*) AS n FROM readings"),

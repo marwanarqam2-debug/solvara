@@ -14,10 +14,9 @@ import pytest
 
 from tests.conftest import Runner, des_active_plant, err_status, ok
 
-TANK = "destank add TNK-01 --plant DES-01 --name ProductTank" " --kind product --capacity-m3 20000"
+TANK = "destank add TNK-01 --plant DES-01 --name ProductTank --kind product --capacity-m3 20000"
 MOVE = (
-    "destankmove add MOV-01 --tank TNK-01 --kind fill"
-    " --quantity-m3 5000 --occurred-on 2026-02-01"
+    "destankmove add MOV-01 --tank TNK-01 --kind fill --quantity-m3 5000 --occurred-on 2026-02-01"
 )
 
 

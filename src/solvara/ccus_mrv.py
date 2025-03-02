@@ -184,7 +184,7 @@ def set_mrv_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"MRV report {code} was recorded by {actor};" " a second person must verify it",
+                f"MRV report {code} was recorded by {actor}; a second person must verify it",
             )
             _start, end = parse_month(str(row["period"]), "period")
             if day < end.isoformat():

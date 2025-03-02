@@ -53,7 +53,7 @@ def test_plan_validation_and_status(seeded: Runner) -> None:
             "bad_period",
         ),
         (
-            "plan add PM-X --asset PV-01 --title T --starts-on 2026-01-01" " --interval-days=-5",
+            "plan add PM-X --asset PV-01 --title T --starts-on 2026-01-01 --interval-days=-5",
             "bad_interval",
         ),
         (
@@ -123,7 +123,7 @@ def test_daily_plan_with_end_date_and_clash(seeded: Runner) -> None:
     # generation rather than being adopted into the plan.
     ok(
         seeded,
-        "plan add PM-C --asset BAT-01 --title Clash --starts-on 2026-02-01" " --interval-days 30",
+        "plan add PM-C --asset BAT-01 --title Clash --starts-on 2026-02-01 --interval-days 30",
     )
     ok(seeded, "work add PM-C-260201 --asset BAT-01 --title Squatter")
     assert err(seeded, "plan generate PM-C --horizon-end 2026-03-31") == "code_clash"

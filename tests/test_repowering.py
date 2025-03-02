@@ -171,6 +171,5 @@ def test_payback_partial_without_revenue_or_uplift(seeded: Runner) -> None:
     ) == (2, "percent_out_of_range")
     assert err_status(
         seeded,
-        "repower add REP-03 --site SITE-01 --title Big --capex-usd 0"
-        " --expected-uplift-percent 10",
+        "repower add REP-03 --site SITE-01 --title Big --capex-usd 0 --expected-uplift-percent 10",
     ) == (2, "non_positive_value")

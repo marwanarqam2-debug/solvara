@@ -204,7 +204,7 @@ def test_measure_refuses_site_without_installed_base(run: Runner, db_path: Path)
     # is undefined rather than a flattering 100%.
     ok(
         run,
-        "asset add PV-09 --site SOL-01 --kind solar_array" " --name Future --rated-kw 100",
+        "asset add PV-09 --site SOL-01 --kind solar_array --name Future --rated-kw 100",
     )
     with Store(db_path) as store:
         site = store.fetch_one("SELECT id FROM sites WHERE code = ?", ("SOL-01",))

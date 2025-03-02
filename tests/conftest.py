@@ -1076,7 +1076,7 @@ def rb_completed_package(run: Runner, code: str = "PKG-01") -> dict:  # type: ig
     ok(run, "rbinstall progress INS-01 --measures-completed 1")
     ok(
         run,
-        "rbinstall status INS-01 completed --on 2026-02-20" " --actual-cost-usd 42000",
+        "rbinstall status INS-01 completed --on 2026-02-20 --actual-cost-usd 42000",
     )
     ok(run, "rbinstall status INS-01 verified --on 2026-02-25", actor="qa.lead")
     return ok(run, f"rbpackage show {code}")["retrofit_package"]
@@ -1836,7 +1836,7 @@ def wr_site_turbine(run: Runner) -> None:
     ok(run, "site add WIND-01 --name Ridge --kind wind --grid-limit-kw 10000")
     ok(
         run,
-        "asset add WT-01 --site WIND-01 --kind wind_turbine" " --name Turbine1 --rated-kw 3000",
+        "asset add WT-01 --site WIND-01 --kind wind_turbine --name Turbine1 --rated-kw 3000",
     )
 
 

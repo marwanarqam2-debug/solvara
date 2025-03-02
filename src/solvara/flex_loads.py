@@ -205,7 +205,7 @@ def add_load(
             },
             audit_action="flexload.add",
             entity="flex_load",
-            detail=(f"{direction} {format_kw(enrolled_w)} kW {load_kind}" f" in {portfolio_code}"),
+            detail=(f"{direction} {format_kw(enrolled_w)} kW {load_kind} in {portfolio_code}"),
             present_row=lambda s, c: get_load(s, c),
         )
 

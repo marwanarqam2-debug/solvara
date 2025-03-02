@@ -122,8 +122,7 @@ def add_hour(
         )
         if existing is not None:
             raise errors.ConflictError(
-                f"contract {contract_code} already has hour record"
-                f" {existing['code']} for {stamp}",
+                f"contract {contract_code} already has hour record {existing['code']} for {stamp}",
                 code="hour_exists",
             )
         return entity.create_row(

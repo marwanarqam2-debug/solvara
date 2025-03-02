@@ -83,7 +83,7 @@ LATEST_97_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX gck_lines_idx" " ON gck_kiln_lines(site_id, heating_kind, status)",
+            "CREATE INDEX gck_lines_idx ON gck_kiln_lines(site_id, heating_kind, status)",
             "CREATE UNIQUE INDEX gck_lines_live_idx"
             " ON gck_kiln_lines(site_id, plant_ref, line_ref)"
             " WHERE status <> 'retired'",
@@ -132,7 +132,7 @@ LATEST_97_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX gck_fuel_idx" " ON gck_fuel_lots(line_id, fuel_kind, status)",
+            "CREATE INDEX gck_fuel_idx ON gck_fuel_lots(line_id, fuel_kind, status)",
             "CREATE UNIQUE INDEX gck_fuel_live_idx"
             " ON gck_fuel_lots(line_id, lot_ref)"
             " WHERE status <> 'retired'",
@@ -206,7 +206,7 @@ LATEST_97_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX gck_batches_idx" " ON gck_clinker_batches(line_id, status, produced_on)",
+            "CREATE INDEX gck_batches_idx ON gck_clinker_batches(line_id, status, produced_on)",
             "CREATE UNIQUE INDEX gck_batches_live_idx"
             " ON gck_clinker_batches(line_id, batch_ref)"
             " WHERE status <> 'void'",
@@ -257,7 +257,7 @@ LATEST_97_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX gck_checks_idx" " ON gck_emissions_checks(line_id, status, checked_on)",
+            "CREATE INDEX gck_checks_idx ON gck_emissions_checks(line_id, status, checked_on)",
             "CREATE UNIQUE INDEX gck_checks_live_idx"
             " ON gck_emissions_checks(line_id, checked_on)"
             " WHERE status <> 'void'",

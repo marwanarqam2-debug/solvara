@@ -161,8 +161,7 @@ def add_mooring(
         device = devices.require_open_device(store, device_code)
         if planned.isoformat() < str(device["commissioned_on"]):
             raise errors.ValidationError(
-                f"planned_on {planned} precedes device commissioned_on"
-                f" {device['commissioned_on']}",
+                f"planned_on {planned} precedes device commissioned_on {device['commissioned_on']}",
                 code="wec_mooring_before_device",
             )
         clash = store.fetch_one(
@@ -172,7 +171,7 @@ def add_mooring(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"line {line_ref} on {device_code} already" f" registered as {clash['code']}",
+                f"line {line_ref} on {device_code} already registered as {clash['code']}",
                 code="wec_mooring_line_duplicate",
             )
         return entity.create_row(

@@ -91,7 +91,7 @@ _quality_lines = _cf.report_lines(
 
 
 _ledger_lines = _cf.report_lines(
-    "{count} sessions; delivered {energy_delivered_wh} Wh, cost {cost_milli_cents} " "milli-cents",
+    "{count} sessions; delivered {energy_delivered_wh} Wh, cost {cost_milli_cents} milli-cents",
     (
         "entries",
         [

@@ -113,17 +113,15 @@ def asset_events(store: Store, asset_code: str) -> Payload:
     sources = (
         (
             "inspection",
-            "SELECT code, date(at) AS at, result AS detail FROM inspections" " WHERE asset_id = ?",
+            "SELECT code, date(at) AS at, result AS detail FROM inspections WHERE asset_id = ?",
         ),
         (
             "fault",
-            "SELECT code, date(detected_at) AS at, status AS detail FROM faults"
-            " WHERE asset_id = ?",
+            "SELECT code, date(detected_at) AS at, status AS detail FROM faults WHERE asset_id = ?",
         ),
         (
             "valuation",
-            "SELECT code, as_of AS at, method AS detail FROM asset_valuations"
-            " WHERE asset_id = ?",
+            "SELECT code, as_of AS at, method AS detail FROM asset_valuations WHERE asset_id = ?",
         ),
         (
             "repowering",

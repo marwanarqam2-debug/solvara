@@ -1087,7 +1087,7 @@ def test_report_is_read_only_and_repeatable(run: Runner, db_path: Path) -> None:
                 "SELECT code, status, capacity_wh, updated_at FROM assets ORDER BY code"
             ).fetchall()
             plans = conn.execute(
-                "SELECT code, status, final_soc_bp, updated_at" " FROM dispatch_plans ORDER BY code"
+                "SELECT code, status, final_soc_bp, updated_at FROM dispatch_plans ORDER BY code"
             ).fetchall()
         return int(audit), assets, plans
 

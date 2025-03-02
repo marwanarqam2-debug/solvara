@@ -178,7 +178,7 @@ def add_check(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"plant {plant_code} already has live water" f" check {clash['code']} on {checked}",
+                f"plant {plant_code} already has live water check {clash['code']} on {checked}",
                 code="dcw_water_duplicate_day",
             )
         health = water_health(
@@ -225,7 +225,7 @@ _CHECK_DECISION = DatedDecision(
     decisive="verified",
     entity="dcw_water_check",
     label="water check",
-    message="water check {code} was recorded by {actor};" " a second person must verify it",
+    message="water check {code} was recorded by {actor}; a second person must verify it",
     on_column="verified_on",
     table="dcw_water_checks",
     transitions=CHECK_TRANSITIONS,

@@ -59,7 +59,7 @@ LATEST_61_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (last_test_on >= installed_on)
             )
             """,
-            "CREATE INDEX bf_suppression_idx" " ON bf_suppression(enclosure_id, kind, status)",
+            "CREATE INDEX bf_suppression_idx ON bf_suppression(enclosure_id, kind, status)",
             """
             CREATE TABLE bf_thermal_events (
                 id INTEGER PRIMARY KEY,
@@ -89,8 +89,7 @@ LATEST_61_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (verified_on IS NULL OR verified_on >= detected_on)
             )
             """,
-            "CREATE INDEX bf_thermal_idx"
-            " ON bf_thermal_events(enclosure_id, status, detected_on)",
+            "CREATE INDEX bf_thermal_idx ON bf_thermal_events(enclosure_id, status, detected_on)",
             """
             CREATE TABLE bf_gas_readings (
                 id INTEGER PRIMARY KEY,
@@ -117,7 +116,7 @@ LATEST_61_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (verified_on IS NULL OR verified_on >= sampled_on)
             )
             """,
-            "CREATE INDEX bf_gas_idx" " ON bf_gas_readings(enclosure_id, gas, status, sampled_on)",
+            "CREATE INDEX bf_gas_idx ON bf_gas_readings(enclosure_id, gas, status, sampled_on)",
             """
             CREATE TABLE bf_drills (
                 id INTEGER PRIMARY KEY,
@@ -177,7 +176,7 @@ LATEST_61_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (closed_on IS NULL OR closed_on >= occurred_on)
             )
             """,
-            "CREATE INDEX bf_incidents_idx" " ON bf_incidents(enclosure_id, status, occurred_on)",
+            "CREATE INDEX bf_incidents_idx ON bf_incidents(enclosure_id, status, occurred_on)",
             """
             CREATE TABLE bf_insurance_inspections (
                 id INTEGER PRIMARY KEY,

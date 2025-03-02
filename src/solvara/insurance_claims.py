@@ -231,7 +231,7 @@ def _close_claim(
         require_status_change("insurance claim", code, str(row["status"]), target)
         if row["status"] not in allowed_from:
             raise ConflictError(
-                f"insurance claim {code} is {row['status']}, not" f" {' or '.join(allowed_from)}",
+                f"insurance claim {code} is {row['status']}, not {' or '.join(allowed_from)}",
                 code="bad_transition",
             )
         if (
@@ -243,8 +243,7 @@ def _close_claim(
                 "settlement date cannot precede the decision date", code="bad_date_order"
             )
         store.execute(
-            "UPDATE insurance_claims SET status = ?, settled_on = ?,"
-            " updated_at = ? WHERE id = ?",
+            "UPDATE insurance_claims SET status = ?, settled_on = ?, updated_at = ? WHERE id = ?",
             (target, settled_on, now_stamp(), row["id"]),
         )
         store.audit(actor, f"insclaim.{target}", "insurance_claim", code)
@@ -269,8 +268,7 @@ list_claims = entity.lister(
     "list_claims",
     _SELECT,
     _SPEC,
-    "insurance_claims.submitted_on IS NULL, insurance_claims.submitted_on,"
-    " insurance_claims.code",
+    "insurance_claims.submitted_on IS NULL, insurance_claims.submitted_on, insurance_claims.code",
     (
         ("policy_code", "insurance_policies.code", validate.optional_code),
         ("status", "insurance_claims.status", validate.choice_filter(CLAIM_STATUSES, "status")),

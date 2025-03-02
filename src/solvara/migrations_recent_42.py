@@ -46,7 +46,7 @@ RECENT_42_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (rated_resource_milli <= max_resource_milli)
             )
             """,
-            "CREATE INDEX tidal_devices_site_idx" " ON tidal_devices(site_id, status, kind)",
+            "CREATE INDEX tidal_devices_site_idx ON tidal_devices(site_id, status, kind)",
             """
             CREATE TABLE tidal_cables (
                 id INTEGER PRIMARY KEY,
@@ -76,7 +76,7 @@ RECENT_42_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR burial_milli_m = 0)
             )
             """,
-            "CREATE INDEX tidal_cables_device_idx" " ON tidal_cables(device_id, status, kind)",
+            "CREATE INDEX tidal_cables_device_idx ON tidal_cables(device_id, status, kind)",
             """
             CREATE TABLE tidal_windows (
                 id INTEGER PRIMARY KEY,
@@ -115,8 +115,7 @@ RECENT_42_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (actual_resource_milli IS NULL))
             )
             """,
-            "CREATE INDEX tidal_windows_device_idx"
-            " ON tidal_windows(device_id, status, starts_at)",
+            "CREATE INDEX tidal_windows_device_idx ON tidal_windows(device_id, status, starts_at)",
             """
             CREATE TABLE tidal_output (
                 id INTEGER PRIMARY KEY,
@@ -150,8 +149,7 @@ RECENT_42_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_on IS NULL))
             )
             """,
-            "CREATE INDEX tidal_output_device_idx"
-            " ON tidal_output(device_id, status, period_start)",
+            "CREATE INDEX tidal_output_device_idx ON tidal_output(device_id, status, period_start)",
             """
             CREATE TABLE subsea_inspections (
                 id INTEGER PRIMARY KEY,

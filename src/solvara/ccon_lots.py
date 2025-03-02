@@ -237,8 +237,7 @@ def set_lot_status(
             remaining = int(row["quantity_kg_milli"]) - drawn_kg_milli(store, row["id"])
             if remaining > 0:
                 raise errors.ConflictError(
-                    f"CO2 supply lot {code} still holds {remaining} milli-kg;"
-                    " it is not consumed",
+                    f"CO2 supply lot {code} still holds {remaining} milli-kg; it is not consumed",
                     code="ccon_lot_not_consumed",
                 )
         if target == "rejected" and drawn_kg_milli(store, row["id"]) > 0:

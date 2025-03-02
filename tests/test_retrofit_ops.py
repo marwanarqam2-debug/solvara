@@ -277,7 +277,7 @@ def test_comfort_complaints_and_report(seeded: Runner) -> None:
     )
     resolved = ok(
         seeded,
-        "rbcomfort status CMP-01 resolved --on 2026-03-16" " --resolution BalancedHeating",
+        "rbcomfort status CMP-01 resolved --on 2026-03-16 --resolution BalancedHeating",
         actor="qa.lead",
     )["retrofit_complaint"]
     assert resolved["resolution_days"] == 43

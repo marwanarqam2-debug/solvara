@@ -91,7 +91,7 @@ def _require_capacity(store: Store, site: Row, capacity_w: int) -> None:
     ceiling = operating_rated_w(store, site["id"])
     if capacity_w > ceiling:
         raise ConflictError(
-            f"capacity {capacity_w} W exceeds operating rated {ceiling} W" f" at {site['code']}",
+            f"capacity {capacity_w} W exceeds operating rated {ceiling} W at {site['code']}",
             code="capacity_over_rated",
         )
 

@@ -149,7 +149,7 @@ def add_intensity(
         )
     if hydrogen_tonnes > production_tonnes:
         raise errors.ValidationError(
-            f"hydrogen {hydrogen_tonnes} t outweighs production" f" {production_tonnes} t",
+            f"hydrogen {hydrogen_tonnes} t outweighs production {production_tonnes} t",
             code="hydrogen_over_production",
         )
     note = validate.optional_text(note, "note")
@@ -201,7 +201,7 @@ def add_intensity(
             },
             audit_action="efintensity.add",
             entity="ef_intensity_record",
-            detail=f"{period.strip()} intensity for {plant_code}:" f" {production_tonnes} t",
+            detail=f"{period.strip()} intensity for {plant_code}: {production_tonnes} t",
             present_row=lambda s, c: get_intensity(s, c),
         )
 

@@ -185,8 +185,7 @@ def add_check(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"shaft {shaft_code} already has live {kind}"
-                f" check {clash['code']} on {checked}",
+                f"shaft {shaft_code} already has live {kind} check {clash['code']} on {checked}",
                 code="dri_check_duplicate_day",
             )
         result = derive_result(kind, measured_milli, limit_milli)

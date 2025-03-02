@@ -184,9 +184,7 @@ def add_band(
             },
             audit_action="evtariff.band_add",
             entity="ev_tariff_band",
-            detail=(
-                f"{_minute_label(start_minute)}..{_minute_label(end_minute)}" f" on {tariff_code}"
-            ),
+            detail=(f"{_minute_label(start_minute)}..{_minute_label(end_minute)} on {tariff_code}"),
             present_row=lambda s, c: get_band(s, c),
         )
 
@@ -215,7 +213,7 @@ def resolve_tariff(
     tariff = tariff_row(store, tariff_code)
     if tariff["status"] != "active":
         raise ConflictError(
-            f"ev tariff {tariff_code} is {tariff['status']};" " only active tariffs price sessions",
+            f"ev tariff {tariff_code} is {tariff['status']}; only active tariffs price sessions",
             code="tariff_not_active",
         )
     if int(tariff["site_id"]) != site_id:

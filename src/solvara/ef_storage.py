@@ -52,7 +52,7 @@ def _tank_status_guard(store: Store, code: str, target: str) -> Callable[[Row], 
             return
         if int(row["inventory_tonnes"]) > int(row["heel_tonnes"]):
             raise errors.ConflictError(
-                f"storage tank {code} still holds" f" {row['inventory_tonnes']} t above its heel",
+                f"storage tank {code} still holds {row['inventory_tonnes']} t above its heel",
                 code="tank_not_empty",
             )
         blockers = (
@@ -170,7 +170,7 @@ def _apply_move(store: Store, tank: Row, kind: str, quantity: int) -> None:
         )
     delta = quantity if kind == "fill" else -quantity
     store.execute(
-        "UPDATE ef_tanks SET inventory_tonnes = inventory_tonnes + ?" " WHERE id = ?",
+        "UPDATE ef_tanks SET inventory_tonnes = inventory_tonnes + ? WHERE id = ?",
         (delta, tank["id"]),
     )
 
@@ -248,5 +248,5 @@ def record_shipment_draw(
         },
         audit_action="eftankmove.add",
         entity="ef_tank_move",
-        detail=f"draw {quantity_tonnes} t at {tank['code']}" f" for shipment {shipment_code}",
+        detail=f"draw {quantity_tonnes} t at {tank['code']} for shipment {shipment_code}",
     )

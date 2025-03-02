@@ -170,8 +170,7 @@ _STUDY_DECISION = entity.DatedDecision(
     decisive="completed",
     entity="ix_study",
     label="interconnection study",
-    message="interconnection study {code} was opened by {actor};"
-    " a second person must complete it",
+    message="interconnection study {code} was opened by {actor}; a second person must complete it",
     on_column="completed_on",
     table="ix_studies",
     transitions=STUDY_TRANSITIONS,

@@ -467,16 +467,14 @@ def test_emissions_uniqueness_and_validation(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "emissions add EM-03 --site SITE-01 --period 2026-13 --scope 1"
-            " --category x --tco2e 1",
+            "emissions add EM-03 --site SITE-01 --period 2026-13 --scope 1 --category x --tco2e 1",
         )
         == "bad_month"
     )
     assert (
         err(
             seeded,
-            "emissions add EM-03 --site SITE-01 --period 2026-04 --scope 1"
-            " --category x --tco2e -1",
+            "emissions add EM-03 --site SITE-01 --period 2026-04 --scope 1 --category x --tco2e -1",
         )
         == "negative_value"
     )

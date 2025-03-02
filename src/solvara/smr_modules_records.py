@@ -142,7 +142,7 @@ def add_module(
     require_positive(electric_power_w, "electric_power")
     if electric_power_w > thermal_power_w:
         raise errors.ValidationError(
-            f"electric power {electric_power_w} W exceeds thermal power" f" {thermal_power_w} W",
+            f"electric power {electric_power_w} W exceeds thermal power {thermal_power_w} W",
             code="electric_exceeds_thermal",
         )
     if not 1 <= design_life_years <= 100:

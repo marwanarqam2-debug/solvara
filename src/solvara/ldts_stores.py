@@ -222,7 +222,7 @@ def set_store_status(store: Store, actor: str, code: str, status: str) -> Payloa
             )
             if open_rows is not None and int(open_rows["n"]):
                 raise errors.ConflictError(
-                    f"thermal store {code} still has confirmed dispatches" " or an active campaign",
+                    f"thermal store {code} still has confirmed dispatches or an active campaign",
                     code="ldts_store_commitments_open",
                 )
 

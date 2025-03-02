@@ -144,7 +144,7 @@ RECENT_48_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (verified_on IS NULL OR verified_on >= occurred_on)
             )
             """,
-            "CREATE INDEX ef_tank_moves_tank_idx" " ON ef_tank_moves(tank_id, status, occurred_on)",
+            "CREATE INDEX ef_tank_moves_tank_idx ON ef_tank_moves(tank_id, status, occurred_on)",
             """
             CREATE TABLE ef_terminals (
                 id INTEGER PRIMARY KEY,
@@ -167,7 +167,7 @@ RECENT_48_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR status = 'retired')
             )
             """,
-            "CREATE INDEX ef_terminals_site_idx" " ON ef_terminals(site_id, status)",
+            "CREATE INDEX ef_terminals_site_idx ON ef_terminals(site_id, status)",
             """
             CREATE TABLE ef_contracts (
                 id INTEGER PRIMARY KEY,
@@ -192,7 +192,7 @@ RECENT_48_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (ends_on > starts_on)
             )
             """,
-            "CREATE INDEX ef_contracts_plant_idx" " ON ef_contracts(plant_id, status, starts_on)",
+            "CREATE INDEX ef_contracts_plant_idx ON ef_contracts(plant_id, status, starts_on)",
             """
             CREATE TABLE ef_shipments (
                 id INTEGER PRIMARY KEY,
@@ -224,9 +224,9 @@ RECENT_48_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR carbon_tenths_g_per_mj IS NOT NULL)
             )
             """,
-            "CREATE INDEX ef_shipments_contract_idx" " ON ef_shipments(contract_id, status)",
-            "CREATE INDEX ef_shipments_terminal_idx" " ON ef_shipments(terminal_id, status)",
-            "CREATE INDEX ef_shipments_tank_idx" " ON ef_shipments(tank_id, status)",
+            "CREATE INDEX ef_shipments_contract_idx ON ef_shipments(contract_id, status)",
+            "CREATE INDEX ef_shipments_terminal_idx ON ef_shipments(terminal_id, status)",
+            "CREATE INDEX ef_shipments_tank_idx ON ef_shipments(tank_id, status)",
             """
             CREATE TABLE ef_safety_cases (
                 id INTEGER PRIMARY KEY,
@@ -289,8 +289,7 @@ RECENT_48_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             "CREATE UNIQUE INDEX ef_intensity_period_idx"
             " ON ef_intensity_records(plant_id, period)"
             " WHERE status != 'void'",
-            "CREATE INDEX ef_intensity_plant_idx"
-            " ON ef_intensity_records(plant_id, status, period)",
+            "CREATE INDEX ef_intensity_plant_idx ON ef_intensity_records(plant_id, status, period)",
         ),
     ),
 )

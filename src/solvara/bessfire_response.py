@@ -205,7 +205,7 @@ _INCIDENT_DECISION = entity.DatedDecision(
     entity="bf_incident",
     label="incident investigation",
     message=(
-        "incident investigation {code} was reported by {actor};" " a second person must close it"
+        "incident investigation {code} was reported by {actor}; a second person must close it"
     ),
     on_column="closed_on",
     table="bf_incidents",

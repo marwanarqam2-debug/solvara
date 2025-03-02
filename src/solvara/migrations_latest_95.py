@@ -60,7 +60,7 @@ LATEST_95_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX saf_trains_idx" " ON saf_trains(site_id, route, status)",
+            "CREATE INDEX saf_trains_idx ON saf_trains(site_id, route, status)",
             "CREATE UNIQUE INDEX saf_trains_live_idx"
             " ON saf_trains(site_id, train_ref)"
             " WHERE status <> 'retired'",
@@ -95,7 +95,7 @@ LATEST_95_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR approved_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX saf_feedstock_lots_idx" " ON saf_feedstock_lots(site_id, kind, status)",
+            "CREATE INDEX saf_feedstock_lots_idx ON saf_feedstock_lots(site_id, kind, status)",
             "CREATE UNIQUE INDEX saf_feedstock_lots_live_idx"
             " ON saf_feedstock_lots(site_id, lot_ref)"
             " WHERE status <> 'rejected'",
@@ -152,7 +152,7 @@ LATEST_95_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX saf_batches_idx" " ON saf_batches(train_id, status, produced_on)",
+            "CREATE INDEX saf_batches_idx ON saf_batches(train_id, status, produced_on)",
             "CREATE UNIQUE INDEX saf_batches_live_idx"
             " ON saf_batches(train_id, batch_ref)"
             " WHERE status <> 'void'",
@@ -197,7 +197,7 @@ LATEST_95_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX saf_assays_idx" " ON saf_assays(batch_id, status, sampled_on)",
+            "CREATE INDEX saf_assays_idx ON saf_assays(batch_id, status, sampled_on)",
             "CREATE UNIQUE INDEX saf_assays_live_idx"
             " ON saf_assays(batch_id) WHERE status <> 'void'",
         ),

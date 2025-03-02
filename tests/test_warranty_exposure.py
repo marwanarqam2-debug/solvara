@@ -1012,7 +1012,7 @@ def test_warranties_sorted_by_expiry_then_family(seeded: Runner) -> None:
 def test_generated_asset_fleet_reconciles(seeded: Runner) -> None:
     """Deterministic generated fleet; expectations summed independently."""
     ok(seeded, "site add SITE-02 --name SouthField --kind solar --grid-limit-kw 800")
-    ok(seeded, "asset add PV-02 --site SITE-02 --kind solar_array" " --name Array2 --rated-kw 300")
+    ok(seeded, "asset add PV-02 --site SITE-02 --kind solar_array --name Array2 --rated-kw 300")
     suppliers = ["PanelCo", "CellCo", "PanelCo", "VoltCo"]
     assets = ["PV-01", "BAT-01", "PV-02", "PV-01"]
     expected = {
@@ -1339,7 +1339,7 @@ def test_expiring_list_ordered_by_expiry(seeded: Runner) -> None:
 
 def test_rollup_rows_sorted_by_supplier_and_site(seeded: Runner) -> None:
     ok(seeded, "site add AAA-01 --name AaaField --kind solar --grid-limit-kw 100")
-    ok(seeded, "asset add PV-09 --site AAA-01 --kind solar_array" " --name Array9 --rated-kw 100")
+    ok(seeded, "asset add PV-09 --site AAA-01 --kind solar_array --name Array9 --rated-kw 100")
     _asset_warranty(seeded, "WAR-01", provider="ZetaCo")
     _asset_warranty(seeded, "WAR-02", asset="PV-09", provider="AlphaCo")
     _asset_warranty(seeded, "WAR-03", asset="BAT-01", provider="MidCo")
@@ -1397,7 +1397,7 @@ def test_stale_approved_claim_shows_pending_money(run: Runner) -> None:
 def test_generated_supplier_site_matrix(seeded: Runner) -> None:
     """Generated warranties across suppliers/sites; matrix reconciles."""
     ok(seeded, "site add SITE-02 --name SouthField --kind solar --grid-limit-kw 800")
-    ok(seeded, "asset add PV-02 --site SITE-02 --kind solar_array" " --name Array2 --rated-kw 300")
+    ok(seeded, "asset add PV-02 --site SITE-02 --kind solar_array --name Array2 --rated-kw 300")
     suppliers = ["PanelCo", "CellCo", "VoltCo"]
     assets = [("PV-01", "SITE-01"), ("BAT-01", "SITE-01"), ("PV-02", "SITE-02")]
     matrix: dict[tuple[str, str], int] = {}

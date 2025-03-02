@@ -184,7 +184,7 @@ def add_plan(
             )
         if power_w > int(asset["rated_power_w"]):
             raise ConflictError(
-                f"dispatch power {power_w}W exceeds battery rating" f" {asset['rated_power_w']}W",
+                f"dispatch power {power_w}W exceeds battery rating {asset['rated_power_w']}W",
                 code="power_above_rated",
             )
         entity.require_unique_code(store, "dispatch_plans", code, "dispatch plan")

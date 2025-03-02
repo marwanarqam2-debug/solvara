@@ -187,6 +187,6 @@ def adjust_inventory(store: Store, storage: Row, delta_kg_milli: int, verb: str)
 def require_in_service(storage: Row, action: str) -> None:
     if storage["status"] != "in_service":
         raise ConflictError(
-            f"hydrogen storage {storage['code']} is {storage['status']};" f" it cannot {action}",
+            f"hydrogen storage {storage['code']} is {storage['status']}; it cannot {action}",
             code="storage_not_in_service",
         )

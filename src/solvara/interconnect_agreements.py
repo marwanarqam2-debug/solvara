@@ -141,7 +141,7 @@ def _execution_guard(store: Store, row: Row) -> None:
     request = request_row(store, str(row["request_code"]))
     if request["status"] not in ("in_study", "agreement"):
         raise errors.ConflictError(
-            f"request {row['request_code']} is {request['status']};" " execution needs it in study",
+            f"request {row['request_code']} is {request['status']}; execution needs it in study",
             code="ix_request_not_in_study",
         )
     facilities = store.fetch_one(

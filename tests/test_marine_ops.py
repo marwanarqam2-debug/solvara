@@ -368,12 +368,12 @@ def test_transfer_asset_resolution(seeded: Runner) -> None:
     )
     ok(
         seeded,
-        "asset add WT-02 --site SITE-02 --kind wind_turbine --name Turbine2" " --rated-kw 8000",
+        "asset add WT-02 --site SITE-02 --kind wind_turbine --name Turbine2 --rated-kw 8000",
     )
     assert err(seeded, f"{base} --asset WT-02") == "asset_site_mismatch"
     ok(
         seeded,
-        "asset add WT-01 --site SITE-01 --kind wind_turbine --name Turbine1" " --rated-kw 8000",
+        "asset add WT-01 --site SITE-01 --kind wind_turbine --name Turbine1 --rated-kw 8000",
     )
     for status in ("installed", "operating", "decommissioned"):
         ok(seeded, f"asset status WT-01 {status}")

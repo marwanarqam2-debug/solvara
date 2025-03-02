@@ -204,7 +204,7 @@ def add_grant(
             audit_action="community.grant_add",
             entity="community_grant",
             detail=(
-                f"{format_cents(amount_cents)} to {beneficiary}" f" from {fund_code} for {purpose}"
+                f"{format_cents(amount_cents)} to {beneficiary} from {fund_code} for {purpose}"
             ),
             present_row=lambda s, c: get_grant(s, c),
         )

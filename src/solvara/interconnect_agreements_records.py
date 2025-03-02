@@ -102,7 +102,7 @@ def add_upgrade(
         share_bp == 0
     ):
         raise errors.ValidationError(
-            "responsible party and share must agree: applicant 100%," " utility 0%, shared between",
+            "responsible party and share must agree: applicant 100%, utility 0%, shared between",
             code="share_responsible_mismatch",
         )
     note = validate.optional_text(note, "note")

@@ -136,7 +136,7 @@ def set_milestone_status(
             request = request_row(store, str(row["request_code"]))
             if day < str(request["submitted_on"]):
                 raise errors.ValidationError(
-                    f"completed_on {day} precedes request submission" f" {request['submitted_on']}",
+                    f"completed_on {day} precedes request submission {request['submitted_on']}",
                     code="completed_before_request",
                 )
             extra = {"completed_by": actor, "completed_on": day}

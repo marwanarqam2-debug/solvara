@@ -229,7 +229,7 @@ def _exposures(store: Store, as_of: str) -> list[Payload]:
     day = parse_day(as_of, "as_of")
     items: list[Payload] = []
     vulns = store.fetch_all(
-        f"{_SELECT} WHERE status IN ('open', 'mitigated')" " ORDER BY disclosed_on, code"
+        f"{_SELECT} WHERE status IN ('open', 'mitigated') ORDER BY disclosed_on, code"
     )
     for vuln in vulns:
         disclosed = parse_day(str(vuln["disclosed_on"]))

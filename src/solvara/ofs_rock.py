@@ -258,7 +258,7 @@ def set_placement_status(
         if target == "placing":
             if day < str(row["scheduled_on"]):
                 raise errors.ValidationError(
-                    f"placing on {day} precedes scheduled_on" f" {row['scheduled_on']}",
+                    f"placing on {day} precedes scheduled_on {row['scheduled_on']}",
                     code="ofs_placement_before_scheduled",
                 )
             foundation = foundations.foundation_row(store, str(row["foundation_code"]))
@@ -294,7 +294,7 @@ def set_placement_status(
             )
             if day < str(row["scheduled_on"]):
                 raise errors.ValidationError(
-                    f"closed_on {day} precedes scheduled_on" f" {row['scheduled_on']}",
+                    f"closed_on {day} precedes scheduled_on {row['scheduled_on']}",
                     code="ofs_placement_closed_before_scheduled",
                 )
             extra = {"closed_by": actor, "closed_on": day}

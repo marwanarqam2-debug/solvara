@@ -188,8 +188,7 @@ def add_bay(
             )
         live = entity.require_written(
             store.fetch_one(
-                "SELECT COUNT(*) AS bays FROM scp_bays"
-                " WHERE canopy_id = ? AND status <> 'retired'",
+                "SELECT COUNT(*) AS bays FROM scp_bays WHERE canopy_id = ? AND status <> 'retired'",
                 (canopy["id"],),
             )
         )

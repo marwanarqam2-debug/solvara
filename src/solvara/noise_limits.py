@@ -193,8 +193,7 @@ def set_limit_status(
             ends = row["effective_to"]
             if ends is None or str(ends) > day:
                 raise errors.ConflictError(
-                    f"noise limit {code} runs until {ends or 'open-ended'}"
-                    " and cannot expire yet",
+                    f"noise limit {code} runs until {ends or 'open-ended'} and cannot expire yet",
                     code="not_ended",
                 )
         entity.apply_status_change(

@@ -73,8 +73,7 @@ LATEST_88_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'retired') = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX solcast_stations_idx"
-            " ON solcast_stations(site_id, sensor_kind, status)",
+            "CREATE INDEX solcast_stations_idx ON solcast_stations(site_id, sensor_kind, status)",
             "CREATE UNIQUE INDEX solcast_stations_live_idx"
             " ON solcast_stations(site_id, sensor_kind, tilt_deg,"
             " azimuth_deg) WHERE status <> 'retired'",
@@ -154,8 +153,8 @@ LATEST_88_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR published_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX solcast_runs_idx" " ON solcast_runs(station_id, status, valid_from)",
-            "CREATE INDEX solcast_runs_model_idx" " ON solcast_runs(station_id, model_ref, status)",
+            "CREATE INDEX solcast_runs_idx ON solcast_runs(station_id, status, valid_from)",
+            "CREATE INDEX solcast_runs_model_idx ON solcast_runs(station_id, model_ref, status)",
             """
             CREATE TABLE solcast_scores (
                 id INTEGER PRIMARY KEY,
@@ -188,7 +187,7 @@ LATEST_88_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX solcast_scores_idx" " ON solcast_scores(run_id, status, scored_on)",
+            "CREATE INDEX solcast_scores_idx ON solcast_scores(run_id, status, scored_on)",
             "CREATE UNIQUE INDEX solcast_scores_live_idx"
             " ON solcast_scores(run_id) WHERE status <> 'void'",
             """
@@ -228,9 +227,8 @@ LATEST_88_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'cleared') = (cleared_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX solcast_alerts_idx" " ON solcast_alerts(station_id, status, starts_at)",
-            "CREATE INDEX solcast_alerts_open_idx"
-            " ON solcast_alerts(status, severity, starts_at)",
+            "CREATE INDEX solcast_alerts_idx ON solcast_alerts(station_id, status, starts_at)",
+            "CREATE INDEX solcast_alerts_open_idx ON solcast_alerts(status, severity, starts_at)",
         ),
     ),
 )

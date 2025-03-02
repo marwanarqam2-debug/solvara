@@ -82,7 +82,7 @@ LATEST_90_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX egs_wells_idx" " ON egs_wells(site_id, role, status)",
+            "CREATE INDEX egs_wells_idx ON egs_wells(site_id, role, status)",
             "CREATE UNIQUE INDEX egs_wells_live_idx"
             " ON egs_wells(site_id, wellbore_ref)"
             " WHERE status <> 'retired'",
@@ -118,7 +118,7 @@ LATEST_90_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (closed_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX egs_stages_idx" " ON egs_stages(well_id, status, stage_no)",
+            "CREATE INDEX egs_stages_idx ON egs_stages(well_id, status, stage_no)",
             "CREATE UNIQUE INDEX egs_stages_live_idx"
             " ON egs_stages(well_id, stage_no) WHERE status <> 'void'",
             "CREATE UNIQUE INDEX egs_stages_pumping_idx"
@@ -162,7 +162,7 @@ LATEST_90_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX egs_monitors_idx" " ON egs_monitors(site_id, kind, status)",
+            "CREATE INDEX egs_monitors_idx ON egs_monitors(site_id, kind, status)",
             "CREATE UNIQUE INDEX egs_monitors_live_idx"
             " ON egs_monitors(site_id, array_ref)"
             " WHERE status <> 'retired'",
@@ -204,7 +204,7 @@ LATEST_90_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX egs_seismic_idx" " ON egs_seismic_events(well_id, status, detected_at)",
+            "CREATE INDEX egs_seismic_idx ON egs_seismic_events(well_id, status, detected_at)",
             "CREATE INDEX egs_seismic_monitor_idx"
             " ON egs_seismic_events(monitor_id, status, detected_at)",
             "CREATE UNIQUE INDEX egs_seismic_live_idx"
@@ -247,7 +247,7 @@ LATEST_90_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX egs_flow_tests_idx" " ON egs_flow_tests(well_id, status, tested_on)",
+            "CREATE INDEX egs_flow_tests_idx ON egs_flow_tests(well_id, status, tested_on)",
             "CREATE UNIQUE INDEX egs_flow_tests_live_idx"
             " ON egs_flow_tests(well_id, kind, tested_on)"
             " WHERE status <> 'void'",

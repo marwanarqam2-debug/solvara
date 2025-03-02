@@ -205,7 +205,7 @@ def add_daily(
         )
         if duplicate is not None:
             raise errors.ConflictError(
-                f"network {network_code} already has daily record {duplicate['code']}" f" on {day}",
+                f"network {network_code} already has daily record {duplicate['code']} on {day}",
                 code="daily_duplicate_day",
             )
         return entity.create_row(

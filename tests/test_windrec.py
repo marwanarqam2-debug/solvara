@@ -77,7 +77,7 @@ def test_blade_validation_refuses_not_clamps(run: Runner) -> None:
     )
     # A solar asset is not a turbine.
     ok(run, "site add SOL-01 --name Field --kind solar --grid-limit-kw 500")
-    ok(run, "asset add PV-01 --site SOL-01 --kind solar_array" " --name Array --rated-kw 100")
+    ok(run, "asset add PV-01 --site SOL-01 --kind solar_array --name Array --rated-kw 100")
     assert (
         err(
             run,
@@ -274,7 +274,7 @@ def test_campaign_job_completion_repairs_and_closes(run: Runner) -> None:
     assert err(run, "repairjob status RJ-01 completed --on 2026-03-18") == ("actual_cost_required")
     done = ok(
         run,
-        "repairjob status RJ-01 completed --on 2026-03-18" " --actual-usd 11500 --downtime-h 40.5",
+        "repairjob status RJ-01 completed --on 2026-03-18 --actual-usd 11500 --downtime-h 40.5",
     )["repair_job"]
     assert done["variance_cents"] == -50000
     assert done["damage_status"] == "repaired"

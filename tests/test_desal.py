@@ -76,7 +76,7 @@ def test_membrane_bounds_and_cleaning(seeded: Runner) -> None:
     assert membrane["latest_flux_recovery_bp"] is None
     ok(seeded, "desmembrane status MEM-01 active")
     # CIP needs its chemical named; backwash takes none.
-    clean = "desclean add CLN-01 --membrane MEM-01 --kind cip" " --planned-on 2026-02-01"
+    clean = "desclean add CLN-01 --membrane MEM-01 --kind cip --planned-on 2026-02-01"
     assert err(seeded, clean) == "chemical_required"
     ok(seeded, clean + " --chemical CitricAcid")
     ok(seeded, "desclean status CLN-01 in_progress")

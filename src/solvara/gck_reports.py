@@ -59,12 +59,12 @@ def line_report(
     )
     batches = _by_line(
         store.fetch_all(
-            "SELECT * FROM gck_clinker_batches WHERE status <> 'void'" " ORDER BY produced_on, code"
+            "SELECT * FROM gck_clinker_batches WHERE status <> 'void' ORDER BY produced_on, code"
         )
     )
     checks = _by_line(
         store.fetch_all(
-            "SELECT * FROM gck_emissions_checks WHERE status <> 'void'" " ORDER BY checked_on, code"
+            "SELECT * FROM gck_emissions_checks WHERE status <> 'void' ORDER BY checked_on, code"
         )
     )
     presented: list[Payload] = []

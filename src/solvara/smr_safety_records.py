@@ -115,7 +115,7 @@ def add_test(
         )
         if existing is not None:
             raise errors.ConflictError(
-                f"module {module_code} already has scheduled {system} test" f" {existing['code']}",
+                f"module {module_code} already has scheduled {system} test {existing['code']}",
                 code="safety_test_scheduled",
             )
         return entity.create_row(

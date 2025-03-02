@@ -187,8 +187,7 @@ def add_check(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"line {line_code} already has live emissions check"
-                f" {clash['code']} on {checked}",
+                f"line {line_code} already has live emissions check {clash['code']} on {checked}",
                 code="gck_check_duplicate_day",
             )
         health = derive_health(measurements)

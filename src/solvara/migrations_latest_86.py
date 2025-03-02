@@ -98,8 +98,8 @@ LATEST_86_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX go_issuances_idx" " ON go_issuances(account_id, status, vintage_start)",
-            "CREATE INDEX go_issuances_site_idx" " ON go_issuances(site_id, status, expires_on)",
+            "CREATE INDEX go_issuances_idx ON go_issuances(account_id, status, vintage_start)",
+            "CREATE INDEX go_issuances_site_idx ON go_issuances(site_id, status, expires_on)",
             "CREATE UNIQUE INDEX go_issuances_meter_idx"
             " ON go_issuances(site_id, meter_ref, vintage_start,"
             " vintage_end) WHERE status <> 'void'",
@@ -131,7 +131,7 @@ LATEST_86_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (confirmed_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX go_transfers_idx" " ON go_transfers(issuance_id, status, transferred_on)",
+            "CREATE INDEX go_transfers_idx ON go_transfers(issuance_id, status, transferred_on)",
             "CREATE UNIQUE INDEX go_transfers_live_idx"
             " ON go_transfers(issuance_id, from_holder, to_holder,"
             " transferred_on, quantity_mwh) WHERE status <> 'void'",
@@ -194,7 +194,7 @@ LATEST_86_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (issued_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX go_statements_idx" " ON go_statements(account_id, status, period_start)",
+            "CREATE INDEX go_statements_idx ON go_statements(account_id, status, period_start)",
             "CREATE UNIQUE INDEX go_statements_live_idx"
             " ON go_statements(account_id, scope, period_start,"
             " period_end) WHERE status <> 'void'",

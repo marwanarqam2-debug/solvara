@@ -197,7 +197,7 @@ def add_vessel(
         )
     if vessel_kind in ("jackup", "supply") and crane_capacity_kg == 0:
         raise errors.ValidationError(
-            f"a {vessel_kind} vessel works cargo by crane;" " crane_capacity_kg must be positive",
+            f"a {vessel_kind} vessel works cargo by crane; crane_capacity_kg must be positive",
             code="crane_required",
         )
     if max_wave_milli_m > 20_000:

@@ -16,8 +16,7 @@ def station(
 ) -> dict:  # type: ignore[type-arg]
     payload = ok(
         run,
-        f"weather station-add {code} --site SITE-01 --kind {kind}"
-        f" --interval-seconds {interval}",
+        f"weather station-add {code} --site SITE-01 --kind {kind} --interval-seconds {interval}",
     )
     return payload["weather_station"]
 
@@ -233,7 +232,7 @@ def test_daily_aggregates_exact(seeded: Runner) -> None:
     report = report_payload(
         seeded,
         "weather",
-        "weather daily --station WS-01 --from 2026-06-01T10:00:00Z" " --to 2026-06-01T14:00:00Z",
+        "weather daily --station WS-01 --from 2026-06-01T10:00:00Z --to 2026-06-01T14:00:00Z",
         expect=1,  # estimated observation makes it partial
     )
     (bucket,) = report["buckets"]
@@ -285,7 +284,7 @@ def test_aggregates_exclude_suspect_and_monthly_buckets(seeded: Runner) -> None:
     report = report_payload(
         seeded,
         "weather",
-        "weather daily --station WS-01 --from 2026-06-01T10:00:00Z" " --to 2026-06-01T15:00:00Z",
+        "weather daily --station WS-01 --from 2026-06-01T10:00:00Z --to 2026-06-01T15:00:00Z",
         expect=1,
     )
     (bucket,) = report["buckets"]
@@ -295,7 +294,7 @@ def test_aggregates_exclude_suspect_and_monthly_buckets(seeded: Runner) -> None:
     monthly = report_payload(
         seeded,
         "weather",
-        "weather monthly --station WS-01 --from 2026-06-01T00:00:00Z" " --to 2026-08-01T00:00:00Z",
+        "weather monthly --station WS-01 --from 2026-06-01T00:00:00Z --to 2026-08-01T00:00:00Z",
         expect=1,
     )
     assert [b["period"] for b in monthly["buckets"]] == ["2026-06", "2026-07"]
@@ -306,14 +305,14 @@ def test_aggregates_exclude_suspect_and_monthly_buckets(seeded: Runner) -> None:
     empty = report_payload(
         seeded,
         "weather",
-        "weather daily --station WS-01 --from 2026-08-01T00:00:00Z" " --to 2026-08-02T00:00:00Z",
+        "weather daily --station WS-01 --from 2026-08-01T00:00:00Z --to 2026-08-02T00:00:00Z",
         expect=1,
     )
     assert empty["buckets"][0]["mean_irradiance_wm2_milli"] is None
     assert empty["buckets"][0]["completeness_bp"] == 0
     assert err_status(
         seeded,
-        "weather daily --station WS-01 --from 2026-06-02T00:00:00Z" " --to 2026-06-01T00:00:00Z",
+        "weather daily --station WS-01 --from 2026-06-02T00:00:00Z --to 2026-06-01T00:00:00Z",
     ) == (2, "bad_period")
 
 
@@ -360,8 +359,7 @@ def test_completeness_station_and_site(seeded: Runner) -> None:
     site = report_payload(
         seeded,
         "completeness",
-        "weather completeness --site SITE-01 --from 2026-06-01T10:00:00Z"
-        " --to 2026-06-01T14:00:00Z",
+        "weather completeness --site SITE-01 --from 2026-06-01T10:00:00Z --to 2026-06-01T14:00:00Z",
         expect=1,
     )
     assert (site["observations"], site["expected_observations"]) == (7, 8)
@@ -394,7 +392,7 @@ def suspects_report(run: Runner) -> dict:  # type: ignore[type-arg]
     return report_payload(
         run,
         "suspects",
-        "weather suspects --site SITE-01 --from 2026-06-01T00:00:00Z" " --to 2026-06-02T00:00:00Z",
+        "weather suspects --site SITE-01 --from 2026-06-01T00:00:00Z --to 2026-06-02T00:00:00Z",
         expect=1,
     )
 
@@ -461,7 +459,7 @@ def test_suspects_unassessed_without_two_neighbours(seeded: Runner) -> None:
     report = report_payload(
         seeded,
         "suspects",
-        "weather suspects --site SITE-01 --from 2026-06-01T00:00:00Z" " --to 2026-06-02T00:00:00Z",
+        "weather suspects --site SITE-01 --from 2026-06-01T00:00:00Z --to 2026-06-02T00:00:00Z",
         expect=0,
     )
     assert report["unassessed_observations"] == 2
@@ -515,7 +513,7 @@ def test_weather_export_schema_and_mutation_auth(seeded: Runner, tmp_path: Path)
         "weather station-list",
         "weather observations",
         "weather daily --station WS-A --from 2026-06-01T00:00:00Z --to 2026-06-02T00:00:00Z",
-        "performance yield --site SITE-01 --from 2026-06-01T00:00:00Z" " --to 2026-06-02T00:00:00Z",
+        "performance yield --site SITE-01 --from 2026-06-01T00:00:00Z --to 2026-06-02T00:00:00Z",
     ):
         assert seeded(*argv.split(), actor="VIEWER1")[0] in (0, 1), argv
     from solvara.cli import MUTATING, build_parser, leaf_commands
@@ -592,7 +590,7 @@ def test_weather_edge_paths(seeded: Runner, db_path: Path) -> None:
     report = report_payload(
         seeded,
         "weather",
-        "weather daily --station WS-01 --from 2026-06-02T10:00:00Z" " --to 2026-06-02T14:00:00Z",
+        "weather daily --station WS-01 --from 2026-06-02T10:00:00Z --to 2026-06-02T14:00:00Z",
     )
     assert report["buckets"][0]["heating_degree_days_milli"] == 1667
     assert report["buckets"][0]["cooling_degree_days_milli"] == 0
@@ -600,8 +598,7 @@ def test_weather_edge_paths(seeded: Runner, db_path: Path) -> None:
     empty = report_payload(
         seeded,
         "completeness",
-        "weather completeness --site SITE-03 --from 2026-06-01T00:00:00Z"
-        " --to 2026-06-02T00:00:00Z",
+        "weather completeness --site SITE-03 --from 2026-06-01T00:00:00Z --to 2026-06-02T00:00:00Z",
         expect=1,
     )
     assert empty["stations"] == [] and empty["completeness_bp"] is None

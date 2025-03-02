@@ -203,7 +203,7 @@ def set_nomination_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"nomination {code} was created by {actor};" " a second person must decide it",
+                f"nomination {code} was created by {actor}; a second person must decide it",
             )
             if day > str(row["gas_day"]):
                 raise errors.ValidationError(

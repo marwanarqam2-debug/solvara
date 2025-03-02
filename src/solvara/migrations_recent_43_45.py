@@ -49,7 +49,7 @@ _RECENT_43_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (hot_temp_tenths_c > cold_temp_tenths_c)
             )
             """,
-            "CREATE INDEX csp_plants_site_idx" " ON csp_plants(site_id, status, technology)",
+            "CREATE INDEX csp_plants_site_idx ON csp_plants(site_id, status, technology)",
             """
             CREATE TABLE heliostat_fields (
                 id INTEGER PRIMARY KEY,
@@ -70,7 +70,7 @@ _RECENT_43_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX heliostat_fields_plant_idx" " ON heliostat_fields(plant_id, status)",
+            "CREATE INDEX heliostat_fields_plant_idx ON heliostat_fields(plant_id, status)",
             """
             CREATE TABLE csp_receivers (
                 id INTEGER PRIMARY KEY,
@@ -92,7 +92,7 @@ _RECENT_43_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX csp_receivers_plant_idx" " ON csp_receivers(plant_id, status, kind)",
+            "CREATE INDEX csp_receivers_plant_idx ON csp_receivers(plant_id, status, kind)",
             """
             CREATE TABLE thermal_storage_units (
                 id INTEGER PRIMARY KEY,

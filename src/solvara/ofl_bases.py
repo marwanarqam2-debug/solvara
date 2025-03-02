@@ -188,8 +188,7 @@ def set_base_status(store: Store, actor: str, code: str, status: str) -> Payload
             )
             if open_rows is not None and int(open_rows["n"]):
                 raise errors.ConflictError(
-                    f"O&M base {code} still has an active mobilisation"
-                    " or an approved heavy lift",
+                    f"O&M base {code} still has an active mobilisation or an approved heavy lift",
                     code="ofl_base_commitments_open",
                 )
 

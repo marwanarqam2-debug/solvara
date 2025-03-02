@@ -139,7 +139,7 @@ def add_baseline(
         )
         if existing is not None:
             raise errors.ConflictError(
-                f"portfolio {portfolio_code} already has baseline" f" {existing['code']} on {day}",
+                f"portfolio {portfolio_code} already has baseline {existing['code']} on {day}",
                 code="baseline_exists",
             )
         return entity.create_row(
@@ -177,8 +177,7 @@ _DECISION = entity.DatedDecision(
     decisive="verified",
     entity="vpp_baseline",
     label="performance baseline",
-    message="performance baseline {code} was recorded by {actor};"
-    " a second person must verify it",
+    message="performance baseline {code} was recorded by {actor}; a second person must verify it",
     on_column="verified_on",
     table="vpp_baselines",
     transitions=BASELINE_TRANSITIONS,

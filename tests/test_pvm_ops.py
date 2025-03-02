@@ -78,7 +78,7 @@ def test_certification_and_shipment(seeded: Runner) -> None:
     assert dispatched["shipped_on"] == "2026-02-02"
     assert ok(seeded, "pvbatch show BATCH-01")["pvm_batch"]["status"] == "shipped"
     assert (
-        err_status(seeded, "pvshipment status SHIP-01 delivered" " --on 2026-02-01")[1]
+        err_status(seeded, "pvshipment status SHIP-01 delivered --on 2026-02-01")[1]
         == "delivered_before_shipped"
     )
     ok(seeded, "pvshipment status SHIP-02 dispatched --on 2026-02-02")
@@ -117,8 +117,7 @@ def test_warranty_claim_and_rma(seeded: Runner) -> None:
     # Approval is second-person, amount-capped and needs a remedy.
     assert err_status(
         seeded,
-        "pvclaim status CLM-01 approved --on 2027-01-10"
-        " --approved-amount-usd 800 --remedy replace",
+        "pvclaim status CLM-01 approved --on 2027-01-10 --approved-amount-usd 800 --remedy replace",
     )[1] == ("segregation_of_duties")
     assert (
         err_status(
@@ -131,14 +130,13 @@ def test_warranty_claim_and_rma(seeded: Runner) -> None:
     )
     assert err_status(
         seeded,
-        "pvclaim status CLM-01 approved --on 2027-01-10" " --approved-amount-usd 800",
+        "pvclaim status CLM-01 approved --on 2027-01-10 --approved-amount-usd 800",
         actor="qa.lead",
     )[1] == ("remedy_required")
     ok(seeded, "pvclaim status CLM-01 under_review")
     approved = ok(
         seeded,
-        "pvclaim status CLM-01 approved --on 2027-01-10"
-        " --approved-amount-usd 800 --remedy replace",
+        "pvclaim status CLM-01 approved --on 2027-01-10 --approved-amount-usd 800 --remedy replace",
         actor="qa.lead",
     )["pvm_claim"]
     assert approved["approved_amount_cents"] == 80000
@@ -195,8 +193,7 @@ def test_degradation_claim(seeded: Runner) -> None:
     assert breach["excess_loss_bp"] == 150 and breach["degradation_breach"] is True
     ok(
         seeded,
-        "pvclaim status CLM-02 approved --on 2031-01-25 --approved-amount-usd 400"
-        " --remedy credit",
+        "pvclaim status CLM-02 approved --on 2031-01-25 --approved-amount-usd 400 --remedy credit",
         actor="qa.lead",
     )
     # Credit remedy cannot take an RMA.
@@ -206,7 +203,7 @@ def test_degradation_claim(seeded: Runner) -> None:
 
 
 def test_supplier_scorecard(seeded: Runner) -> None:
-    ok(seeded, "supplier add SUP-01 --name CellWorks --kind manufacturer" " --lead-time-days 30")
+    ok(seeded, "supplier add SUP-01 --name CellWorks --kind manufacturer --lead-time-days 30")
     card = ok(
         seeded,
         "pvscorecard add SC-01 --supplier SUP-01 --period 2026-01"

@@ -67,7 +67,7 @@ LATEST_83_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'retired') = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX oss_substations_idx" " ON oss_substations(site_id, status)",
+            "CREATE INDEX oss_substations_idx ON oss_substations(site_id, status)",
             """
             CREATE TABLE oss_circuits (
                 id INTEGER PRIMARY KEY,
@@ -104,7 +104,7 @@ LATEST_83_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR commissioned_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX oss_circuits_idx" " ON oss_circuits(substation_id, status, kind)",
+            "CREATE INDEX oss_circuits_idx ON oss_circuits(substation_id, status, kind)",
             "CREATE UNIQUE INDEX oss_circuits_landing_idx"
             " ON oss_circuits(substation_id, landing_ref)"
             " WHERE status NOT IN ('void','retired')"
@@ -134,7 +134,7 @@ LATEST_83_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (status <> 'tested' OR tested_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX oss_joints_idx" " ON oss_joints(circuit_id, status, kind)",
+            "CREATE INDEX oss_joints_idx ON oss_joints(circuit_id, status, kind)",
             "CREATE UNIQUE INDEX oss_joints_chainage_idx"
             " ON oss_joints(circuit_id, chainage_milli_km)"
             " WHERE status NOT IN ('void','retired')",
@@ -172,7 +172,7 @@ LATEST_83_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX oss_surveys_idx" " ON oss_surveys(circuit_id, status, recorded_on)",
+            "CREATE INDEX oss_surveys_idx ON oss_surveys(circuit_id, status, recorded_on)",
             "CREATE UNIQUE INDEX oss_surveys_live_idx"
             " ON oss_surveys(circuit_id, recorded_on)"
             " WHERE status <> 'void'",
@@ -214,7 +214,7 @@ LATEST_83_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX oss_checks_idx" " ON oss_checks(circuit_id, status, kind, checked_on)",
+            "CREATE INDEX oss_checks_idx ON oss_checks(circuit_id, status, kind, checked_on)",
             "CREATE UNIQUE INDEX oss_checks_live_idx"
             " ON oss_checks(circuit_id, kind, checked_on)"
             " WHERE status <> 'void'",
@@ -245,7 +245,7 @@ LATEST_83_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR repaired_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX oss_faults_idx" " ON oss_faults(circuit_id, status, occurred_on)",
+            "CREATE INDEX oss_faults_idx ON oss_faults(circuit_id, status, occurred_on)",
         ),
     ),
 )

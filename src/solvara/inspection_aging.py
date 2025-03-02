@@ -260,7 +260,7 @@ def aging_report(
         ),
         "never_inspected": _pick(
             never,
-            "asset site kind status installed_on basis due_date" " overdue_days classification",
+            "asset site kind status installed_on basis due_date overdue_days classification",
         ),
         "by_band": bands,
         "sites": sites,

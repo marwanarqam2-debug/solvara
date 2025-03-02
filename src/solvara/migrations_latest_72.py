@@ -84,7 +84,7 @@ LATEST_72_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (confirmed_on IS NULL OR confirmed_on >= run_on)
             )
             """,
-            "CREATE INDEX avnx_runs_idx" " ON avnx_pumping_runs(system_id, status, run_on)",
+            "CREATE INDEX avnx_runs_idx ON avnx_pumping_runs(system_id, status, run_on)",
             """
             CREATE TABLE avnx_balances (
                 id INTEGER PRIMARY KEY,
@@ -114,7 +114,7 @@ LATEST_72_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (verified_on IS NULL OR verified_on >= recorded_on)
             )
             """,
-            "CREATE INDEX avnx_balances_idx" " ON avnx_balances(system_id, status, recorded_on)",
+            "CREATE INDEX avnx_balances_idx ON avnx_balances(system_id, status, recorded_on)",
             "CREATE UNIQUE INDEX avnx_balances_day_idx"
             " ON avnx_balances(system_id, recorded_on) WHERE status <> 'void'",
             """
@@ -148,8 +148,7 @@ LATEST_72_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (confirmed_on IS NULL OR confirmed_on >= starts_on)
             )
             """,
-            "CREATE INDEX avnx_allocations_idx"
-            " ON avnx_allocations(system_id, status, starts_on)",
+            "CREATE INDEX avnx_allocations_idx ON avnx_allocations(system_id, status, starts_on)",
         ),
     ),
 )

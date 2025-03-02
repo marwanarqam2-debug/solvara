@@ -180,8 +180,7 @@ def allocate_module(
         incident = open_critical_incident(store, pack_id=module["pack_id"])
         if incident is not None:
             raise errors.ConflictError(
-                f"battery module {module_code} pack has open critical"
-                f" incident {incident['code']}",
+                f"battery module {module_code} pack has open critical incident {incident['code']}",
                 code="pack_incident_open",
             )
         existing = store.fetch_one(
@@ -191,8 +190,7 @@ def allocate_module(
         )
         if existing is not None:
             raise errors.ConflictError(
-                f"battery module {module_code} is already allocated"
-                f" to {existing['batch_code']}",
+                f"battery module {module_code} is already allocated to {existing['batch_code']}",
                 code="module_already_allocated",
             )
         from solvara.timeutil import now_stamp

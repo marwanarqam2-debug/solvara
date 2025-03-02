@@ -116,8 +116,7 @@ def require_active_monitor(store: Store, code: str) -> Row:
     row = monitor_row(store, code)
     if row["status"] != "active":
         raise errors.ConflictError(
-            f"microseismic monitor {code} is {row['status']};"
-            " seismic events need an active array",
+            f"microseismic monitor {code} is {row['status']}; seismic events need an active array",
             code="egs_monitor_not_active",
         )
     return row
@@ -154,7 +153,7 @@ def add_monitor(
     )
     if kind == "surface_array" and depth_milli_m != 0:
         raise errors.ValidationError(
-            "a surface array sits at the surface;" " depth_milli_m must be 0",
+            "a surface array sits at the surface; depth_milli_m must be 0",
             code="egs_surface_array_depth",
         )
     if kind != "surface_array" and depth_milli_m == 0:
@@ -164,8 +163,7 @@ def add_monitor(
         )
     if kind == "shallow_borehole" and depth_milli_m > 500_000:
         raise errors.ValidationError(
-            "a shallow borehole array is at most 500 m deep;"
-            " deeper strings are borehole_geophone",
+            "a shallow borehole array is at most 500 m deep; deeper strings are borehole_geophone",
             code="egs_shallow_borehole_too_deep",
         )
     if kind == "borehole_geophone" and sensor_count < 3:
@@ -184,8 +182,7 @@ def add_monitor(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"site {site_code} already has live monitor"
-                f" {clash['code']} for array {array_ref}",
+                f"site {site_code} already has live monitor {clash['code']} for array {array_ref}",
                 code="egs_monitor_duplicate_array",
             )
         return entity.create_row(
@@ -236,7 +233,7 @@ def set_monitor_status(
         if target == "active":
             if day < str(row["installed_on"]):
                 raise errors.ValidationError(
-                    f"activation on {day} precedes installed_on" f" {row['installed_on']}",
+                    f"activation on {day} precedes installed_on {row['installed_on']}",
                     code="egs_monitor_activated_before_installed",
                 )
             if row["status"] == "draft":
@@ -262,7 +259,7 @@ def set_monitor_status(
             )
             if day < str(row["installed_on"]):
                 raise errors.ValidationError(
-                    f"retired_on {day} precedes installed_on" f" {row['installed_on']}",
+                    f"retired_on {day} precedes installed_on {row['installed_on']}",
                     code="egs_monitor_retired_before_installed",
                 )
             entity.require_no_blockers(

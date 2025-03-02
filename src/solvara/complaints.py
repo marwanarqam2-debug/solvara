@@ -218,8 +218,7 @@ def set_complaint_status(
         elif target == "investigating":
             if day < str(row["acknowledged_on"]):
                 raise errors.ValidationError(
-                    f"investigation on {day} precedes acknowledgement"
-                    f" on {row['acknowledged_on']}",
+                    f"investigation on {day} precedes acknowledgement on {row['acknowledged_on']}",
                     code="complaint_out_of_order",
                 )
             extra = {"investigated_by": actor}

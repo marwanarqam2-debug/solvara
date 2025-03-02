@@ -78,7 +78,7 @@ RECENT_38_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR harvested_on >= sown_on)
             )
             """,
-            "CREATE INDEX crop_cycles_plot_idx" " ON crop_cycles(plot_id, status, season_year)",
+            "CREATE INDEX crop_cycles_plot_idx ON crop_cycles(plot_id, status, season_year)",
             """
             CREATE TABLE light_schedules (
                 id INTEGER PRIMARY KEY,
@@ -110,8 +110,7 @@ RECENT_38_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR approved_on >= starts_on)
             )
             """,
-            "CREATE INDEX light_schedules_plot_idx"
-            " ON light_schedules(plot_id, status, starts_on)",
+            "CREATE INDEX light_schedules_plot_idx ON light_schedules(plot_id, status, starts_on)",
             """
             CREATE TABLE soil_records (
                 id INTEGER PRIMARY KEY,
@@ -143,7 +142,7 @@ RECENT_38_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR verified_on >= recorded_on)
             )
             """,
-            "CREATE INDEX soil_records_plot_idx" " ON soil_records(plot_id, status, recorded_on)",
+            "CREATE INDEX soil_records_plot_idx ON soil_records(plot_id, status, recorded_on)",
             """
             CREATE TABLE grazing_rotations (
                 id INTEGER PRIMARY KEY,
@@ -217,8 +216,7 @@ RECENT_38_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR settled_on >= confirmed_on)
             )
             """,
-            "CREATE INDEX revenue_shares_plot_idx"
-            " ON revenue_shares(plot_id, status, period_start)",
+            "CREATE INDEX revenue_shares_plot_idx ON revenue_shares(plot_id, status, period_start)",
         ),
     ),
 )

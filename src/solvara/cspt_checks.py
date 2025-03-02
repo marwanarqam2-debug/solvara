@@ -93,7 +93,7 @@ def add_stress(
         )
     if result == "conditional" and strain_micro > allowable_strain_micro:
         raise errors.ValidationError(
-            "a conditional stress check needs strain within the" " allowable; record fail",
+            "a conditional stress check needs strain within the allowable; record fail",
             code="cspt_stress_conditional_inconsistent",
         )
     note = validate.optional_text(note, "note")
@@ -108,7 +108,7 @@ def add_stress(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"panel {panel_ref} already has live stress check" f" {clash['code']} on {checked}",
+                f"panel {panel_ref} already has live stress check {clash['code']} on {checked}",
                 code="cspt_stress_duplicate_day",
             )
         next_due = shifted_day(checked, int(tower["stress_interval_days"]), "next_due_on")
@@ -210,7 +210,7 @@ def add_flux(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"tower {tower_code} already has live flux map" f" {clash['code']} on {mapped}",
+                f"tower {tower_code} already has live flux map {clash['code']} on {mapped}",
                 code="cspt_flux_duplicate_day",
             )
         expires = shifted_day(mapped, int(tower["calibration_interval_days"]), "expires_on")

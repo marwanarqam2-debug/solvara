@@ -122,7 +122,7 @@ def add_reading(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"field {field_code} already has {method} reading" f" {clash['code']} on {day}",
+                f"field {field_code} already has {method} reading {clash['code']} on {day}",
                 code="reading_duplicate",
             )
         return entity.create_row(
@@ -157,8 +157,7 @@ _READING_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="reflectivity_reading",
     label="reflectivity reading",
-    message="reflectivity reading {code} was recorded by {actor};"
-    " a second person must verify it",
+    message="reflectivity reading {code} was recorded by {actor}; a second person must verify it",
     on_column="verified_on",
     table="reflectivity_readings",
     transitions=READING_TRANSITIONS,

@@ -187,9 +187,9 @@ _CATALOG_SPEC: entity.Spec = (
     "lead_time_days",
     (
         "effective_lead_time_days",
-        lambda r: r["lead_time_days"]
-        if r["lead_time_days"] is not None
-        else r["supplier_lead_days"],
+        lambda r: (
+            r["lead_time_days"] if r["lead_time_days"] is not None else r["supplier_lead_days"]
+        ),
     ),
     "unit_price_cents",
     entity.cents_field("unit_price_usd", "unit_price_cents"),
@@ -200,7 +200,7 @@ _CATALOG_SPEC: entity.Spec = (
 
 def catalog_row(store: Store, supplier_id: int, part_id: int) -> Row | None:
     return store.fetch_one(
-        f"{_CATALOG_SELECT} WHERE supplier_parts.supplier_id = ?" " AND supplier_parts.part_id = ?",
+        f"{_CATALOG_SELECT} WHERE supplier_parts.supplier_id = ? AND supplier_parts.part_id = ?",
         (supplier_id, part_id),
     )
 

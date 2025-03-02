@@ -92,7 +92,7 @@ LATEST_94_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX dac_contactors_idx" " ON dac_contactors(site_id, sorbent_kind, status)",
+            "CREATE INDEX dac_contactors_idx ON dac_contactors(site_id, sorbent_kind, status)",
             "CREATE UNIQUE INDEX dac_contactors_live_idx"
             " ON dac_contactors(site_id, train_ref, contactor_ref)"
             " WHERE status <> 'retired'",
@@ -189,8 +189,8 @@ LATEST_94_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX dac_purity_idx" " ON dac_purity_assays(contactor_id, status, sampled_on)",
-            "CREATE INDEX dac_purity_regen_idx" " ON dac_purity_assays(regeneration_id, status)",
+            "CREATE INDEX dac_purity_idx ON dac_purity_assays(contactor_id, status, sampled_on)",
+            "CREATE INDEX dac_purity_regen_idx ON dac_purity_assays(regeneration_id, status)",
             "CREATE UNIQUE INDEX dac_purity_regen_live_idx"
             " ON dac_purity_assays(regeneration_id)"
             " WHERE regeneration_id IS NOT NULL AND status <> 'void'",
@@ -238,7 +238,7 @@ LATEST_94_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX dac_ageing_idx" " ON dac_ageing_assays(contactor_id, status, sampled_on)",
+            "CREATE INDEX dac_ageing_idx ON dac_ageing_assays(contactor_id, status, sampled_on)",
             "CREATE UNIQUE INDEX dac_ageing_live_idx"
             " ON dac_ageing_assays(contactor_id, sampled_on)"
             " WHERE status <> 'void'",

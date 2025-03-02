@@ -147,7 +147,7 @@ def require_approved_batch(store: Store, code: str) -> Row:
     row = batch_row(store, code)
     if row["status"] != "approved":
         raise errors.ConflictError(
-            f"tandem batch {code} is {row['status']};" " a stability check needs an approved batch",
+            f"tandem batch {code} is {row['status']}; a stability check needs an approved batch",
             code="ptan_batch_not_approved",
         )
     return row
@@ -193,8 +193,7 @@ def add_batch(
             )
         if measured < str(run["coated_on"]):
             raise errors.ValidationError(
-                f"measured_on {measured} precedes run {run_code}'s"
-                f" coated_on {run['coated_on']}",
+                f"measured_on {measured} precedes run {run_code}'s coated_on {run['coated_on']}",
                 code="ptan_batch_before_run",
             )
         remaining = int(run["good_count"]) - runs.drawn_cells(store, run["id"])

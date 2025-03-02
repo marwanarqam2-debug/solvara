@@ -344,7 +344,7 @@ def test_reading_validation_duplicate_and_invalidation(seeded: Runner) -> None:
     add_receptor(run)
     active_limit(run)
     assert (
-        err(run, "noise reading-add RD-01 --receptor REC-01" " --measured-at 2026-03-01T23:30:00Z")
+        err(run, "noise reading-add RD-01 --receptor REC-01 --measured-at 2026-03-01T23:30:00Z")
         == "level_required"
     )
     assert (

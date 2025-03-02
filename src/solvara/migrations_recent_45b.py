@@ -34,7 +34,7 @@ RECENT_45_B_STATEMENTS: tuple[str, ...] = (
             """,
     "CREATE UNIQUE INDEX dh_meter_readings_live_idx"
     " ON dh_meter_readings(meter_id, read_on) WHERE status != 'void'",
-    "CREATE INDEX dh_meter_readings_meter_idx" " ON dh_meter_readings(meter_id, status, read_on)",
+    "CREATE INDEX dh_meter_readings_meter_idx ON dh_meter_readings(meter_id, status, read_on)",
     """
             CREATE TABLE dh_regimes (
                 id INTEGER PRIMARY KEY,
@@ -57,8 +57,7 @@ RECENT_45_B_STATEMENTS: tuple[str, ...] = (
                 CHECK (effective_to > effective_from)
             )
             """,
-    "CREATE INDEX dh_regimes_network_idx"
-    " ON dh_regimes(network_id, season, status, effective_from)",
+    "CREATE INDEX dh_regimes_network_idx ON dh_regimes(network_id, season, status, effective_from)",
     """
             CREATE TABLE dh_daily_records (
                 id INTEGER PRIMARY KEY,
@@ -86,9 +85,8 @@ RECENT_45_B_STATEMENTS: tuple[str, ...] = (
                 CHECK (confirmed_on IS NULL OR confirmed_on >= period_on)
             )
             """,
-    "CREATE UNIQUE INDEX dh_daily_records_day_idx" " ON dh_daily_records(network_id, period_on)",
-    "CREATE INDEX dh_daily_records_network_idx"
-    " ON dh_daily_records(network_id, status, period_on)",
+    "CREATE UNIQUE INDEX dh_daily_records_day_idx ON dh_daily_records(network_id, period_on)",
+    "CREATE INDEX dh_daily_records_network_idx ON dh_daily_records(network_id, status, period_on)",
     """
             CREATE TABLE dh_peak_shaves (
                 id INTEGER PRIMARY KEY,
@@ -123,8 +121,8 @@ RECENT_45_B_STATEMENTS: tuple[str, ...] = (
                     OR (executed_on >= starts_on AND executed_on <= ends_on))
             )
             """,
-    "CREATE INDEX dh_peak_shaves_network_idx" " ON dh_peak_shaves(network_id, status, starts_on)",
-    "CREATE INDEX dh_peak_shaves_tank_idx" " ON dh_peak_shaves(tank_id, status, starts_on)",
+    "CREATE INDEX dh_peak_shaves_network_idx ON dh_peak_shaves(network_id, status, starts_on)",
+    "CREATE INDEX dh_peak_shaves_tank_idx ON dh_peak_shaves(tank_id, status, starts_on)",
     """
             CREATE TABLE dh_isolations (
                 id INTEGER PRIMARY KEY,
@@ -143,9 +141,8 @@ RECENT_45_B_STATEMENTS: tuple[str, ...] = (
                 CHECK (ends_on > starts_on)
             )
             """,
-    "CREATE INDEX dh_isolations_network_idx" " ON dh_isolations(network_id, status, starts_on)",
-    "CREATE INDEX dh_isolations_substation_idx"
-    " ON dh_isolations(substation_id, status, starts_on)",
+    "CREATE INDEX dh_isolations_network_idx ON dh_isolations(network_id, status, starts_on)",
+    "CREATE INDEX dh_isolations_substation_idx ON dh_isolations(substation_id, status, starts_on)",
     """
             CREATE TABLE dh_seasonal_plans (
                 id INTEGER PRIMARY KEY,
@@ -174,5 +171,5 @@ RECENT_45_B_STATEMENTS: tuple[str, ...] = (
             """,
     "CREATE UNIQUE INDEX dh_seasonal_plans_season_idx"
     " ON dh_seasonal_plans(network_id, season, year)",
-    "CREATE INDEX dh_seasonal_plans_network_idx" " ON dh_seasonal_plans(network_id, status, year)",
+    "CREATE INDEX dh_seasonal_plans_network_idx ON dh_seasonal_plans(network_id, status, year)",
 )

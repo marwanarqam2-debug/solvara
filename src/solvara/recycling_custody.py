@@ -155,8 +155,7 @@ def add_custody(
         assigned = str(batch["contract_code"])
         if contract_code is not None and contract_code != assigned:
             raise errors.ConflictError(
-                f"eol batch {batch_code} is assigned to contract {assigned},"
-                f" not {contract_code}",
+                f"eol batch {batch_code} is assigned to contract {assigned}, not {contract_code}",
                 code="contract_mismatch",
             )
         if dispatched_mass_grams > batch_input_grams(batch):
@@ -173,8 +172,7 @@ def add_custody(
         )
         if open_transfer is not None:
             raise errors.ConflictError(
-                f"eol batch {batch_code} already has open custody"
-                f" transfer {open_transfer['code']}",
+                f"eol batch {batch_code} already has open custody transfer {open_transfer['code']}",
                 code="custody_already_open",
             )
         return entity.create_row(
@@ -198,8 +196,7 @@ def add_custody(
             audit_action="custody.add",
             entity="custody_transfer",
             detail=(
-                f"{format_kg(dispatched_mass_grams)} kg of {batch_code}"
-                f" {from_party} -> {to_party}"
+                f"{format_kg(dispatched_mass_grams)} kg of {batch_code} {from_party} -> {to_party}"
             ),
             present_row=lambda s, c: get_custody(s, c),
         )
@@ -240,8 +237,7 @@ def set_custody_status(
         if target == "dispatched":
             if batch["status"] not in ("collected", "stored", "quarantined"):
                 raise errors.ConflictError(
-                    f"eol batch {batch['code']} is {batch['status']};"
-                    " it cannot be dispatched now",
+                    f"eol batch {batch['code']} is {batch['status']}; it cannot be dispatched now",
                     code="batch_not_dispatchable",
                 )
             if day < str(batch["retired_on"]):

@@ -113,7 +113,7 @@ def add_inspection(
         blade = require_live_blade(store, blade_code)
         if day < str(blade["installed_on"]):
             raise errors.ValidationError(
-                f"inspected_on {day} precedes blade installation" f" {blade['installed_on']}",
+                f"inspected_on {day} precedes blade installation {blade['installed_on']}",
                 code="inspected_before_install",
             )
         clash = store.fetch_one(
@@ -123,7 +123,7 @@ def add_inspection(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"blade {blade_code} already has {method} inspection" f" {clash['code']} on {day}",
+                f"blade {blade_code} already has {method} inspection {clash['code']} on {day}",
                 code="inspection_exists",
             )
         return entity.create_row(
@@ -164,7 +164,7 @@ _INSPECTION_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="blade_inspection",
     label="blade inspection",
-    message="blade inspection {code} was recorded by {actor};" " a second person must verify it",
+    message="blade inspection {code} was recorded by {actor}; a second person must verify it",
     on_column="verified_on",
     table="wr_inspections",
     transitions=INSPECTION_TRANSITIONS,

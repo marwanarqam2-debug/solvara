@@ -207,8 +207,7 @@ def add_purity(
                     code="dac_purity_before_regeneration",
                 )
             clash = store.fetch_one(
-                "SELECT code FROM dac_purity_assays"
-                " WHERE regeneration_id = ? AND status <> 'void'",
+                "SELECT code FROM dac_purity_assays WHERE regeneration_id = ? AND status <> 'void'",
                 (regeneration["id"],),
             )
             if clash is not None:

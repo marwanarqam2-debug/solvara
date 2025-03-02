@@ -66,8 +66,7 @@ _OUTPUT: Columns = [
 
 
 _output_lines = _cf.report_lines(
-    "{record_count} confirmed records, electric {electric_kwh} kWh, "
-    "conversion {conversion_bp} bp",
+    "{record_count} confirmed records, electric {electric_kwh} kWh, conversion {conversion_bp} bp",
     (
         "by_plant",
         ["plant", "site", "records", "electric_kwh", "conversion_bp", "capacity_factor_bp"],

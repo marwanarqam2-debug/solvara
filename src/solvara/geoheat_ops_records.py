@@ -137,7 +137,7 @@ def add_reinjection(
         )
         if existing is not None:
             raise errors.ConflictError(
-                f"well {well_code} already has reinjection record" f" {existing['code']} on {day}",
+                f"well {well_code} already has reinjection record {existing['code']} on {day}",
                 code="reinjection_exists",
             )
         return entity.create_row(

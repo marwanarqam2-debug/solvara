@@ -179,7 +179,7 @@ def add_drill(
                 )
             if int(sequence["site_id"]) != int(site["id"]):
                 raise ValidationError(
-                    f"restoration sequence {sequence_code} is not at" f" site {site_code}",
+                    f"restoration sequence {sequence_code} is not at site {site_code}",
                     code="sequence_site_mismatch",
                 )
             sequence_id = int(sequence["id"])
@@ -243,7 +243,7 @@ def set_drill_status(
             conducted = day or today_iso()
             if conducted < str(row["scheduled_on"]):
                 raise ValidationError(
-                    f"conducted_on {conducted} precedes scheduled_on" f" {row['scheduled_on']}",
+                    f"conducted_on {conducted} precedes scheduled_on {row['scheduled_on']}",
                     code="conducted_before_scheduled",
                 )
             extra = {
@@ -255,7 +255,7 @@ def set_drill_status(
         elif target == "signed_off":
             if outcome is not None or duration_minutes is not None:
                 raise ValidationError(
-                    "result and duration are recorded when conducting," " not at sign-off",
+                    "result and duration are recorded when conducting, not at sign-off",
                     code="drill_signoff_fields",
                 )
             entity.second_person(
@@ -267,13 +267,12 @@ def set_drill_status(
             signed = day or today_iso()
             if signed < str(row["conducted_on"]):
                 raise ValidationError(
-                    f"signed_off_on {signed} precedes conducted_on" f" {row['conducted_on']}",
+                    f"signed_off_on {signed} precedes conducted_on {row['conducted_on']}",
                     code="signed_off_before_conducted",
                 )
             if row["result"] in ("fail", "partial"):
                 owned = store.fetch_one(
-                    "SELECT code FROM drill_remediations WHERE drill_id = ?"
-                    " ORDER BY code LIMIT 1",
+                    "SELECT code FROM drill_remediations WHERE drill_id = ? ORDER BY code LIMIT 1",
                     (row["id"],),
                 )
                 if owned is None:

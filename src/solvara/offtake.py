@@ -215,8 +215,7 @@ def add_offtake_contract(
             audit_action="offtake.contract_add",
             entity="offtake_contract",
             detail=(
-                f"{counterparty} {format_milliunits(contracted_kg_milli)}"
-                f" kg/month at {site_code}"
+                f"{counterparty} {format_milliunits(contracted_kg_milli)} kg/month at {site_code}"
             ),
             present_row=lambda s, c: get_contract(s, c),
         )

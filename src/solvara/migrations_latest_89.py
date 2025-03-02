@@ -70,7 +70,7 @@ LATEST_89_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'retired') = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX cspt_towers_idx" " ON cspt_towers(plant_id, status)",
+            "CREATE INDEX cspt_towers_idx ON cspt_towers(plant_id, status)",
             "CREATE UNIQUE INDEX cspt_towers_receiver_live_idx"
             " ON cspt_towers(receiver_id) WHERE status <> 'retired'",
             """
@@ -202,7 +202,7 @@ LATEST_89_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX cspt_flux_maps_idx" " ON cspt_flux_maps(tower_id, status, mapped_on)",
+            "CREATE INDEX cspt_flux_maps_idx ON cspt_flux_maps(tower_id, status, mapped_on)",
             "CREATE UNIQUE INDEX cspt_flux_maps_live_idx"
             " ON cspt_flux_maps(tower_id, mapped_on)"
             " WHERE status <> 'void'",

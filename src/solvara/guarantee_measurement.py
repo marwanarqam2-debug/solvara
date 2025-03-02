@@ -96,8 +96,7 @@ def settle_guarantee(store: Store, actor: str, code: str, *, on: str) -> Payload
         )
         if settled_on < parse_day(str(row["measured_on"])):
             raise ValidationError(
-                f"settlement date {settled_on} precedes the measurement"
-                f" date {row['measured_on']}",
+                f"settlement date {settled_on} precedes the measurement date {row['measured_on']}",
                 code="bad_period",
             )
         store.execute(

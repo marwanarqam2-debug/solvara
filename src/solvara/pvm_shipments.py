@@ -75,7 +75,7 @@ def set_cert_status(
             extra = {"approved_by": actor, "approved_on": day}
         if target == "expired" and day <= str(row["expires_on"]):
             raise errors.ConflictError(
-                f"certification {code} does not expire until" f" {row['expires_on']}",
+                f"certification {code} does not expire until {row['expires_on']}",
                 code="certification_not_expired",
             )
         entity.apply_status_change(
@@ -168,8 +168,7 @@ def add_shipment(
         batch = pvm_batches.batch_row(store, batch_code)
         if batch["status"] not in ("completed", "shipped"):
             raise errors.ConflictError(
-                f"module batch {batch_code} is {batch['status']};"
-                " shipments need a completed batch",
+                f"module batch {batch_code} is {batch['status']}; shipments need a completed batch",
                 code="batch_not_completed",
             )
         if active_certification(store, int(batch["id"]), day) is None:
@@ -229,19 +228,19 @@ def set_shipment_status(
             batch = pvm_batches.batch_row(store, str(row["batch_code"]))
             if batch["completed_on"] is not None and day < str(batch["completed_on"]):
                 raise errors.ValidationError(
-                    f"shipped_on {day} precedes batch completion" f" {batch['completed_on']}",
+                    f"shipped_on {day} precedes batch completion {batch['completed_on']}",
                     code="shipped_before_completed",
                 )
             if active_certification(store, int(batch["id"]), day) is None:
                 raise errors.ConflictError(
-                    f"batch {row['batch_code']} has no active" f" certification on {day}",
+                    f"batch {row['batch_code']} has no active certification on {day}",
                     code="batch_not_certified",
                 )
             extra = {"shipped_on": day}
         if target in ("delivered", "rejected"):
             if day < str(row["shipped_on"]):
                 raise errors.ValidationError(
-                    f"delivered_on {day} precedes shipped_on" f" {row['shipped_on']}",
+                    f"delivered_on {day} precedes shipped_on {row['shipped_on']}",
                     code="delivered_before_shipped",
                 )
             extra = {"delivered_on": day}

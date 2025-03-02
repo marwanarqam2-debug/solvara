@@ -138,8 +138,7 @@ def add_delivery(
             audit_action="offtake.delivery_add",
             entity="offtake_delivery",
             detail=(
-                f"{format_milliunits(quantity_kg_milli)} kg to"
-                f" {contract['counterparty']} on {day}"
+                f"{format_milliunits(quantity_kg_milli)} kg to {contract['counterparty']} on {day}"
             ),
             present_row=lambda s, c: get_delivery(s, c),
         )

@@ -149,8 +149,7 @@ def add_member(
         community = require_live_community(store, community_code)
         live = entity.require_written(
             store.fetch_one(
-                "SELECT COUNT(*) AS n FROM p2p_members"
-                " WHERE community_id = ? AND status != 'left'",
+                "SELECT COUNT(*) AS n FROM p2p_members WHERE community_id = ? AND status != 'left'",
                 (community["id"],),
             )
         )
@@ -161,13 +160,12 @@ def add_member(
                 code="community_full",
             )
         duplicate = store.fetch_one(
-            "SELECT code FROM p2p_members WHERE community_id = ?"
-            " AND name = ? AND status != 'left'",
+            "SELECT code FROM p2p_members WHERE community_id = ? AND name = ? AND status != 'left'",
             (community["id"], name),
         )
         if duplicate is not None:
             raise errors.ConflictError(
-                f"member name {name} already used in {community_code}" f" by {duplicate['code']}",
+                f"member name {name} already used in {community_code} by {duplicate['code']}",
                 code="duplicate_member_name",
             )
         return entity.create_row(

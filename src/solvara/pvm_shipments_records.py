@@ -158,8 +158,7 @@ def add_cert(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"certificate {certificate_no} already belongs to"
-                f" certification {clash['code']}",
+                f"certificate {certificate_no} already belongs to certification {clash['code']}",
                 code="certificate_duplicate",
             )
         live = store.fetch_one(
@@ -170,7 +169,7 @@ def add_cert(
         )
         if live is not None:
             raise errors.ConflictError(
-                f"batch {batch_code} already has live {standard}" f" certification {live['code']}",
+                f"batch {batch_code} already has live {standard} certification {live['code']}",
                 code="certification_duplicate",
             )
         return entity.create_row(

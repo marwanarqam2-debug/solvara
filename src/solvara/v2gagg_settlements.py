@@ -192,7 +192,7 @@ def add_settlement(
         )
         if overlap is not None:
             raise errors.ConflictError(
-                f"settlement period overlaps {overlap['code']} for" f" pool {pool_code}",
+                f"settlement period overlaps {overlap['code']} for pool {pool_code}",
                 code="v2gagg_settlement_overlap",
             )
         return entity.create_row(
@@ -230,8 +230,7 @@ _SETTLEMENT_DECISION = entity.DatedDecision(
     decisive="confirmed",
     entity="v2gagg_settlement",
     label="aggregator settlement",
-    message="aggregator settlement {code} was recorded by {actor};"
-    " a second person must confirm it",
+    message="aggregator settlement {code} was recorded by {actor}; a second person must confirm it",
     on_column="confirmed_on",
     table="v2gagg_settlements",
     transitions=SETTLEMENT_TRANSITIONS,
@@ -248,7 +247,7 @@ def set_settlement_status(
         _, _, net = money_split(row)
         if target == "void" and count:
             raise errors.ConflictError(
-                f"aggregator settlement {code} already has allocations;" " void them first",
+                f"aggregator settlement {code} already has allocations; void them first",
                 code="v2gagg_settlement_allocations_open",
             )
         if target == "paid" and (allocated != net or unpaid):

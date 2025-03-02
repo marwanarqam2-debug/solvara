@@ -447,8 +447,7 @@ def register(sub: Any) -> None:
                         "--max-repeat-rate-bp",
                         type=int,
                         default=maintenance_effectiveness.DEFAULT_MAX_REPEAT_RATE_BP,
-                        help="repeat-failure rate ceiling in basis points"
-                        " (default 2000 = 20.00%)",
+                        help="repeat-failure rate ceiling in basis points (default 2000 = 20.00%)",
                     ),
                     arg(
                         "--repeat-window-days",

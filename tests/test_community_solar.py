@@ -208,27 +208,26 @@ def test_waitlist_priority_offer_and_accept(seeded: Runner) -> None:
     assert (
         err_status(
             seeded,
-            "cswaitlist status WL-01 offered --on 2026-01-05" " --offer-expires-on 2026-01-12",
+            "cswaitlist status WL-01 offered --on 2026-01-05 --offer-expires-on 2026-01-12",
         )[1]
         == "insufficient_shares"
     )
     offered = ok(
-        seeded, "cswaitlist status WL-02 offered --on 2026-01-05" " --offer-expires-on 2026-01-12"
+        seeded, "cswaitlist status WL-02 offered --on 2026-01-05 --offer-expires-on 2026-01-12"
     )["cs_waitlist_entry"]
     assert offered["status"] == "offered" and offered["is_low_income"] is True
     # Acceptance after expiry is refused and leaves the offer standing.
     assert (
         err_status(
             seeded,
-            "cswaitlist accept WL-02 --subscription SS-04"
-            " --starts-on 2026-01-13 --on 2026-01-13",
+            "cswaitlist accept WL-02 --subscription SS-04 --starts-on 2026-01-13 --on 2026-01-13",
         )[1]
         == "offer_expired"
     )
     assert ok(seeded, "cswaitlist show WL-02")["cs_waitlist_entry"]["status"] == "offered"
     accepted = ok(
         seeded,
-        "cswaitlist accept WL-02 --subscription SS-04" " --starts-on 2026-01-10 --on 2026-01-10",
+        "cswaitlist accept WL-02 --subscription SS-04 --starts-on 2026-01-10 --on 2026-01-10",
     )["cs_subscription"]
     assert accepted["status"] == "pending" and accepted["shares"] == 5
     entry = ok(seeded, "cswaitlist show WL-02")["cs_waitlist_entry"]
@@ -248,7 +247,7 @@ def test_waitlist_queue_cannot_be_jumped(seeded: Runner) -> None:
     assert (
         err_status(
             seeded,
-            "cswaitlist status WL-02 offered --on 2026-01-05" " --offer-expires-on 2026-01-12",
+            "cswaitlist status WL-02 offered --on 2026-01-05 --offer-expires-on 2026-01-12",
         )[1]
         == "waitlist_queue"
     )
@@ -259,7 +258,7 @@ def test_waitlist_queue_cannot_be_jumped(seeded: Runner) -> None:
     assert (
         ok(
             seeded,
-            "cswaitlist status WL-02 offered --on 2026-01-07" " --offer-expires-on 2026-01-14",
+            "cswaitlist status WL-02 offered --on 2026-01-07 --offer-expires-on 2026-01-14",
         )["cs_waitlist_entry"]["status"]
         == "offered"
     )
@@ -277,14 +276,13 @@ def test_churn_transfer_and_cancel(seeded: Runner) -> None:
     assert (
         err_status(
             seeded,
-            "cssubscription transfer SS-01 --new-code SS-02"
-            " --to-subscriber SUB-02 --on 2026-06-01",
+            "cssubscription transfer SS-01 --new-code SS-02 --to-subscriber SUB-02 --on 2026-06-01",
         )[1]
         == "segregation_of_duties"
     )
     moved = ok(
         seeded,
-        "cssubscription transfer SS-01 --new-code SS-02" " --to-subscriber SUB-02 --on 2026-06-01",
+        "cssubscription transfer SS-01 --new-code SS-02 --to-subscriber SUB-02 --on 2026-06-01",
         actor="qa.lead",
     )["cs_subscription"]
     assert moved["status"] == "active" and moved["shares"] == 20
@@ -296,20 +294,18 @@ def test_churn_transfer_and_cancel(seeded: Runner) -> None:
         "reason_required"
     )
     assert (
-        err_status(seeded, "cssubscription status SS-02 churned --on 2027-01-02" " --reason moved")[
-            1
-        ]
+        err_status(seeded, "cssubscription status SS-02 churned --on 2027-01-02 --reason moved")[1]
         == "churn_after_term"
     )
-    churned = ok(
-        seeded, "cssubscription status SS-02 churned --on 2026-07-01" " --reason moved-away"
-    )["cs_subscription"]
+    churned = ok(seeded, "cssubscription status SS-02 churned --on 2026-07-01 --reason moved-away")[
+        "cs_subscription"
+    ]
     assert churned["end_reason"] == "moved-away"
     assert ok(seeded, "csgarden show GD-01")["cs_garden"]["reserved_shares"] == 0
     # Pending subscriptions cancel with a reason; terminal rows stay put.
     cs_add_subscription(seeded, "SS-03", **{"--subscriber": "SUB-03"})
     cancelled = ok(
-        seeded, "cssubscription status SS-03 cancelled --on 2026-01-02" " --reason changed-mind"
+        seeded, "cssubscription status SS-03 cancelled --on 2026-01-02 --reason changed-mind"
     )["cs_subscription"]
     assert cancelled["status"] == "cancelled"
     assert err_status(seeded, "cssubscription status SS-03 active")[1] == "bad_transition"

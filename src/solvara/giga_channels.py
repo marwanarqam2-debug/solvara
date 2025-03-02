@@ -121,8 +121,7 @@ def add_channel(
     ceiling = MAX_VOLTAGE_MILLI_V[chemistry]
     if max_voltage_milli_v > ceiling:
         raise errors.ValidationError(
-            f"max_voltage_milli_v {max_voltage_milli_v} exceeds the"
-            f" {chemistry} ceiling {ceiling}",
+            f"max_voltage_milli_v {max_voltage_milli_v} exceeds the {chemistry} ceiling {ceiling}",
             code="giga_voltage_above_chemistry",
         )
     rate = c_rate_bp(max_current_milli_a, nominal_capacity_milli_ah)
@@ -198,7 +197,7 @@ def set_channel_status(
         if target == "active":
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"activation on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                    f"activation on {day} precedes commissioned_on {row['commissioned_on']}",
                     code="giga_channel_activated_before_commissioned",
                 )
             if row["status"] == "draft":
@@ -224,7 +223,7 @@ def set_channel_status(
             )
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"retired_on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                    f"retired_on {day} precedes commissioned_on {row['commissioned_on']}",
                     code="giga_channel_retired_before_commissioned",
                 )
             entity.require_no_blockers(

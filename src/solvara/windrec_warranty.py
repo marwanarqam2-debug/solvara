@@ -50,7 +50,7 @@ def set_warranty_status(store: Store, actor: str, code: str, status: str) -> Pay
             )
             if open_claim is not None:
                 raise errors.ConflictError(
-                    f"blade warranty {code} still has open claim" f" {open_claim['code']}",
+                    f"blade warranty {code} still has open claim {open_claim['code']}",
                     code="warranty_claims_open",
                 )
 
@@ -174,8 +174,7 @@ def add_claim(
             damage = damage_row(store, damage_code)
             if int(damage["blade_id"]) != int(warranty["blade_id"]):
                 raise errors.ValidationError(
-                    f"damage {damage_code} is not on the warranted blade"
-                    f" {warranty['blade_code']}",
+                    f"damage {damage_code} is not on the warranted blade {warranty['blade_code']}",
                     code="claim_damage_mismatch",
                 )
             damage_id = int(damage["id"])

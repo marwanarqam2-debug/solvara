@@ -72,7 +72,7 @@ def _check_energy(
         )
     if energy_wh * 3600 > int(device["rated_power_w"]) * seconds:
         raise errors.ValidationError(
-            f"{label} energy {format_kwh(energy_wh)} kWh exceeds nameplate" " over the window",
+            f"{label} energy {format_kwh(energy_wh)} kWh exceeds nameplate over the window",
             code="energy_above_nameplate",
         )
 
@@ -186,7 +186,7 @@ def add_window(
             },
             audit_action="tidalwindow.add",
             entity="tidal_window",
-            detail=f"{device_code} {phase}/{regime} predicted" f" {predicted_energy_wh} Wh",
+            detail=f"{device_code} {phase}/{regime} predicted {predicted_energy_wh} Wh",
             present_row=lambda s, c: get_window(s, c),
         )
 

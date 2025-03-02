@@ -166,7 +166,7 @@ def decide_claim(
                 remaining = int(limit) - _committed_cents(store, int(warranty["id"]))
                 if granted > remaining:
                     raise ConflictError(
-                        f"approved {granted} cents exceeds remaining cover" f" {remaining} cents",
+                        f"approved {granted} cents exceeds remaining cover {remaining} cents",
                         code="exceeds_cover",
                     )
         store.execute(

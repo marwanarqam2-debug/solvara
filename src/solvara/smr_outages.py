@@ -95,7 +95,7 @@ def add_outage(
         )
         if overlap is not None:
             raise errors.ConflictError(
-                f"outage {code} overlaps live outage {overlap['code']}" f" on module {module_code}",
+                f"outage {code} overlaps live outage {overlap['code']} on module {module_code}",
                 code="outage_overlap",
             )
         return entity.create_row(
@@ -137,7 +137,7 @@ def set_outage_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"outage {code} was recorded by {actor};" " a second person must approve it",
+                f"outage {code} was recorded by {actor}; a second person must approve it",
             )
             extra = {"approved_by": actor, "approved_on": day}
         if target == "in_progress" and day < str(row["starts_on"]):

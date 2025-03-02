@@ -86,7 +86,7 @@ LATEST_70_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                            AND end_temp_tenths <= start_temp_tenths))
             )
             """,
-            "CREATE INDEX ldts_dispatches_idx" " ON ldts_dispatches(store_id, status, starts_on)",
+            "CREATE INDEX ldts_dispatches_idx ON ldts_dispatches(store_id, status, starts_on)",
             """
             CREATE TABLE ldts_readings (
                 id INTEGER PRIMARY KEY,
@@ -114,7 +114,7 @@ LATEST_70_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                        OR verified_on >= recorded_on)
             )
             """,
-            "CREATE INDEX ldts_readings_idx" " ON ldts_readings(store_id, status, recorded_on)",
+            "CREATE INDEX ldts_readings_idx ON ldts_readings(store_id, status, recorded_on)",
             """
             CREATE TABLE ldts_campaigns (
                 id INTEGER PRIMARY KEY,
@@ -150,7 +150,7 @@ LATEST_70_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (confirmed_on IS NULL OR confirmed_on >= starts_on)
             )
             """,
-            "CREATE INDEX ldts_campaigns_idx" " ON ldts_campaigns(store_id, status, starts_on)",
+            "CREATE INDEX ldts_campaigns_idx ON ldts_campaigns(store_id, status, starts_on)",
         ),
     ),
 )

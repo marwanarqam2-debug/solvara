@@ -264,7 +264,7 @@ def set_sphere_status(
                 )
         if target == "quarantined" and drawn_tonnes(store, row["id"]) > 0:
             raise errors.ConflictError(
-                f"storage sphere {code} has already loaded a call;" " it may not be quarantined",
+                f"storage sphere {code} has already loaded a call; it may not be quarantined",
                 code="nh3_sphere_already_drawn",
             )
         entity.apply_status_change(

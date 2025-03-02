@@ -88,7 +88,7 @@ _aging_lines = _cf.report_lines(
 
 
 _utilisation_lines = _cf.report_lines(
-    "{charger_count} chargers, {sessions} sessions, {busy_seconds} busy seconds " "{from}..{to}",
+    "{charger_count} chargers, {sessions} sessions, {busy_seconds} busy seconds {from}..{to}",
     (
         "chargers",
         [

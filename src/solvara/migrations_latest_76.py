@@ -117,8 +117,8 @@ LATEST_76_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (confirmed_on IS NULL OR confirmed_on >= occurred_on)
             )
             """,
-            "CREATE INDEX phc_movements_idx" " ON phc_movements(unit_id, status, occurred_on)",
-            "CREATE INDEX phc_movements_kind_idx" " ON phc_movements(kind, status, occurred_on)",
+            "CREATE INDEX phc_movements_idx ON phc_movements(unit_id, status, occurred_on)",
+            "CREATE INDEX phc_movements_kind_idx ON phc_movements(kind, status, occurred_on)",
             """
             CREATE TABLE phc_inspections (
                 id INTEGER PRIMARY KEY,

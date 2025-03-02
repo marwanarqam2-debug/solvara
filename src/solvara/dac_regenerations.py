@@ -236,7 +236,7 @@ def add_regeneration(
     low, high = MODE_TEMP_BAND_MILLI_C[mode]
     if not low <= peak_temp_milli_c <= high:
         raise errors.ValidationError(
-            f"peak_temp_milli_c {peak_temp_milli_c} is outside the" f" {mode} band {low} to {high}",
+            f"peak_temp_milli_c {peak_temp_milli_c} is outside the {mode} band {low} to {high}",
             code="dac_temp_mode_mismatch",
         )
     note = validate.optional_text(note, "note")

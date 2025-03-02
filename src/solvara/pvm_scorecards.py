@@ -121,12 +121,12 @@ def add_scorecard(
     with store.transaction():
         supplier = suppliers.supplier_row(store, supplier_code)
         clash = store.fetch_one(
-            "SELECT code FROM pvm_scorecards WHERE supplier_id = ?" " AND period = ?",
+            "SELECT code FROM pvm_scorecards WHERE supplier_id = ? AND period = ?",
             (supplier["id"], period),
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"supplier {supplier_code} already has a {period}" f" scorecard {clash['code']}",
+                f"supplier {supplier_code} already has a {period} scorecard {clash['code']}",
                 code="scorecard_duplicate",
             )
         return entity.create_row(

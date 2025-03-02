@@ -60,20 +60,19 @@ def contactor_report(
     )
     cycles = grouped_by_id(
         store.fetch_all(
-            "SELECT * FROM dac_regenerations WHERE status <> 'void'"
-            " ORDER BY regenerated_on, code"
+            "SELECT * FROM dac_regenerations WHERE status <> 'void' ORDER BY regenerated_on, code"
         ),
         "contactor_id",
     )
     purity = grouped_by_id(
         store.fetch_all(
-            "SELECT * FROM dac_purity_assays WHERE status <> 'void'" " ORDER BY sampled_on, code"
+            "SELECT * FROM dac_purity_assays WHERE status <> 'void' ORDER BY sampled_on, code"
         ),
         "contactor_id",
     )
     ageing = grouped_by_id(
         store.fetch_all(
-            "SELECT * FROM dac_ageing_assays WHERE status <> 'void'" " ORDER BY sampled_on, code"
+            "SELECT * FROM dac_ageing_assays WHERE status <> 'void' ORDER BY sampled_on, code"
         ),
         "contactor_id",
     )

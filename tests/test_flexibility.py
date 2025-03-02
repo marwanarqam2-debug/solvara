@@ -454,7 +454,7 @@ def test_baseline_samples(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "flexsample add S-03 --load FL-01 --sample-on 2026-02-02" " --avg-kw 90 --excluded",
+            "flexsample add S-03 --load FL-01 --sample-on 2026-02-02 --avg-kw 90 --excluded",
         )
         == "exclusion_reason_required"
     )
@@ -544,14 +544,14 @@ def test_contract_price_and_cap_guards(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            f"{base} --availability-usd-per-kw-hour -0.02" " --utilisation-usd-per-kwh 0.50",
+            f"{base} --availability-usd-per-kw-hour -0.02 --utilisation-usd-per-kwh 0.50",
         )
         == "negative_value"
     )
     assert (
         err(
             seeded,
-            f"{base} --availability-usd-per-kw-hour 0.02" " --utilisation-usd-per-kwh -0.50",
+            f"{base} --availability-usd-per-kw-hour 0.02 --utilisation-usd-per-kwh -0.50",
         )
         == "negative_value"
     )

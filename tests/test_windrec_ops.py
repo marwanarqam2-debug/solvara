@@ -219,19 +219,19 @@ def test_warranty_overlap_and_claim_bounds(run: Runner) -> None:
     )
     # Claims need an active warranty inside its window.
     assert err(
-        run, "bladeclaim add CL-01 --warranty BW-01" " --claimed-usd 11500 --reported-on 2026-03-20"
+        run, "bladeclaim add CL-01 --warranty BW-01 --claimed-usd 11500 --reported-on 2026-03-20"
     ) == ("warranty_not_active")
     ok(run, "bladewarranty status BW-01 active")
     assert err(
-        run, "bladeclaim add CL-01 --warranty BW-01" " --claimed-usd 11500 --reported-on 2029-03-20"
+        run, "bladeclaim add CL-01 --warranty BW-01 --claimed-usd 11500 --reported-on 2029-03-20"
     ) == ("claim_outside_warranty")
     assert err(
         run,
-        "bladeclaim add CL-01 --warranty BW-01" " --claimed-usd 100001 --reported-on 2026-03-20",
+        "bladeclaim add CL-01 --warranty BW-01 --claimed-usd 100001 --reported-on 2026-03-20",
     ) == ("claim_past_limit")
     claim = ok(
         run,
-        "bladeclaim add CL-01 --warranty BW-01 --claimed-usd 11500" " --reported-on 2026-03-20",
+        "bladeclaim add CL-01 --warranty BW-01 --claimed-usd 11500 --reported-on 2026-03-20",
     )["blade_warranty_claim"]
     assert claim["payable_after_deductible_cents"] == 1050000
     ok(run, "bladeclaim status CL-01 submitted")
@@ -277,7 +277,7 @@ def test_warranty_report_and_retire_guard(run: Runner) -> None:
     ok(run, "bladewarranty status BW-01 active")
     ok(
         run,
-        "bladeclaim add CL-01 --warranty BW-01 --claimed-usd 500" " --reported-on 2026-03-20",
+        "bladeclaim add CL-01 --warranty BW-01 --claimed-usd 500 --reported-on 2026-03-20",
     )
     status, payload, _ = run("bladewarranty", "report", "--as-of", "2026-06-01")
     assert status == 1

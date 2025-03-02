@@ -59,7 +59,7 @@ def set_settlement_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"settlement {code} was created by {actor};" " a second person must issue it",
+                f"settlement {code} was created by {actor}; a second person must issue it",
             )
             if int(row["amount_cents"]) <= 0:
                 raise errors.ConflictError(

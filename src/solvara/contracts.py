@@ -67,7 +67,7 @@ def _require_no_active_overlap(store: Store, row: Row) -> None:
     )
     if overlap is not None:
         raise ConflictError(
-            f"contract overlaps active {row['kind']} contract {overlap}" f" at {row['site_code']}",
+            f"contract overlaps active {row['kind']} contract {overlap} at {row['site_code']}",
             code="contract_overlap",
         )
 
@@ -135,8 +135,7 @@ def _set_contract_status_guard(store: Store, code: str, target: str) -> Callable
         target=target,
         overlap_check=_require_no_active_overlap,
         blocker_sql=(
-            "SELECT code FROM billing_periods WHERE contract_id = ?"
-            " AND status = 'invoiced' LIMIT 1"
+            "SELECT code FROM billing_periods WHERE contract_id = ? AND status = 'invoiced' LIMIT 1"
         ),
         blocker_message="contract {code} has unpaid invoiced period {blocker}",
         blocker_code="unpaid_billing_period",

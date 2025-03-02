@@ -50,8 +50,7 @@ def add_part(run: Runner, code: str = "FUSE-01", reorder: int = 10) -> None:
 def add_supplier(run: Runner, code: str = "SUP-01", lead: int = 14, **extra: str) -> dict:  # type: ignore[type-arg]
     flags = " ".join(f"--{k.replace(chr(95), chr(45))} {v}" for k, v in extra.items())
     text = (
-        f"supplier add {code} --name AcmeParts --kind distributor"
-        f" --lead-time-days {lead} {flags}"
+        f"supplier add {code} --name AcmeParts --kind distributor --lead-time-days {lead} {flags}"
     )
     return ok(run, text)["supplier"]
 
@@ -173,8 +172,7 @@ def test_supplier_catalog_errors(seeded: Runner) -> None:
             "negative_value",
         ),
         (
-            "supplier catalog-add SUP-01 --part FUSE-01 --unit-price-usd 1"
-            " --min-order-quantity 0",
+            "supplier catalog-add SUP-01 --part FUSE-01 --unit-price-usd 1 --min-order-quantity 0",
             2,
             "non_positive_value",
         ),

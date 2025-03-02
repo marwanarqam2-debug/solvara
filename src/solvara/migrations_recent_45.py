@@ -67,8 +67,7 @@ _RECENT_45_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     >= design_return_tenths_c + 50)
             )
             """,
-            "CREATE INDEX dh_substations_network_idx"
-            " ON dh_substations(network_id, status, kind)",
+            "CREATE INDEX dh_substations_network_idx ON dh_substations(network_id, status, kind)",
             """
             CREATE TABLE dh_exchangers (
                 id INTEGER PRIMARY KEY,
@@ -90,7 +89,7 @@ _RECENT_45_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX dh_exchangers_substation_idx" " ON dh_exchangers(substation_id, status)",
+            "CREATE INDEX dh_exchangers_substation_idx ON dh_exchangers(substation_id, status)",
             """
             CREATE TABLE dh_heat_sources (
                 id INTEGER PRIMARY KEY,
@@ -113,8 +112,7 @@ _RECENT_45_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX dh_heat_sources_network_idx"
-            " ON dh_heat_sources(network_id, status, kind)",
+            "CREATE INDEX dh_heat_sources_network_idx ON dh_heat_sources(network_id, status, kind)",
             """
             CREATE TABLE dh_storage_tanks (
                 id INTEGER PRIMARY KEY,
@@ -137,7 +135,7 @@ _RECENT_45_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX dh_storage_tanks_network_idx" " ON dh_storage_tanks(network_id, status)",
+            "CREATE INDEX dh_storage_tanks_network_idx ON dh_storage_tanks(network_id, status)",
             """
             CREATE TABLE dh_storage_moves (
                 id INTEGER PRIMARY KEY,
@@ -183,8 +181,7 @@ _RECENT_45_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (retired_on IS NULL OR retired_on >= installed_on)
             )
             """,
-            "CREATE INDEX dh_heat_meters_substation_idx"
-            " ON dh_heat_meters(substation_id, status)",
+            "CREATE INDEX dh_heat_meters_substation_idx ON dh_heat_meters(substation_id, status)",
             *RECENT_45_B_STATEMENTS,
         ),
     ),

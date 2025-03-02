@@ -115,7 +115,7 @@ def add_rack(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"site {site_code} already has live rack" f" {clash['code']} for rack {rack_ref}",
+                f"site {site_code} already has live rack {clash['code']} for rack {rack_ref}",
                 code="giga_rack_duplicate_ref",
             )
         return entity.create_row(
@@ -166,7 +166,7 @@ def set_rack_status(
         if target == "active":
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"activation on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                    f"activation on {day} precedes commissioned_on {row['commissioned_on']}",
                     code="giga_rack_activated_before_commissioned",
                 )
             if row["status"] == "draft":
@@ -192,7 +192,7 @@ def set_rack_status(
             )
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"retired_on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                    f"retired_on {day} precedes commissioned_on {row['commissioned_on']}",
                     code="giga_rack_retired_before_commissioned",
                 )
             entity.require_no_blockers(

@@ -127,7 +127,7 @@ def add_shaft(
     ceiling = MAX_TEMP_MILLI_C[feed_kind]
     if max_temp_milli_c > ceiling:
         raise errors.ValidationError(
-            f"max_temp_milli_c {max_temp_milli_c} exceeds the" f" {feed_kind} ceiling {ceiling}",
+            f"max_temp_milli_c {max_temp_milli_c} exceeds the {feed_kind} ceiling {ceiling}",
             code="dri_temp_above_feed_ceiling",
         )
     note = validate.optional_text(note, "note")
@@ -195,7 +195,7 @@ def set_shaft_status(
         if target == "active":
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"activation on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                    f"activation on {day} precedes commissioned_on {row['commissioned_on']}",
                     code="dri_shaft_activated_before_commissioned",
                 )
             if row["status"] == "draft":
@@ -221,7 +221,7 @@ def set_shaft_status(
             )
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"retired_on {day} precedes commissioned_on" f" {row['commissioned_on']}",
+                    f"retired_on {day} precedes commissioned_on {row['commissioned_on']}",
                     code="dri_shaft_retired_before_commissioned",
                 )
             entity.require_no_blockers(

@@ -104,7 +104,7 @@ LATEST_80_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR commissioned_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX sdt_collectors_idx" " ON sdt_collectors(plant_id, status, kind)",
+            "CREATE INDEX sdt_collectors_idx ON sdt_collectors(plant_id, status, kind)",
             """
             CREATE TABLE sdt_days (
                 id INTEGER PRIMARY KEY,
@@ -144,7 +144,7 @@ LATEST_80_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX sdt_days_idx" " ON sdt_days(plant_id, status, recorded_on)",
+            "CREATE INDEX sdt_days_idx ON sdt_days(plant_id, status, recorded_on)",
             "CREATE UNIQUE INDEX sdt_days_live_idx"
             " ON sdt_days(plant_id, recorded_on)"
             " WHERE status <> 'void'",
@@ -180,8 +180,8 @@ LATEST_80_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX sdt_checks_idx" " ON sdt_checks(plant_id, status, kind, checked_on)",
-            "CREATE INDEX sdt_checks_collector_idx" " ON sdt_checks(collector_id, status)",
+            "CREATE INDEX sdt_checks_idx ON sdt_checks(plant_id, status, kind, checked_on)",
+            "CREATE INDEX sdt_checks_collector_idx ON sdt_checks(collector_id, status)",
             "CREATE UNIQUE INDEX sdt_checks_live_idx"
             " ON sdt_checks(plant_id, kind, checked_on)"
             " WHERE status <> 'void' AND collector_id IS NULL",

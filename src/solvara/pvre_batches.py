@@ -186,8 +186,7 @@ def add_batch(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"batch {clash['code']} already covers {source_ref}"
-                f" at {plant_code} on {received}",
+                f"batch {clash['code']} already covers {source_ref} at {plant_code} on {received}",
                 code="pvre_batch_duplicate",
             )
         return entity.create_row(

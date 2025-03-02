@@ -909,8 +909,7 @@ def test_text_rendering_names_the_chase_lists(run: Runner) -> None:
     assert "180d ago" in text
     assert "idle BAT-UNK at SITE-01 (operating): never dispatched" in text
     assert (
-        "deep discharge BAT-DEEP at SITE-01 (operating): 1 events,"
-        " deepest 10.00%, last plan DP-03"
+        "deep discharge BAT-DEEP at SITE-01 (operating): 1 events, deepest 10.00%, last plan DP-03"
     ) in text
     assert (
         "unknown SoH BAT-UNK at SITE-01 (operating): 0 completed plans"
@@ -1000,7 +999,7 @@ def test_report_is_read_only_and_repeatable(run: Runner, db_path: Path) -> None:
                 "SELECT code, status, capacity_wh, updated_at FROM assets ORDER BY code"
             ).fetchall()
             plans = conn.execute(
-                "SELECT code, status, final_soc_bp, updated_at" " FROM dispatch_plans ORDER BY code"
+                "SELECT code, status, final_soc_bp, updated_at FROM dispatch_plans ORDER BY code"
             ).fetchall()
         return int(audit), assets, plans
 

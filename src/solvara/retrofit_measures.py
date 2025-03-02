@@ -174,7 +174,7 @@ def add_measure(
                 )
             if audit["status"] != "verified":
                 raise errors.ConflictError(
-                    f"audit {audit_code} is {audit['status']};" " measures need a verified audit",
+                    f"audit {audit_code} is {audit['status']}; measures need a verified audit",
                     code="audit_not_verified",
                 )
             audit_id = int(audit["id"])
@@ -222,7 +222,7 @@ def set_measure_status(
         )
         if target == "installed":
             raise errors.ConflictError(
-                f"measure {code} is installed only through a verified" " package installation",
+                f"measure {code} is installed only through a verified package installation",
                 code="measure_install_via_installation",
             )
         extra: dict[str, object] = {}
@@ -230,7 +230,7 @@ def set_measure_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"measure {code} was proposed by {actor};" " a second person must decide it",
+                f"measure {code} was proposed by {actor}; a second person must decide it",
             )
             extra = {"decided_by": actor, "decided_on": day}
         if target == "superseded":

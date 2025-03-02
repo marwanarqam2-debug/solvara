@@ -65,8 +65,7 @@ def add_package_measure(
             )
         if measure["status"] != "approved":
             raise errors.ConflictError(
-                f"measure {measure_code} is {measure['status']};"
-                " packages bundle approved measures",
+                f"measure {measure_code} is {measure['status']}; packages bundle approved measures",
                 code="measure_not_approved",
             )
         clash = store.fetch_one(
@@ -80,7 +79,7 @@ def add_package_measure(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"package {code} already bundles {clash['code']}" f" or holds sequence {sequence}",
+                f"package {code} already bundles {clash['code']} or holds sequence {sequence}",
                 code="package_measure_duplicate",
             )
         store.execute(
@@ -103,7 +102,7 @@ def remove_package_measure(store: Store, actor: str, *, code: str, measure_code:
         package = _draft_package(store, code)
         measure = measure_row(store, measure_code)
         line = store.fetch_one(
-            "SELECT id FROM retrofit_package_measures" " WHERE package_id = ? AND measure_id = ?",
+            "SELECT id FROM retrofit_package_measures WHERE package_id = ? AND measure_id = ?",
             (package["id"], measure["id"]),
         )
         if line is None:
@@ -128,7 +127,7 @@ def _package_guard(store: Store, code: str, target: str, actor: str) -> Callable
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"package {code} was drafted by {actor};" " a second person must approve it",
+                f"package {code} was drafted by {actor}; a second person must approve it",
             )
             totals = package_totals(store, int(row["id"]))
             if int(totals["measures"]) == 0:
@@ -173,7 +172,7 @@ def _package_guard(store: Store, code: str, target: str, actor: str) -> Callable
             )
             if verified is None:
                 raise errors.ConflictError(
-                    f"package {code} completes only through a verified" " installation",
+                    f"package {code} completes only through a verified installation",
                     code="package_complete_via_installation",
                 )
 

@@ -194,8 +194,7 @@ def _require_field_free(store: Store, row: Row) -> None:
     )
     if clash is not None:
         raise errors.ConflictError(
-            f"field {row['field_code']} already has wash {clash['code']}"
-            " overlapping this window",
+            f"field {row['field_code']} already has wash {clash['code']} overlapping this window",
             code="wash_overlap",
         )
 
@@ -230,7 +229,7 @@ def _completion_extra(
     require_bp(reflectivity_after_bp, "reflectivity_after")
     if washed_mirrors > int(row["planned_mirrors"]):
         raise errors.ValidationError(
-            f"washed {washed_mirrors} mirrors exceeds planned" f" {row['planned_mirrors']}",
+            f"washed {washed_mirrors} mirrors exceeds planned {row['planned_mirrors']}",
             code="washed_above_planned",
         )
     if row["method"] in DRY_METHODS and water_milli_l != 0:

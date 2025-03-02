@@ -229,8 +229,7 @@ def set_collector_status(
             )
             if found is not None:
                 raise errors.ConflictError(
-                    f"solar thermal collector {code} still has"
-                    f" unverified check {found['code']}",
+                    f"solar thermal collector {code} still has unverified check {found['code']}",
                     code="sdt_checks_unverified",
                 )
         entity.apply_status_change(

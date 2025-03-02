@@ -128,7 +128,7 @@ def add_member(
         pool = pools.require_pool(store, pool_code)
         if pool["status"] == "suspended":
             raise errors.ConflictError(
-                f"aggregator pool {pool_code} is suspended;" " enrolment is paused",
+                f"aggregator pool {pool_code} is suspended; enrolment is paused",
                 code="v2gagg_pool_not_active",
             )
         vehicle = ev_vehicles.vehicle_row(store, vehicle_code)
@@ -156,7 +156,7 @@ def add_member(
         )
         if elsewhere is not None:
             raise errors.ConflictError(
-                f"vehicle {vehicle_code} already belongs to pool" f" {elsewhere['pool_code']}",
+                f"vehicle {vehicle_code} already belongs to pool {elsewhere['pool_code']}",
                 code="v2gagg_vehicle_already_enrolled",
             )
         return entity.create_row(
@@ -192,7 +192,7 @@ _MEMBER_DECISION = entity.DatedDecision(
     decisive="active",
     entity="v2gagg_member",
     label="pool member",
-    message="pool member {code} was enrolled by {actor};" " a second person must activate it",
+    message="pool member {code} was enrolled by {actor}; a second person must activate it",
     on_column="confirmed_on",
     table="v2gagg_members",
     transitions=MEMBER_TRANSITIONS,

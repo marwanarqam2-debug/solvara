@@ -607,7 +607,7 @@ def test_sequence_execution_ordering(seeded: Runner) -> None:
     ok(seeded, "seqstep status ST-02 failed --at 2026-02-01T00:15:00Z")
     assert err(seeded, "seqstep status ST-03 in_progress") == "step_out_of_order"
     assert (
-        err(seeded, "sequence status SEQ-01 completed" " --at 2026-02-01T01:00:00Z")
+        err(seeded, "sequence status SEQ-01 completed --at 2026-02-01T01:00:00Z")
         == "sequence_steps_unsettled"
     )
     ok(seeded, "seqstep status ST-02 pending")
@@ -629,9 +629,7 @@ def test_sequence_execution_ordering(seeded: Runner) -> None:
 def test_sequence_abort_and_supersede(seeded: Runner) -> None:
     approved_sequence(seeded)
     ok(seeded, "sequence status SEQ-01 active --at 2026-02-01T00:00:00Z")
-    assert (
-        err(seeded, "sequence status SEQ-01 aborted" " --at 2026-01-01T00:00:00Z") == "bad_period"
-    )
+    assert err(seeded, "sequence status SEQ-01 aborted --at 2026-01-01T00:00:00Z") == "bad_period"
     aborted = show(
         seeded,
         "sequence status SEQ-01 aborted --at 2026-02-01T00:30:00Z",

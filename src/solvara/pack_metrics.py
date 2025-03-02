@@ -128,7 +128,7 @@ def _people_and_safety_lines(store: Store, fleet: Payload, start: date, end: dat
     matrix = competency_matrix.matrix(store, as_of=end.isoformat())
     stats = training_reports.course_stats(store, as_of=end.isoformat())
     crew = store.fetch_one(
-        "SELECT SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS active" " FROM crew_members"
+        "SELECT SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS active FROM crew_members"
     )
     audit = portfolio.audit_slice(store, start=start_at, end=end_at)
     lines: list[Line] = [

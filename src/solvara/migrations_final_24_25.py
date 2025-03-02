@@ -29,7 +29,7 @@ FINAL_24_25_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX weather_stations_site_idx" " ON weather_stations(site_id, status, kind)",
+            "CREATE INDEX weather_stations_site_idx ON weather_stations(site_id, status, kind)",
             """
             CREATE TABLE weather_observations (
                 id INTEGER PRIMARY KEY,
@@ -73,8 +73,8 @@ FINAL_24_25_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR rainfall_mm_milli IS NOT NULL)
             )
             """,
-            "CREATE INDEX weather_obs_station_at_idx" " ON weather_observations(station_id, at)",
-            "CREATE INDEX weather_obs_at_quality_idx" " ON weather_observations(at, quality)",
+            "CREATE INDEX weather_obs_station_at_idx ON weather_observations(station_id, at)",
+            "CREATE INDEX weather_obs_at_quality_idx ON weather_observations(at, quality)",
         ),
     ),
     (
@@ -98,7 +98,7 @@ FINAL_24_25_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 UNIQUE (region, kind, period_start)
             )
             """,
-            "CREATE INDEX market_prices_series_idx" " ON market_prices(region, kind, period_start)",
+            "CREATE INDEX market_prices_series_idx ON market_prices(region, kind, period_start)",
             """
             CREATE TABLE trade_positions (
                 id INTEGER PRIMARY KEY,
@@ -180,8 +180,7 @@ FINAL_24_25_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (floor_bound + cap_bound <= 1)
             )
             """,
-            "CREATE INDEX ppa_settlements_ppa_idx"
-            " ON ppa_settlements(ppa_id, status, period_start)",
+            "CREATE INDEX ppa_settlements_ppa_idx ON ppa_settlements(ppa_id, status, period_start)",
         ),
     ),
 )

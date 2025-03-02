@@ -42,7 +42,7 @@ RECENT_36_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (baseline_x_days IS NOT NULL))
             )
             """,
-            "CREATE INDEX flex_portfolios_site_idx" " ON flex_portfolios(site_id, status)",
+            "CREATE INDEX flex_portfolios_site_idx ON flex_portfolios(site_id, status)",
             """
             CREATE TABLE flex_loads (
                 id INTEGER PRIMARY KEY,
@@ -78,8 +78,7 @@ RECENT_36_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (direction = 'increase' OR enrolled_w <= baseline_w)
             )
             """,
-            "CREATE INDEX flex_loads_portfolio_idx"
-            " ON flex_loads(portfolio_id, status, direction)",
+            "CREATE INDEX flex_loads_portfolio_idx ON flex_loads(portfolio_id, status, direction)",
             """
             CREATE TABLE flex_contracts (
                 id INTEGER PRIMARY KEY,
@@ -146,8 +145,7 @@ RECENT_36_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR dispatched_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX flex_events_contract_idx"
-            " ON flex_events(contract_id, status, starts_at)",
+            "CREATE INDEX flex_events_contract_idx ON flex_events(contract_id, status, starts_at)",
             """
             CREATE TABLE flex_dispatches (
                 id INTEGER PRIMARY KEY,
@@ -168,8 +166,8 @@ RECENT_36_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR status IN ('opted_out','failed'))
             )
             """,
-            "CREATE INDEX flex_dispatches_event_idx" " ON flex_dispatches(event_id, status)",
-            "CREATE INDEX flex_dispatches_load_idx" " ON flex_dispatches(load_id, status)",
+            "CREATE INDEX flex_dispatches_event_idx ON flex_dispatches(event_id, status)",
+            "CREATE INDEX flex_dispatches_load_idx ON flex_dispatches(load_id, status)",
             """
             CREATE TABLE flex_baseline_samples (
                 id INTEGER PRIMARY KEY,
@@ -188,7 +186,7 @@ RECENT_36_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (excluded = 0 OR exclusion_reason != '')
             )
             """,
-            "CREATE INDEX flex_samples_load_idx" " ON flex_baseline_samples(load_id, sample_on)",
+            "CREATE INDEX flex_samples_load_idx ON flex_baseline_samples(load_id, sample_on)",
             """
             CREATE TABLE flex_baselines (
                 id INTEGER PRIMARY KEY,
@@ -208,7 +206,7 @@ RECENT_36_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 UNIQUE (event_id, load_id)
             )
             """,
-            "CREATE INDEX flex_baselines_event_idx" " ON flex_baselines(event_id, load_id)",
+            "CREATE INDEX flex_baselines_event_idx ON flex_baselines(event_id, load_id)",
             """
             CREATE TABLE flex_measurements (
                 id INTEGER PRIMARY KEY,
@@ -228,7 +226,7 @@ RECENT_36_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 UNIQUE (event_id, load_id)
             )
             """,
-            "CREATE INDEX flex_measurements_event_idx" " ON flex_measurements(event_id, load_id)",
+            "CREATE INDEX flex_measurements_event_idx ON flex_measurements(event_id, load_id)",
             """
             CREATE TABLE flex_settlements (
                 id INTEGER PRIMARY KEY,
@@ -263,7 +261,7 @@ RECENT_36_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (status != 'void' OR void_reason != '')
             )
             """,
-            "CREATE INDEX flex_settlements_status_idx" " ON flex_settlements(status, event_id)",
+            "CREATE INDEX flex_settlements_status_idx ON flex_settlements(status, event_id)",
         ),
     ),
 )

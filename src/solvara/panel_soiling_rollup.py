@@ -120,8 +120,7 @@ def solar_soiling_report(
         "soiling_measurements.station_id",
         [row["id"] for row in stations],
         key="station_id",
-        tail=" AND status = 'verified' AND recorded_on <= ?"
-        " ORDER BY station_id, recorded_on, code",
+        tail=" AND status = 'verified' AND recorded_on <= ? ORDER BY station_id, recorded_on, code",
         params=(end,),
     )
     campaigns = batchfetch.grouped(

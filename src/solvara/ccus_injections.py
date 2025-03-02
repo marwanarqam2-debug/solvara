@@ -55,7 +55,7 @@ def set_injection_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"injection {code} was recorded by {actor};" " a second person must confirm it",
+                f"injection {code} was recorded by {actor}; a second person must confirm it",
             )
             if day < str(row["injected_on"]):
                 raise errors.ValidationError(
@@ -209,7 +209,7 @@ def set_leak_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"leakage event {code} was reported by {actor};" " a second person must close it",
+                f"leakage event {code} was reported by {actor}; a second person must close it",
             )
             extra = {"closed_by": actor, "closed_on": day}
         entity.apply_status_change(

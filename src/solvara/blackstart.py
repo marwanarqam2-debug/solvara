@@ -166,7 +166,7 @@ def add_unit(
             audit_action="blackstart.add",
             entity="blackstart_unit",
             detail=(
-                f"{source_kind} {format_kw(cranking_power_w)} kW" f" on {asset_code} at {site_code}"
+                f"{source_kind} {format_kw(cranking_power_w)} kW on {asset_code} at {site_code}"
             ),
             present_row=lambda s, c: get_unit(s, c),
         )
@@ -182,8 +182,7 @@ def _set_unit_status_guard(store: Store, code: str, target: str) -> Callable[[Ro
         if target == "available":
             if row["asset_status"] == "decommissioned":
                 raise ConflictError(
-                    f"asset {row['asset_code']} is decommissioned;"
-                    f" unit {code} cannot be available",
+                    f"asset {row['asset_code']} is decommissioned; unit {code} cannot be available",
                     code="asset_decommissioned",
                 )
             approved = store.fetch_one(

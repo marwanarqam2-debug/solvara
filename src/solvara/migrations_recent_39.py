@@ -46,8 +46,7 @@ _RECENT_39_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR crane_capacity_kg > 0)
             )
             """,
-            "CREATE INDEX marine_vessels_site_idx"
-            " ON marine_vessels(site_id, status, vessel_kind)",
+            "CREATE INDEX marine_vessels_site_idx ON marine_vessels(site_id, status, vessel_kind)",
             """
             CREATE TABLE marine_charters (
                 id INTEGER PRIMARY KEY,

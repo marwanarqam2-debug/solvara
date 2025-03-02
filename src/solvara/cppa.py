@@ -276,7 +276,7 @@ def _contract_guard(store: Store, code: str, target: str) -> Callable[[Row], Non
             )
             if draft is not None:
                 raise errors.ConflictError(
-                    f"corporate PPA contract {code} still has draft settlement" f" {draft['code']}",
+                    f"corporate PPA contract {code} still has draft settlement {draft['code']}",
                     code="contract_draft_settlements",
                 )
 

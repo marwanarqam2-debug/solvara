@@ -37,7 +37,7 @@ LATEST_55_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX vpp_portfolios_site_idx" " ON vpp_portfolios(site_id, status)",
+            "CREATE INDEX vpp_portfolios_site_idx ON vpp_portfolios(site_id, status)",
             """
             CREATE TABLE vpp_enrollments (
                 id INTEGER PRIMARY KEY,

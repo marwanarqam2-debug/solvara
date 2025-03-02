@@ -49,7 +49,7 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX escalation_contract_idx" " ON escalation_clauses(contract_id, status)",
+            "CREATE INDEX escalation_contract_idx ON escalation_clauses(contract_id, status)",
             """
             CREATE TABLE settlement_disputes (
                 id INTEGER PRIMARY KEY,
@@ -67,7 +67,7 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX disputes_settlement_idx" " ON settlement_disputes(settlement_id, status)",
+            "CREATE INDEX disputes_settlement_idx ON settlement_disputes(settlement_id, status)",
             """
             CREATE TABLE billing_adjustments (
                 id INTEGER PRIMARY KEY,
@@ -87,8 +87,7 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX adjustments_period_idx"
-            " ON billing_adjustments(billing_period_id, status)",
+            "CREATE INDEX adjustments_period_idx ON billing_adjustments(billing_period_id, status)",
         ),
     ),
     (
@@ -179,7 +178,7 @@ LATE_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 updated_at TEXT NOT NULL
             )
             """,
-            "CREATE INDEX actions_incident_idx" " ON corrective_actions(incident_id, status)",
+            "CREATE INDEX actions_incident_idx ON corrective_actions(incident_id, status)",
             """
             CREATE TABLE access_permits (
                 id INTEGER PRIMARY KEY,

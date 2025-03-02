@@ -107,12 +107,12 @@ list_alerts = entity.presenting_lister(
 def _check_sign(kind: str, expected_change_bp: int) -> None:
     if kind in _NEGATIVE_KINDS and expected_change_bp > 0:
         raise errors.ValidationError(
-            f"a {kind} alert is an irradiance fall;" " expected_change_bp must be negative",
+            f"a {kind} alert is an irradiance fall; expected_change_bp must be negative",
             code="solcast_alert_sign_mismatch",
         )
     if kind == "ramp_up" and expected_change_bp < 0:
         raise errors.ValidationError(
-            "a ramp_up alert is an irradiance rise;" " expected_change_bp must be positive",
+            "a ramp_up alert is an irradiance rise; expected_change_bp must be positive",
             code="solcast_alert_sign_mismatch",
         )
 
@@ -148,7 +148,7 @@ def add_alert(
         )
     if expected_change_bp == 0 or not -10000 <= expected_change_bp <= 10000:
         raise errors.ValidationError(
-            "expected_change_bp must be nonzero and between" " -10000 and 10000",
+            "expected_change_bp must be nonzero and between -10000 and 10000",
             code="solcast_expected_change_bp_out_of_range",
         )
     _check_sign(kind, expected_change_bp)
@@ -227,7 +227,7 @@ def set_alert_status(
         starts_day = parse_instant(str(row["starts_at"]), "starts_at").date()
         if target in ("acknowledged", "cleared") and day < starts_day.isoformat():
             raise errors.ValidationError(
-                f"{target} on {day} precedes the alert window start" f" {starts_day}",
+                f"{target} on {day} precedes the alert window start {starts_day}",
                 code="solcast_alert_decided_before_window",
             )
         if target == "acknowledged":

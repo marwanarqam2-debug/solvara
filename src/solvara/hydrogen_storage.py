@@ -83,7 +83,7 @@ def add_storage(
             },
             audit_action="h2storage.add",
             entity="hydrogen_storage",
-            detail=(f"{storage_type} {format_milliunits(capacity_kg_milli)} kg" f" at {site_code}"),
+            detail=(f"{storage_type} {format_milliunits(capacity_kg_milli)} kg at {site_code}"),
             present_row=lambda s, c: get_storage(s, c),
         )
 
@@ -267,8 +267,7 @@ def transfer_storage(
                 audit_action="h2storage.transfer",
                 entity="storage_movement",
                 detail=(
-                    f"{direction} {format_milliunits(quantity_kg_milli)} kg"
-                    f" {from_code}->{to_code}"
+                    f"{direction} {format_milliunits(quantity_kg_milli)} kg {from_code}->{to_code}"
                 ),
                 lookup=movement_row,
                 spec=_MOVEMENT_SPEC,

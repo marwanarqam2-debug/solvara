@@ -65,7 +65,7 @@ def add_assignment(
         contractor = contractor_row(store, contractor_code)
         if contractor["status"] != "active":
             raise ConflictError(
-                f"contractor {contractor_code} is {contractor['status']}" " and cannot be assigned",
+                f"contractor {contractor_code} is {contractor['status']} and cannot be assigned",
                 code="contractor_not_active",
             )
         expiry = contractor["insurance_expiry_on"]

@@ -129,8 +129,7 @@ def add_turbine(
     require_positive(hub_milli_m, "hub")
     if (role == "old") != (foundation == "existing"):
         raise errors.ValidationError(
-            "old turbines sit on existing foundations; new turbines"
-            " reuse, extend or replace one",
+            "old turbines sit on existing foundations; new turbines reuse, extend or replace one",
             code="wrp_foundation_role_mismatch",
         )
     if hub_milli_m * 2 - rotor_milli_m < 2 * MIN_CLEARANCE_MILLI_M:
@@ -207,7 +206,7 @@ def apply_turbine_event(store: Store, actor: str, row: Row, target: str, on: str
         )
     if on < str(row["project_starts_on"]):
         raise errors.ValidationError(
-            f"event_on {on} precedes project starts_on" f" {row['project_starts_on']}",
+            f"event_on {on} precedes project starts_on {row['project_starts_on']}",
             code="wrp_event_before_project_start",
         )
     if row["event_on"] is not None and on < str(row["event_on"]):

@@ -163,7 +163,7 @@ _WORK_DECISION = DatedDecision(
     decisive="completed",
     entity="land_work",
     label="land work",
-    message=("land work {code} was planned by {actor};" " a second person must complete it"),
+    message=("land work {code} was planned by {actor}; a second person must complete it"),
     on_column="completed_on",
     table="land_works",
     transitions=WORK_TRANSITIONS,
@@ -291,7 +291,7 @@ def add_grazing(
             audit_action="grazing.add",
             entity="grazing_agreement",
             detail=(
-                f"{head_count} {livestock_type} for {grazier}" f" {starts}..{ends} on {parcel_code}"
+                f"{head_count} {livestock_type} for {grazier} {starts}..{ends} on {parcel_code}"
             ),
             present_row=lambda s, c: get_grazing(s, c),
         )

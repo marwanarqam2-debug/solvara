@@ -204,7 +204,7 @@ def set_pool_status(store: Store, actor: str, code: str, status: str) -> Payload
             )
             if open_rows is not None and int(open_rows["n"]):
                 raise errors.ConflictError(
-                    f"aggregator pool {code} still has unsettled" " settlement periods",
+                    f"aggregator pool {code} still has unsettled settlement periods",
                     code="v2gagg_pool_settlements_open",
                 )
 

@@ -57,7 +57,7 @@ def station_report(
     )
     lots = _by_station(
         store.fetch_all(
-            "SELECT * FROM bswap_pack_lots WHERE status = 'approved'" " ORDER BY received_on, code"
+            "SELECT * FROM bswap_pack_lots WHERE status = 'approved' ORDER BY received_on, code"
         )
     )
     swaps = _by_station(

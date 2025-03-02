@@ -125,7 +125,7 @@ def add_connector(
             )
         if bidirectional and not charger["bidirectional"]:
             raise ValidationError(
-                f"ev charger {charger_code} is not bidirectional;" " its connectors cannot export",
+                f"ev charger {charger_code} is not bidirectional; its connectors cannot export",
                 code="connector_not_bidirectional",
             )
         return entity.create_row(

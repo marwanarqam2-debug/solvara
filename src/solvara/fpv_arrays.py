@@ -235,7 +235,7 @@ def _array_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
                     code="reservoir_not_active",
                 )
             moorings = store.fetch_one(
-                "SELECT code FROM fpv_moorings WHERE array_id = ?" " AND status = 'active' LIMIT 1",
+                "SELECT code FROM fpv_moorings WHERE array_id = ? AND status = 'active' LIMIT 1",
                 (row["id"],),
             )
             if moorings is None:

@@ -191,7 +191,7 @@ def add_delivery(
         cap = int(contract["contracted_thermal_w"]) * 24
         if heat_wh > cap:
             raise errors.ValidationError(
-                f"heat {heat_wh} Wh exceeds one day at contracted power" f" ({cap} Wh)",
+                f"heat {heat_wh} Wh exceeds one day at contracted power ({cap} Wh)",
                 code="delivery_exceeds_contracted",
             )
         existing = store.fetch_one(
@@ -200,7 +200,7 @@ def add_delivery(
         )
         if existing is not None:
             raise errors.ConflictError(
-                f"contract {contract_code} already has delivery" f" {existing['code']} on {day}",
+                f"contract {contract_code} already has delivery {existing['code']} on {day}",
                 code="delivery_exists",
             )
         return entity.create_row(

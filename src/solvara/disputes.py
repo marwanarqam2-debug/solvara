@@ -168,7 +168,7 @@ def reject_adjustment(store: Store, actor: str, code: str) -> Payload:
                 code="bad_transition",
             )
         store.execute(
-            "UPDATE billing_adjustments SET status = 'rejected', updated_at = ?" " WHERE id = ?",
+            "UPDATE billing_adjustments SET status = 'rejected', updated_at = ? WHERE id = ?",
             (now_stamp(), row["id"]),
         )
         store.audit(actor, "adjustment.reject", "billing_adjustment", str(row["code"]))
@@ -186,8 +186,7 @@ def apply_adjustment(store: Store, actor: str, code: str) -> Payload:
         row = adjustment_row(store, code)
         if row["status"] != "approved":
             raise ConflictError(
-                f"adjustment {code} is {row['status']}; only approved"
-                " adjustments can be applied",
+                f"adjustment {code} is {row['status']}; only approved adjustments can be applied",
                 code="bad_transition",
             )
         period = period_row(store, str(row["period_code"]))

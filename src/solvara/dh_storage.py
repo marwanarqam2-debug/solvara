@@ -183,7 +183,7 @@ def set_move_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"storage move {code} was recorded by {actor};" " a second person must confirm it",
+                f"storage move {code} was recorded by {actor}; a second person must confirm it",
             )
             if day < str(row["occurred_on"]):
                 raise errors.ValidationError(
@@ -201,8 +201,7 @@ def set_move_status(
                 )
             if row["kind"] == "discharge" and energy > stored:
                 raise errors.ConflictError(
-                    f"discharge of {energy} Wh exceeds tank {row['tank_code']} stored"
-                    f" {stored} Wh",
+                    f"discharge of {energy} Wh exceeds tank {row['tank_code']} stored {stored} Wh",
                     code="tank_underflow",
                 )
             delta = energy if row["kind"] == "charge" else -energy

@@ -61,7 +61,7 @@ _RECENT_37_38_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     <= max_soc_bp * current_capacity_wh)
             )
             """,
-            "CREATE INDEX ldes_units_site_idx" " ON ldes_units(site_id, status, kind)",
+            "CREATE INDEX ldes_units_site_idx ON ldes_units(site_id, status, kind)",
             """
             CREATE TABLE ldes_contracts (
                 id INTEGER PRIMARY KEY,
@@ -91,7 +91,7 @@ _RECENT_37_38_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((approved_by IS NULL) = (approved_on IS NULL))
             )
             """,
-            "CREATE INDEX ldes_contracts_unit_idx" " ON ldes_contracts(unit_id, status, starts_on)",
+            "CREATE INDEX ldes_contracts_unit_idx ON ldes_contracts(unit_id, status, starts_on)",
             """
             CREATE TABLE ldes_cycles (
                 id INTEGER PRIMARY KEY,
@@ -141,7 +141,7 @@ _RECENT_37_38_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK ((status = 'completed') = (final_soc_bp IS NOT NULL))
             )
             """,
-            "CREATE INDEX ldes_cycles_unit_idx" " ON ldes_cycles(unit_id, status, starts_at)",
+            "CREATE INDEX ldes_cycles_unit_idx ON ldes_cycles(unit_id, status, starts_at)",
             """
             CREATE TABLE ldes_dispatches (
                 id INTEGER PRIMARY KEY,
@@ -189,8 +189,7 @@ _RECENT_37_38_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (cycle_id IS NULL OR status = 'completed')
             )
             """,
-            "CREATE INDEX ldes_dispatches_unit_idx"
-            " ON ldes_dispatches(unit_id, status, starts_at)",
+            "CREATE INDEX ldes_dispatches_unit_idx ON ldes_dispatches(unit_id, status, starts_at)",
             """
             CREATE TABLE ldes_augmentations (
                 id INTEGER PRIMARY KEY,
@@ -256,7 +255,7 @@ _RECENT_37_38_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_at IS NULL))
             )
             """,
-            "CREATE INDEX ldes_readings_unit_idx" " ON ldes_readings(unit_id, status, read_at)",
+            "CREATE INDEX ldes_readings_unit_idx ON ldes_readings(unit_id, status, read_at)",
         ),
     ),
 )

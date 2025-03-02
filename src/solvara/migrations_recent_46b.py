@@ -8,7 +8,7 @@ in original order and the registry sequence is unchanged.
 from __future__ import annotations
 
 RECENT_46_B_STATEMENTS: tuple[str, ...] = (
-    "CREATE INDEX ev_drivers_fleet_idx" " ON ev_drivers(fleet_name, status)",
+    "CREATE INDEX ev_drivers_fleet_idx ON ev_drivers(fleet_name, status)",
     """
             CREATE TABLE ev_driver_assignments (
                 id INTEGER PRIMARY KEY,
@@ -55,8 +55,7 @@ RECENT_46_B_STATEMENTS: tuple[str, ...] = (
                 CHECK (end_minute > start_minute)
             )
             """,
-    "CREATE INDEX ev_tariff_bands_tariff_idx"
-    " ON ev_tariff_bands(tariff_id, status, start_minute)",
+    "CREATE INDEX ev_tariff_bands_tariff_idx ON ev_tariff_bands(tariff_id, status, start_minute)",
     """
             CREATE TABLE ev_reservations (
                 id INTEGER PRIMARY KEY,
@@ -84,7 +83,7 @@ RECENT_46_B_STATEMENTS: tuple[str, ...] = (
             """,
     "CREATE INDEX ev_reservations_connector_idx"
     " ON ev_reservations(connector_id, status, starts_at)",
-    "CREATE INDEX ev_reservations_vehicle_idx" " ON ev_reservations(vehicle_id, status, starts_at)",
+    "CREATE INDEX ev_reservations_vehicle_idx ON ev_reservations(vehicle_id, status, starts_at)",
     """
             CREATE TABLE ev_charge_cards (
                 id INTEGER PRIMARY KEY,
@@ -105,7 +104,7 @@ RECENT_46_B_STATEMENTS: tuple[str, ...] = (
     "CREATE UNIQUE INDEX ev_charge_cards_token_idx"
     " ON ev_charge_cards(token_ref)"
     " WHERE status IN ('active','suspended')",
-    "CREATE INDEX ev_charge_cards_driver_idx" " ON ev_charge_cards(driver_id, status)",
+    "CREATE INDEX ev_charge_cards_driver_idx ON ev_charge_cards(driver_id, status)",
     """
             CREATE TABLE ev_roaming_settlements (
                 id INTEGER PRIMARY KEY,
@@ -143,8 +142,7 @@ RECENT_46_B_STATEMENTS: tuple[str, ...] = (
     "CREATE UNIQUE INDEX ev_roaming_settlements_live_idx"
     " ON ev_roaming_settlements(partner_id, period_start,"
     " period_end) WHERE status != 'void'",
-    "CREATE INDEX ev_roaming_settlements_partner_idx"
-    " ON ev_roaming_settlements(partner_id, status)",
+    "CREATE INDEX ev_roaming_settlements_partner_idx ON ev_roaming_settlements(partner_id, status)",
     "ALTER TABLE ev_roaming_usage ADD COLUMN settlement_id"
     " INTEGER REFERENCES ev_roaming_settlements(id)",
     """

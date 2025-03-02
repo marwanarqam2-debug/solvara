@@ -194,8 +194,7 @@ def set_system_status(store: Store, actor: str, code: str, status: str) -> Paylo
             )
             if open_rows is not None and int(open_rows["n"]):
                 raise errors.ConflictError(
-                    f"nexus system {code} still has confirmed pumping"
-                    " runs or an active allocation",
+                    f"nexus system {code} still has confirmed pumping runs or an active allocation",
                     code="avnx_system_commitments_open",
                 )
 

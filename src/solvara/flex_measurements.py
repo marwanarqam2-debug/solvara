@@ -128,7 +128,7 @@ def add_measurement(
         )
         if taken is not None:
             raise ConflictError(
-                f"load {load_code} already measured for event {event_code}" f" as {taken['code']}",
+                f"load {load_code} already measured for event {event_code} as {taken['code']}",
                 code="duplicate_measurement",
             )
         baseline = baseline_for(store, event["id"], load["id"])
@@ -163,9 +163,7 @@ def add_measurement(
                 },
                 audit_action="flexbaseline.compute",
                 entity="flex_baseline",
-                detail=(
-                    f"{load_code} baseline {format_kw(baseline_w)} kW" " from meter before/after"
-                ),
+                detail=(f"{load_code} baseline {format_kw(baseline_w)} kW from meter before/after"),
             )
         else:
             if before_w is not None or after_w is not None:

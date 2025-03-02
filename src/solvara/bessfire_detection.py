@@ -159,8 +159,7 @@ def add_gas(
         enclosure = require_live_enclosure(store, enclosure_code)
         if day < str(enclosure["commissioned_on"]):
             raise errors.ValidationError(
-                f"sampled_on {day} precedes enclosure commissioning"
-                f" {enclosure['commissioned_on']}",
+                f"sampled_on {day} precedes enclosure commissioning {enclosure['commissioned_on']}",
                 code="sampled_before_commissioning",
             )
         clash = store.fetch_one(
@@ -171,7 +170,7 @@ def add_gas(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"sensor {sensor} already has a {gas} reading" f" {clash['code']} on {day}",
+                f"sensor {sensor} already has a {gas} reading {clash['code']} on {day}",
                 code="gas_reading_exists",
             )
         return entity.create_row(

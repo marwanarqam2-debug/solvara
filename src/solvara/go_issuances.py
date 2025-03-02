@@ -156,13 +156,12 @@ def require_movable_issuance(store: Store, code: str) -> Row:
     row = issuance_row(store, code)
     if row["status"] != "verified":
         raise errors.ConflictError(
-            f"GO issuance {code} is {row['status']}; only verified"
-            " certificates transfer or cancel",
+            f"GO issuance {code} is {row['status']}; only verified certificates transfer or cancel",
             code="go_issuance_not_verified",
         )
     if row["account_status"] != "active":
         raise errors.ConflictError(
-            f"GO registry account {row['account_code']} is" f" {row['account_status']}",
+            f"GO registry account {row['account_code']} is {row['account_status']}",
             code="go_account_not_active",
         )
     return row
@@ -218,7 +217,7 @@ def add_issuance(
         site = sites.require_open_site(store, site_code)
         if start.isoformat() < str(account["opened_on"]):
             raise errors.ValidationError(
-                f"vintage_start {start} precedes account opened_on" f" {account['opened_on']}",
+                f"vintage_start {start} precedes account opened_on {account['opened_on']}",
                 code="go_vintage_before_account",
             )
         overlap = store.fetch_one(
@@ -316,7 +315,7 @@ _DECISION = entity.DatedDecision(
     decisive="verified",
     entity="go_issuance",
     label="GO issuance",
-    message="GO issuance {code} was recorded by {actor};" " a second person must verify it",
+    message="GO issuance {code} was recorded by {actor}; a second person must verify it",
     on_column="verified_on",
     table="go_issuances",
     transitions=ISSUANCE_TRANSITIONS,

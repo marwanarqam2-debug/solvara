@@ -175,8 +175,7 @@ def _backup_drill(args: argparse.Namespace, store: Store) -> tuple[Payload, list
 def _verify(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
     result = transfer.verify_export(store, Path(args.path))
     lines = [
-        f"{result['rows']} rows, checksum {result['checksum']},"
-        f" {len(result['failures'])} failures"
+        f"{result['rows']} rows, checksum {result['checksum']}, {len(result['failures'])} failures"
     ]
     lines += [f"{f['table']} row {f['row']}: {f['error']}" for f in result["failures"]]
     return {"verify": result}, lines, 0 if result["valid"] else 1

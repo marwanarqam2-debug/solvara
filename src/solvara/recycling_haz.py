@@ -142,7 +142,7 @@ def add_hazard(
         batch = batch_row(store, batch_code)
         if batch["status"] in ("closed", "cancelled"):
             raise errors.ConflictError(
-                f"eol batch {batch_code} is {batch['status']};" " no new hazardous lots",
+                f"eol batch {batch_code} is {batch['status']}; no new hazardous lots",
                 code="batch_frozen",
             )
         if identified.isoformat() < str(batch["retired_on"]):
@@ -236,7 +236,7 @@ def set_hazard_status(
             )
             if day < str(row["identified_on"]):
                 raise errors.ValidationError(
-                    f"{target} on {day} precedes identification" f" {row['identified_on']}",
+                    f"{target} on {day} precedes identification {row['identified_on']}",
                     code="closed_before_identified",
                 )
             if target == "disposed" and not disposal_ref:

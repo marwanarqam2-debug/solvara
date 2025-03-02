@@ -235,7 +235,7 @@ def set_job_status(
         if target == "completed":
             if day < str(row["planned_start_on"]):
                 raise errors.ValidationError(
-                    f"completed_on {day} precedes planned start" f" {row['planned_start_on']}",
+                    f"completed_on {day} precedes planned start {row['planned_start_on']}",
                     code="completed_before_start",
                 )
             extra = {

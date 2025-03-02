@@ -74,8 +74,7 @@ def require_active_station(store: Store, code: str) -> Row:
     row = require_open_station(store, code)
     if row["status"] != "active":
         raise errors.ConflictError(
-            f"swap station {code} is {row['status']};"
-            " a swap transaction needs an active station",
+            f"swap station {code} is {row['status']}; a swap transaction needs an active station",
             code="bswap_station_not_active",
         )
     return row
@@ -117,13 +116,12 @@ def add_station(
         )
     if pack_slots > MAX_PACK_SLOTS[swap_mode]:
         raise errors.ValidationError(
-            f"pack_slots {pack_slots} exceeds the {swap_mode} cap" f" {MAX_PACK_SLOTS[swap_mode]}",
+            f"pack_slots {pack_slots} exceeds the {swap_mode} cap {MAX_PACK_SLOTS[swap_mode]}",
             code="bswap_slots_above_mode",
         )
     if pack_slots < bay_count:
         raise errors.ValidationError(
-            f"pack_slots {pack_slots} is below bay_count {bay_count};"
-            " every bay needs a ready pack",
+            f"pack_slots {pack_slots} is below bay_count {bay_count}; every bay needs a ready pack",
             code="bswap_slots_below_bays",
         )
     floor = MIN_TURNAROUND_SECONDS[swap_mode]
@@ -136,8 +134,7 @@ def add_station(
     soc_floor = MIN_READY_SOC_FLOOR_BP[vehicle_kind]
     if min_ready_soc_bp < soc_floor:
         raise errors.ValidationError(
-            f"min_ready_soc_bp {min_ready_soc_bp} is below the"
-            f" {vehicle_kind} floor {soc_floor}",
+            f"min_ready_soc_bp {min_ready_soc_bp} is below the {vehicle_kind} floor {soc_floor}",
             code="bswap_ready_soc_floor_too_low",
         )
     health_floor = MIN_HEALTH_FLOOR_BP[vehicle_kind]

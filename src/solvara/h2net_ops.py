@@ -114,8 +114,7 @@ def add_linepack(
         )
         if existing is not None:
             raise errors.ConflictError(
-                f"pipeline {pipeline_code} already has linepack record"
-                f" {existing['code']} on {day}",
+                f"pipeline {pipeline_code} already has linepack record {existing['code']} on {day}",
                 code="linepack_exists",
             )
         return entity.create_row(

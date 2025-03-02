@@ -233,8 +233,7 @@ def add_loop(
                 code="loop_over_capacity",
             )
         clash = store.fetch_one(
-            "SELECT code FROM ef_loops WHERE plant_id = ? AND sequence = ?"
-            " AND status != 'retired'",
+            "SELECT code FROM ef_loops WHERE plant_id = ? AND sequence = ? AND status != 'retired'",
             (plant["id"], sequence),
         )
         if clash is not None:
@@ -285,7 +284,7 @@ def _loop_status_guard(store: Store, code: str, target: str) -> Callable[[Row], 
             )
             if live is not None:
                 raise errors.ConflictError(
-                    f"synthesis loop {code} still has live catalyst" f" {live['code']}",
+                    f"synthesis loop {code} still has live catalyst {live['code']}",
                     code="loop_catalysts_live",
                 )
 

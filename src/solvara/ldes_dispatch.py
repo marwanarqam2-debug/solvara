@@ -69,17 +69,21 @@ _DISPATCH_SPEC: entity.Spec = (
     entity.kwh_field("realised_energy_kwh", "realised_energy_wh", optional=True),
     (
         "fulfilment_bp",
-        lambda r: ratio_bp(int(r["realised_energy_wh"]), int(r["scheduled_energy_wh"]))
-        if r["realised_energy_wh"] is not None
-        else None,
+        lambda r: (
+            ratio_bp(int(r["realised_energy_wh"]), int(r["scheduled_energy_wh"]))
+            if r["realised_energy_wh"] is not None
+            else None
+        ),
     ),
     variance_field("scheduled_energy_wh"),
     "settled_milli_cents",
     (
         "settled_usd",
-        lambda r: format_cents(half_up_div(int(r["settled_milli_cents"]), 1_000))
-        if r["settled_milli_cents"] is not None
-        else None,
+        lambda r: (
+            format_cents(half_up_div(int(r["settled_milli_cents"]), 1_000))
+            if r["settled_milli_cents"] is not None
+            else None
+        ),
     ),
     "deviation_note",
     "created_by",
@@ -133,8 +137,7 @@ def _contract_for_dispatch(
         )
     if power_w > int(contract["contracted_power_w"]):
         raise ConflictError(
-            f"scheduled power {power_w} W exceeds contracted"
-            f" {contract['contracted_power_w']} W",
+            f"scheduled power {power_w} W exceeds contracted {contract['contracted_power_w']} W",
             code="power_above_contracted",
         )
     if energy_wh > int(contract["contracted_capacity_wh"]):

@@ -221,8 +221,7 @@ def set_charter_status(
             )
             if clash is not None:
                 raise errors.ConflictError(
-                    f"charter {code} overlaps live charter {clash}"
-                    f" on vessel {row['vessel_code']}",
+                    f"charter {code} overlaps live charter {clash} on vessel {row['vessel_code']}",
                     code="charter_overlap",
                 )
             approved_on = day or str(row["starts_on"])
@@ -253,7 +252,7 @@ def set_charter_status(
             entity.require_second_person(
                 row["approved_by"],
                 actor,
-                f"charter {code} was approved by {actor};" " settlement needs a third hand",
+                f"charter {code} was approved by {actor}; settlement needs a third hand",
             )
             settled_on = day or str(row["completed_on"])
             if settled_on < str(row["completed_on"]):

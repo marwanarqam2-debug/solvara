@@ -228,7 +228,7 @@ def add_blade(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"turbine {asset_code} position {position} already holds" f" blade {clash['code']}",
+                f"turbine {asset_code} position {position} already holds blade {clash['code']}",
                 code="blade_position_taken",
             )
         return entity.create_row(

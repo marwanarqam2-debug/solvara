@@ -133,7 +133,7 @@ def add_offtake(
         )
         if overlap is not None:
             raise errors.ConflictError(
-                f"offtake {overlap['code']} already covers {buyer}" " in this window",
+                f"offtake {overlap['code']} already covers {buyer} in this window",
                 code="offtake_overlap",
             )
         used = entity.require_written(

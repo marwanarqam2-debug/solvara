@@ -73,7 +73,7 @@ def add_claim(
         batch = pvm_batches.batch_row(store, batch_code)
         if batch["status"] not in ("completed", "shipped", "closed"):
             raise errors.ConflictError(
-                f"module batch {batch_code} is {batch['status']};" " claims need a completed batch",
+                f"module batch {batch_code} is {batch['status']}; claims need a completed batch",
                 code="batch_not_completed",
             )
         site = sites.get_site_row(store, site_code)
@@ -90,8 +90,7 @@ def add_claim(
                 )
             if shipment["site_code"] != site_code:
                 raise errors.ConflictError(
-                    f"shipment {shipment_code} went to"
-                    f" {shipment['site_code']}, not {site_code}",
+                    f"shipment {shipment_code} went to {shipment['site_code']}, not {site_code}",
                     code="shipment_site_mismatch",
                 )
             if shipment["status"] not in ("dispatched", "in_transit", "delivered"):
@@ -103,26 +102,24 @@ def add_claim(
         shipped = _shipped_to_site(store, int(batch["id"]), int(site["id"]))
         if shipped == 0:
             raise errors.ConflictError(
-                f"no modules of batch {batch_code} were shipped to" f" {site_code}",
+                f"no modules of batch {batch_code} were shipped to {site_code}",
                 code="batch_not_at_site",
             )
         if modules_affected > shipped:
             raise errors.ConflictError(
-                f"{modules_affected} affected modules exceed the"
-                f" {shipped} shipped to {site_code}",
+                f"{modules_affected} affected modules exceed the {shipped} shipped to {site_code}",
                 code="claim_over_shipped",
             )
         completed = parse_day(str(batch["completed_on"]), "completed_on")
         if reported < completed:
             raise errors.ValidationError(
-                f"reported_on {reported} precedes batch completion" f" {completed}",
+                f"reported_on {reported} precedes batch completion {completed}",
                 code="claim_before_completion",
             )
         expires = add_months(completed, int(batch["warranty_years"]) * 12)
         if reported > expires:
             raise errors.ConflictError(
-                f"warranty for batch {batch_code} expired on {expires};"
-                f" claim reported {reported}",
+                f"warranty for batch {batch_code} expired on {expires}; claim reported {reported}",
                 code="warranty_expired",
             )
         return entity.create_row(
@@ -194,7 +191,7 @@ def set_claim_status(
             )
             if day < str(row["reported_on"]):
                 raise errors.ValidationError(
-                    f"decided_on {day} precedes reported_on" f" {row['reported_on']}",
+                    f"decided_on {day} precedes reported_on {row['reported_on']}",
                     code="decided_before_reported",
                 )
             extra = {"decided_by": actor, "decided_on": day}
@@ -234,7 +231,7 @@ def set_claim_status(
         if target == "rma_issued":
             if row["remedy"] not in ("replace", "repair"):
                 raise errors.ConflictError(
-                    f"claim {code} remedy is {row['remedy']};" " RMA needs replace or repair",
+                    f"claim {code} remedy is {row['remedy']}; RMA needs replace or repair",
                     code="rma_remedy_mismatch",
                 )
             if rma_code is None:
@@ -245,7 +242,7 @@ def set_claim_status(
             clash = store.fetch_one("SELECT code FROM pvm_claims WHERE rma_code = ?", (rma_code,))
             if clash is not None:
                 raise errors.ConflictError(
-                    f"RMA {rma_code} already belongs to claim" f" {clash['code']}",
+                    f"RMA {rma_code} already belongs to claim {clash['code']}",
                     code="rma_duplicate",
                 )
             extra = {"rma_code": rma_code}

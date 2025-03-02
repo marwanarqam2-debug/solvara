@@ -172,7 +172,7 @@ def set_complaint_status(
             entity.require_second_person(
                 row["created_by"],
                 actor,
-                f"complaint {code} was logged by {actor};" " a second person must resolve it",
+                f"complaint {code} was logged by {actor}; a second person must resolve it",
             )
             if day < str(row["reported_on"]):
                 raise errors.ValidationError(

@@ -91,7 +91,7 @@ def drawn_packs(store: Store, lot_id: object) -> int:
     """Packs already handed over by live swap transactions."""
     row = entity.require_written(
         store.fetch_one(
-            "SELECT COUNT(*) AS drawn" " FROM bswap_swaps WHERE lot_id = ? AND status <> 'void'",
+            "SELECT COUNT(*) AS drawn FROM bswap_swaps WHERE lot_id = ? AND status <> 'void'",
             (lot_id,),
         )
     )
@@ -252,14 +252,12 @@ def set_lot_status(
             remaining = int(row["pack_count"]) - drawn_packs(store, row["id"])
             if remaining > 0:
                 raise errors.ConflictError(
-                    f"pack inventory lot {code} still holds {remaining} packs;"
-                    " it is not depleted",
+                    f"pack inventory lot {code} still holds {remaining} packs; it is not depleted",
                     code="bswap_lot_not_depleted",
                 )
         if target == "rejected" and drawn_packs(store, row["id"]) > 0:
             raise errors.ConflictError(
-                f"pack inventory lot {code} has already handed over a pack;"
-                " it may not be rejected",
+                f"pack inventory lot {code} has already handed over a pack; it may not be rejected",
                 code="bswap_lot_already_drawn",
             )
         entity.apply_status_change(

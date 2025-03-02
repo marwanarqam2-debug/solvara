@@ -93,7 +93,7 @@ def test_works_drive_turbine_events_to_completion(seeded: Runner) -> None:
         add_work(seeded, code, turbine=f" --turbine {turbine}", kind=kind, starts=starts, ends=ends)
     # Completion is second-person with an actual cost.
     assert (
-        err(seeded, "wrpwork status WRK-D1 completed --on 2026-04-18" " --actual-usd 240000")
+        err(seeded, "wrpwork status WRK-D1 completed --on 2026-04-18 --actual-usd 240000")
         == "segregation_of_duties"
     )
     assert (
@@ -165,7 +165,7 @@ def test_work_window_role_overlap_and_duplicate_guards(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            "wrpwork status WRK-C1 completed --on 2026-09-10" " --actual-usd 1000",
+            "wrpwork status WRK-C1 completed --on 2026-09-10 --actual-usd 1000",
             actor="site.manager",
         )
         == "bad_transition"

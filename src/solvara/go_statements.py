@@ -79,7 +79,7 @@ def add_statement(
         account = accounts.require_open_account(store, account_code)
         if start.isoformat() < str(account["opened_on"]):
             raise errors.ValidationError(
-                f"period_start {start} precedes account opened_on" f" {account['opened_on']}",
+                f"period_start {start} precedes account opened_on {account['opened_on']}",
                 code="go_period_before_account",
             )
         clash = store.fetch_one(
@@ -148,7 +148,7 @@ def set_statement_status(
                 require_reference(row, "audit statement", "auditor_ref", "go_auditor_ref_missing")
             if day < str(row["period_end"]):
                 raise errors.ValidationError(
-                    f"issued_on {day} precedes period_end" f" {row['period_end']}",
+                    f"issued_on {day} precedes period_end {row['period_end']}",
                     code="go_statement_issued_before_period_end",
                 )
             extra = {"issued_by": actor, "issued_on": day}

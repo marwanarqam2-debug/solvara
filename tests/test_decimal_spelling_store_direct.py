@@ -169,9 +169,7 @@ def _deferred_store(tmp_path: Path) -> Store:
     store = Store(tmp_path / "commit.db")
     store.execute("CREATE TABLE parent (id INTEGER PRIMARY KEY)")
     store.execute(
-        "CREATE TABLE child ("
-        "parent_id INTEGER REFERENCES parent(id)"
-        " DEFERRABLE INITIALLY DEFERRED)"
+        "CREATE TABLE child (parent_id INTEGER REFERENCES parent(id) DEFERRABLE INITIALLY DEFERRED)"
     )
     return store
 

@@ -135,8 +135,7 @@ def add_turbine(
         span = int(lagoon["max_level_milli_m"]) - int(lagoon["min_level_milli_m"])
         if max_head_milli_m > span:
             raise errors.ValidationError(
-                f"max head {max_head_milli_m} milli-m exceeds the lagoon"
-                f" level span {span} milli-m",
+                f"max head {max_head_milli_m} milli-m exceeds the lagoon level span {span} milli-m",
                 code="tlag_head_above_span",
             )
         totals = lagoons.fleet_totals(store, lagoon["id"])

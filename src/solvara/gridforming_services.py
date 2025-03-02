@@ -222,7 +222,7 @@ def _contract_guard(store: Store, code: str, target: str) -> Callable[[Row], Non
         if target == "active":
             if row["unit_status"] != "active":
                 raise errors.ConflictError(
-                    f"contract {code} cannot activate while its unit is" f" {row['unit_status']}",
+                    f"contract {code} cannot activate while its unit is {row['unit_status']}",
                     code="unit_not_active",
                 )
             unit = gridforming.unit_row(store, str(row["unit_code"]))
