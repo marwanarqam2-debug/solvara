@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from tests.conftest import Runner
 from tests.test_procurement import (
     add_part,
@@ -13,7 +15,22 @@ from tests.test_procurement import (
     ok,
     placed_order,
     receive,
+    stocked_supplier,
 )
+
+
+@pytest.fixture()
+def stocked(seeded: Runner) -> Runner:
+    """Seeded fleet plus SUP-01 cataloguing fuses and cables."""
+    stocked_supplier(seeded)
+    return seeded
+
+
+@pytest.fixture()
+def placed(stocked: Runner) -> Runner:
+    """Stocked fleet with PO-01 approved and placed."""
+    placed_order(stocked)
+    return stocked
 
 
 def test_purchase_overdue_report_exit_and_arithmetic(placed: Runner) -> None:
