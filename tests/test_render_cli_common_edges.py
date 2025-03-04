@@ -89,7 +89,7 @@ def test_status_change_requires_an_actor() -> None:
 def test_report_handler_exit_code_follows_bad_news() -> None:
     args = argparse.Namespace()
     healthy = report_handler("report", lambda a, s: {"as_of": "2026-01-01", "open_count": 0})
-    payload, lines, status = healthy(args, None)  # type: ignore[arg-type]
+    _payload, lines, status = healthy(args, None)  # type: ignore[arg-type]
     assert status == 0 and lines[0] == "report as of 2026-01-01"
     overdue = report_handler(
         "report",

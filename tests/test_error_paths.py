@@ -50,7 +50,7 @@ def test_permit_error_paths(seeded: Runner) -> None:
     status, payload, _ = seeded("permit", "release", "PER-01")
     assert payload["error"] == "bad_transition"  # type: ignore[index]
     seeded("permit", "activate", "PER-01")
-    status, payload, _ = seeded("permit", "cancel", "PER-01")
+    _status, payload, _ = seeded("permit", "cancel", "PER-01")
     assert payload["error"] == "bad_transition"  # type: ignore[index]
 
 
@@ -99,7 +99,7 @@ def test_crew_error_paths(seeded: Runner) -> None:
     )
     assert payload["error"] == "part_not_found"  # type: ignore[index]
     seeded("part", "add", "PART-01", "--name", "Fuse")
-    status, payload, _ = seeded("part", "add", "PART-01", "--name", "Dup")
+    _status, payload, _ = seeded("part", "add", "PART-01", "--name", "Dup")
     assert payload["error"] == "duplicate_code"  # type: ignore[index]
 
 
@@ -143,7 +143,7 @@ def test_access_error_paths(seeded: Runner) -> None:
     assert payload["error"] == "already_in_status"  # type: ignore[index]
     seeded("user", "add", "OP1", "--name", "Op", "--role", "operator", actor="ADMIN1")
     assert seeded("user", "status", "OP1", "disabled", actor="ADMIN1")[0] == 0
-    status, payload, _ = seeded("site", "list", actor="OP1")
+    _status, payload, _ = seeded("site", "list", actor="OP1")
     assert payload["error"] == "unknown_actor"  # type: ignore[index]
 
 

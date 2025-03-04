@@ -200,7 +200,7 @@ def test_measure_clips_outages_to_period(seeded: Runner) -> None:
     outage(seeded, "OUT-02", "BAT-01", "2026-02-10T00:00:00Z", None)
     # Entirely outside: ignored.
     outage(seeded, "OUT-03", "PV-01", "2026-03-01T00:00:00Z", "2026-03-02T00:00:00Z")
-    status, payload, _ = seeded("guarantee", "measure", "GUA-01", "--as-of", "2026-02-11")
+    _status, payload, _ = seeded("guarantee", "measure", "GUA-01", "--as-of", "2026-02-11")
     result = payload["guarantee"]  # type: ignore[index]
     by_asset = {row["asset"]: row for row in result["measurement"]["assets"]}
     assert by_asset["PV-01"]["outage_seconds"] == 43_200

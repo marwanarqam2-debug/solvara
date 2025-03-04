@@ -145,13 +145,13 @@ def test_run_confirmation_daily_budget(seeded: Runner) -> None:
     # Creator cannot confirm; a second person can, dated on/after run.
     assert err(seeded, "avnxrun status RUN-01 confirmed --on 2026-07-01") == "segregation_of_duties"
     status, payload, _ = seeded(
-        *"avnxrun status RUN-01 confirmed --on 2026-06-30".split(), actor="ops.two"
+        *["avnxrun", "status", "RUN-01", "confirmed", "--on", "2026-06-30"], actor="ops.two"
     )
     assert status == 2 and payload["error"] == "avnx_confirmed_before_run"  # type: ignore[index]
     ok(seeded, "avnxrun status RUN-01 confirmed --on 2026-07-01", actor="ops.two")
     # 200k confirmed + 150k would pass the 300k daily budget.
     status, payload, _ = seeded(
-        *"avnxrun status RUN-02 confirmed --on 2026-07-01".split(), actor="ops.two"
+        *["avnxrun", "status", "RUN-02", "confirmed", "--on", "2026-07-01"], actor="ops.two"
     )
     assert status == 1 and payload["error"] == "avnx_daily_budget_exceeded"  # type: ignore[index]
     ok(seeded, "avnxrun status RUN-01 completed")

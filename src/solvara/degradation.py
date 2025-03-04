@@ -173,12 +173,7 @@ def verdict(
             "rank": rank,
             **{
                 key: asset[key]
-                for key in (
-                    "asset site kind status rated_kw clean_months"
-                    " mean_capacity_factor_bp slope_bp_per_month slope_numerator"
-                    " slope_denominator decline_bp_per_month"
-                    " relative_slope_bp_per_month endpoint_change_bp breach"
-                ).split()
+                for key in ["asset", "site", "kind", "status", "rated_kw", "clean_months", "mean_capacity_factor_bp", "slope_bp_per_month", "slope_numerator", "slope_denominator", "decline_bp_per_month", "relative_slope_bp_per_month", "endpoint_change_bp", "breach"]
             },
         }
         for rank, asset in enumerate(decliners[:worst], start=1)

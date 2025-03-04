@@ -96,7 +96,7 @@ def test_balance_verification_second_person(seeded: Runner) -> None:
         err(seeded, "avnxbalance status BAL-01 verified --on 2026-07-01") == "segregation_of_duties"
     )
     status, payload, _ = seeded(
-        *"avnxbalance status BAL-01 verified --on 2026-06-30".split(), actor="ops.two"
+        *["avnxbalance", "status", "BAL-01", "verified", "--on", "2026-06-30"], actor="ops.two"
     )
     assert status == 2 and payload["error"] == "avnx_verified_before_balance"  # type: ignore[index]
     verified = ok(seeded, "avnxbalance status BAL-01 verified --on 2026-07-02", actor="ops.two")[
@@ -158,7 +158,7 @@ def test_allocation_activation_overlap_and_completion(seeded: Runner) -> None:
     )
     ok(seeded, "avnxalloc status ALLOC-01 active --on 2026-07-01", actor="ops.two")
     status, payload, _ = seeded(
-        *"avnxalloc status ALLOC-02 active --on 2026-08-01".split(), actor="ops.two"
+        *["avnxalloc", "status", "ALLOC-02", "active", "--on", "2026-08-01"], actor="ops.two"
     )
     assert status == 1 and payload["error"] == "avnx_allocation_overlap"  # type: ignore[index]
     # A season never closes on an unverified balance inside it.

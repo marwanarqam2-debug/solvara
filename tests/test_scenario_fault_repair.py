@@ -45,7 +45,7 @@ def _permit_work(run: Runner) -> None:
 
 def test_fault_repair_returns_array_to_service(seeded: Runner) -> None:
     _certified_crew(seeded)
-    status, payload, _ = add_fault(seeded, "2026-01-05T08:00:00Z", "StringFuseBlown")
+    status, _payload, _ = add_fault(seeded, "2026-01-05T08:00:00Z", "StringFuseBlown")
     assert status == 0
     # Reporting the fault faults the asset in the same step.
     assert ok(seeded, "asset show PV-01")["asset"]["status"] == "faulted"

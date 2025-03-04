@@ -106,5 +106,5 @@ def test_multiplier_applies_to_deltas(seeded: Runner) -> None:
     assert _reading(seeded, "M-CHG-01", "2026-01-01T00:00:00Z", "100")[0] == 0
     status, payload, _ = _reading(seeded, "M-CHG-01", "2026-01-02T00:00:00Z", "110")
     assert payload["reading"]["delta_wh"] == 100_000  # type: ignore[index]
-    status, payload, _ = seeded("reading", "list", "M-CHG-01", "--since", "2026-01-02T00:00:00Z")
+    _status, payload, _ = seeded("reading", "list", "M-CHG-01", "--since", "2026-01-02T00:00:00Z")
     assert payload["count"] == 1  # type: ignore[index]

@@ -55,6 +55,6 @@ def test_aging_outer_buckets(seeded: Runner) -> None:
     buckets = {e["bucket"]: e["outstanding_cents"] for e in payload["aging"]["buckets"]}  # type: ignore[index]
     assert buckets["1_30"] == 25000 and buckets["current"] == 5000
     # 2026-06-15: January 104 days overdue, February 76 days.
-    status, payload, _ = seeded("billing", "aging", "--as-of", "2026-06-15")
+    _status, payload, _ = seeded("billing", "aging", "--as-of", "2026-06-15")
     buckets = {e["bucket"]: e["outstanding_cents"] for e in payload["aging"]["buckets"]}  # type: ignore[index]
     assert buckets["over_90"] == 25000 and buckets["61_90"] == 5000

@@ -20,14 +20,10 @@ from solvara.store import Store
 from solvara.timeutil import parse_day, shifted_day
 from solvara.units import format_bp, mean_int, median_int, ratio_bp, require_bp
 
-_SAMPLES = "cycle placement fulfilment promised variance first receipts".split()
-_COUNTERS = (
-    "lines completed late ordered_quantity received_quantity completed_value_cents late_value_cents"
-).split()
-_AVERAGES = "cycle placement fulfilment promised variance lateness".split()
-_COPIED = (
-    "lines ordered_quantity received_quantity completed_value_cents late_value_cents"
-).split()
+_SAMPLES = ["cycle", "placement", "fulfilment", "promised", "variance", "first", "receipts"]
+_COUNTERS = ["lines", "completed", "late", "ordered_quantity", "received_quantity", "completed_value_cents", "late_value_cents"]
+_AVERAGES = ["cycle", "placement", "fulfilment", "promised", "variance", "lateness"]
+_COPIED = ["lines", "ordered_quantity", "received_quantity", "completed_value_cents", "late_value_cents"]
 
 
 def _bucket() -> dict[str, Any]:

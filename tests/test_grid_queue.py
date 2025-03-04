@@ -481,7 +481,7 @@ def test_stale_target_cod_boundary(run: Runner, cod: str, expected_status: int) 
 def test_stale_both_reasons_named(run: Runner) -> None:
     add_site(run)
     queued_request(run, submitted="2024-01-05", cod="2025-06-01")
-    status, report, text = queue(
+    status, report, _text = queue(
         run,
     )
     assert status == 1
@@ -710,7 +710,7 @@ def test_future_dated_named_excluded_never_stale(run: Runner) -> None:
     add_site(run)
     queued_request(run, "IX-01", submitted="2026-04-01", cod="2027-01-01")
     queued_request(run, "IX-02", submitted="2026-01-05", export_kw="1000")
-    status, report, text = queue(run, "--stale-days", "0")
+    status, report, _text = queue(run, "--stale-days", "0")
     # IX-02 is 55d old and stale at 0; IX-01 is future, never stale.
     assert status == 1
     assert [item["request"] for item in report["stale"]] == ["IX-02"]
@@ -1160,7 +1160,7 @@ def test_by_technology_live_only(run: Runner) -> None:
     add_request(run, "IX-03", technology="storage", export_kw="500", submitted="2026-01-05")
     add_request(run, "IX-04", technology="solar", export_kw="9000", submitted="2026-01-05")
     ok(run, "ixrequest status IX-04 rejected")  # terminal: not in technology rollup
-    status, report, text = queue(run)
+    status, report, _text = queue(run)
     assert status == 0
     rows = {row["technology"]: row for row in report["by_technology"]}
     assert [row["technology"] for row in report["by_technology"]] == [

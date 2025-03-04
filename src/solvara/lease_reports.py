@@ -122,13 +122,7 @@ def expiry_report(store: Store, *, as_of: str, within_days: int = 180) -> Payloa
 _LIVE_STATUSES = ("active", "suspended")
 _REPORT_STATUSES = ("active", "suspended", "expired")
 _SUCCESSOR_STATUSES = ("draft", "active", "suspended")
-_ROLLUP_FIELDS = (
-    "lease_count live_lease_count area_m2 base_annual_rent_cents"
-    " current_annual_rent_cents arrears_cents arrears_lease_count due_today_cents"
-    " upcoming_cents paid_cents waived_cents expired_without_renewal_count"
-    " notice_due_count renewal_needed_count expiring_within_count"
-    " schedule_gap_due_cents breach_count"
-).split()
+_ROLLUP_FIELDS = ["lease_count", "live_lease_count", "area_m2", "base_annual_rent_cents", "current_annual_rent_cents", "arrears_cents", "arrears_lease_count", "due_today_cents", "upcoming_cents", "paid_cents", "waived_cents", "expired_without_renewal_count", "notice_due_count", "renewal_needed_count", "expiring_within_count", "schedule_gap_due_cents", "breach_count"]
 
 
 def _successor(row: Row, candidates: list[Row]) -> Row | None:
@@ -162,11 +156,7 @@ def _payment_buckets(payments: list[Row], as_of: date) -> Payload:
     scheduled, still outstanding, and due strictly before the as-of
     day. Rent due on the as-of day itself is due, not yet arrears.
     """
-    zero = (
-        "open_payments_count scheduled_total_cents paid_cents waived_cents"
-        " arrears_cents arrears_payments arrears_partial_payments max_days_overdue"
-        " due_today_cents due_today_payments upcoming_cents upcoming_payments"
-    ).split()
+    zero = ["open_payments_count", "scheduled_total_cents", "paid_cents", "waived_cents", "arrears_cents", "arrears_payments", "arrears_partial_payments", "max_days_overdue", "due_today_cents", "due_today_payments", "upcoming_cents", "upcoming_payments"]
     buckets: Payload = dict.fromkeys(zero, 0)
     buckets.update(
         payments_count=len(payments),

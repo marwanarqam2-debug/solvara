@@ -229,7 +229,7 @@ def test_mooring_validation_guards(seeded: Runner) -> None:
         ({"planned": "2024-12-01", "due": "2025-12-01"}, "wec_mooring_before_device"),
     ]
     for over, code in cases:
-        status, found = err_status(seeded, MOORING.format(**_mooring_fields("MOOR-01", **over)))
+        status, _found = err_status(seeded, MOORING.format(**_mooring_fields("MOOR-01", **over)))
         assert (status, code) == (2, code), over
 
 

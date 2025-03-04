@@ -1916,7 +1916,7 @@ def _entry(
 
 def _report(run: Runner, extra: str = "") -> tuple[int, dict]:  # type: ignore[type-arg]
     status, payload, _text = run(
-        *"cost variance --from 2026-02-01 --to 2026-02-28".split(),
+        *["cost", "variance", "--from", "2026-02-01", "--to", "2026-02-28"],
         *extra.split(),
     )
     assert isinstance(payload, dict)

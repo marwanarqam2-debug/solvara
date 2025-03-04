@@ -17,7 +17,7 @@ def test_json_logging_records_success_and_error(
     monkeypatch.setenv("SOLVARA_LOG", "json")
     status, _, out = seeded("site", "list", as_json=False)
     assert status == 0
-    status, payload, err_text = seeded("site", "show", "NOPE-01", as_json=False)
+    status, _payload, err_text = seeded("site", "show", "NOPE-01", as_json=False)
     assert status == 1
     err = out + err_text
     records = [json.loads(line) for line in err.splitlines() if line.startswith("{")]

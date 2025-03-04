@@ -59,7 +59,7 @@ def test_cert_expiring_and_crew_status(seeded: Runner) -> None:
         seeded, "SH-01", "2026-02-01T08:00:00Z", "2026-02-01T16:00:00Z"
     )
     assert payload["error"] == "crew_inactive"  # type: ignore[index]
-    status, payload, _ = seeded("crew", "list", "--status", "inactive")
+    _status, payload, _ = seeded("crew", "list", "--status", "inactive")
     assert payload["count"] == 1  # type: ignore[index]
 
 

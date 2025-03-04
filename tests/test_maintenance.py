@@ -69,7 +69,7 @@ def test_permit_clash_and_cancel(seeded: Runner) -> None:
     assert seeded("permit", "activate", "PER-01")[0] == 0
     status, payload, _ = seeded("permit", "activate", "PER-02")
     assert payload["error"] == "permit_clash"  # type: ignore[index]
-    status, payload, _ = seeded("permit", "list", "--asset", "PV-01")
+    _status, payload, _ = seeded("permit", "list", "--asset", "PV-01")
     assert payload["count"] == 2  # type: ignore[index]
     seeded("permit", "release", "PER-01")
     assert seeded("permit", "cancel", "PER-02")[0] == 0
@@ -128,5 +128,5 @@ def test_work_order_validation(seeded: Runner) -> None:
     assert payload["error"] == "bad_transition"  # type: ignore[index]
     status, payload, _ = seeded("work", "list", "--status", "open")
     assert payload["count"] == 1  # type: ignore[index]
-    status, payload, _ = seeded("work", "show", "WO-01")
+    _status, payload, _ = seeded("work", "show", "WO-01")
     assert payload["work_order"]["requires_permit"] is True  # type: ignore[index]

@@ -459,7 +459,7 @@ def test_policy_closed_site_asset_and_claim_paths(seeded: Runner) -> None:
         "asset add PV-OLD --site SITE-01 --kind solar_array --name OldArray --rated-kw 10",
     )
     ok(seeded, "asset status PV-OLD decommissioned")
-    status, error = command_error(
+    _status, error = command_error(
         seeded,
         ("policy", "add"),
         POLICY_DEFAULTS,

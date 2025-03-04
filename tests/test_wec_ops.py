@@ -199,7 +199,7 @@ def test_pto_test_envelope_guards(seeded: Runner) -> None:
         ({"peak": "320"}, "wec_peak_above_relief"),
     ]
     for over, code in cases:
-        status, found = err_status(seeded, TEST.format(**_test_fields("TEST-01", **over)))
+        status, _found = err_status(seeded, TEST.format(**_test_fields("TEST-01", **over)))
         assert (status, code) == (2, code), over
 
 
