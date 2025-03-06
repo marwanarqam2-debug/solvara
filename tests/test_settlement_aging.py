@@ -9,7 +9,7 @@ from the raise date (the real UTC today), so dispute scenarios pick
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
@@ -25,7 +25,7 @@ def _stamp(day: date) -> str:
 
 
 def _today() -> date:
-    return datetime.now(UTC).date()
+    return datetime.now(timezone.utc).date()
 
 
 def _site(run: Runner, code: str) -> None:

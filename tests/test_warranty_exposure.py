@@ -11,7 +11,7 @@ explicit claimed/reported dates and are pinned to fixed dates.
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
@@ -29,7 +29,7 @@ AS_OF = "2026-07-01"
 
 
 def _today() -> date:
-    return datetime.now(UTC).date()
+    return datetime.now(timezone.utc).date()
 
 
 def _report(run: Runner, *extra: str, as_of: str = AS_OF) -> tuple[int, dict]:  # type: ignore[type-arg]

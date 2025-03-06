@@ -28,9 +28,9 @@ jobs:
       # runs locally, so CI and the documented workflow cannot drift
       # apart. The test matrix below keeps plain uv: it includes
       # Windows, where make is not part of the base image.
-      - name: Install locked toolchain
+      - name: Install uv and locked toolchain
         run: |
-          echo "Installing deps..."
+          pip install uv
           make sync
       - name: Lint, format, typecheck, duplication
         run: make lint format-check typecheck duplication
@@ -51,9 +51,9 @@ jobs:
       - uses: actions/setup-python@v4
         with:
           python-version: "3.12"
-      - name: Install locked toolchain
+      - name: Install uv and locked toolchain
         run: |
-          echo "Installing deps..."
+          pip install uv
           make sync
       - name: pip-audit locked dependencies
         run: make audit-report

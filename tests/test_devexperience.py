@@ -47,8 +47,8 @@ def test_dockerfile_targets_and_runtime_contract() -> None:
     # The dev virtualenv sits outside /app so a bind mount of the
     # checkout cannot hide the installed toolchain.
     assert "UV_PROJECT_ENVIRONMENT=/opt/venv" in dockerfile
-    assert "pip install -e ".[dev]"" in dockerfile
-    assert "pip install -e ".[dev]" --no-dev" in dockerfile
+    assert 'pip install -e ".[dev]"' in dockerfile
+    assert 'pip install -e ".[dev]" --no-dev' in dockerfile
 
 
 def test_compose_services_match_dockerfile_targets() -> None:
