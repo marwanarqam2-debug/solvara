@@ -103,9 +103,9 @@ def test_coded_tables_carry_a_unique_not_null_code(conn: sqlite3.Connection) -> 
 
 def test_uncoded_tables_have_no_code(conn: sqlite3.Connection) -> None:
     for table in sorted(UNCODED_TABLES):
-        assert "code" not in _columns(conn, table), (
-            f"{table} is uncoded but carries a code; register it as coded"
-        )
+        assert "code" not in _columns(
+            conn, table
+        ), f"{table} is uncoded but carries a code; register it as coded"
 
 
 def test_coded_and_uncoded_partition_the_registry() -> None:

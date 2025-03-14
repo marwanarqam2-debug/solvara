@@ -270,7 +270,9 @@ def test_rent_report_totals_by_site(seeded: Runner) -> None:
         "lease", "rent-report", "--as-of", "2025-12-01", "--site", "SITE-02"
     )
     assert clean_status == 0
-    assert clean["rent_report"]["upcoming_cents"] == 50_000  # Jan already paid  # type: ignore[index]
+    assert (
+        clean["rent_report"]["upcoming_cents"] == 50_000
+    )  # Jan already paid  # type: ignore[index]
     assert clean["rent_report"]["due_cents"] == 0  # type: ignore[index]
 
 
