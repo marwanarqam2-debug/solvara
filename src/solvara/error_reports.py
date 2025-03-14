@@ -16,6 +16,10 @@ Reports live in ``<db>.errors/`` beside the database (override with
 cannot fill the disk it is complaining about. Writing is atomic
 (temp file + rename, 0600) and strictly best-effort: a report that
 cannot be written must never mask or replace the original error.
+Each written report also appends one line to the persistent error
+log in the same directory (see :mod:`solvara.error_log`), which
+outlives report pruning and backs the ``errors`` inspection
+commands.
 """
 
 from __future__ import annotations
@@ -32,6 +36,7 @@ import traceback
 from pathlib import Path
 
 from solvara import __version__
+from solvara.error_log import append_error
 from solvara.observability import log_event, now_iso
 from solvara.schema import SCHEMA_VERSION
 
@@ -177,9 +182,14 @@ def write_error_report(
     except OSError:
         return None
     _prune(directory, _keep_count())
+    # Index the report in the persistent log before announcing it:
+    # the log line is what `errors list/show/summary` read, and it
+    # survives the report-file pruning above.
+    append_error(directory, report, target.name)
     log_event(
         "error_report_written",
         level=logging.WARNING,
+        component="errors",
         error=error_code,
         report=target.name,
     )

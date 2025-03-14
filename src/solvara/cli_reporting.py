@@ -1,13 +1,14 @@
-"""Report, export/import, backup/restore, health, metrics, user commands."""
+"""Report, transfer, health, metrics, error-log and user commands."""
 
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 from pathlib import Path
 from typing import Any
 
-from solvara import access, ops_health, reconciliation, reporting, transfer
+from solvara import access, error_log, ops_health, reconciliation, reporting, transfer
 from solvara.cli_common import (
     CODE_ARG,
     FROM_ARG,
@@ -26,6 +27,8 @@ from solvara.cli_common import (
     window_report_handler,
 )
 from solvara.cli_fields import report_lines
+from solvara.error_reports import report_dir
+from solvara.errors import NotFoundError
 from solvara.observability import log_event
 from solvara.render import Payload, kv, table
 from solvara.store import Store
@@ -154,6 +157,7 @@ def _health(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str],
     # re-running health or parsing the payload it may not capture.
     log_event(
         "health_checked",
+        component="health",
         # Degraded/warning health is exactly what a log-stream alert
         # keys on, so it must not hide at info level.
         level=logging.WARNING if result["status"] != "ok" or result["warnings"] else logging.INFO,
@@ -162,6 +166,8 @@ def _health(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str],
         warnings=result["warnings"],
         disk_free_bp=result["disk_free_bp"],
         error_report_count=result["error_report_count"],
+        error_log_total=result["error_log_total"],
+        error_log_crashes=result["error_log_crashes"],
     )
     lines = [
         f"status {result['status']} schema {result['schema_version']}"
@@ -197,6 +203,59 @@ def _metrics(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str]
             rendered = ", ".join(f"{name} {count}" for name, count in sorted(value.items()))
             lines.append(f"{key}: {rendered or 'none'}")
     return {"metrics": result}, lines, 0
+
+
+def _error_dir(args: argparse.Namespace, store: Store) -> Path:
+    # The inspection commands read exactly where the failure funnel
+    # writes: --error-report-dir / SOLVARA_ERROR_REPORT_DIR / <db>.errors.
+    return report_dir(store.path, str(getattr(args, "error_report_dir", "") or ""))
+
+
+def _errors_list(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    entries, corrupt = error_log.read_entries(_error_dir(args, store))
+    rows = error_log.filter_entries(
+        entries,
+        code=str(args.code or ""),
+        kind=str(args.kind or ""),
+        command=str(args.command_filter or ""),
+        limit=int(args.limit),
+    )
+    payload: Payload = {"errors": rows, "count": len(rows), "corrupt_lines": corrupt}
+    lines = table(rows, ["ts", "kind", "error", "command", "actor", "report_id"])
+    return payload, lines, 0
+
+
+def _errors_show(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    directory = _error_dir(args, store)
+    entries, _corrupt = error_log.read_entries(directory)
+    entry = error_log.find_entry(entries, str(args.id))
+    if entry is None:
+        raise NotFoundError(f"no error log entry matches {args.id!r}", code="error_entry_not_found")
+    shown: Payload = dict(entry)
+    # The full report (traceback for crashes) joins the index entry
+    # when pruning has not removed it yet; after pruning the log
+    # line is the surviving record and says so.
+    report_file = directory / str(entry.get("report_file", ""))
+    shown["report_available"] = report_file.is_file()
+    if shown["report_available"]:
+        try:
+            shown["report"] = json.loads(report_file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            shown["report_available"] = False
+    lines = kv(shown, [(key, key) for key in shown if key != "report"])
+    return {"error_entry": shown}, lines, 0
+
+
+def _errors_summary(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    summary = error_log.summarize(_error_dir(args, store))
+    lines = [
+        f"{summary['total']} errors ({summary['crashes']} crashes)"
+        f" first {summary['first_at']} last {summary['last_at']}"
+    ]
+    lines += [f"{code}: {count}" for code, count in summary["by_code"].items()]
+    # Exit 1 when crashes are on record so a cron wrapper can alert
+    # on the summary alone; typed refusals are routine answers.
+    return {"error_summary": summary}, lines, 1 if summary["crashes"] else 0
 
 
 _user_add = entity_handler(
@@ -280,6 +339,34 @@ def register(sub: Any) -> None:
         "operational metrics",
         _metrics,
         (arg("--prometheus", action="store_true", help="Prometheus text exposition"),),
+    )
+
+    command_group(
+        sub,
+        "errors",
+        "persistent error log inspection",
+        (
+            cmd(
+                "list",
+                "recent error log entries, oldest first",
+                _errors_list,
+                arg("--code", help="only this stable error code"),
+                arg("--kind", choices=("error", "crash")),
+                arg("--command", dest="command_filter", help="only this command path"),
+                arg("--limit", type=int, default=50, help="newest N (0 = all)"),
+            ),
+            cmd(
+                "show",
+                "one entry by report id, id prefix or request id",
+                _errors_show,
+                arg("id"),
+            ),
+            cmd(
+                "summary",
+                "error totals by code/kind/command (exit 1 if crashes)",
+                _errors_summary,
+            ),
+        ),
     )
     command_group(
         sub,

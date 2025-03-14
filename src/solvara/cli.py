@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import logging
 import os
 import sqlite3
 import sys
@@ -103,6 +104,7 @@ from solvara.observability import (
     configure_logging,
     log_command,
     log_command_started,
+    log_event,
     reset_request_id,
     resolve_request_id,
     set_request_id,
@@ -331,12 +333,27 @@ def _run(args: argparse.Namespace, handler: Handler, started: float, request_id:
         with Store(Path(args.db)) as store:
             store.migrate()
             path = command_path(args)
-            authorize(
-                store,
-                str(args.actor or ""),
-                mutating=path in MUTATING,
-                admin_only=path in ADMIN_ONLY,
-            )
+            try:
+                authorize(
+                    store,
+                    str(args.actor or ""),
+                    mutating=path in MUTATING,
+                    admin_only=path in ADMIN_ONLY,
+                )
+            except SolvaraError as exc:
+                # Denied mutations are the security-relevant subset
+                # of refusals; give wrappers their own event/level
+                # instead of making them re-derive it from the
+                # lifecycle record's error code.
+                log_event(
+                    "authorization_denied",
+                    level=logging.WARNING,
+                    component="access",
+                    command=path,
+                    actor=str(args.actor or ""),
+                    error=exc.code,
+                )
+                raise
             payload, lines, status = handler(args, store)
     except SolvaraError as exc:
         return _fail(

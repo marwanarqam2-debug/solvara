@@ -3,33 +3,74 @@ name: CI
 on:
   push:
   pull_request:
+  # New advisories land against pinned dependencies without any
+  # commit here, so the audit job also runs weekly on its own;
+  # quality/test skip scheduled runs (nothing changed to re-test).
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   quality:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v4
         with:
           python-version: "3.12"
       # The quality job runs the same Makefile targets a contributor
-      # runs locally (`make check` plus the audit), so CI and the
-      # documented workflow cannot drift apart. The test matrix
-      # below keeps plain uv: it includes Windows, where make is
-      # not part of the base image.
+      # runs locally, so CI and the documented workflow cannot drift
+      # apart. The test matrix below keeps plain uv: it includes
+      # Windows, where make is not part of the base image.
       - name: Install locked toolchain
         run: |
           echo "Installing deps..."
           make sync
       - name: Lint, format, typecheck, duplication
         run: make lint format-check typecheck duplication
-      - name: Dependency audit
-        run: make audit
+      - name: SBOM generates from the lockfile
+        run: make sbom-check
+
+  # Dependency audit is its own job so it can run on the weekly
+  # schedule (and be re-run alone) without the test matrix. It
+  # audits the locked dev toolchain actually installed by
+  # `make sync`; the JSON report is kept as an artifact even when
+  # the audit fails, so the finding survives the red job.
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v4
+        with:
+          python-version: "3.12"
+      - name: Install locked toolchain
+        run: |
+          echo "Installing deps..."
+          make sync
+      - name: pip-audit locked dependencies
+        run: make audit-report
+      - name: Show audit report
+        if: always()
+        run: cat pip-audit.json
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pip-audit-report
+          path: pip-audit.json
+          if-no-files-found: error
+          retention-days: 30
 
   test:
+    if: github.event_name != 'schedule'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -38,6 +79,8 @@ jobs:
         python: ["3.10", "3.11", "3.12"]
     steps:
       - uses: actions/checkout@v3
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v4
         with:
           python-version: ${{ matrix.python }}

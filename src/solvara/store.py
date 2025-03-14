@@ -99,7 +99,12 @@ class Store:
                 self.conn.execute(sqlident.user_version_sql(version))
         # After the commit: a migration that rolled back must not
         # leave a log record claiming the schema moved.
-        log_event("schema_migrated", from_version=current, to_version=SCHEMA_VERSION)
+        log_event(
+            "schema_migrated",
+            component="store",
+            from_version=current,
+            to_version=SCHEMA_VERSION,
+        )
         return SCHEMA_VERSION
 
     def schema_version(self) -> int:
