@@ -137,9 +137,7 @@ def test_dev_dependencies_are_exactly_pinned_and_locked() -> None:
     ``pip install -e ".[dev]"`` cannot drift."""
     pyproject = (ROOT / "pyproject.toml").read_text()
     lock = (ROOT / "uv.lock").read_text()
-    locked = dict(
-        re.findall(r'\[\[package\]\]\nname = "([^"]+)"\nversion = "([^"]+)"', lock)
-    )
+    locked = dict(re.findall(r'\[\[package\]\]\nname = "([^"]+)"\nversion = "([^"]+)"', lock))
     pins = dict(re.findall(r'"([a-z][a-z0-9-]*)==([0-9][^"]*)"', pyproject))
     assert set(pins) == {"hatchling", "pytest", "pytest-cov", "ruff", "mypy", "pip-audit"}
     for name, version in pins.items():
