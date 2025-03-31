@@ -302,9 +302,9 @@ def test_reports_exit_one_on_concern(seeded: Runner) -> None:
 
 
 def test_schema_version_and_cli_surface(seeded: Runner) -> None:
-    assert SCHEMA_VERSION == 67
+    assert SCHEMA_VERSION == 68
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 67
+    assert status == 0 and payload["schema_version"] == 68
     groups = (
         "h2pipeline",
         "h2segment",

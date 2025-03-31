@@ -38,9 +38,9 @@ from solvara.store import Store
 ROOT = Path(__file__).resolve().parent.parent
 
 # sha256(repr(MIGRATIONS)) and sha256 of the sqlite_master dump of a
-# fresh database, both captured before the split (v0.78.0).
-REGISTRY_FINGERPRINT = "76849d3079a2d14f045b74dfc7b0cc9968c4f64c7fa30f5d8d8db5861de7f214"
-SCHEMA_FINGERPRINT = "b7fa69bc1566a70214678a36874705459474ef9be76dda8a4121d86968131e02"
+# fresh database, both recaptured at schema 68 after restoring tables lost in parallel merges.
+REGISTRY_FINGERPRINT = "96cd18164e94f4f7acab4405b086e7b8011aeb7ad607e0884ddf6958ff24315f"
+SCHEMA_FINGERPRINT = "2b19c55d2689a12b3d9a2486b0e696c00cbe5a1ec1716c3e692b5a1fefd637dd"
 
 RECENT_RANGES = (
     (30, 33, RECENT_30_33_MIGRATIONS),
@@ -57,14 +57,14 @@ LATEST_RANGES = (
     (56, 58, LATEST_56_58_MIGRATIONS),
     (59, 61, LATEST_59_61_MIGRATIONS),
     (62, 64, LATEST_62_64_MIGRATIONS),
-    (65, 67, LATEST_65_67_MIGRATIONS),
+    (65, 68, LATEST_65_67_MIGRATIONS),
 )
 
 
 def test_registry_is_byte_identical_to_pre_split() -> None:
-    assert SCHEMA_VERSION == 67
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 68))
-    assert sum(len(statements) for _, statements in MIGRATIONS) == 888
+    assert SCHEMA_VERSION == 68
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 69))
+    assert sum(len(statements) for _, statements in MIGRATIONS) == 902
     digest = hashlib.sha256(repr(MIGRATIONS).encode()).hexdigest()
     assert digest == REGISTRY_FINGERPRINT
 
@@ -95,17 +95,17 @@ def test_no_migration_module_exceeds_1000_lines() -> None:
 
 def test_fresh_database_schema_is_identical(tmp_path: Path) -> None:
     with Store(tmp_path / "fleet.db") as store:
-        assert store.migrate() == 67
-        assert store.schema_version() == 67
+        assert store.migrate() == 68
+        assert store.schema_version() == 68
         rows = store.conn.execute(
             "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"
         ).fetchall()
     dump = [tuple(row) for row in rows]
-    assert len(dump) == 1305
+    assert len(dump) == 1326
     assert hashlib.sha256(repr(dump).encode()).hexdigest() == SCHEMA_FINGERPRINT
     kinds = [row[0] for row in dump]
-    assert kinds.count("table") == 396
-    assert kinds.count("index") == 909
+    assert kinds.count("table") == 403
+    assert kinds.count("index") == 923
 
 
 def test_upgrade_from_pre_split_schema_version(tmp_path: Path) -> None:
@@ -123,7 +123,7 @@ def test_upgrade_from_pre_split_schema_version(tmp_path: Path) -> None:
     conn.close()
     with Store(path) as store:
         assert store.schema_version() == 50
-        assert store.migrate() == 67
+        assert store.migrate() == 68
         rows = store.conn.execute(
             "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"
         ).fetchall()
