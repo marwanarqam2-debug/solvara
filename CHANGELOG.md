@@ -5,6 +5,27 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.81.0] - 2023-12-25
+
+### Changed
+
+- Migration module split, with no schema change (still v67):
+  `migrations_recent.py` (versions 30-50, 5,291 lines) and
+  `migrations_latest.py` (51-67, 3,795 lines) are now thin
+  aggregators over per-range modules
+  (`migrations_recent_30_33.py` ... `migrations_latest_65_67.py`),
+  each under 1,000 lines, concatenated in the original version
+  order. Statements moved verbatim; tests pin the pre-split
+  registry and fresh-database schema fingerprints, the range
+  concatenation order, the 1,000-line module ceiling and an
+  upgrade from schema 50 through the split modules.
+- Dependency health: dev tools and the hatchling build backend
+  are exact-pinned to the versions `uv.lock` already resolved
+  (pytest 8.3.5, pytest-cov 6.0.0, ruff 0.8.6, mypy 1.14.1,
+  pip-audit 2.7.3, hatchling 1.25.0) and the lockfile was
+  refreshed offline, which also corrected its stale solvara
+  version entry. A guard test fails if a pin and the lock drift.
+
 ## [0.77.0] - 2023-12-24
 
 ### Added

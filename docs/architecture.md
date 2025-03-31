@@ -4,11 +4,13 @@ Solvara is layered so derivations live in one place:
 
 - **Declarations** (`schema.py`, `migrations_mid.py`,
   `migrations_late.py`, `migrations_later.py`,
-  `migrations_final.py`, `migrations_recent.py`,
-  `migrations_latest.py`): append-only, contiguity-checked SQLite
-  migrations, split by version range (early in `schema.py`, then
-  8-13, 14-21, 22-29, 30-50 and 51+). A shipped migration is never
-  edited; new versions append to `migrations_latest.py`.
+  `migrations_final.py`, and the `migrations_recent_*` /
+  `migrations_latest_*` range modules behind their aggregators):
+  append-only, contiguity-checked SQLite migrations, split by
+  version range (early in `schema.py`, then 8-13, 14-21, 22-29,
+  30-50 and 51-67), no module over 1,000 lines. A shipped
+  migration is never edited; new versions append to the last
+  `migrations_latest_*` range module.
 - **Store** (`store.py`): connection, `BEGIN IMMEDIATE` transaction
   boundary (nested blocks join the outer transaction), bound-parameter
   queries, and the audit write that must happen inside the same

@@ -18,7 +18,10 @@ migration would have to guess which one it is looking at.
 Migrations are append-only declarations, split by version range
 across `schema.py` and the `migrations_*.py` modules. A shipped
 migration is never edited; a correction is a new migration.
-New versions append to `migrations_latest.py`.
+New versions append to the last `migrations_latest_*` range
+module while it stays under 1,000 lines, then a new range
+module starts; `migrations_recent.py` and `migrations_latest.py`
+are aggregators that concatenate their ranges in version order.
 
 `Store.migrate` checks that versions strictly increase from 1
 (gaps are tolerated so parallel work can reserve numbers),
@@ -37,10 +40,12 @@ change as the code that uses it.
 - Upgrading is `init` (or any command; migration runs before
   the handler) and downgrading is restore-from-backup, which
   the runbook documents as the recovery path.
-- The migration modules are large. That is accepted: they are
-  declarations, read top-to-bottom as history, and the
-  alternative — squashing — would break field databases.
-  Splitting by version range keeps each file navigable.
+- The migration modules are declarations, read top-to-bottom as
+  history, and the alternative — squashing — would break field
+  databases. Splitting by version range keeps each file
+  navigable; since round 81 no migration module exceeds 1,000
+  lines, and a fingerprint test proves a split moved statements
+  verbatim rather than editing them.
 - `health` compares the database schema against the version
   this build expects and degrades on mismatch, so a wrapper
   notices a tool/database skew before an operator does.
