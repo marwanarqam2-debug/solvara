@@ -409,6 +409,10 @@ TABLE_ORDER = (
     "dlr_sensors",
     "dlr_assessments",
     "dlr_bookings",
+    "dra_aggregators",
+    "dra_programs",
+    "dra_events",
+    "dra_settlements",
     "users",
     "audit_log",
 )
