@@ -576,6 +576,65 @@ restoration to a declared target use, and survey proof.
   the latest verified dynamic rating (the static rating until one
   is verified).
 
+## Demand-response aggregator settlement
+
+- `draagg add CODE --site SITE --name NAME
+  --market capacity|energy|ancillary|emergency --grid-operator NAME
+  --license-ref REF --max-capacity-kw KW
+  --participant-share-percent PCT [--registered-on DATE]` — registers
+  an aggregator and the envelope its programs may commit inside;
+  the participant share splits a positive settlement, and a
+  negative net stays with the aggregator whole.
+- `draagg list [--site SITE] [--status STATUS] [--market MARKET]`,
+  `draagg show CODE`.
+- `draagg status CODE draft|active|suspended|retired` — activation
+  needs a registered date; retiring is refused while a program is
+  still active.
+- `draagg report [--site SITE] [--as-of DATE]` — per-aggregator
+  committed capacity and envelope utilization, verified-event
+  performance, confirmed money due and settled totals; exits `1`
+  when an active aggregator has no active program, a confirmed
+  settlement is past due, or verified performance falls below 80%
+  of dispatched energy.
+- `draprog add CODE --aggregator AGG --name NAME
+  --kind peak_shaving|load_shifting|emergency_curtailment|frequency_response|voltage_support
+  --starts-on DATE --ends-on DATE --committed-capacity-kw KW
+  --availability-usd-per-kw-month USD --performance-usd-per-mwh USD
+  --penalty-usd-per-mwh USD` — commitment above the aggregator
+  maximum is refused at drafting.
+- `draprog list [--aggregator AGG] [--status STATUS] [--kind KIND]`,
+  `draprog show CODE`.
+- `draprog status CODE draft|active|completed|cancelled [--on DATE]`
+  — activation is second-person, needs an active aggregator, and
+  overlapping active commitments must fit the aggregator maximum;
+  completion is refused while events are unverified or settlements
+  are open.
+- `draevent add CODE --program PRG --event-on DATE
+  --duration-minutes N --dispatched-capacity-kw KW
+  --baseline-kwh KWH --actual-kwh KWH` — curtailed energy, delivered
+  capacity and performance derive from baseline against actual
+  (actual above baseline curtails nothing); the program and its
+  aggregator must be active and the dispatch inside the commitment.
+- `draevent list [--program PRG] [--status STATUS]`,
+  `draevent show CODE` — show derives performance, shortfall and
+  the over-delivered flag.
+- `draevent status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person and may not precede the event; only
+  a verified event earns performance money or draws a penalty.
+- `drasettle add CODE --program PRG --period-start DATE
+  --period-end DATE --due-on DATE` — prices the period from stored
+  records: availability pro-rates the monthly kilowatt rate over
+  the period days, performance pays verified curtailment capped at
+  dispatched energy, and the penalty charges verified shortfall;
+  the net may go negative and splits at the participant share.
+  Periods may not overlap another live settlement for the program.
+- `drasettle list [--program PRG] [--status STATUS]`,
+  `drasettle show CODE` — show derives the participant/aggregator
+  split and period performance.
+- `drasettle status CODE draft|confirmed|settled|void [--on DATE]`
+  — confirmation is second-person, on or after the period end, and
+  refused while an event in the period is still unverified.
+
 ## Crew, certifications, shifts, spare parts
 
 - `crew add CODE --name NAME --role operator|electrician|technician|supervisor [--home-site SITE]`
