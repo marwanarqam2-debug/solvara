@@ -861,3 +861,28 @@ and a hot still day refuses bookings the nameplate would have
 accepted. The capacity report batches ceiling, uplift, booked
 capacity, headroom and live-sensor counts in one scan and exits 1
 on stale, derated, over-booked or uninstrumented active lines.
+Demand-response aggregator settlement (`dra_aggregators.py`,
+`dra_programs.py`, `dra_events.py`, `dra_settlements.py`,
+`dra_reports.py`, schema v69) prices flexible load from records,
+never from typed amounts. An aggregator register fixes the
+capacity envelope and the participant share of a positive
+settlement; a program commits part of that envelope for a dated
+window at three stated prices (availability per kilowatt-month,
+performance and shortfall penalty per megawatt-hour), activating
+second-person only while overlapping commitments fit the envelope,
+so the same load is never sold twice. Dispatch events record
+dispatched capacity, baseline and actual energy, and curtailment,
+delivered capacity and performance derive in integer arithmetic —
+actual above baseline curtails nothing, and over-delivery is
+visible but capped at dispatched energy when paid. A settlement
+snapshots one non-overlapping program period: availability
+pro-rates the monthly rate over the period days, performance pays
+verified curtailment, the penalty charges verified shortfall, and
+the net — which may go negative, staying with the aggregator
+whole — splits at the participant share. Confirmation is
+second-person after the period end and refuses over unverified
+events; program completion likewise refuses with open items. The
+portfolio report batches commitment, utilization, verified
+performance and money due in one scan and exits 1 on idle active
+aggregators, overdue confirmed settlements, or performance below
+80% of dispatched energy.

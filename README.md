@@ -124,6 +124,16 @@ trail in the same transaction as the change.
   bookings confirm second-person only inside the latest verified
   rating — headroom reporting exits `1` on stale, derated,
   over-booked or uninstrumented lines.
+- Demand-response aggregator settlement: aggregators declare a
+  capacity envelope and participant share, programs commit inside
+  it at availability/performance/penalty prices (activation
+  second-person, overlapping commitments bounded by the envelope),
+  dispatch events derive curtailment from baseline against actual,
+  and settlements price a non-overlapping period from verified
+  events — performance capped at dispatched energy, shortfall
+  penalised, negative nets kept by the aggregator — with portfolio
+  reporting that exits `1` on idle, overdue or underperforming
+  aggregators.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /
