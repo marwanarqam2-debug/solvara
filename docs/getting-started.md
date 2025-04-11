@@ -148,13 +148,45 @@ $ solvara --db fleet.db gfunit report --as-of 2026-03-15
 $ solvara --db fleet.db gfcontract report --as-of 2026-03-15
 ```
 
-The unit's 200 kW of headroom caps what contracts may commit; the
-event's expected response derives from the swing equation, so the
-95 kW answer to a 1 Hz/s disturbance is scored, not asserted; and
-the February settlement pays 150 kW at $12 per kW-month pro-rata
-to 28 days of full availability. Both reports exit `1` when the
-position needs attention -- an unproven or unsold unit, a silent
-or expiring contract, a draft settlement.
+The unit's 200 kW of headroom caps what contracts may commit, the
+event's expected response derives from the swing equation, and the
+February settlement pays pro-rata to 28 days of full availability.
+Both reports exit `1` when the position needs attention.
+
+## 6. Keep manuals and training in date
+
+Operating assets need an approved manual, and crew need training
+that has not lapsed. Both are dated registers with a report that
+exits `1` on the negative answer, so they belong in the same
+morning-check habit as `health`:
+
+```console
+$ solvara --db fleet.db --actor ops.lead document add DOC-PV-MANUAL --revision 1 --kind manual --title "PV manual" --review-due-on 2027-01-01 --asset PV-01
+$ solvara --db fleet.db --actor doc.controller document approve DOC-PV-MANUAL --revision 1 --effective-on 2026-03-01
+$ solvara --db fleet.db document review --as-of 2026-03-15 --within-days 90
+$ solvara --db fleet.db document coverage --as-of 2026-03-15
+$ solvara --db fleet.db --actor ops.lead crew add CR-01 --name "Tech One" --role electrician --home-site SITE-01
+$ solvara --db fleet.db --actor ops.lead training course-add CRS-HV --title HighVoltageSafety --provider AcmeTraining --kind electrical --level 4 --duration-hours 7.5 --validity-months 24
+$ solvara --db fleet.db --actor ops.lead training record-add REC-01 --crew CR-01 --course CRS-HV --completed-on 2026-03-10 --assessor assessor.a --result pass --score-percent 87.5
+$ solvara --db fleet.db training expiring --as-of 2026-03-15 --within-days 90
+$ solvara --db fleet.db training stats --as-of 2026-03-15
+```
+
+Approval is a second person's decision (`doc.controller`, not the
+author), and only the approved revision counts: a draft manual
+covers nothing, and a superseded revision's old review date stops
+flagging once its successor is approved. `document review` splits
+approved documents into overdue (due before `--as-of`) and due
+soon (due on or before the horizon day); due today is due soon,
+not overdue. Coverage accepts an asset manual, a site manual or
+a fleet-wide manual, in that stacking order.
+
+Training expiry judges the latest pass per crew member and course:
+a renewal supersedes the older pass, a later fail does not erase a
+pass still in its validity window, and a pass is valid through
+its expiry day. `training stats` counts every attempt in the pass
+rate and mean score, then splits passes into valid and expired at
+the `--as-of` date; it exits `1` while expired passes exist.
 
 ## Where to go next
 
