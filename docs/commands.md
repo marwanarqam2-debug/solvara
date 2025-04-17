@@ -944,10 +944,32 @@ restoration to a declared target use, and survey proof.
   default, else the highest; `document history CODE` — every revision.
 
 - `document review --as-of DATE [--within-days N]` — approved
-  documents past their review date (exits `1`) and falling due soon.
+  documents split into overdue (review date before `--as-of`,
+  most overdue first, exits `1`) and due soon (review date on or
+  before the horizon day; due today is due soon, not overdue).
+  Draft, superseded and withdrawn revisions never flag, and
+  `approved_count` is the denominator the two lists draw from.
 - `document coverage --as-of DATE` — operating assets with no
-  approved manual (asset-, site- or fleet-scoped); exits `1` when
-  any asset is uncovered.
+  approved manual; exits `1` when any asset is uncovered. An
+  asset manual, a manual for the asset's site and a fleet-wide
+  manual (neither site nor asset) all cover, and stack in
+  document-code order in the `manuals` list; a manual scoped to
+  another site, a draft manual, or an approved drawing covers
+  nothing. Non-operating assets are outside the question.
+
+Worked example, with `PV-01` operating at `SITE-01`:
+
+```console
+$ solvara --db fleet.db --actor ops.lead document add DOC-PV-MANUAL --revision 1 --kind manual --title "PV manual" --review-due-on 2027-01-01 --asset PV-01
+$ solvara --db fleet.db --actor doc.controller document approve DOC-PV-MANUAL --revision 1 --effective-on 2026-03-01
+$ solvara --db fleet.db document review --as-of 2026-03-15 --within-days 90
+$ solvara --db fleet.db document coverage --as-of 2026-03-15
+```
+
+Both reports answer clean here: nothing is overdue or due within
+ninety days, and `PV-01` is covered by `DOC-PV-MANUAL@1`. Run
+`document review --as-of 2027-01-02` and the same manual is one
+day overdue and the command exits `1`.
 
 ## Training and competency
 
@@ -971,11 +993,31 @@ restoration to a declared target use, and survey proof.
   `training record-show CODE`.
 - `training expiring --as-of DATE [--within-days N]` — the latest
   pass per crew/course already expired or expiring inside the
-  horizon (a renewal supersedes the older pass); exits `1` when any
-  are flagged.
+  horizon; exits `1` when any are flagged. A renewal supersedes
+  the older pass, a later fail does not erase a pass still in its
+  validity window, and a pass completed after `--as-of` is not
+  evidence yet. A pass is valid through its expiry day, so
+  expiring today reports `days_left: 0`, not expired; validity
+  `0` months never flags.
 - `training stats --as-of DATE` — per-course attempts, passes,
-  pass rate, mean score, distinct crew, valid/expired passes and
-  exact training milli-hours; exits `1` while expired passes exist.
+  pass rate, mean score over scored attempts, distinct crew,
+  valid/expired passes split at `--as-of`, and exact training
+  milli-hours (course duration times attempts, and times passes);
+  exits `1` while expired passes exist. Empty courses report a
+  null pass rate and mean score, never a divide-by-zero.
+
+Worked example:
+
+```console
+$ solvara --db fleet.db --actor ops.lead crew add CR-01 --name "Tech One" --role electrician --home-site SITE-01
+$ solvara --db fleet.db --actor ops.lead training course-add CRS-HV --title HighVoltageSafety --provider AcmeTraining --kind electrical --level 4 --duration-hours 7.5 --validity-months 24
+$ solvara --db fleet.db --actor ops.lead training record-add REC-01 --crew CR-01 --course CRS-HV --completed-on 2026-03-10 --assessor assessor.a --result pass --score-percent 87.5
+$ solvara --db fleet.db training expiring --as-of 2026-03-15 --within-days 90
+$ solvara --db fleet.db training stats --as-of 2026-03-15
+```
+
+The pass expires 2028-03-10, so nothing flags; stats show one
+attempt, one valid pass and 7500 training milli-hours.
 - `competency requirement-add CODE --role ROLE --kind KIND [--level 1-5] [--site SITE] [--note TEXT]`
   — crew of the role (based at the site, when given) must hold the
   kind at the level. `competency requirement-list [--role ROLE]
