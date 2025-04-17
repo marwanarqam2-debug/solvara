@@ -154,14 +154,31 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   `plan show CODE` (with occurrence counts and next due date),
   `plan status CODE active|paused|ended`
 - `plan generate CODE --horizon-end DATE` — materialise occurrences
-  as preventive work orders scheduled to finish by their due date;
-  idempotent, so the horizon can roll forward. A work-order code
-  already taken outside the plan blocks generation.
+  as preventive work orders scheduled to finish by their due date
+  (start pulled earlier by the lead days); idempotent, so the
+  horizon can roll forward and only missing occurrences are
+  created. Active plans only; a work-order code already taken
+  outside the plan blocks generation and rolls the whole run
+  back. Month intervals anchor on the start day (Jan 31, Feb 28,
+  Mar 31), the plan end and the horizon both cap the series
+  inclusively, and a horizon generating over 366 occurrences is
+  refused rather than truncated.
 - `plan due --as-of DATE [--within-days N] [--site SITE]` — open
-  occurrences due in the window, most overdue first.
+  occurrences due in the window, most overdue first. Takes an
+  `--actor`, like `plan compliance`.
 - `plan compliance --as-of DATE [--site SITE]` — due occurrences
   completed on time/late/open-overdue with compliance in bp;
   cancelled occurrences are reported separately, outside the rate.
+
+Worked example: a quarterly plan anchored on Jan 31 falls due
+Jan 31, Apr 30, Jul 31 and Oct 31.
+
+```console
+$ solvara --db fleet.db --actor ops.lead plan add PM-01 --asset PV-01 --title QuarterlyInspection --starts-on 2026-01-31 --interval-months 3 --lead-days 14 --estimated-hours 4.5 --assigned-to tech.a
+$ solvara --db fleet.db --actor ops.lead plan generate PM-01 --horizon-end 2026-12-31
+$ solvara --db fleet.db --actor ops.lead plan due --as-of 2026-01-15 --within-days 30
+$ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
+```
 - `plan workload --from-month YYYY-MM [--months N] [--site SITE]` —
   estimated preventive hours by due month, open hours split out.
 - `plan skip WORK_ORDER` — skip one open occurrence by cancelling
@@ -691,11 +708,34 @@ restoration to a declared target use, and survey proof.
   partial payments accumulate; overpayment is refused.
 - `lease waive CODE --reason TEXT` — forgive the outstanding balance;
   whoever generated the schedule cannot waive its payments.
-- `lease rent-report --as-of DATE [--site SITE]` — rent due, overdue
-  and upcoming with totals by site; exits `1` when rent is overdue.
-- `lease expiry-report --as-of DATE [--within-days N]` — live leases
-  whose notice deadline or end falls in the horizon; exits `1` when a
-  notice deadline has passed or a lease has lapsed still active.
+- `lease rent-report --as-of DATE [--site SITE]` — open rent split
+  into due (due on or before `--as-of`), overdue (due before it)
+  and upcoming, totalled by site; exits `1` when rent is overdue.
+  Rent due today is due but not overdue, a part payment reports
+  only its outstanding remainder, and paid or waived periods leave
+  every bucket.
+- `lease expiry-report --as-of DATE [--within-days N]` — active or
+  suspended leases whose notice deadline (end minus notice days)
+  or end falls inside the horizon, horizon day included, ordered
+  by end date; exits `1` when a notice deadline has passed or a
+  lease has lapsed still active. `current_annual_rent_cents` is
+  the escalated rent at the earlier of `--as-of` and the end date.
+  Draft leases never appear.
+
+Worked example: a 12000/year lease from 2026-01-01, scheduled and
+paid monthly through March, reports no overdue rent at mid-March
+and no notice deadline inside 180 days.
+
+```console
+$ solvara --db fleet.db --actor ops.lead lease add LSE-01 --site SITE-01 --landlord AcmeFarms --parcel P-9 --area-m2 50000 --starts-on 2026-01-01 --ends-on 2029-01-01 --annual-rent-usd 12000 --escalation-percent 2.5 --notice-days 180 --renewal-option
+$ solvara --db fleet.db --actor ops.lead lease status LSE-01 active
+$ solvara --db fleet.db --actor ops.lead lease schedule LSE-01
+$ solvara --db fleet.db --actor ops.lead lease pay LSE-01-260101 --amount-usd 1000 --on 2026-01-01
+$ solvara --db fleet.db --actor ops.lead lease pay LSE-01-260201 --amount-usd 1000 --on 2026-02-01
+$ solvara --db fleet.db --actor ops.lead lease pay LSE-01-260301 --amount-usd 1000 --on 2026-03-01
+$ solvara --db fleet.db lease rent-report --as-of 2026-03-15
+$ solvara --db fleet.db lease expiry-report --as-of 2026-03-15 --within-days 180
+```
 - `sitepermit add CODE --site SITE --kind planning|environmental|grid_connection|building|operating|other --authority NAME --reference REF [--issued-on DATE] [--expires-on DATE] [--conditions TEXT]`
   — starts `applied`, or `granted` when an issue date is given; the
   same kind and reference cannot be recorded twice live at a site.
@@ -795,16 +835,35 @@ restoration to a declared target use, and survey proof.
   cannot approve their own budget.
 - `budget lock CODE` — freeze an approved budget's phasing;
   allocations cannot change once approved or locked.
-- `budget variance CODE --as-of DATE` — allocated to date versus
-  actuals (actual/approved cost entries incurred in the year up to
-  the date; estimates excluded) by category and month, with variance,
+- `budget variance CODE --as-of DATE` — allocated to date (whole
+  months through the as-of month; zero before the budget year,
+  everything after it) versus actuals (actual/approved cost
+  entries incurred in the year up to the as-of day; estimates and
+  voided entries excluded) by category and month, with variance,
   remaining, year-end forecast (actuals plus allocations still to
-  come) and overspent flags; exits `1` when any category is over its
-  allocated-to-date. Contractor-attributed entries count under
-  `contractors`; equipment/travel fold into `other`; insurance and
-  land have no cost-entry source yet and read zero actuals.
+  come) and overspent flags; exits `1` when any category is over
+  its allocated-to-date. Contractor-attributed entries count
+  under `contractors`; equipment/travel fold into `other`;
+  insurance and land have no cost-entry source yet and read zero
+  actuals. A category with no allocation to date reports a null
+  `variance_bp`, and any spend against it is overspent.
 - `budget overspend --year YYYY --as-of DATE` — approved/locked
-  budgets with an overspent category; exits `1` when any exist.
+  budgets with an overspent category, with only the overspent
+  category rows attached; exits `1` when any exist. Draft budgets
+  are not a baseline and are not counted in `budgets_checked`.
+
+Worked example: approval needs allocations summing to the amount
+exactly, by a second person; January variance phases only the
+January labour cell.
+
+```console
+$ solvara --db fleet.db --actor ops.lead budget add BUD-01 --year 2026 --amount-usd 1200 --site SITE-01
+$ solvara --db fleet.db --actor ops.lead budget allocate BUD-01 --category labour --month 1 --amount-usd 600
+$ solvara --db fleet.db --actor ops.lead budget allocate BUD-01 --category parts --month 2 --amount-usd 600
+$ solvara --db fleet.db --actor finance.lead budget approve BUD-01
+$ solvara --db fleet.db budget variance BUD-01 --as-of 2026-01-31
+$ solvara --db fleet.db budget overspend --year 2026 --as-of 2026-01-31
+```
 
 ## Asset topology
 
@@ -899,9 +958,29 @@ restoration to a declared target use, and survey proof.
   part already on the order tops its quantity up at the same price.
 - `purchase line-remove CODE --part PART` — draft only.
 - `purchase approve CODE` — second person, non-empty draft, active
-  supplier. `purchase place CODE [--placed-on DATE]` — approved only.
-- `purchase cancel CODE [--reason TEXT]` — refused once anything has
-  been received.
+  supplier; the creator cannot approve their own order, and a
+  refused approval leaves the draft untouched.
+  `purchase place CODE [--placed-on DATE]` — approved only, active
+  supplier, placed on the order date by default and never before
+  it. `purchase show CODE` takes an `--actor`.
+- `purchase cancel CODE [--reason TEXT]` — from draft, approved or
+  placed, refused once anything has been received (one unit is
+  enough; the message names the received count). A reason is kept
+  as a second audit entry; a blank reason writes none. Cancelling
+  twice reports `already_in_status`.
+
+Worked example:
+
+```console
+$ solvara --db fleet.db --actor ops.lead supplier add SUP-01 --name AcmeParts --kind distributor --lead-time-days 14
+$ solvara --db fleet.db --actor ops.lead part add FUSE-01 --name Fuse --reorder-point 10
+$ solvara --db fleet.db --actor ops.lead supplier catalog-add SUP-01 --part FUSE-01 --unit-price-usd 12.50 --lead-time-days 5 --min-order-quantity 4
+$ solvara --db fleet.db --actor ops.lead purchase add PO-01 --supplier SUP-01 --site SITE-01 --ordered-on 2026-03-01
+$ solvara --db fleet.db --actor ops.lead purchase line-add PO-01 --part FUSE-01 --quantity 10
+$ solvara --db fleet.db --actor finance.lead purchase approve PO-01
+$ solvara --db fleet.db --actor ops.lead purchase place PO-01 --placed-on 2026-03-02
+$ solvara --db fleet.db --actor ops.lead purchase show PO-01
+```
 - `purchase list [--status S] [--supplier SUP] [--site SITE]`,
   `purchase show CODE` — totals and the expected date (ordered date
   plus the longest line lead time) are computed from the lines.
