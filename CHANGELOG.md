@@ -5,6 +5,29 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.82.0] - 2023-12-25
+
+### Added
+
+- Demand-response aggregator settlement operations (schema v69,
+  appended in `migrations_latest_69.py` after the v68 restoration):
+  aggregators per site with a capacity envelope and participant
+  share, activation gated on registration and retirement refused
+  under active programs; programs committing capacity inside the
+  envelope at availability, performance and penalty prices,
+  activated second-person only while overlapping commitments fit;
+  dispatch events deriving curtailed energy, delivered capacity
+  and performance from baseline against actual, verified
+  second-person; settlements pricing one non-overlapping period
+  from verified events (availability pro-rated by days,
+  performance capped at dispatched energy, shortfall penalised,
+  negative nets kept by the aggregator, positive nets split at
+  the participant share), confirmed second-person only once no
+  event in the period is unverified; and a portfolio report
+  exiting 1 on idle, overdue or underperforming aggregators.
+  Schema-version test asserts now pin v69, with the schema-68
+  registry prefix fingerprint preserved.
+
 ## [0.81.0] - 2023-12-25
 
 ### Changed

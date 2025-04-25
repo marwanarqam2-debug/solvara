@@ -24,6 +24,7 @@ from solvara.migrations_latest_56_58 import LATEST_56_58_MIGRATIONS
 from solvara.migrations_latest_59_61 import LATEST_59_61_MIGRATIONS
 from solvara.migrations_latest_62_64 import LATEST_62_64_MIGRATIONS
 from solvara.migrations_latest_65_67 import LATEST_65_67_MIGRATIONS
+from solvara.migrations_latest_69 import LATEST_69_MIGRATIONS
 from solvara.migrations_recent import RECENT_MIGRATIONS
 from solvara.migrations_recent_30_33 import RECENT_30_33_MIGRATIONS
 from solvara.migrations_recent_34_36 import RECENT_34_36_MIGRATIONS
@@ -37,10 +38,14 @@ from solvara.store import Store
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# sha256(repr(MIGRATIONS)) and sha256 of the sqlite_master dump of a
-# fresh database, both recaptured at schema 68 after restoring tables lost in parallel merges.
+# sha256(repr(MIGRATIONS[:68])) recaptured at schema 68 after restoring
+# tables lost in parallel merges; the full-registry and fresh-database
+# fingerprints extend it append-only to schema 69 (round 82).
 REGISTRY_FINGERPRINT = "96cd18164e94f4f7acab4405b086e7b8011aeb7ad607e0884ddf6958ff24315f"
-SCHEMA_FINGERPRINT = "2b19c55d2689a12b3d9a2486b0e696c00cbe5a1ec1716c3e692b5a1fefd637dd"
+SCHEMA_FINGERPRINT = "e9dfe54be32f0045f5ccea3e3b5c3a2df10dbaa591a179738404d7c905007ea5"
+FULL_REGISTRY_FINGERPRINT = (
+    "dabe7e522ac1fa46a3c1ecedff0eeba2f3432d1432c3528065f4e2879a05dbb7"
+)
 
 RECENT_RANGES = (
     (30, 33, RECENT_30_33_MIGRATIONS),
@@ -58,15 +63,19 @@ LATEST_RANGES = (
     (59, 61, LATEST_59_61_MIGRATIONS),
     (62, 64, LATEST_62_64_MIGRATIONS),
     (65, 68, LATEST_65_67_MIGRATIONS),
+    (69, 69, LATEST_69_MIGRATIONS),
 )
 
 
 def test_registry_is_byte_identical_to_pre_split() -> None:
-    assert SCHEMA_VERSION == 68
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 69))
-    assert sum(len(statements) for _, statements in MIGRATIONS) == 902
+    assert SCHEMA_VERSION == 69
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 70))
+    assert sum(len(statements) for _, statements in MIGRATIONS) == 910
+    # The schema-68 prefix is byte-identical; 69 only appends.
+    prefix = hashlib.sha256(repr(MIGRATIONS[:68]).encode()).hexdigest()
+    assert prefix == REGISTRY_FINGERPRINT
     digest = hashlib.sha256(repr(MIGRATIONS).encode()).hexdigest()
-    assert digest == REGISTRY_FINGERPRINT
+    assert digest == FULL_REGISTRY_FINGERPRINT
 
 
 def test_range_modules_concatenate_in_original_order() -> None:
@@ -80,7 +89,7 @@ def test_range_modules_concatenate_in_original_order() -> None:
             joined += chunk
         assert joined == aggregate
     # The aggregators sit in the registry exactly where the
-    # monoliths did: recent is versions 30-50, latest 51-67.
+    # monoliths did: recent is versions 30-50, latest 51-69.
     assert MIGRATIONS[29:50] == RECENT_MIGRATIONS
     assert MIGRATIONS[50:] == LATEST_MIGRATIONS
 
@@ -95,17 +104,17 @@ def test_no_migration_module_exceeds_1000_lines() -> None:
 
 def test_fresh_database_schema_is_identical(tmp_path: Path) -> None:
     with Store(tmp_path / "fleet.db") as store:
-        assert store.migrate() == 68
-        assert store.schema_version() == 68
+        assert store.migrate() == 69
+        assert store.schema_version() == 69
         rows = store.conn.execute(
             "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"
         ).fetchall()
     dump = [tuple(row) for row in rows]
-    assert len(dump) == 1326
+    assert len(dump) == 1338
     assert hashlib.sha256(repr(dump).encode()).hexdigest() == SCHEMA_FINGERPRINT
     kinds = [row[0] for row in dump]
-    assert kinds.count("table") == 403
-    assert kinds.count("index") == 923
+    assert kinds.count("table") == 407
+    assert kinds.count("index") == 931
 
 
 def test_upgrade_from_pre_split_schema_version(tmp_path: Path) -> None:
@@ -123,7 +132,7 @@ def test_upgrade_from_pre_split_schema_version(tmp_path: Path) -> None:
     conn.close()
     with Store(path) as store:
         assert store.schema_version() == 50
-        assert store.migrate() == 68
+        assert store.migrate() == 69
         rows = store.conn.execute(
             "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"
         ).fetchall()
