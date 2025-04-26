@@ -409,6 +409,10 @@ TABLE_ORDER = (
     "dlr_sensors",
     "dlr_assessments",
     "dlr_bookings",
+    "ldts_stores",
+    "ldts_dispatches",
+    "ldts_readings",
+    "ldts_campaigns",
     "users",
     "audit_log",
 )
