@@ -61,6 +61,7 @@ from solvara import (
     cli_interconnect,
     cli_land,
     cli_ldes,
+    cli_ldts,
     cli_lease,
     cli_maintenance,
     cli_marine,
@@ -197,6 +198,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_gridforming.register,
     cli_decom.register,
     cli_dlr.register,
+    cli_ldts.register,
 )
 
 
