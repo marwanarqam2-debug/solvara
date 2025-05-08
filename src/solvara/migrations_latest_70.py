@@ -1,7 +1,7 @@
-"""Schema migrations (versions 68-69): long-duration thermal storage.
+"""Schema migration (version 70): long-duration thermal storage.
 
-68 registers the thermal stores themselves and their multi-day
-charge/discharge dispatches; 69 adds verified inventory readings
+Registers the thermal stores themselves and their multi-day
+charge/discharge dispatches, plus verified inventory readings
 (state of charge in heat, not electrons) and the seasonal campaigns
 that steer a store across a summer charge or a winter discharge.
 This is dispatch operations for heat held for days to months --
@@ -12,9 +12,9 @@ field's steam cycle.
 
 from __future__ import annotations
 
-LATEST_68_69_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
+LATEST_70_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
     (
-        68,
+        70,
         (
             """
             CREATE TABLE ldts_stores (
@@ -88,11 +88,6 @@ LATEST_68_69_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             """,
             "CREATE INDEX ldts_dispatches_idx"
             " ON ldts_dispatches(store_id, status, starts_on)",
-        ),
-    ),
-    (
-        69,
-        (
             """
             CREATE TABLE ldts_readings (
                 id INTEGER PRIMARY KEY,
