@@ -861,3 +861,24 @@ and a hot still day refuses bookings the nameplate would have
 accepted. The capacity report batches ceiling, uplift, booked
 capacity, headroom and live-sensor counts in one scan and exits 1
 on stale, derated, over-booked or uninstrumented active lines.
+
+Long-duration thermal storage (`ldts_stores.py`,
+`ldts_dispatches.py`, `ldts_readings.py`, `ldts_campaigns.py`,
+`ldts_reports.py`, schema v70) is dispatch operations for heat held
+for days to months -- distinct from LDES contracts, which sell
+long-duration electrical capacity, and from CSP thermal storage,
+which buffers one solar field's steam cycle. A store declares its
+medium, thermal capacity, separate charge/discharge power limits,
+temperature envelope, standing loss and reserve floor, and must
+hold at least twenty-four hours at full discharge to register.
+Dispatches move stated heat over multi-day windows and confirm
+second-person only while overlapping confirmed power fits the
+direction limit, no opposite-direction dispatch is confirmed, and
+the latest verified inventory leaves room to charge or heat above
+reserve to discharge. Inventory readings verify second-person and
+derive state of charge; seasonal campaigns steer one store across
+a summer charge or winter discharge and complete only on verified
+inventory meeting target. The inventory report batches held heat,
+headroom, confirmed dispatch power and active campaigns in one scan
+and exits 1 on missing, stale, below-reserve or over-committed
+active stores.

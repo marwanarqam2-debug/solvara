@@ -576,6 +576,59 @@ restoration to a declared target use, and survey proof.
   the latest verified dynamic rating (the static rating until one
   is verified).
 
+## Long-duration thermal storage dispatch
+
+- `ldtsstore add CODE --site SITE --name NAME --medium
+  molten_salt|crushed_rock|sand|ceramic|concrete|phase_change|hot_water_pit
+  --capacity-kwh KWH --charge-power-kw KW --discharge-power-kw KW
+  --min-temp-c C --max-temp-c C --standing-loss-percent-per-day PCT
+  --reserve-floor-percent PCT [--commissioned-on DATE]` — registers a
+  thermal store; capacity must cover at least 24 hours at discharge
+  power to count as long-duration. Show derives usable heat above
+  the reserve floor and charge/discharge duration.
+- `ldtsstore list [--site SITE] [--status STATUS] [--medium MEDIUM]`,
+  `ldtsstore show CODE`.
+- `ldtsstore status CODE draft|active|maintenance|retired` —
+  activation needs a commissioned date; retiring is refused while a
+  dispatch is confirmed or a campaign is active.
+- `ldtsstore report [--site SITE] [--as-of DATE]` — per-store held
+  heat, state of charge, headroom and confirmed dispatch power;
+  exits `1` when an active store's verified inventory is missing or
+  stale (over forty-five days), below its reserve floor, or
+  over-committed by confirmed discharge.
+- `ldtsdispatch add CODE --store STORE --direction charge|discharge
+  --source-sink SOURCE --starts-on DATE --ends-on DATE --power-kw KW
+  --energy-kwh KWH --start-temp-c C --end-temp-c C` — multi-day heat
+  movement; power, energy-over-window and temperatures must fit the
+  store envelope and move the way the direction says.
+- `ldtsdispatch list [--store STORE] [--status STATUS]
+  [--direction DIRECTION]`, `ldtsdispatch show CODE`.
+- `ldtsdispatch status CODE planned|confirmed|completed|cancelled
+  [--on DATE]` — confirmation is second-person, needs an active
+  store, refuses opposite-direction overlaps and same-direction
+  power over the limit, and checks the latest verified inventory
+  leaves room to charge or heat above reserve to discharge.
+- `ldtsreading add CODE --store STORE --recorded-on DATE
+  --stored-kwh KWH --mean-temp-c C --stratification-percent PCT
+  --standing-loss-kwh KWH` — thermal inventory snapshot; show derives
+  state of charge and hours of discharge above reserve.
+- `ldtsreading list [--store STORE] [--status STATUS]`,
+  `ldtsreading show CODE`.
+- `ldtsreading status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person; only verified readings feed
+  dispatch confirmation, campaign completion and the report.
+- `ldtscampaign add CODE --store STORE --kind
+  summer_charge|winter_discharge|shoulder_hold|peak_shave|maintenance_drawdown
+  --starts-on DATE --ends-on DATE --target-stored-kwh KWH
+  --reserve-floor-kwh KWH --max-dispatch-power-kw KW` — seasonal
+  steering intent for one store and window.
+- `ldtscampaign list [--store STORE] [--status STATUS] [--kind KIND]`,
+  `ldtscampaign show CODE`.
+- `ldtscampaign status CODE draft|active|completed|cancelled
+  [--on DATE]` — activation is second-person with no overlapping
+  active campaign; completion needs verified inventory inside the
+  window meeting the charge or drawdown target.
+
 ## Crew, certifications, shifts, spare parts
 
 - `crew add CODE --name NAME --role operator|electrician|technician|supervisor [--home-site SITE]`
