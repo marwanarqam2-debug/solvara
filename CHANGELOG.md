@@ -5,6 +5,29 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.83.0] - 2023-12-25
+
+### Added
+
+- Long-duration thermal storage dispatch operations (schema v70):
+  thermal stores per site (molten salt, crushed rock, sand, ceramic,
+  concrete, phase-change, hot-water pit) with separate
+  charge/discharge power limits, a temperature envelope, standing
+  loss and reserve floor, gated on at least twenty-four hours of
+  capacity at discharge power; multi-day charge/discharge dispatches
+  confirmed second-person only while overlapping confirmed power
+  fits the direction limit, no opposite-direction dispatch is
+  confirmed, and the latest verified inventory leaves room to charge
+  or heat above reserve to discharge; verified inventory readings
+  deriving state of charge and discharge hours above reserve;
+  seasonal campaigns (summer charge, winter discharge, shoulder
+  hold, peak shave, maintenance drawdown) activating second-person
+  with no overlapping active campaign and completing only on
+  verified inventory meeting target; and an inventory report
+  exiting 1 on missing, stale, below-reserve or over-committed
+  active stores. Distinct from LDES contracts and CSP thermal
+  storage. Schema-version test asserts now pin v70.
+
 ## [0.81.0] - 2023-12-25
 
 ### Changed

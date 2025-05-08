@@ -955,7 +955,7 @@ wheels = [
 
 [[package]]
 name = "solvara"
-version = "0.81.0"
+version = "0.83.0"
 source = { editable = "." }
 
 [package.optional-dependencies]
