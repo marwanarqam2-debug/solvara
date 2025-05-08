@@ -42,9 +42,9 @@ def test_export_carries_every_vpp_table(seeded: Runner, tmp_path: Path) -> None:
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 68
-    assert document["schema_version"] == 68
-    assert document["schema_version"] == 68
+    assert document["schema_version"] == 70
+    assert document["schema_version"] == 70
+    assert document["schema_version"] == 70
     tables = document["tables"]
     expected = {
         "vpp_portfolios": ["VPP-01"],
@@ -117,9 +117,9 @@ def test_health_status_and_backup_with_vpp(seeded: Runner, tmp_path: Path) -> No
     _full_chain(seeded)
     status, payload, _ = seeded("health")
     assert status == 0 and payload["health"]["integrity"] == "ok"  # type: ignore[index]
-    assert payload["health"]["schema_version"] == 68  # type: ignore[index]
-    assert payload["health"]["schema_version"] == 68  # type: ignore[index]
-    assert payload["health"]["schema_version"] == 68  # type: ignore[index]
+    assert payload["health"]["schema_version"] == 70  # type: ignore[index]
+    assert payload["health"]["schema_version"] == 70  # type: ignore[index]
+    assert payload["health"]["schema_version"] == 70  # type: ignore[index]
     status, payload, _ = seeded("status")
     counts = payload["counts"]  # type: ignore[index]
     assert counts["vpp_portfolios"] == 1

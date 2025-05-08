@@ -62,7 +62,7 @@ LATEST_RANGES = (
 
 
 def test_registry_is_byte_identical_to_pre_split() -> None:
-    assert SCHEMA_VERSION == 68
+    assert SCHEMA_VERSION == 70
     assert [version for version, _ in MIGRATIONS] == list(range(1, 69))
     assert sum(len(statements) for _, statements in MIGRATIONS) == 902
     digest = hashlib.sha256(repr(MIGRATIONS).encode()).hexdigest()
@@ -95,8 +95,8 @@ def test_no_migration_module_exceeds_1000_lines() -> None:
 
 def test_fresh_database_schema_is_identical(tmp_path: Path) -> None:
     with Store(tmp_path / "fleet.db") as store:
-        assert store.migrate() == 68
-        assert store.schema_version() == 68
+        assert store.migrate() == 70
+        assert store.schema_version() == 70
         rows = store.conn.execute(
             "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"
         ).fetchall()
@@ -123,7 +123,7 @@ def test_upgrade_from_pre_split_schema_version(tmp_path: Path) -> None:
     conn.close()
     with Store(path) as store:
         assert store.schema_version() == 50
-        assert store.migrate() == 68
+        assert store.migrate() == 70
         rows = store.conn.execute(
             "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"
         ).fetchall()
