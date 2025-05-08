@@ -154,6 +154,7 @@ def register(sub: SubParsers) -> None:
         ),
         get_one=ldts_dispatches.get_dispatch,
         list_fn=ldts_dispatches.list_dispatches,
+        list_key="ldts_dispatches",
         status=(
             ldts_dispatches.set_dispatch_status,
             ldts_dispatches.DISPATCH_STATUSES,
