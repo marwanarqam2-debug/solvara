@@ -133,9 +133,9 @@ def test_reinjection_and_scaling_verification(seeded: Runner) -> None:
 
 
 def test_schema_docs_and_mutating_surface(seeded: Runner) -> None:
-    assert SCHEMA_VERSION == 68
+    assert SCHEMA_VERSION == 70
     status, payload, _ = seeded("health")
-    assert status == 0 and payload["health"]["schema_version"] == 68  # type: ignore[index]
+    assert status == 0 and payload["health"]["schema_version"] == 70  # type: ignore[index]
     from solvara.cli import MUTATING, build_parser, leaf_commands
 
     leaves = leaf_commands(build_parser())
