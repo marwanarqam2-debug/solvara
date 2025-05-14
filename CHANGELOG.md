@@ -49,6 +49,33 @@ Keep a Changelog; versions follow semantic versioning.
   exiting 1 on missing, stale, below-reserve or over-committed
   active stores. Distinct from LDES contracts and CSP thermal
   storage. Schema-version test asserts now pin v70.
+## [0.84.0] - 2023-12-25
+
+### Added
+
+- Test and documentation depth, with no schema change: dedicated
+  test files for six thin modules that previously had none --
+  `document_reports` (review horizon boundaries and manual
+  coverage scopes), `purchase_lifecycle` (approve, place and
+  cancel refusal matrix), `lease_reports` (rent buckets and
+  notice-deadline horizons), `training_reports` (latest-pass
+  semantics, expiry edges and course statistics),
+  `planning_occurrences` (anchored due dates, idempotent
+  generation and skipping) and `budget_reports` (variance
+  phasing, forecast and the overspend roll-up). Each seeds
+  through the CLI and pins the module's boundary arithmetic
+  directly: due today versus overdue, horizon days included,
+  zero horizons and empty registers.
+- Worked examples for those reports: getting-started sections on
+  document review/coverage, training expiry, rent, preventive
+  plans and the O&M budget (executed by the docs guard), a
+  daily/weekly/monthly report cadence in the runbook, boundary
+  semantics and examples in the command reference, a thin-module
+  derivation table in the architecture guide, the thin-module
+  test pattern in the development guide, and an operator-reports
+  example in the README. Duplicated README coverage bullets and
+  terse report descriptions superseded by the examples were
+  removed.
 
 ## [0.81.0] - 2023-12-25
 

@@ -148,13 +148,95 @@ $ solvara --db fleet.db gfunit report --as-of 2026-03-15
 $ solvara --db fleet.db gfcontract report --as-of 2026-03-15
 ```
 
-The unit's 200 kW of headroom caps what contracts may commit; the
-event's expected response derives from the swing equation, so the
-95 kW answer to a 1 Hz/s disturbance is scored, not asserted; and
-the February settlement pays 150 kW at $12 per kW-month pro-rata
-to 28 days of full availability. Both reports exit `1` when the
-position needs attention -- an unproven or unsold unit, a silent
-or expiring contract, a draft settlement.
+The unit's 200 kW of headroom caps what contracts may commit, the
+event's expected response derives from the swing equation, and the
+February settlement pays pro-rata to 28 days of full availability.
+Both reports exit `1` when the position needs attention.
+
+## 6. Keep manuals and training in date
+
+Operating assets need an approved manual, and crew need training
+that has not lapsed. Both are dated registers with a report that
+exits `1` on the negative answer, so they belong in the same
+morning-check habit as `health`:
+
+```console
+$ solvara --db fleet.db --actor ops.lead document add DOC-PV-MANUAL --revision 1 --kind manual --title "PV manual" --review-due-on 2027-01-01 --asset PV-01
+$ solvara --db fleet.db --actor doc.controller document approve DOC-PV-MANUAL --revision 1 --effective-on 2026-03-01
+$ solvara --db fleet.db document review --as-of 2026-03-15 --within-days 90
+$ solvara --db fleet.db document coverage --as-of 2026-03-15
+$ solvara --db fleet.db --actor ops.lead crew add CR-01 --name "Tech One" --role electrician --home-site SITE-01
+$ solvara --db fleet.db --actor ops.lead training course-add CRS-HV --title HighVoltageSafety --provider AcmeTraining --kind electrical --level 4 --duration-hours 7.5 --validity-months 24
+$ solvara --db fleet.db --actor ops.lead training record-add REC-01 --crew CR-01 --course CRS-HV --completed-on 2026-03-10 --assessor assessor.a --result pass --score-percent 87.5
+$ solvara --db fleet.db training expiring --as-of 2026-03-15 --within-days 90
+$ solvara --db fleet.db training stats --as-of 2026-03-15
+```
+
+Approval is a second person's decision (`doc.controller`, not the
+author), and only the approved revision counts: a draft manual
+covers nothing, and a superseded revision's old review date stops
+flagging once its successor is approved. `document review` splits
+approved documents into overdue (due before `--as-of`) and due
+soon (due on or before the horizon day); due today is due soon,
+not overdue. Coverage accepts an asset manual, a site manual or
+a fleet-wide manual, in that stacking order.
+
+Training expiry judges the latest pass per crew member and course:
+a renewal supersedes the older pass, a later fail does not erase a
+pass still in its validity window, and a pass is valid through
+its expiry day. `training stats` counts every attempt in the pass
+rate and mean score, then splits passes into valid and expired at
+the `--as-of` date; it exits `1` while expired passes exist.
+
+## 7. Rent, preventive plans and the O&M budget
+
+Three registers answer "what falls due, and are we inside the
+money" without a spreadsheet. The lease generates its rent
+schedule once and payments accumulate against it; the plan
+materialises quarterly work orders anchored on the 31st; the
+budget phases allocations by month and reports variance against
+actual cost entries.
+
+```console
+$ solvara --db fleet.db --actor ops.lead lease add LSE-01 --site SITE-01 --landlord AcmeFarms --parcel P-9 --area-m2 50000 --starts-on 2026-01-01 --ends-on 2029-01-01 --annual-rent-usd 12000 --escalation-percent 2.5 --notice-days 180 --renewal-option
+$ solvara --db fleet.db --actor ops.lead lease status LSE-01 active
+$ solvara --db fleet.db --actor ops.lead lease schedule LSE-01
+$ solvara --db fleet.db --actor ops.lead lease pay LSE-01-260101 --amount-usd 1000 --on 2026-01-01
+$ solvara --db fleet.db --actor ops.lead lease pay LSE-01-260201 --amount-usd 1000 --on 2026-02-01
+$ solvara --db fleet.db --actor ops.lead lease pay LSE-01-260301 --amount-usd 1000 --on 2026-03-01
+$ solvara --db fleet.db lease rent-report --as-of 2026-03-15
+$ solvara --db fleet.db lease expiry-report --as-of 2026-03-15 --within-days 180
+$ solvara --db fleet.db --actor ops.lead plan add PM-01 --asset PV-01 --title QuarterlyInspection --starts-on 2026-01-31 --interval-months 3 --lead-days 14 --estimated-hours 4.5 --assigned-to tech.a
+$ solvara --db fleet.db --actor ops.lead plan generate PM-01 --horizon-end 2026-12-31
+$ solvara --db fleet.db --actor ops.lead plan due --as-of 2026-01-15 --within-days 30
+$ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
+$ solvara --db fleet.db --actor ops.lead budget add BUD-01 --year 2026 --amount-usd 1200 --site SITE-01
+$ solvara --db fleet.db --actor ops.lead budget allocate BUD-01 --category labour --month 1 --amount-usd 600
+$ solvara --db fleet.db --actor ops.lead budget allocate BUD-01 --category parts --month 2 --amount-usd 600
+$ solvara --db fleet.db --actor finance.lead budget approve BUD-01
+$ solvara --db fleet.db budget variance BUD-01 --as-of 2026-01-31
+$ solvara --db fleet.db budget overspend --year 2026 --as-of 2026-01-31
+```
+
+Rent due today is due but not overdue, a part payment reports
+only its outstanding remainder, and paid or waived periods leave
+every bucket. The expiry report flags a lease when its notice
+deadline (end minus notice days) enters the horizon, and exits
+`1` once that deadline has passed or the lease has lapsed while
+still active. Plan generation is idempotent -- re-running it with
+a later horizon adds only the missing occurrences -- and month
+intervals anchor on the start day, so this plan falls due on
+Jan 31, Apr 30, Jul 31 and Oct 31, never drifting. Skipping an
+occurrence cancels its work order, so compliance still sees it.
+
+Budget approval needs allocations summing to the budget amount
+exactly, by a second person. Variance phases allocations through
+the as-of month (January here: 600 of labour), counts actual and
+approved cost entries incurred up to the as-of day, and forecasts
+the year end as actuals plus allocations still to come, so early
+overspending pushes the forecast above the budget total.
+`budget overspend` judges only approved or locked budgets; a
+draft is not a baseline yet.
 
 ## Where to go next
 
@@ -171,19 +253,10 @@ or expiring contract, a draft settlement.
 
 ## Troubleshooting the first hour
 
-- **`actor_required`** — a mutation without `--actor` or
-  `SOLVARA_ACTOR`. Name the human or job making the change;
-  the audit trail is only as good as its actors.
-- **A status transition is refused** — the register is in a
-  state that cannot move directly to the target. `show` the
-  entity, check its current status, and walk the intermediate
-  steps; the error names both states.
-- **A settlement is partial** — a reading in the window is
-  estimated, a reset straddles the boundary, or coverage has a
-  gap. Fix the readings if you can; otherwise a second person
-  finalizes with explicit partial acceptance, and the record
-  keeps the flag.
-- **`health` reports degraded** — do not hand-repair rows.
-  Foreign-key violations mean the file was edited outside the
-  tool; restore from backup so the audit trail stays truthful.
-  The runbook walks through recovery.
+| Symptom | First move |
+| --- | --- |
+| `actor_required` | Name the human or job with `--actor` or `SOLVARA_ACTOR`; the audit trail is only as good as its actors. A few report commands (`plan due`, `plan compliance`) take an actor too. |
+| A status transition is refused | `show` the entity, check its current status, and walk the intermediate steps; the error names both states. |
+| A settlement is partial | Fix the estimated or gapped readings if you can; otherwise a second person finalizes with explicit partial acceptance, and the record keeps the flag. |
+| `health` reports degraded | Do not hand-repair rows. Foreign-key violations mean the file was edited outside the tool; restore from backup so the audit trail stays truthful. The runbook walks through recovery. |
+| A report exits `1` with no error | That is the negative answer, not a failure: overdue rent, an uncovered asset, an expired pass, an overspent category. Read the flagged rows, not the exit code alone. |

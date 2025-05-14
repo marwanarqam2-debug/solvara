@@ -2,19 +2,69 @@
 
 ## Daily checks
 
-- `solvara --db fleet.db status` — schema and row counts.
-- `solvara --db fleet.db site list --status operating` — live sites.
-- `solvara --db fleet.db audit --limit 20` — most recent mutations.
+Run these every morning; each exits `1` on the negative answer,
+so a wrapper can alert on the exit code and attach the output:
+
 - `solvara --db fleet.db health` — integrity, foreign keys, schema,
-  disk headroom, WAL, pragma state; exits 1 when degraded, so
-  wrappers can alert on it (`--strict` also fails on warnings).
-- `solvara --db fleet.db metrics` — open faults/outages/work, active
-  permits, overdue billing, scheduled dispatch.
+  disk headroom, WAL, pragma state; `--strict` also fails on
+  warnings. A degraded database is restored, never hand-repaired.
+- `solvara --db fleet.db metrics` and `solvara --db fleet.db status`
+  — open faults/outages/work, active permits, overdue billing,
+  scheduled dispatch, schema and row counts.
 - `solvara --db fleet.db billing overdue` — invoiced periods past due.
-- `SOLVARA_LOG=json` on any command emits structured JSON lifecycle
-  records (`command_started` + finished `command`, one
-  `command_id`) to stderr; `SOLVARA_LOG_FILE` mirrors them to a
-  rotating file. See [observability](observability.md).
+- `solvara --db fleet.db lease rent-report --as-of YYYY-MM-DD` —
+  rent due, overdue and upcoming by site. Rent due today is not
+  overdue yet; a part payment shows only its remainder. Chase the
+  `overdue` rows, oldest due date first.
+- `solvara --db fleet.db --actor ops.lead plan due --as-of YYYY-MM-DD
+  --within-days 30` — preventive occurrences due in the window,
+  most overdue first. Generate the next horizon before it empties:
+  `plan generate CODE --horizon-end DATE` is idempotent.
+
+## Weekly checks
+
+- `solvara --db fleet.db document review --as-of YYYY-MM-DD
+  --within-days 90` — approved documents overdue for review (exit
+  `1`) and falling due inside the horizon. A draft revision does
+  not clear an overdue approved one; approve the successor.
+- `solvara --db fleet.db document coverage --as-of YYYY-MM-DD` —
+  operating assets with no approved manual at asset, site or fleet
+  scope. A manual for another site covers nothing here.
+- `solvara --db fleet.db training expiring --as-of YYYY-MM-DD
+  --within-days 90` — latest pass per crew/course already expired
+  or expiring in the horizon. A renewal supersedes the old pass; a
+  later fail does not erase a pass still in date.
+- `solvara --db fleet.db lease expiry-report --as-of YYYY-MM-DD
+  --within-days 180` — live leases whose notice deadline or end
+  enters the horizon. Act before the deadline, not the end date:
+  the report exits `1` once notice is due or a lease has lapsed
+  while still active.
+- `solvara --db fleet.db audit --limit 20` — most recent mutations,
+  and who made them. Unexpected actors are a finding, not noise.
+
+## Monthly checks
+
+- `solvara --db fleet.db budget overspend --year YYYY --as-of
+  YYYY-MM-DD` — approved/locked budgets with a category over its
+  allocated-to-date phase. Follow with `budget variance CODE
+  --as-of DATE` for the category and month table; the forecast is
+  actuals plus allocations still to come, so it can exceed the
+  budget total long before the year does. Draft budgets are not
+  judged -- approve or delete them.
+- `solvara --db fleet.db training stats --as-of YYYY-MM-DD` —
+  attempts, pass rate, mean score and valid/expired passes per
+  course. Expired passes exit `1` even when nobody is rostered on
+  them; clear them by renewal, not by retiring the course.
+- `solvara --db fleet.db --actor ops.lead plan compliance --as-of
+  YYYY-MM-DD` — due occurrences completed on time, late, still
+  open-overdue, and cancelled. A skipped occurrence stays visible
+  as a cancellation; a falling compliance rate with rising
+  cancellations is a planning problem, not a reporting one.
+
+`SOLVARA_LOG=json` on any command emits structured JSON lifecycle
+records (`command_started` + finished `command`, one
+`command_id`) to stderr; `SOLVARA_LOG_FILE` mirrors them to a
+rotating file. See [observability](observability.md).
 
 ## Backup
 

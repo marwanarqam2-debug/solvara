@@ -171,6 +171,38 @@ after efficiency); completion records the measured 57% and reports the
 -150 bp variance instead of hiding it. A following plan must start from
 57% unless a state-of-charge reset is recorded with a note.
 
+## Operator reports example
+
+The same database answers the weekly questions -- is every
+operating asset covered by an approved manual, is anything
+overdue for review, and is the O&M budget inside its phase?
+Reports exit `1` on the negative answer, so they drop straight
+into a cron wrapper:
+
+```console
+$ solvara --db fleet.db --actor ops.lead document add DOC-FLEET-MANUAL --revision 1 --kind manual --title "Fleet manual" --review-due-on 2027-01-01
+$ solvara --db fleet.db --actor doc.controller document approve DOC-FLEET-MANUAL --revision 1 --effective-on 2026-03-01
+$ solvara --db fleet.db document coverage --as-of 2026-03-15
+$ solvara --db fleet.db document review --as-of 2026-03-15 --within-days 90
+$ solvara --db fleet.db --actor ops.lead budget add BUD-01 --year 2026 --amount-usd 1200 --site SITE-01
+$ solvara --db fleet.db --actor ops.lead budget allocate BUD-01 --category labour --month 1 --amount-usd 600
+$ solvara --db fleet.db --actor ops.lead budget allocate BUD-01 --category parts --month 2 --amount-usd 600
+$ solvara --db fleet.db --actor finance.lead budget approve BUD-01
+$ solvara --db fleet.db budget variance BUD-01 --as-of 2026-01-31
+$ solvara --db fleet.db budget overspend --year 2026 --as-of 2026-01-31
+```
+
+One fleet-wide manual (no site, no asset) covers both operating
+assets; only the approved revision counts, and its review date
+flags in `document review` once it passes. Budget approval needs
+allocations summing to the amount exactly, by a second person,
+and January variance phases only the January labour cell -- the
+forecast is actuals plus allocations still to come. The
+[getting-started tour](docs/getting-started.md) walks the lease,
+training and preventive-plan reports the same way, and the
+[runbook](docs/runbook.md) sets the daily, weekly and monthly
+cadence.
+
 ## Data and safety
 
 - One SQLite file; created `0600`, as are exports and backups.

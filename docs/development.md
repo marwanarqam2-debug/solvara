@@ -95,7 +95,14 @@ that every target named in CI and the docs exists.
   `tests/conftest.py` provides the `run` fixture, which drives the
   real CLI entry point against a temporary database, and factories
   for seeded registers. Tests assert exact values, error codes and
-  exit codes, not code shape.
+  exit codes, not code shape. Thin report/lifecycle modules get a
+  dedicated file named after the module (for example
+  `tests/test_lease_reports.py` for `lease_reports.py`): seed
+  through the CLI so the register rules are exercised, then call
+  the module directly with a `Store` on the same database and pin
+  the boundary arithmetic -- due today versus overdue, the
+  horizon day itself, zero horizons, empty registers -- that a
+  CLI walk-through would only sample once.
 - `docs/` -- the getting-started tour (executed by the test
   suite), command reference, architecture, runbook, observability
   and decision records under `docs/adr/`.
@@ -116,6 +123,29 @@ that every target named in CI and the docs exists.
    Money is integer USD cents, energy watt-hours, power watts;
    timestamps are ISO-8601 with an offset, stored in UTC; exit
    codes are 0 answered, 1 negative/partial, 2 unusable input.
+   While iterating, run the targeted files, not the whole suite:
+
+   ```console
+   $ make test TEST=tests/test_document_reports.py
+   $ make test TEST=tests/test_purchase_lifecycle.py
+   $ make test TEST=tests/test_lease_reports.py
+   $ make test TEST=tests/test_training_reports.py
+   $ make test TEST=tests/test_planning_occurrences.py
+   $ make test TEST=tests/test_budget_reports.py
+   $ make test TEST=tests/test_docs_examples.py
+   ```
+
+   The last one executes every `solvara` command in the README
+   and getting-started tour against a fresh database, so a new
+   documented example must run clean (exit `0`) in sequence after
+   the examples before it -- a report that exits `1` on its
+   negative answer belongs in the command reference or runbook
+   with its boundary stated, not in the tour. Documented examples
+   in `docs/commands.md` and `docs/runbook.md` are not executed
+   by that guard, so verify them against a scratch database
+   before committing, including which commands take an `--actor`
+   (for example `plan due` and `purchase show` do, most reports
+   do not).
 3. Run `make check` (and `make coverage` before pushing).
    Documentation must match the parser: if you touch a documented
    command, `tests/test_docs_examples.py` will execute it.
