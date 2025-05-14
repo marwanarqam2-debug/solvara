@@ -43,9 +43,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # fingerprints extend it append-only to schema 69 (round 82).
 REGISTRY_FINGERPRINT = "96cd18164e94f4f7acab4405b086e7b8011aeb7ad607e0884ddf6958ff24315f"
 SCHEMA_FINGERPRINT = "e9dfe54be32f0045f5ccea3e3b5c3a2df10dbaa591a179738404d7c905007ea5"
-FULL_REGISTRY_FINGERPRINT = (
-    "dabe7e522ac1fa46a3c1ecedff0eeba2f3432d1432c3528065f4e2879a05dbb7"
-)
+FULL_REGISTRY_FINGERPRINT = "dabe7e522ac1fa46a3c1ecedff0eeba2f3432d1432c3528065f4e2879a05dbb7"
 
 RECENT_RANGES = (
     (30, 33, RECENT_30_33_MIGRATIONS),
@@ -68,12 +66,15 @@ LATEST_RANGES = (
 
 
 def test_registry_is_byte_identical_to_pre_split() -> None:
-    assert SCHEMA_VERSION == 69
+    assert SCHEMA_VERSION == 70
     assert [version for version, _ in MIGRATIONS] == list(range(1, 70))
     assert sum(len(statements) for _, statements in MIGRATIONS) == 910
     # The schema-68 prefix is byte-identical; 69 only appends.
     prefix = hashlib.sha256(repr(MIGRATIONS[:68]).encode()).hexdigest()
     assert prefix == REGISTRY_FINGERPRINT
+    assert SCHEMA_VERSION == 70
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 69))
+    assert sum(len(statements) for _, statements in MIGRATIONS) == 902
     digest = hashlib.sha256(repr(MIGRATIONS).encode()).hexdigest()
     assert digest == FULL_REGISTRY_FINGERPRINT
 
@@ -106,6 +107,8 @@ def test_fresh_database_schema_is_identical(tmp_path: Path) -> None:
     with Store(tmp_path / "fleet.db") as store:
         assert store.migrate() == 69
         assert store.schema_version() == 69
+        assert store.migrate() == 70
+        assert store.schema_version() == 70
         rows = store.conn.execute(
             "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"
         ).fetchall()
@@ -133,6 +136,7 @@ def test_upgrade_from_pre_split_schema_version(tmp_path: Path) -> None:
     with Store(path) as store:
         assert store.schema_version() == 50
         assert store.migrate() == 69
+        assert store.migrate() == 70
         rows = store.conn.execute(
             "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"
         ).fetchall()

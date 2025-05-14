@@ -413,6 +413,10 @@ TABLE_ORDER = (
     "dra_programs",
     "dra_events",
     "dra_settlements",
+    "ldts_stores",
+    "ldts_dispatches",
+    "ldts_readings",
+    "ldts_campaigns",
     "users",
     "audit_log",
 )
