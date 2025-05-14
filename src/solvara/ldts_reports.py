@@ -80,9 +80,7 @@ def inventory_report(
         usable = max(0, stored_wh - floor) if stored_wh is not None else None
         stale = row["recorded_on"] is None or str(row["recorded_on"]) < fresh_after
         below_reserve = stored_wh is not None and stored_wh < floor
-        over_committed = (
-            usable is not None and int(row["discharge_energy_wh"]) > usable
-        )
+        over_committed = usable is not None and int(row["discharge_energy_wh"]) > usable
         active = str(row["status"]) == "active"
         concern = bool(active and (stale or below_reserve or over_committed))
         store_rows.append(
@@ -98,9 +96,7 @@ def inventory_report(
                     ratio_bp(stored_wh, capacity) if stored_wh is not None else None
                 ),
                 "usable_above_reserve_wh": usable,
-                "headroom_wh": (
-                    capacity - stored_wh if stored_wh is not None else None
-                ),
+                "headroom_wh": (capacity - stored_wh if stored_wh is not None else None),
                 "recorded_on": row["recorded_on"],
                 "charging_w": int(row["charging_w"]),
                 "discharging_w": int(row["discharging_w"]),
@@ -119,9 +115,7 @@ def inventory_report(
         "active_count": entity.count_where(store_rows, "status", "active"),
         "concern_count": entity.count_flag(store_rows, "concern"),
         "capacity_wh": entity.total_of(store_rows, "capacity_wh"),
-        "stored_wh": sum(
-            int(r["stored_wh"]) for r in store_rows if r["stored_wh"] is not None
-        ),
+        "stored_wh": sum(int(r["stored_wh"]) for r in store_rows if r["stored_wh"] is not None),
         "usable_above_reserve_wh": sum(
             int(r["usable_above_reserve_wh"])
             for r in store_rows

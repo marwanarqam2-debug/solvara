@@ -31,16 +31,24 @@ def add_reading(
     return ok(
         run,
         READING.format(
-            code=code, store=store, on=on, stored=stored,
-            temp=temp, strat=strat, loss=loss,
+            code=code,
+            store=store,
+            on=on,
+            stored=stored,
+            temp=temp,
+            strat=strat,
+            loss=loss,
         ),
     )["ldts_reading"]
 
 
 def verified_reading(run: Runner, code: str = "READ-01", **over: str) -> None:
     add_reading(run, code=code, **over)
-    ok(run, f"ldtsreading status {code} verified --on {over.get('on', '2026-07-01')}",
-       actor="ops.two")
+    ok(
+        run,
+        f"ldtsreading status {code} verified --on {over.get('on', '2026-07-01')}",
+        actor="ops.two",
+    )
 
 
 def add_campaign(
@@ -57,8 +65,14 @@ def add_campaign(
     return ok(
         run,
         CAMPAIGN.format(
-            code=code, store=store, kind=kind, starts=starts, ends=ends,
-            target=target, reserve=reserve, power=power,
+            code=code,
+            store=store,
+            kind=kind,
+            starts=starts,
+            ends=ends,
+            target=target,
+            reserve=reserve,
+            power=power,
         ),
     )["ldts_campaign"]
 
@@ -81,18 +95,28 @@ def test_reading_derivations_and_verification(seeded: Runner) -> None:
         err(seeded, "ldtsreading status READ-01 verified --on 2026-06-01", actor="ops.two")
         == "ldts_verified_before_reading"
     )
-    verified = ok(
-        seeded, "ldtsreading status READ-01 verified --on 2026-07-02", actor="ops.two"
-    )["ldts_reading"]
+    verified = ok(seeded, "ldtsreading status READ-01 verified --on 2026-07-02", actor="ops.two")[
+        "ldts_reading"
+    ]
     assert verified["verified_by"] == "ops.two"
     over = READING.format(
-        code="READ-02", store="TS-01", on="2026-07-03", stored="999999",
-        temp="450.0", strat="70", loss="0",
+        code="READ-02",
+        store="TS-01",
+        on="2026-07-03",
+        stored="999999",
+        temp="450.0",
+        strat="70",
+        loss="0",
     )
     assert err(seeded, over) == "ldts_stored_above_capacity"
     cold = READING.format(
-        code="READ-02", store="TS-01", on="2026-07-03", stored="1000",
-        temp="100.0", strat="70", loss="0",
+        code="READ-02",
+        store="TS-01",
+        on="2026-07-03",
+        stored="1000",
+        temp="100.0",
+        strat="70",
+        loss="0",
     )
     assert err(seeded, cold) == "ldts_temp_out_of_envelope"
     listed = ok(seeded, "ldtsreading list --store TS-01 --status verified")["ldts_readings"]
@@ -111,8 +135,13 @@ def test_dispatch_inventory_guard(seeded: Runner) -> None:
     ok(seeded, "ldtsdispatch status DISP-01 cancelled")
     # Discharging 200 MWh would drain below the reserve floor.
     add_dispatch(
-        seeded, code="DISP-02", direction="discharge", sink="district_heat",
-        energy="200000", startt="500.0", endt="300.0",
+        seeded,
+        code="DISP-02",
+        direction="discharge",
+        sink="district_heat",
+        energy="200000",
+        startt="500.0",
+        endt="300.0",
     )
     assert (
         err(seeded, "ldtsdispatch status DISP-02 confirmed --on 2026-07-01", actor="ops.two")
@@ -120,8 +149,13 @@ def test_dispatch_inventory_guard(seeded: Runner) -> None:
     )
     # Discharging exactly to the floor confirms.
     add_dispatch(
-        seeded, code="DISP-03", direction="discharge", sink="district_heat",
-        energy="192000", startt="500.0", endt="300.0",
+        seeded,
+        code="DISP-03",
+        direction="discharge",
+        sink="district_heat",
+        energy="192000",
+        startt="500.0",
+        endt="300.0",
     )
     confirmed = ok(
         seeded, "ldtsdispatch status DISP-03 confirmed --on 2026-07-01", actor="ops.two"
@@ -135,8 +169,7 @@ def test_campaign_lifecycle_and_target(seeded: Runner) -> None:
     assert campaign["status"] == "draft" and campaign["window_days"] == 91
     assert campaign["target_share_bp"] == 8333
     assert (
-        err(seeded, "ldtscampaign status CAMP-01 active --on 2026-07-01")
-        == "segregation_of_duties"
+        err(seeded, "ldtscampaign status CAMP-01 active --on 2026-07-01") == "segregation_of_duties"
     )
     ok(seeded, "ldtscampaign status CAMP-01 active --on 2026-07-01", actor="ops.two")
     # A second active campaign over the window is refused.
@@ -150,35 +183,46 @@ def test_campaign_lifecycle_and_target(seeded: Runner) -> None:
         "ldts_campaign_no_verified_reading"
     )
     verified_reading(seeded, stored="240000")
-    assert err(seeded, "ldtscampaign status CAMP-01 completed") == (
-        "ldts_campaign_target_not_met"
-    )
+    assert err(seeded, "ldtscampaign status CAMP-01 completed") == ("ldts_campaign_target_not_met")
     verified_reading(seeded, code="READ-02", on="2026-09-01", stored="420000")
     done = ok(seeded, "ldtscampaign status CAMP-01 completed")["ldts_campaign"]
     assert done["status"] == "completed"
-    listed = ok(seeded, "ldtscampaign list --store TS-01 --kind summer_charge")[
-        "ldts_campaigns"
-    ]
+    listed = ok(seeded, "ldtscampaign list --store TS-01 --kind summer_charge")["ldts_campaigns"]
     assert [row["code"] for row in listed] == ["CAMP-01"]
 
 
 def test_campaign_validation(seeded: Runner) -> None:
     active_store(seeded)
     bad_reserve = CAMPAIGN.format(
-        code="CAMP-01", store="TS-01", kind="summer_charge",
-        starts="2026-07-01", ends="2026-09-30", target="400000",
-        reserve="450000", power="4000",
+        code="CAMP-01",
+        store="TS-01",
+        kind="summer_charge",
+        starts="2026-07-01",
+        ends="2026-09-30",
+        target="400000",
+        reserve="450000",
+        power="4000",
     )
     assert err(seeded, bad_reserve) == "ldts_campaign_reserve_above_target"
     over_power = CAMPAIGN.format(
-        code="CAMP-01", store="TS-01", kind="winter_discharge",
-        starts="2026-11-01", ends="2027-02-28", target="100000",
-        reserve="48000", power="9000",
+        code="CAMP-01",
+        store="TS-01",
+        kind="winter_discharge",
+        starts="2026-11-01",
+        ends="2027-02-28",
+        target="100000",
+        reserve="48000",
+        power="9000",
     )
     assert err(seeded, over_power) == "ldts_campaign_power_above_limit"
     over_target = CAMPAIGN.format(
-        code="CAMP-01", store="TS-01", kind="winter_discharge",
-        starts="2026-11-01", ends="2027-02-28", target="999999",
-        reserve="48000", power="4000",
+        code="CAMP-01",
+        store="TS-01",
+        kind="winter_discharge",
+        starts="2026-11-01",
+        ends="2027-02-28",
+        target="999999",
+        reserve="48000",
+        power="4000",
     )
     assert err(seeded, over_target) == "ldts_campaign_above_capacity"

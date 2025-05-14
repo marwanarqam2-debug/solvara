@@ -22,9 +22,14 @@ def test_report_healthy_then_stale(seeded: Runner) -> None:
     add_campaign(seeded)
     ok(seeded, "ldtscampaign status CAMP-01 active --on 2026-07-01", actor="ops.two")
     add_dispatch(
-        seeded, direction="discharge", sink="district_heat",
-        starts="2026-07-01", ends="2026-07-11", energy="96000",
-        startt="500.0", endt="400.0",
+        seeded,
+        direction="discharge",
+        sink="district_heat",
+        starts="2026-07-01",
+        ends="2026-07-11",
+        energy="96000",
+        startt="500.0",
+        endt="400.0",
     )
     ok(seeded, "ldtsdispatch status DISP-01 confirmed --on 2026-07-01", actor="ops.two")
     status, report = _report(seeded, "2026-07-05")
@@ -39,9 +44,7 @@ def test_report_healthy_then_stale(seeded: Runner) -> None:
     status, report = _report(seeded, "2026-08-20")
     assert status == 1 and report["concern_count"] == 1
     assert report["stores"][0]["stale_reading"] is True
-    status, _payload, text = seeded(
-        "ldtsstore", "report", "--as-of", "2026-07-05", as_json=False
-    )
+    status, _payload, text = seeded("ldtsstore", "report", "--as-of", "2026-07-05", as_json=False)
     assert status == 0 and "thermal stores" in text
     assert err(seeded, "ldtsstore report --site NOPE-01") == "site_not_found"
 

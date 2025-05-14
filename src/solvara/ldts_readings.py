@@ -70,9 +70,7 @@ def present_reading(store: Store, row: Row) -> Payload:
     presented["reserve_floor_wh"] = floor
     presented["usable_above_reserve_wh"] = usable
     presented["below_reserve"] = stored < floor
-    presented["discharge_hours_milli"] = half_up_div(
-        usable * 1000, int(row["discharge_power_w"])
-    )
+    presented["discharge_hours_milli"] = half_up_div(usable * 1000, int(row["discharge_power_w"]))
     return presented
 
 
@@ -165,8 +163,7 @@ _READING_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="ldts_reading",
     label="inventory reading",
-    message="inventory reading {code} was recorded by {actor};"
-    " a second person must verify it",
+    message="inventory reading {code} was recorded by {actor};" " a second person must verify it",
     on_column="verified_on",
     table="ldts_readings",
     transitions=READING_TRANSITIONS,

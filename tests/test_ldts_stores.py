@@ -98,21 +98,45 @@ def test_store_envelope_and_duration_gate(seeded: Runner) -> None:
     assert store["temp_span_tenths"] == 2750
     # Under 24h at discharge power is a buffer tank, not LDTS.
     short = STORE.format(
-        code="TS-02", site="SITE-01", medium="sand", capacity="50000",
-        charge="5000", discharge="4000", mint="100.0", maxt="600.0",
-        loss="0.20", reserve="10", commissioned="",
+        code="TS-02",
+        site="SITE-01",
+        medium="sand",
+        capacity="50000",
+        charge="5000",
+        discharge="4000",
+        mint="100.0",
+        maxt="600.0",
+        loss="0.20",
+        reserve="10",
+        commissioned="",
     )
     assert err(seeded, short) == "ldts_duration_too_short"
     inverted = STORE.format(
-        code="TS-02", site="SITE-01", medium="sand", capacity="480000",
-        charge="5000", discharge="4000", mint="600.0", maxt="100.0",
-        loss="0.20", reserve="10", commissioned="",
+        code="TS-02",
+        site="SITE-01",
+        medium="sand",
+        capacity="480000",
+        charge="5000",
+        discharge="4000",
+        mint="600.0",
+        maxt="100.0",
+        loss="0.20",
+        reserve="10",
+        commissioned="",
     )
     assert err(seeded, inverted) == "ldts_temp_envelope_invalid"
     lossy = STORE.format(
-        code="TS-02", site="SITE-01", medium="sand", capacity="480000",
-        charge="5000", discharge="4000", mint="100.0", maxt="600.0",
-        loss="20", reserve="10", commissioned="",
+        code="TS-02",
+        site="SITE-01",
+        medium="sand",
+        capacity="480000",
+        charge="5000",
+        discharge="4000",
+        mint="100.0",
+        maxt="600.0",
+        loss="20",
+        reserve="10",
+        commissioned="",
     )
     assert err(seeded, lossy) == "ldts_standing_loss_out_of_range"
     listed = ok(seeded, "ldtsstore list --site SITE-01 --medium molten_salt")["ldts_stores"]
@@ -139,32 +163,58 @@ def test_dispatch_physics_validation(seeded: Runner) -> None:
     assert dispatch["utilization_bp"] == 5000
     assert dispatch["capacity_share_bp"] == 10_000
     too_much = DISPATCH.format(
-        code="DISP-02", store="TS-01", direction="charge", sink="waste_heat",
-        starts="2026-08-01", ends="2026-08-02", power="4000",
-        energy="200000", startt="300.0", endt="500.0",
+        code="DISP-02",
+        store="TS-01",
+        direction="charge",
+        sink="waste_heat",
+        starts="2026-08-01",
+        ends="2026-08-02",
+        power="4000",
+        energy="200000",
+        startt="300.0",
+        endt="500.0",
     )
     assert err(seeded, too_much) == "ldts_dispatch_energy_exceeds_power"
     over_power = DISPATCH.format(
-        code="DISP-02", store="TS-01", direction="discharge",
-        sink="district_heat", starts="2026-08-01", ends="2026-08-11",
-        power="5000", energy="100000", startt="500.0", endt="300.0",
+        code="DISP-02",
+        store="TS-01",
+        direction="discharge",
+        sink="district_heat",
+        starts="2026-08-01",
+        ends="2026-08-11",
+        power="5000",
+        energy="100000",
+        startt="500.0",
+        endt="300.0",
     )
     assert err(seeded, over_power) == "ldts_dispatch_power_above_limit"
     cooling_charge = DISPATCH.format(
-        code="DISP-02", store="TS-01", direction="charge", sink="waste_heat",
-        starts="2026-08-01", ends="2026-08-11", power="4000",
-        energy="100000", startt="500.0", endt="300.0",
+        code="DISP-02",
+        store="TS-01",
+        direction="charge",
+        sink="waste_heat",
+        starts="2026-08-01",
+        ends="2026-08-11",
+        power="4000",
+        energy="100000",
+        startt="500.0",
+        endt="300.0",
     )
     assert err(seeded, cooling_charge) == "ldts_dispatch_temp_direction_invalid"
     outside = DISPATCH.format(
-        code="DISP-02", store="TS-01", direction="charge", sink="waste_heat",
-        starts="2026-08-01", ends="2026-08-11", power="4000",
-        energy="100000", startt="300.0", endt="900.0",
+        code="DISP-02",
+        store="TS-01",
+        direction="charge",
+        sink="waste_heat",
+        starts="2026-08-01",
+        ends="2026-08-11",
+        power="4000",
+        energy="100000",
+        startt="300.0",
+        endt="900.0",
     )
     assert err(seeded, outside) == "ldts_temp_out_of_envelope"
-    listed = ok(seeded, "ldtsdispatch list --store TS-01 --direction charge")[
-        "ldts_dispatches"
-    ]
+    listed = ok(seeded, "ldtsdispatch list --store TS-01 --direction charge")["ldts_dispatches"]
     assert [row["code"] for row in listed] == ["DISP-01"]
 
 
@@ -193,9 +243,15 @@ def test_dispatch_confirmation_rules(seeded: Runner) -> None:
     assert confirmed["confirmed_by"] == "ops.two"
     # Opposite direction over the same window clashes.
     add_dispatch(
-        seeded, code="DISP-02", direction="discharge", sink="district_heat",
-        starts="2026-07-05", ends="2026-07-15", energy="100000",
-        startt="500.0", endt="300.0",
+        seeded,
+        code="DISP-02",
+        direction="discharge",
+        sink="district_heat",
+        starts="2026-07-05",
+        ends="2026-07-15",
+        energy="100000",
+        startt="500.0",
+        endt="300.0",
     )
     assert (
         err(seeded, "ldtsdispatch status DISP-02 confirmed --on 2026-07-05", actor="ops.two")
@@ -203,8 +259,12 @@ def test_dispatch_confirmation_rules(seeded: Runner) -> None:
     )
     # Same direction over the power limit is refused too.
     add_dispatch(
-        seeded, code="DISP-03", starts="2026-07-05", ends="2026-07-15",
-        power="2000", energy="100000",
+        seeded,
+        code="DISP-03",
+        starts="2026-07-05",
+        ends="2026-07-15",
+        power="2000",
+        energy="100000",
     )
     assert (
         err(seeded, "ldtsdispatch status DISP-03 confirmed --on 2026-07-05", actor="ops.two")

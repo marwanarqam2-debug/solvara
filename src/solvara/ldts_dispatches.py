@@ -88,12 +88,8 @@ def present_dispatch(store: Store, row: Row) -> Payload:
     presented = entity.present(row, _SPEC)
     days = window_days(row)
     presented["window_days"] = days
-    presented["utilization_bp"] = ratio_bp(
-        int(row["energy_wh"]), int(row["power_w"]) * 24 * days
-    )
-    presented["capacity_share_bp"] = ratio_bp(
-        int(row["energy_wh"]), int(row["capacity_wh"])
-    )
+    presented["utilization_bp"] = ratio_bp(int(row["energy_wh"]), int(row["power_w"]) * 24 * days)
+    presented["capacity_share_bp"] = ratio_bp(int(row["energy_wh"]), int(row["capacity_wh"]))
     return presented
 
 

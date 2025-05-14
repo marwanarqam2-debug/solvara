@@ -77,9 +77,7 @@ def present_campaign(store: Store, row: Row) -> Payload:
     starts = date.fromisoformat(str(row["starts_on"]))
     ends = date.fromisoformat(str(row["ends_on"]))
     presented["window_days"] = (ends - starts).days
-    presented["target_share_bp"] = ratio_bp(
-        int(row["target_stored_wh"]), int(row["capacity_wh"])
-    )
+    presented["target_share_bp"] = ratio_bp(int(row["target_stored_wh"]), int(row["capacity_wh"]))
     return presented
 
 
@@ -125,8 +123,7 @@ def add_campaign(
     require_positive(max_dispatch_power_w, "max_dispatch_power")
     if kind in _CHARGE_KINDS and reserve_floor_wh >= target_stored_wh:
         raise errors.ValidationError(
-            "a charge or hold campaign reserve floor must sit below"
-            " its stored-heat target",
+            "a charge or hold campaign reserve floor must sit below" " its stored-heat target",
             code="ldts_campaign_reserve_above_target",
         )
     note = validate.optional_text(note, "note")
@@ -173,22 +170,19 @@ def _check_completion(store: Store, row: Row) -> None:
     latest = readings.latest_verified(store, int(row["store_id"]))
     if latest is None or str(latest["recorded_on"]) < str(row["starts_on"]):
         raise errors.ConflictError(
-            "campaign completion needs a verified inventory reading"
-            " inside the campaign window",
+            "campaign completion needs a verified inventory reading" " inside the campaign window",
             code="ldts_campaign_no_verified_reading",
         )
     stored = int(latest["stored_wh"])
     target = int(row["target_stored_wh"])
     if row["kind"] in _CHARGE_KINDS and stored < target:
         raise errors.ConflictError(
-            f"verified stored heat {stored}Wh is below the campaign"
-            f" target {target}Wh",
+            f"verified stored heat {stored}Wh is below the campaign" f" target {target}Wh",
             code="ldts_campaign_target_not_met",
         )
     if row["kind"] not in _CHARGE_KINDS and stored > target:
         raise errors.ConflictError(
-            f"verified stored heat {stored}Wh is still above the"
-            f" drawdown target {target}Wh",
+            f"verified stored heat {stored}Wh is still above the" f" drawdown target {target}Wh",
             code="ldts_campaign_target_not_met",
         )
 
