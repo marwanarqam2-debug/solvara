@@ -69,8 +69,7 @@ LATEST_71_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                        OR confirmed_on >= enrolled_on)
             )
             """,
-            "CREATE INDEX v2gagg_members_idx"
-            " ON v2gagg_members(pool_id, status)",
+            "CREATE INDEX v2gagg_members_idx" " ON v2gagg_members(pool_id, status)",
             """
             CREATE TABLE v2gagg_settlements (
                 id INTEGER PRIMARY KEY,
@@ -135,8 +134,7 @@ LATEST_71_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                        OR confirmed_by IS NULL)
             )
             """,
-            "CREATE INDEX v2gagg_allocations_idx"
-            " ON v2gagg_allocations(settlement_id, status)",
+            "CREATE INDEX v2gagg_allocations_idx" " ON v2gagg_allocations(settlement_id, status)",
         ),
     ),
 )
