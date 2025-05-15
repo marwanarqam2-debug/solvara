@@ -5000,3 +5000,64 @@ named as `error_report` in the error payload). See
   `gfsettle show CODE`.
 - `gfsettle status CODE draft|confirmed|settled|void [--on DATE]` —
   confirmation is second-person and follows the period end.
+
+## Vehicle-to-grid aggregator settlement
+
+The money layer above per-vehicle `v2g` dispatch: an aggregator
+pools many vehicles, trades them as one market participant, and
+splits each settlement period back down to the members.
+
+- `v2gaggpool add CODE --site SITE --name NAME --market
+  balancing|capacity|frequency_response|wholesale_arbitrage|local_flexibility
+  --operator-name NAME --fee-percent PCT
+  --degradation-usd-per-kwh USD --min-members N [--opened-on DATE]`
+  — aggregator pool; the fee comes off settlement gross and the
+  degradation rate is charged back per exported kWh. Starts draft.
+- `v2gaggpool list [--site SITE] [--status STATUS] [--market MARKET]`,
+  `v2gaggpool show CODE` — show derives active members, active
+  export limit and the shortfall against the minimum membership.
+- `v2gaggpool status CODE draft|active|suspended|closed` —
+  activation needs an opened date and at least the minimum active
+  members; closing is refused under draft or confirmed settlements.
+- `v2gaggpool report [--site SITE] [--as-of DATE]` — membership,
+  exported energy, net distributable versus allocated cents and
+  unpaid/held allocations per pool; exits `1` when an active pool
+  is below its minimum membership or any allocation is held.
+- `v2gaggmember add CODE --pool POOL --vehicle VEHICLE
+  --enrolled-on DATE --export-limit-kw KW --soc-floor-percent PCT
+  --availability-target-percent PCT` — enrol a V2G-capable active
+  vehicle; the export limit may not exceed its discharge rating,
+  the SoC floor is the range kept for the driver, and a vehicle
+  may belong to only one pool at a time. Show derives tradable
+  watt-hours above the floor.
+- `v2gaggmember list [--pool POOL] [--vehicle VEHICLE]
+  [--status STATUS]`, `v2gaggmember show CODE`.
+- `v2gaggmember status CODE enrolled|active|suspended|withdrawn
+  [--on DATE]` — activation is second-person and cannot predate
+  enrolment; withdrawal is refused under unpaid allocations.
+- `v2gaggsettle add CODE --pool POOL --starts-on DATE --ends-on DATE
+  --exported-kwh KWH --imported-kwh KWH --energy-revenue-usd USD
+  --availability-usd USD --imbalance-penalty-usd USD` — one
+  settlement period for an active pool; periods may not overlap
+  and the penalty may not exceed revenue after the fee. Show
+  derives gross, fee, net distributable, allocated and
+  unallocated cents and allocation coverage.
+- `v2gaggsettle list [--pool POOL] [--status STATUS]`,
+  `v2gaggsettle show CODE`.
+- `v2gaggsettle status CODE draft|confirmed|paid|void [--on DATE]`
+  — confirmation is second-person and cannot predate the period
+  end; paid requires allocations covering the net exactly with
+  every allocation paid; void is refused once allocations exist.
+- `v2gaggalloc add CODE --settlement SETTLEMENT --member MEMBER
+  --exported-kwh KWH --availability-minutes N --gross-share-usd USD
+  [--degradation-usd USD]` — one member's share of a confirmed
+  settlement; degradation defaults to the pool rate times exported
+  energy. Cumulative allocated energy and net cents may not
+  exceed the settlement, and availability may not exceed the
+  minutes in the period.
+- `v2gaggalloc list [--settlement SETTLEMENT] [--member MEMBER]
+  [--status STATUS]`, `v2gaggalloc show CODE` — show derives net
+  cents, availability against the period and the member target.
+- `v2gaggalloc status CODE pending|approved|paid|held|void
+  [--on DATE]` — approval is second-person; held parks a disputed
+  share without voiding it.
