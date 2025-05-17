@@ -5,6 +5,29 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.85.0] - 2023-12-25
+
+### Added
+
+- Vehicle-to-grid aggregator settlement depth (schema v71, appended
+  in `migrations_latest_71.py`): aggregator pools per site with a
+  market, operator, fee and battery-degradation rate, activating
+  only with an opened date and the minimum active membership and
+  closing refused under unsettled periods; member vehicles enrolled
+  with export limits inside their discharge rating, state-of-charge
+  floors and availability targets, one pool per vehicle, activated
+  second-person; settlement periods that may not overlap, deriving
+  gross, fee and net distributable cents after imbalance penalties,
+  confirmed second-person after the period end and paid only once
+  allocations cover the net exactly; member allocations with
+  degradation defaulting to the pool rate and cumulative caps on
+  allocated energy, net cents and availability minutes, approved
+  second-person with a held state for disputes; and a pool report
+  exiting 1 on below-minimum active pools or held allocations.
+  Distinct from per-vehicle V2G dispatch, which commits energy for
+  one vehicle and never pools revenue. Schema-version test asserts
+  now pin v71.
+
 ## [0.82.0] - 2023-12-25
 
 ### Added
