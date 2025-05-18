@@ -417,6 +417,10 @@ TABLE_ORDER = (
     "ldts_dispatches",
     "ldts_readings",
     "ldts_campaigns",
+    "avnx_systems",
+    "avnx_pumping_runs",
+    "avnx_balances",
+    "avnx_allocations",
     "users",
     "audit_log",
 )
