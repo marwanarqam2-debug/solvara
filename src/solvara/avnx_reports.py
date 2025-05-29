@@ -75,7 +75,7 @@ def nexus_report(
         " (SELECT energy_budget_wh FROM avnx_allocations"
         "   WHERE system_id = avnx_systems.id AND status = 'active'"
         "   AND starts_on <= ? AND ends_on > ?"
-        "   ORDER BY starts_on, id LIMIT 1) AS alloc_energy_wh,"
+        "   ORDER BY starts_on, id LIMIT 1) AS alloc_energy_wh"
         " FROM avnx_systems"
         " JOIN sites ON sites.id = avnx_systems.site_id"
         " WHERE (? IS NULL OR sites.code = ?)"

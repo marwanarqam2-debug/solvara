@@ -77,9 +77,9 @@ def present_balance(store: Store, row: Row) -> Payload:
     presented["grid_wh"] = energy - solar
     presented["budget_share_bp"] = ratio_bp(irrigation, int(row["daily_budget_litres"]))
     presented["over_budget"] = irrigation > int(row["daily_budget_litres"])
-    # 1 litre over 1 ha is 0.0001 mm; milli-mm = litres * 10 / area_milli_ha.
+    # 1 mm over 1 ha is 10000 litres; milli-mm = litres * 100 / area_milli_ha.
     presented["irrigation_depth_milli_mm"] = half_up_div(
-        irrigation * 10, int(row["irrigated_area_milli_ha"])
+        irrigation * 100, int(row["irrigated_area_milli_ha"])
     )
     presented["meets_solar_target"] = (
         energy == 0 or (ratio_bp(solar, energy) or 0) >= int(row["target_solar_share_bp"])
