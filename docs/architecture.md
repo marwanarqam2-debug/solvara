@@ -923,3 +923,27 @@ inventory meeting target. The inventory report batches held heat,
 headroom, confirmed dispatch power and active campaigns in one scan
 and exits 1 on missing, stale, below-reserve or over-committed
 active stores.
+
+Agrivoltaic water-energy nexus operations (`avnx_systems.py`,
+`avnx_runs.py`, `avnx_balances.py`, `avnx_allocations.py`,
+`avnx_reports.py`, schema v72) pair a dual-use site's irrigation
+water with the energy that moves it -- distinct from the
+dual-use plot ledger (schema v38), which tracks crops, light,
+soil moisture and revenue but never pumping energy. A system
+declares its water source, irrigation method, daily water
+budget, storage, pump power, solar-share target and a
+specific-energy ceiling in watt-hours per cubic metre. Pumping
+runs derive specific energy and solar share from stated litres
+and watt-hours, refuse energy past pump power over the
+duration, and confirm second-person only while the day's
+committed pumping fits the daily budget. Daily balances
+snapshot storage, inflow, irrigation, rainfall and evaporation
+against energy spent, verify second-person, and are the only
+days reporting counts. Seasonal allocations cap water and
+energy together with a minimum solar share, activate
+second-person without overlap, and complete only once no
+balance inside the window is unverified. The portfolio report
+batches latest verified balance, trailing thirty-day totals,
+confirmed pumping and the active allocation in one scan and
+exits 1 on stale, over-budget, solar-missed, low-storage or
+allocation-exceeded active systems.
