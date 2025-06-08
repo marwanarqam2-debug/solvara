@@ -134,6 +134,15 @@ trail in the same transaction as the change.
   penalised, negative nets kept by the aggregator — with portfolio
   reporting that exits `1` on idle, overdue or underperforming
   aggregators.
+- Vehicle-to-grid aggregator settlement: pools bid many vehicles as
+  one market participant under an aggregator fee and a per-kWh
+  battery-degradation rate, members enrol with export limits and
+  state-of-charge floors that keep driver range, settlement periods
+  split energy revenue and availability payments net of fee and
+  imbalance penalty, and member allocations are capped cumulatively
+  at the exported energy and net distributable cents — approval is
+  second-person, held shares flag in the pool report, and a period
+  only closes paid once allocations cover the net exactly.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

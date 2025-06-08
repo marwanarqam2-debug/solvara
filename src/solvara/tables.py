@@ -417,6 +417,10 @@ TABLE_ORDER = (
     "ldts_dispatches",
     "ldts_readings",
     "ldts_campaigns",
+    "v2gagg_pools",
+    "v2gagg_members",
+    "v2gagg_settlements",
+    "v2gagg_allocations",
     "users",
     "audit_log",
 )
