@@ -19,6 +19,7 @@ from solvara import (
     cli_ancillary,
     cli_asset_life,
     cli_assets,
+    cli_avnx,
     cli_battery,
     cli_bessfire,
     cli_blackstart,
@@ -203,6 +204,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_dra.register,
     cli_ldts.register,
     cli_v2gagg.register,
+    cli_avnx.register,
 )
 
 

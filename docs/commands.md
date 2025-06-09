@@ -704,6 +704,65 @@ restoration to a declared target use, and survey proof.
   active campaign; completion needs verified inventory inside the
   window meeting the charge or drawdown target.
 
+
+## Agrivoltaic water-energy nexus
+
+- `avnxsystem add CODE --site SITE --name NAME
+  --water-source borehole|canal|river|recycled|rainwater_harvest|municipal
+  --irrigation-method drip|sprinkler|pivot|flood|subsurface
+  --irrigated-area-ha HA --pump-power-kw KW
+  --storage-capacity-litres L --daily-budget-litres L
+  --target-solar-share-percent PCT --max-energy-wh-per-m3 WH
+  [--commissioned-on DATE]` — the promise register: daily water
+  budget, solar-share target and specific-energy ceiling that
+  later records are judged against; starts as a draft.
+- `avnxsystem list [--site SITE] [--status STATUS]
+  [--water-source SOURCE]`, `avnxsystem show CODE` — storage
+  autonomy in days and budget per hectare derived.
+- `avnxsystem status CODE draft|active|suspended|retired` —
+  activation needs a commissioned date; retiring is refused
+  while a pumping run is confirmed or an allocation is active.
+- `avnxsystem report [--site SITE] [--as-of DATE]` — per-system
+  latest verified balance, trailing thirty-day water/energy and
+  solar share, confirmed pumping and active allocation; exits
+  `1` on stale, over-budget, solar-missed, low-storage or
+  allocation-exceeded active systems.
+- `avnxrun add CODE --system SYSTEM --run-on DATE
+  --energy-source solar_direct|battery|grid|diesel_backup|mixed
+  --duration-minutes N --water-litres L --energy-kwh KWH
+  --solar-kwh KWH` — energy inside pump power over the duration,
+  solar share matching the source, specific energy (Wh/m3,
+  derived) inside the system ceiling; starts planned.
+- `avnxrun list [--system SYSTEM] [--status STATUS]
+  [--energy-source SOURCE]`, `avnxrun show CODE`.
+- `avnxrun status CODE planned|confirmed|completed|cancelled
+  [--on DATE]` — confirmation is second-person and keeps the
+  day's confirmed plus completed pumping inside the daily
+  water budget.
+- `avnxbalance add CODE --system SYSTEM --recorded-on DATE
+  --storage-litres L --inflow-litres L --irrigation-litres L
+  --rainfall-litres L --evaporation-litres L --energy-kwh KWH
+  --solar-kwh KWH` — one live balance per system per day;
+  starts recorded.
+- `avnxbalance list [--system SYSTEM] [--status STATUS]`,
+  `avnxbalance show CODE` — net flow, storage fill, solar share
+  and irrigation depth derived.
+- `avnxbalance status CODE recorded|verified|void [--on DATE]`
+  — verification is second-person; verified balances are
+  terminal and are the only ones reporting counts.
+- `avnxalloc add CODE --system SYSTEM
+  --kind dry_season|wet_season|shoulder|drought_response
+  --starts-on DATE --ends-on DATE --water-budget-litres L
+  --energy-budget-kwh KWH --min-solar-share-percent PCT` —
+  joint water/energy budget coherent with the daily budget and
+  specific-energy ceiling; starts as a draft.
+- `avnxalloc list [--system SYSTEM] [--status STATUS]
+  [--kind KIND]`, `avnxalloc show CODE`.
+- `avnxalloc status CODE draft|active|completed|cancelled
+  [--on DATE]` — activation is second-person with no
+  overlapping active allocation; completion is refused while a
+  balance inside the window is unverified.
+
 ## Crew, certifications, shifts, spare parts
 
 - `crew add CODE --name NAME --role operator|electrician|technician|supervisor [--home-site SITE]`

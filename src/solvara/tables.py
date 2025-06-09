@@ -421,6 +421,10 @@ TABLE_ORDER = (
     "v2gagg_members",
     "v2gagg_settlements",
     "v2gagg_allocations",
+    "avnx_systems",
+    "avnx_pumping_runs",
+    "avnx_balances",
+    "avnx_allocations",
     "users",
     "audit_log",
 )

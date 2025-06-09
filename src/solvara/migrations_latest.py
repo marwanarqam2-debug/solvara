@@ -20,6 +20,7 @@ from solvara.migrations_latest_65_67 import LATEST_65_67_MIGRATIONS
 from solvara.migrations_latest_69 import LATEST_69_MIGRATIONS
 from solvara.migrations_latest_70 import LATEST_70_MIGRATIONS
 from solvara.migrations_latest_71 import LATEST_71_MIGRATIONS
+from solvara.migrations_latest_72 import LATEST_72_MIGRATIONS
 
 LATEST_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
     LATEST_51_52_MIGRATIONS
@@ -31,4 +32,5 @@ LATEST_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
     + LATEST_69_MIGRATIONS
     + LATEST_70_MIGRATIONS
     + LATEST_71_MIGRATIONS
+    + LATEST_72_MIGRATIONS
 )

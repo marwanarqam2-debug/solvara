@@ -143,6 +143,14 @@ trail in the same transaction as the change.
   at the exported energy and net distributable cents — approval is
   second-person, held shares flag in the pool report, and a period
   only closes paid once allocations cover the net exactly.
+- Agrivoltaic water-energy nexus operations: systems promise a
+  daily water budget, solar-share target and specific-energy
+  ceiling (Wh per m3 pumped); pumping runs derive specific
+  energy and confirm second-person inside the daily budget,
+  daily balances verify second-person, and seasonal allocations
+  cap water and energy together — with portfolio reporting that
+  exits `1` on stale, over-budget, solar-missed, low-storage or
+  allocation-exceeded systems.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /
