@@ -929,7 +929,31 @@ $ solvara --db fleet.db lease expiry-report --as-of 2026-03-15 --within-days 180
   versus approved, variance cents/basis points, contractor share and
   per-kind totals for one work order.
 - `cost report --from DATE --to DATE [--site SITE]` — entries incurred
-  in the window by status, kind and contractor.
+  in the window (both end days included) by status, kind and
+  contractor. Only actual/approved money reaches the per-kind and
+  per-contractor splits; estimated and void entries appear in their
+  own totals (`estimated_cents`, `void_cents`) and nowhere else.
+  Contractor shares order by spend, then code; entries with no
+  contractor are `internal_cents`. A reversed window is refused
+  with `bad_period` (exit `2`), an unknown site with
+  `site_not_found` (exit `1`).
+
+Worked example, with `WO-01` on `PV-01` at `SITE-01` and `CON-01`
+registered: an estimate of ten crew-days at $50 and an actual of
+eight.
+
+```console
+$ solvara --db fleet.db --actor ops.lead cost add CST-01 --work-order WO-01 --kind labour --description CrewDay --quantity 10 --unit-rate-usd 50 --incurred-on 2026-02-01 --contractor CON-01
+$ solvara --db fleet.db --actor ops.lead cost add CST-02 --work-order WO-01 --kind labour --description CrewDay --quantity 8 --unit-rate-usd 50 --incurred-on 2026-02-10 --contractor CON-01 --status actual
+$ solvara --db fleet.db cost report --from 2026-02-01 --to 2026-02-28 --site SITE-01
+$ solvara --db fleet.db contractor performance CON-01 --as-of 2026-07-01
+```
+
+The report reads `estimated_cents: 50000`, `actual_cents: 40000`
+(all of it `labour`, all of it `CON-01` at `share_bp: 10000`), and
+performance reports the same pair as `cost_variance_cents: -10000`
+(`cost_variance_bp: -2000`): the job came in under estimate.
+Insurance expiring on the `--as-of` day itself is not yet expired.
 - `budget add CODE --year YYYY --amount-usd USD [--site SITE]` — a
   draft annual O&M budget; no site means fleet-wide. One budget per
   site (or fleet) per year.
@@ -1039,10 +1063,37 @@ $ solvara --db fleet.db budget overspend --year 2026 --as-of 2026-01-31
 - `guarantee void CODE` — void a draft or active guarantee; settled
   guarantees cannot be voided.
 - `guarantee report --as-of DATE [--site SITE] [--contractor CON]` — every active
-  guarantee measured over the elapsed slice of its period with the
-  same method, shortfall so far, LD exposure at today's figures, and
-  settled LD totals; exits `1` while any active guarantee is below
-  its guaranteed availability to date.
+  guarantee measured over the elapsed slice of its period
+  (`[period_start, min(as_of, period_end))`) with the same method,
+  shortfall so far, LD exposure at today's figures (rate and cap
+  applied), and settled LD totals; exits `1` while any active
+  guarantee is below its guaranteed availability to date. Before
+  the period starts `elapsed_days` is 0, the measured figures are
+  null and nothing is at risk; draft, void and settled guarantees
+  are counted (`draft_count` and friends) but never listed. An
+  active guarantee whose site has no installed capacity reports
+  `capacity_missing: true` instead of failing the whole report.
+
+Worked example, continuing the fleet above (`PV-01` operating at
+`SITE-01`, `CON-01` the O&M contractor). The creator, measurer and
+settler are three different people:
+
+```console
+$ solvara --db fleet.db --actor creator guarantee add GUA-01 --site SITE-01 --contractor CON-01 --period-start 2026-02-01 --period-end 2026-02-11 --guaranteed-percent 95 --ld-rate-usd-per-bp 2 --ld-cap-usd 100
+$ solvara --db fleet.db --actor creator guarantee activate GUA-01
+$ solvara --db fleet.db --actor ops.lead outage add OUT-01 --asset PV-01 --starts-at 2026-02-02T00:00:00Z --ends-at 2026-02-03T00:00:00Z
+$ solvara --db fleet.db guarantee report --as-of 2026-02-06
+$ solvara --db fleet.db --actor measurer guarantee measure GUA-01 --as-of 2026-02-11
+$ solvara --db fleet.db --actor settler guarantee settle GUA-01 --on 2026-02-11
+```
+
+The mid-period report exits `1` with `at_risk: true` — exposure is
+what would be owed if the period ended today, not a forecast.
+Measuring before 2026-02-11 is refused with `period_not_ended`;
+settling as `creator` or `measurer` is refused with
+`segregation_of_duties`; settling before measuring with
+`not_measured`. Re-measuring while active is allowed and audited,
+because outage records get corrected.
 ## Suppliers and procurement
 
 - `supplier add CODE --name NAME --kind oem|distributor|manufacturer --lead-time-days N [--rating-percent PCT] [--contact-email EMAIL] [--note TEXT]`
