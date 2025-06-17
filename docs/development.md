@@ -97,12 +97,19 @@ that every target named in CI and the docs exists.
   for seeded registers. Tests assert exact values, error codes and
   exit codes, not code shape. Thin report/lifecycle modules get a
   dedicated file named after the module (for example
-  `tests/test_lease_reports.py` for `lease_reports.py`): seed
-  through the CLI so the register rules are exercised, then call
-  the module directly with a `Store` on the same database and pin
-  the boundary arithmetic -- due today versus overdue, the
-  horizon day itself, zero horizons, empty registers -- that a
-  CLI walk-through would only sample once.
+  `tests/test_lease_reports.py` for `lease_reports.py`, and the
+  `cppa_reports`, `interconnect_reports`, `guarantee_reports`,
+  `guarantee_measurement`, `cost_reports` and `document_ops`
+  files alongside it): seed through the CLI so the register rules
+  are exercised, then call the module directly with a `Store` on
+  the same database and pin the boundary arithmetic -- due today
+  versus overdue, the horizon day itself, zero horizons, empty
+  registers, an elapsed slice versus the full period -- and the
+  typed error codes (`bad_period`, `stale_revision`,
+  `segregation_of_duties`, `not_measured`) that a CLI
+  walk-through would only sample once. An empty-register case
+  needs `ok(run, "init")` first: a bare `Store` on a fresh path
+  has no tables until something migrates it.
 - `docs/` -- the getting-started tour (executed by the test
   suite), command reference, architecture, runbook, observability
   and decision records under `docs/adr/`.
@@ -127,11 +134,13 @@ that every target named in CI and the docs exists.
 
    ```console
    $ make test TEST=tests/test_document_reports.py
-   $ make test TEST=tests/test_purchase_lifecycle.py
    $ make test TEST=tests/test_lease_reports.py
-   $ make test TEST=tests/test_training_reports.py
-   $ make test TEST=tests/test_planning_occurrences.py
-   $ make test TEST=tests/test_budget_reports.py
+   $ make test TEST=tests/test_cppa_reports.py
+   $ make test TEST=tests/test_interconnect_reports.py
+   $ make test TEST=tests/test_guarantee_reports.py
+   $ make test TEST=tests/test_guarantee_measurement.py
+   $ make test TEST=tests/test_cost_reports.py
+   $ make test TEST=tests/test_document_ops.py
    $ make test TEST=tests/test_docs_examples.py
    ```
 
