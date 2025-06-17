@@ -41,6 +41,26 @@ so a wrapper can alert on the exit code and attach the output:
   while still active.
 - `solvara --db fleet.db audit --limit 20` — most recent mutations,
   and who made them. Unexpected actors are a finding, not noise.
+- `solvara --db fleet.db guarantee report --as-of YYYY-MM-DD` —
+  active availability guarantees measured over the elapsed slice
+  of their period; exits `1` while any is below its guaranteed
+  availability to date. `ld_exposure_cents` is what would be owed
+  if the period ended today, capped as agreed — an early warning
+  in settlement units, not a forecast. A `capacity_missing` entry
+  means the site has no installed base to measure against; fix
+  the asset register, not the guarantee.
+- `solvara --db fleet.db cppabuyer report --as-of YYYY-MM-DD` and
+  `cppacontract report` — an active buyer with no contract is
+  uncovered (null CFE), a covered buyer under target is
+  below-target, and an active contract with no verified hours is
+  silent. Chase them in that order: sign, verify hours, then
+  close the CFE gap.
+- `solvara --db fleet.db ixrequest report --as-of YYYY-MM-DD` —
+  queue positions per cluster with overdue deposits/milestones,
+  stale studies and withdrawn requests still holding paid
+  deposits. Items due today are not overdue yet; a withdrawn
+  request holding deposits clears only when the deposit is
+  refunded or forfeited, second-person.
 
 ## Monthly checks
 
@@ -85,6 +105,19 @@ the tool is refused rather than downgraded.
   The payload's `error_report` path (default `<db>.errors/`) holds
   the structured report to attach to the ticket; an unexpected
   crash answers `internal_error` and its report carries the frames.
+  Exit `2` is unusable input (`bad_date`, `bad_period`,
+  `note_required`): fix the arguments, nothing was written. Exit
+  `1` is a refusal against current state (`not_measured`,
+  `period_not_ended`, `stale_revision`, `document_in_use`,
+  `segregation_of_duties`, `*_not_found`): the register is
+  unchanged, so read the named entity before retrying — most of
+  these clear by doing the missing step (measure before settling,
+  approve the newer revision, let a second person decide), never
+  by repeating the same command.
+- A report exiting `1` is not an error: it is the negative
+  answer, with the full payload on stdout. Wrappers should alert
+  on it and attach the payload; only a payload with an `error`
+  key is a failed command.
 - Partial answers (estimated readings, unknown battery state of
   charge, partial settlements or billing coverage) exit `1` and say
   so; they are never silently rounded into clean success.
