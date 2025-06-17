@@ -4775,9 +4775,34 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   feasibility study, agreement an executed agreement, connected no
   open milestones or upgrades; withdrawn only via `ixwithdrawal`.
 - `ixrequest report [--site SITE] [--cluster NAME] [--as-of DATE]`
-  — queued requests with positions, overdue deposits/milestones,
-  stale studies and withdrawn requests still holding deposits;
-  exits `1` on any concern.
+  — queued requests (submitted, in study, agreement) with derived
+  positions, overdue deposits/milestones, stale studies and
+  withdrawn requests still holding paid deposits; exits `1` on any
+  concern. Queue position and `export_ahead_w` are per cluster:
+  both restart when the cluster changes, and export ahead counts
+  only the export queued in front within that cluster. An item due
+  on the `--as-of` day is not yet overdue. `--site` resolves and an
+  unknown site is `site_not_found` (exit `1`); `--cluster` is a
+  free-form label, so an unmatched cluster is an empty queue, not
+  an error. Both filters also scope the withdrawn-deposits-held
+  concern (`withdrawn_holding_deposits`, `withdrawn_held_cents`).
+
+Worked example:
+
+```console
+$ solvara --db fleet.db --actor ops.lead site add SOL-01 --name Field --kind solar --grid-limit-kw 10000
+$ solvara --db fleet.db --actor ops.lead ixrequest add IX-01 --site SOL-01 --applicant Acme --technology solar --capacity-kw 5000 --export-kw 4500 --voltage-kv 33 --poi NorthGate --cluster C1 --submitted-on 2026-01-05 --target-cod-on 2027-06-01
+$ solvara --db fleet.db --actor ops.lead ixdeposit add DEP-01 --request IX-01 --kind application --amount-usd 10000 --due-on 2026-01-20
+$ solvara --db fleet.db --actor ops.lead ixdeposit status DEP-01 paid --on 2026-01-15
+$ solvara --db fleet.db --actor ops.lead ixrequest status IX-01 submitted
+$ solvara --db fleet.db ixrequest report --cluster C1 --as-of 2026-02-01
+```
+
+The report answers clean (exit `0`): `IX-01` is position 1 in `C1`
+with `export_ahead_w: 0` and `queued_export_w: 4500000`. Add a
+second submitted request in `C1` and it takes position 2 with
+4500000 W ahead of it; the same request in a new cluster `C2`
+starts again at position 1.
 - `ixstudy add CODE --request CODE
   --kind feasibility|system_impact|facilities --started-on DATE
   --due-on DATE --cost-usd USD [--estimated-upgrade-usd USD]
@@ -4886,7 +4911,12 @@ named as `error_report` in the error payload). See
 - `cppabuyer status CODE draft|active|suspended|retired` — retirement
   is refused under live contracts.
 - `cppabuyer report [--as-of DATE]` — portfolio CFE against targets;
-  exits `1` when an active buyer is below target or uncovered.
+  exits `1` when an active buyer is below target or uncovered. The
+  two flags are distinct: an active buyer with no active contract
+  is `uncovered` with a null `cfe_bp` (there is nothing to score),
+  while a covered buyer whose verified hours land under target is
+  `below_target` with `cfe_gap_bp` saying by how much. Draft buyers
+  flag neither.
 - `cppacontract add CODE --buyer BUYER --seller NAME
   --kind physical|virtual --technology TECH --region REGION
   --signed-on DATE --starts-on DATE --ends-on DATE --capacity-kw KW
@@ -4900,8 +4930,28 @@ named as `error_report` in the error payload). See
   — activation needs an active buyer and, when promised, verified
   additionality evidence.
 - `cppacontract report [--buyer BUYER] [--as-of DATE]` — CFE, REC and
-  settlement position; exits `1` on draft settlements or silent
-  active contracts.
+  settlement position; exits `1` on draft settlements awaiting
+  confirmation (`draft_pending`) or silent active contracts
+  (`silent`: active with no verified hours yet). A draft contract
+  is never silent. `--buyer` resolves: an unknown buyer is
+  `corporate_buyer_not_found` (exit `1`), while a known buyer with
+  no contracts is an empty, clean report.
+
+Worked example — a buyer activated before any contract is signed:
+
+```console
+$ solvara --db fleet.db --actor ops.lead cppabuyer add BUY-01 --name Acme --sector technology --region ERCOT --annual-load-kwh 100000 --target-cfe-percent 90 --target-year 2030
+$ solvara --db fleet.db --actor ops.lead cppabuyer status BUY-01 active
+$ solvara --db fleet.db cppabuyer report --as-of 2027-01-01
+```
+
+The report exits `1` with `uncovered_count: 1`,
+`below_target_count: 0` and `cfe_bp: null` for `BUY-01`. Once a
+contract is active but no hour has verified, the portfolio report
+clears and `cppacontract report` exits `1` on `silent: true`
+instead; verified hours matched at 2500 of 3000 kWh of load read
+`cfe_bp: 8333`, below the 9000 target, and the portfolio concern
+returns as `below_target`.
 - `cppahour add CODE --contract CONTRACT --hour-start TIMESTAMP
   --load-kwh KWH --generation-kwh KWH` — one clock hour of load and
   contracted generation; matched energy derives as the lesser.
