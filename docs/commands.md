@@ -1176,11 +1176,19 @@ $ solvara --db fleet.db --actor ops.lead purchase show PO-01
   and site/asset scope, and (code, revision) is unique.
 - `document list [--status draft|approved|superseded|withdrawn] [--kind K] [--site SITE] [--asset ASSET]`
 - `document approve CODE [--revision N] --effective-on DATE` — second
-  person; atomically supersedes the previously approved revision, so
-  exactly one revision is current. Older-than-approved revisions are
-  refused as stale.
-- `document withdraw CODE [--revision N] --reason TEXT` — refused for
-  the approved manual of an operating asset; supersede it instead.
+  person (the creator approving their own draft is
+  `segregation_of_duties`); atomically supersedes the previously
+  approved revision, so exactly one revision is current, and the
+  new revision records `supersedes_code`. Older-than-approved
+  revisions are refused as `stale_revision`, non-drafts as
+  `bad_transition`, and a review date on or before the effective
+  date as `bad_period` — the review must outlive the approval.
+- `document withdraw CODE [--revision N] --reason TEXT` — a reason
+  is required (`note_required` without one). Refused for the
+  approved manual of an operating asset (`document_in_use`:
+  supersede it instead), for superseded history
+  (`bad_transition`) and for an already-withdrawn revision
+  (`already_in_status`).
 - `document show CODE [--revision N]` — the approved revision by
   default, else the highest; `document history CODE` — every revision.
 
@@ -1211,6 +1219,22 @@ Both reports answer clean here: nothing is overdue or due within
 ninety days, and `PV-01` is covered by `DOC-PV-MANUAL@1`. Run
 `document review --as-of 2027-01-02` and the same manual is one
 day overdue and the command exits `1`.
+
+The refusals around that example, each leaving the register
+unchanged:
+
+```console
+$ solvara --db fleet.db --actor ops.lead document approve DOC-PV-MANUAL --revision 1 --effective-on 2026-03-01
+$ solvara --db fleet.db --actor ops.lead document withdraw DOC-PV-MANUAL --revision 1 --reason Obsolete
+```
+
+The first is `segregation_of_duties` (exit `1`): `ops.lead`
+created the draft, so `doc.controller` must approve it. After
+that approval the second is `document_in_use` (exit `1`):
+`PV-01` is operating and this is its approved manual, so the way
+out is approving a newer revision, which supersedes `@1`
+atomically — after which withdrawing `@1` is refused as
+superseded history.
 
 ## Training and competency
 
