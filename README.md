@@ -25,17 +25,13 @@ Three supported ways in, all from this checkout:
 
 The local path needs Python 3.10+ and
 [uv](https://docs.astral.sh/uv/); there are no runtime dependencies
-beyond the standard library. The Compose runtime service is
-read-only apart from its data volume, runs unprivileged, and its
-entrypoint already supplies `--db /data/solvara.db`, so arguments
-after the service name are plain solvara arguments. Set
-`SOLVARA_ACTOR` in your shell (or a local `.env`) and mutations
-need no `--actor` flag; `docker compose down` keeps the volume,
-`docker compose down -v` deletes the fleet database. Contributors
-get the same toolchain three ways -- `make setup` locally,
-`docker compose --profile dev run --rm dev make check` in the dev
-service, or the devcontainer -- see
-[Contributing](CONTRIBUTING.md).
+beyond the standard library. The Compose runtime is read-only
+apart from its data volume and already supplies
+`--db /data/solvara.db`, so arguments after the service name are
+plain solvara arguments. Set `SOLVARA_ACTOR` and mutations need no
+`--actor` flag; `docker compose down -v` deletes the fleet
+database. See [Contributing](CONTRIBUTING.md) for the three
+contributor setups.
 
 ## Quick start
 
@@ -68,9 +64,10 @@ trail in the same transaction as the change.
   telemetry channels, meters and cumulative readings with exact
   milli-unit values, monotonicity, resets and data-quality reporting.
 - Grid connection agreements and interconnection queue operations
-  (studies, deposits, upgrades, milestones, withdrawals), operator
-  instructions and curtailment windows with effective-limit lookup
-  and export compliance replayed against the ceiling.
+  (studies, deposits, upgrades, milestones, withdrawals) with a
+  per-cluster queue report, operator instructions and curtailment
+  windows with effective-limit lookup and export compliance
+  replayed against the ceiling.
 - Solar/wind hybrid co-location: plants behind one point of
   interconnection, enrolled components with snapshotted nameplate,
   combined forecasts with derived expected curtailment, curtailment
@@ -83,7 +80,16 @@ trail in the same transaction as the change.
   settlements, exact payment accumulation, and overdue reporting.
 - Corporate renewable PPA procurement: buyers with 24/7
   carbon-free-energy targets, physical and virtual contracts, hourly
-  matching, additionality evidence, REC serial blocks and settlement.
+  matching, additionality evidence, REC serial blocks, settlement,
+  and portfolio/contract reports that separate uncovered buyers
+  from below-target ones and silent contracts from draft ones.
+- Contractors, assignments and cost entries with period cost and
+  performance reporting (only actual/approved money reaches the
+  kind and contractor splits), availability guarantees measured
+  capacity-weighted over the elapsed slice with capped LD
+  exposure, and document control where approving a revision
+  supersedes the last and an operating asset's manual cannot be
+  withdrawn.
 - Work orders gated by lockout/tagout safety permits, inspections,
   faults and outages; battery dispatch with state-of-charge
   projection and measured completion variance, and BESS fire-safety
@@ -227,17 +233,14 @@ $ make coverage  # full suite with the coverage gate
 $ make ci        # check + coverage + dependency audit, as in CI
 ```
 
-The Makefile is a thin wrapper over the locked uv toolchain; CI's
-quality job runs the same targets, so local and CI commands cannot
-drift. Without make (for example on Windows) the underlying
-commands are `pip install -e ".[dev]"`, `pytest`,
-`ruff check src tests tools`, `mypy src` and
-`uv run python tools/duplication.py src tests`. Coverage is gated
-at the measured level in `pyproject.toml`, and the duplication
-ceilings in `tools/duplication.py` only ratchet down. The
+The Makefile wraps the locked uv toolchain and CI runs the same
+targets, so local and CI commands cannot drift; without make, run
+the uv commands in the [development guide](docs/development.md)
+directly. Coverage is gated at the measured level in
+`pyproject.toml`; duplication ceilings only ratchet down. The
 [getting-started tour](docs/getting-started.md) doubles as an
 executable specification: the test suite runs every documented
-command against a fresh database.
+command in it and in this README against a fresh database.
 
 ## Documentation
 
