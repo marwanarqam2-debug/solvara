@@ -5,6 +5,35 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.87.0] - 2023-12-25
+
+### Added
+
+- Test and documentation depth, with no schema change (still
+  v70): dedicated test files for six thin modules that previously
+  had none -- `cppa_reports` (uncovered versus below-target
+  buyers, silent active contracts), `interconnect_reports`
+  (per-cluster queue positions and export ahead, due-today
+  boundaries, stale studies, withdrawn deposits held),
+  `guarantee_reports` (elapsed-slice exposure, cap, settled
+  totals, missing capacity), `guarantee_measurement`
+  (re-measurement, creator/measurer settlement bars, finality),
+  `cost_reports` (inclusive window, estimated/void kept out of
+  the kind and contractor splits, share ordering, insurance
+  boundary) and `document_ops` (atomic supersession, stale
+  revisions, operating-asset manual withdrawal refusal). Each
+  seeds through the CLI, calls the module directly and pins its
+  typed error codes as well as its boundary arithmetic.
+- Worked examples and error-path guidance for those reports in
+  the command reference (cost, guarantee, interconnection queue,
+  corporate PPA, document refusals), weekly guarantee/CPPA/queue
+  checks and exit-code reading in the runbook, error-code
+  troubleshooting in the getting-started tour, six new rows in
+  the architecture thin-module table, and the updated
+  thin-module test pattern in the development guide. Duplicated
+  README setup/coverage prose and terse report descriptions
+  superseded by the examples were removed.
+
 ## [0.82.0] - 2023-12-25
 
 ### Added
