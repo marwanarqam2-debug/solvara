@@ -988,7 +988,31 @@ $ solvara --db fleet.db lease expiry-report --as-of 2026-03-15 --within-days 180
   versus approved, variance cents/basis points, contractor share and
   per-kind totals for one work order.
 - `cost report --from DATE --to DATE [--site SITE]` — entries incurred
-  in the window by status, kind and contractor.
+  in the window (both end days included) by status, kind and
+  contractor. Only actual/approved money reaches the per-kind and
+  per-contractor splits; estimated and void entries appear in their
+  own totals (`estimated_cents`, `void_cents`) and nowhere else.
+  Contractor shares order by spend, then code; entries with no
+  contractor are `internal_cents`. A reversed window is refused
+  with `bad_period` (exit `2`), an unknown site with
+  `site_not_found` (exit `1`).
+
+Worked example, with `WO-01` on `PV-01` at `SITE-01` and `CON-01`
+registered: an estimate of ten crew-days at $50 and an actual of
+eight.
+
+```console
+$ solvara --db fleet.db --actor ops.lead cost add CST-01 --work-order WO-01 --kind labour --description CrewDay --quantity 10 --unit-rate-usd 50 --incurred-on 2026-02-01 --contractor CON-01
+$ solvara --db fleet.db --actor ops.lead cost add CST-02 --work-order WO-01 --kind labour --description CrewDay --quantity 8 --unit-rate-usd 50 --incurred-on 2026-02-10 --contractor CON-01 --status actual
+$ solvara --db fleet.db cost report --from 2026-02-01 --to 2026-02-28 --site SITE-01
+$ solvara --db fleet.db contractor performance CON-01 --as-of 2026-07-01
+```
+
+The report reads `estimated_cents: 50000`, `actual_cents: 40000`
+(all of it `labour`, all of it `CON-01` at `share_bp: 10000`), and
+performance reports the same pair as `cost_variance_cents: -10000`
+(`cost_variance_bp: -2000`): the job came in under estimate.
+Insurance expiring on the `--as-of` day itself is not yet expired.
 - `budget add CODE --year YYYY --amount-usd USD [--site SITE]` — a
   draft annual O&M budget; no site means fleet-wide. One budget per
   site (or fleet) per year.
@@ -1098,10 +1122,37 @@ $ solvara --db fleet.db budget overspend --year 2026 --as-of 2026-01-31
 - `guarantee void CODE` — void a draft or active guarantee; settled
   guarantees cannot be voided.
 - `guarantee report --as-of DATE [--site SITE] [--contractor CON]` — every active
-  guarantee measured over the elapsed slice of its period with the
-  same method, shortfall so far, LD exposure at today's figures, and
-  settled LD totals; exits `1` while any active guarantee is below
-  its guaranteed availability to date.
+  guarantee measured over the elapsed slice of its period
+  (`[period_start, min(as_of, period_end))`) with the same method,
+  shortfall so far, LD exposure at today's figures (rate and cap
+  applied), and settled LD totals; exits `1` while any active
+  guarantee is below its guaranteed availability to date. Before
+  the period starts `elapsed_days` is 0, the measured figures are
+  null and nothing is at risk; draft, void and settled guarantees
+  are counted (`draft_count` and friends) but never listed. An
+  active guarantee whose site has no installed capacity reports
+  `capacity_missing: true` instead of failing the whole report.
+
+Worked example, continuing the fleet above (`PV-01` operating at
+`SITE-01`, `CON-01` the O&M contractor). The creator, measurer and
+settler are three different people:
+
+```console
+$ solvara --db fleet.db --actor creator guarantee add GUA-01 --site SITE-01 --contractor CON-01 --period-start 2026-02-01 --period-end 2026-02-11 --guaranteed-percent 95 --ld-rate-usd-per-bp 2 --ld-cap-usd 100
+$ solvara --db fleet.db --actor creator guarantee activate GUA-01
+$ solvara --db fleet.db --actor ops.lead outage add OUT-01 --asset PV-01 --starts-at 2026-02-02T00:00:00Z --ends-at 2026-02-03T00:00:00Z
+$ solvara --db fleet.db guarantee report --as-of 2026-02-06
+$ solvara --db fleet.db --actor measurer guarantee measure GUA-01 --as-of 2026-02-11
+$ solvara --db fleet.db --actor settler guarantee settle GUA-01 --on 2026-02-11
+```
+
+The mid-period report exits `1` with `at_risk: true` — exposure is
+what would be owed if the period ended today, not a forecast.
+Measuring before 2026-02-11 is refused with `period_not_ended`;
+settling as `creator` or `measurer` is refused with
+`segregation_of_duties`; settling before measuring with
+`not_measured`. Re-measuring while active is allowed and audited,
+because outage records get corrected.
 ## Suppliers and procurement
 
 - `supplier add CODE --name NAME --kind oem|distributor|manufacturer --lead-time-days N [--rating-percent PCT] [--contact-email EMAIL] [--note TEXT]`
@@ -1184,11 +1235,19 @@ $ solvara --db fleet.db --actor ops.lead purchase show PO-01
   and site/asset scope, and (code, revision) is unique.
 - `document list [--status draft|approved|superseded|withdrawn] [--kind K] [--site SITE] [--asset ASSET]`
 - `document approve CODE [--revision N] --effective-on DATE` — second
-  person; atomically supersedes the previously approved revision, so
-  exactly one revision is current. Older-than-approved revisions are
-  refused as stale.
-- `document withdraw CODE [--revision N] --reason TEXT` — refused for
-  the approved manual of an operating asset; supersede it instead.
+  person (the creator approving their own draft is
+  `segregation_of_duties`); atomically supersedes the previously
+  approved revision, so exactly one revision is current, and the
+  new revision records `supersedes_code`. Older-than-approved
+  revisions are refused as `stale_revision`, non-drafts as
+  `bad_transition`, and a review date on or before the effective
+  date as `bad_period` — the review must outlive the approval.
+- `document withdraw CODE [--revision N] --reason TEXT` — a reason
+  is required (`note_required` without one). Refused for the
+  approved manual of an operating asset (`document_in_use`:
+  supersede it instead), for superseded history
+  (`bad_transition`) and for an already-withdrawn revision
+  (`already_in_status`).
 - `document show CODE [--revision N]` — the approved revision by
   default, else the highest; `document history CODE` — every revision.
 
@@ -1219,6 +1278,22 @@ Both reports answer clean here: nothing is overdue or due within
 ninety days, and `PV-01` is covered by `DOC-PV-MANUAL@1`. Run
 `document review --as-of 2027-01-02` and the same manual is one
 day overdue and the command exits `1`.
+
+The refusals around that example, each leaving the register
+unchanged:
+
+```console
+$ solvara --db fleet.db --actor ops.lead document approve DOC-PV-MANUAL --revision 1 --effective-on 2026-03-01
+$ solvara --db fleet.db --actor ops.lead document withdraw DOC-PV-MANUAL --revision 1 --reason Obsolete
+```
+
+The first is `segregation_of_duties` (exit `1`): `ops.lead`
+created the draft, so `doc.controller` must approve it. After
+that approval the second is `document_in_use` (exit `1`):
+`PV-01` is operating and this is its approved manual, so the way
+out is approving a newer revision, which supersedes `@1`
+atomically — after which withdrawing `@1` is refused as
+superseded history.
 
 ## Training and competency
 
@@ -4783,9 +4858,34 @@ reading instant (UTC): day 07:00-19:00, evening 19:00-23:00, night
   feasibility study, agreement an executed agreement, connected no
   open milestones or upgrades; withdrawn only via `ixwithdrawal`.
 - `ixrequest report [--site SITE] [--cluster NAME] [--as-of DATE]`
-  — queued requests with positions, overdue deposits/milestones,
-  stale studies and withdrawn requests still holding deposits;
-  exits `1` on any concern.
+  — queued requests (submitted, in study, agreement) with derived
+  positions, overdue deposits/milestones, stale studies and
+  withdrawn requests still holding paid deposits; exits `1` on any
+  concern. Queue position and `export_ahead_w` are per cluster:
+  both restart when the cluster changes, and export ahead counts
+  only the export queued in front within that cluster. An item due
+  on the `--as-of` day is not yet overdue. `--site` resolves and an
+  unknown site is `site_not_found` (exit `1`); `--cluster` is a
+  free-form label, so an unmatched cluster is an empty queue, not
+  an error. Both filters also scope the withdrawn-deposits-held
+  concern (`withdrawn_holding_deposits`, `withdrawn_held_cents`).
+
+Worked example:
+
+```console
+$ solvara --db fleet.db --actor ops.lead site add SOL-01 --name Field --kind solar --grid-limit-kw 10000
+$ solvara --db fleet.db --actor ops.lead ixrequest add IX-01 --site SOL-01 --applicant Acme --technology solar --capacity-kw 5000 --export-kw 4500 --voltage-kv 33 --poi NorthGate --cluster C1 --submitted-on 2026-01-05 --target-cod-on 2027-06-01
+$ solvara --db fleet.db --actor ops.lead ixdeposit add DEP-01 --request IX-01 --kind application --amount-usd 10000 --due-on 2026-01-20
+$ solvara --db fleet.db --actor ops.lead ixdeposit status DEP-01 paid --on 2026-01-15
+$ solvara --db fleet.db --actor ops.lead ixrequest status IX-01 submitted
+$ solvara --db fleet.db ixrequest report --cluster C1 --as-of 2026-02-01
+```
+
+The report answers clean (exit `0`): `IX-01` is position 1 in `C1`
+with `export_ahead_w: 0` and `queued_export_w: 4500000`. Add a
+second submitted request in `C1` and it takes position 2 with
+4500000 W ahead of it; the same request in a new cluster `C2`
+starts again at position 1.
 - `ixstudy add CODE --request CODE
   --kind feasibility|system_impact|facilities --started-on DATE
   --due-on DATE --cost-usd USD [--estimated-upgrade-usd USD]
@@ -4894,7 +4994,12 @@ named as `error_report` in the error payload). See
 - `cppabuyer status CODE draft|active|suspended|retired` — retirement
   is refused under live contracts.
 - `cppabuyer report [--as-of DATE]` — portfolio CFE against targets;
-  exits `1` when an active buyer is below target or uncovered.
+  exits `1` when an active buyer is below target or uncovered. The
+  two flags are distinct: an active buyer with no active contract
+  is `uncovered` with a null `cfe_bp` (there is nothing to score),
+  while a covered buyer whose verified hours land under target is
+  `below_target` with `cfe_gap_bp` saying by how much. Draft buyers
+  flag neither.
 - `cppacontract add CODE --buyer BUYER --seller NAME
   --kind physical|virtual --technology TECH --region REGION
   --signed-on DATE --starts-on DATE --ends-on DATE --capacity-kw KW
@@ -4908,8 +5013,28 @@ named as `error_report` in the error payload). See
   — activation needs an active buyer and, when promised, verified
   additionality evidence.
 - `cppacontract report [--buyer BUYER] [--as-of DATE]` — CFE, REC and
-  settlement position; exits `1` on draft settlements or silent
-  active contracts.
+  settlement position; exits `1` on draft settlements awaiting
+  confirmation (`draft_pending`) or silent active contracts
+  (`silent`: active with no verified hours yet). A draft contract
+  is never silent. `--buyer` resolves: an unknown buyer is
+  `corporate_buyer_not_found` (exit `1`), while a known buyer with
+  no contracts is an empty, clean report.
+
+Worked example — a buyer activated before any contract is signed:
+
+```console
+$ solvara --db fleet.db --actor ops.lead cppabuyer add BUY-01 --name Acme --sector technology --region ERCOT --annual-load-kwh 100000 --target-cfe-percent 90 --target-year 2030
+$ solvara --db fleet.db --actor ops.lead cppabuyer status BUY-01 active
+$ solvara --db fleet.db cppabuyer report --as-of 2027-01-01
+```
+
+The report exits `1` with `uncovered_count: 1`,
+`below_target_count: 0` and `cfe_bp: null` for `BUY-01`. Once a
+contract is active but no hour has verified, the portfolio report
+clears and `cppacontract report` exits `1` on `silent: true`
+instead; verified hours matched at 2500 of 3000 kWh of load read
+`cfe_bp: 8333`, below the 9000 target, and the portfolio concern
+returns as `below_target`.
 - `cppahour add CODE --contract CONTRACT --hour-start TIMESTAMP
   --load-kwh KWH --generation-kwh KWH` — one clock hour of load and
   contracted generation; matched energy derives as the lesser.

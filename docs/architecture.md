@@ -69,13 +69,26 @@ the CLI, asserted on exact payloads):
 | `training_reports.py` | Latest pass per crew/course; expiry horizon; per-course attempt statistics | A renewal supersedes, a later fail does not erase; valid through the expiry day; empty courses report null ratios |
 | `planning_occurrences.py` | Due-date series, occurrence generation, skipping | Month intervals anchor on the start day and never drift; generation is idempotent; over 366 occurrences is refused |
 | `budget_reports.py` | Allocated-to-date versus actuals, forecast, overspend roll-up | Phasing is whole months through the as-of month; forecast is actuals plus allocations still to come; drafts are not judged |
+| `cppa_reports.py` | Buyer portfolio CFE position; contract CFE/REC/settlement position | Uncovered (no active contract, null CFE) is not below-target; a silent active contract has no verified hours; drafts flag neither |
+| `interconnect_reports.py` | Queue positions and export ahead per cluster; overdue/stale/withdrawn-held counts | Positions restart per cluster; due today is not overdue; site filter resolves, cluster label does not |
+| `guarantee_reports.py` | Active guarantees measured over the elapsed slice; LD exposure; settled totals | Before period start nothing is measured or at risk; exposure is capped as agreed; missing installed capacity flags, never fails the report |
+| `guarantee_measurement.py` | Measuring a finished period; settling it | Re-measurement while active overwrites and audits; creator and measurer are both barred from settling; settlement is final |
+| `cost_reports.py` | Period cost by status/kind/contractor; contractor performance and variance | Window includes both end days; only actual/approved reach kind/contractor splits; insurance expiring on the as-of day is still covered |
+| `document_ops.py` | Revision approval chain and withdrawal | Approving supersedes atomically; older-than-approved is stale; the approved manual of an operating asset cannot be withdrawn |
 
 These modules never store what they derive: overdue, expired,
-lapsed, overspent and compliance are computed as-of a date from
-the register rows, so re-running a report for a past date
-reproduces the answer that date would have given. The CLI layer
-only maps the negative answer to exit `1`; it does not recompute
-the derivation to decide the exit code.
+lapsed, overspent, uncovered, silent and at-risk are computed
+as-of a date from the register rows, so re-running a report for a
+past date reproduces the answer that date would have given. The
+CLI layer only maps the negative answer to exit `1`; it does not
+recompute the derivation to decide the exit code. The two
+lifecycle modules in the table (`guarantee_measurement.py`,
+`document_ops.py`) are the exception that proves the rule: they
+own state transitions, so they write — inside one transaction,
+with the audit entry — and their refusals are typed errors with
+stable codes (`period_not_ended`, `not_measured`,
+`stale_revision`, `document_in_use`, `segregation_of_duties`)
+that leave the register unchanged.
 
 Battery dispatch (`battery.py`) keeps state of charge continuous across
 plans for one battery: a plan's initial charge must equal the previous

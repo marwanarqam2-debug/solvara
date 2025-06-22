@@ -107,23 +107,15 @@ $ solvara --db fleet.db audit --limit 5
 $ solvara --db fleet.db status
 ```
 
-`health` runs named checks (integrity, foreign keys, schema,
-journal mode, freelist, audit trail, disk headroom, database file,
-WAL, pragma state, tracked error reports) and exits `1` when
-degraded, so a cron wrapper can alert on it; `health --strict`
-also fails on warnings. `metrics` is the daily glance —
-operating capacity, open faults and work, overdue billing,
-recent audit volume — in JSON, text, or Prometheus exposition
-with `--prometheus`. `audit` replays mutations in order with
-the actor responsible for each.
-
-For wrapper scripts, add `--json` anywhere before the command
-for machine-readable output, `--request-id` to correlate the
-invocation with your scheduler's run id, and
-`SOLVARA_LOG=json` for structured lifecycle log records per
-command on stderr. Failures write a tracked error report beside
-the database, named in the error payload. See
-[observability](observability.md).
+`health` runs named checks and exits `1` when degraded
+(`--strict` also fails on warnings), so a cron wrapper can alert
+on it; `metrics` is the daily glance, `audit` replays mutations
+with their actors. For wrappers, `--json` gives machine-readable
+output and failures write a tracked error report beside the
+database, named in the payload — see
+[observability](observability.md) and the
+[runbook](runbook.md) for the full daily/weekly/monthly cadence,
+including the guarantee, CPPA and interconnection-queue reports.
 
 ## 5. Sell synthetic inertia from a grid-forming unit
 
@@ -259,4 +251,7 @@ draft is not a baseline yet.
 | A status transition is refused | `show` the entity, check its current status, and walk the intermediate steps; the error names both states. |
 | A settlement is partial | Fix the estimated or gapped readings if you can; otherwise a second person finalizes with explicit partial acceptance, and the record keeps the flag. |
 | `health` reports degraded | Do not hand-repair rows. Foreign-key violations mean the file was edited outside the tool; restore from backup so the audit trail stays truthful. The runbook walks through recovery. |
-| A report exits `1` with no error | That is the negative answer, not a failure: overdue rent, an uncovered asset, an expired pass, an overspent category. Read the flagged rows, not the exit code alone. |
+| A report exits `1` with no error | That is the negative answer, not a failure: overdue rent, an uncovered asset, an expired pass, an overspent category, an uncovered CPPA buyer, an at-risk guarantee. Read the flagged rows, not the exit code alone. |
+| `segregation_of_duties` | You created or measured the item; a second person must approve, settle or verify it. The register is unchanged. |
+| `bad_period` / `bad_date` (exit `2`) | The dates as given cannot be used — a reversed window, a review date before the effective date, a settlement before its measurement. Fix the arguments; nothing was written. |
+| `*_not_found` on a report filter | The filter resolves: `--site`, `--buyer` and `--contractor` must name a real register entry. A free-form label such as `--cluster` instead returns an empty report. |
