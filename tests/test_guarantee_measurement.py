@@ -132,9 +132,8 @@ def test_settle_error_paths(seeded: Runner, db_path: Path) -> None:
 def test_settle_draft_and_void_are_refused(seeded: Runner, db_path: Path) -> None:
     contractor(seeded)
     drafted(seeded)
-    with Store(db_path) as store:
-        with pytest.raises(ConflictError):
-            guarantee_measurement.settle_guarantee(store, "settler", "GUA-01", on="2026-02-12")
+    with Store(db_path) as store, pytest.raises(ConflictError):
+        guarantee_measurement.settle_guarantee(store, "settler", "GUA-01", on="2026-02-12")
     ok(seeded, "guarantee void GUA-01")
     with Store(db_path) as store:
         with pytest.raises(ConflictError):

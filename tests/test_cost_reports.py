@@ -44,9 +44,7 @@ def test_window_is_inclusive_and_void_estimated_stay_out_of_splits(
     add_contractor(seeded)
     # On the first and last day of the window: both count.
     add_entry(seeded, "CST-01", on="2026-02-01", extra="--contractor CON-01 --status actual")
-    add_entry(
-        seeded, "CST-02", kind="parts", rate="20", on="2026-02-28", extra="--status actual"
-    )
+    add_entry(seeded, "CST-02", kind="parts", rate="20", on="2026-02-28", extra="--status actual")
     # One day outside on each side: neither counts.
     add_entry(seeded, "CST-03", rate="99", on="2026-01-31", extra="--status actual")
     add_entry(seeded, "CST-04", rate="99", on="2026-03-01", extra="--status actual")

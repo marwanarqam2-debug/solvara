@@ -107,9 +107,7 @@ def test_draft_void_settled_counted_not_listed(seeded: Runner, db_path: Path) ->
     outage(seeded, "OUT-01", "PV-01", "2026-02-02T00:00:00Z", "2026-02-03T00:00:00Z")
     ok(seeded, "guarantee measure GUA-01 --as-of 2026-02-11", actor="measurer")
     ok(seeded, "guarantee settle GUA-01 --on 2026-02-12", actor="settler")
-    active(
-        seeded, "GUA-VOID", **{"--period-start": "2026-05-01", "--period-end": "2026-05-11"}
-    )
+    active(seeded, "GUA-VOID", **{"--period-start": "2026-05-01", "--period-end": "2026-05-11"})
     ok(seeded, "guarantee void GUA-VOID")
     with Store(db_path) as store:
         report = guarantee_reports.guarantee_report(store, as_of="2026-02-06")
@@ -129,9 +127,7 @@ def test_capacity_missing_and_filters(seeded: Runner, db_path: Path) -> None:
     active(seeded, **{"--site": "SITE-02"})
     with Store(db_path) as store:
         report = guarantee_reports.guarantee_report(store, as_of="2026-02-06")
-        by_site = guarantee_reports.guarantee_report(
-            store, as_of="2026-02-06", site_code="SITE-01"
-        )
+        by_site = guarantee_reports.guarantee_report(store, as_of="2026-02-06", site_code="SITE-01")
         by_contractor = guarantee_reports.guarantee_report(
             store, as_of="2026-02-06", contractor_code="CON-01"
         )
@@ -153,6 +149,4 @@ def test_guarantee_report_error_paths(seeded: Runner, db_path: Path) -> None:
         with pytest.raises(NotFoundError):
             guarantee_reports.guarantee_report(store, as_of="2026-02-06", site_code="SITE-99")
         with pytest.raises(NotFoundError):
-            guarantee_reports.guarantee_report(
-                store, as_of="2026-02-06", contractor_code="CON-99"
-            )
+            guarantee_reports.guarantee_report(store, as_of="2026-02-06", contractor_code="CON-99")

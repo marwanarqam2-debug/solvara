@@ -106,9 +106,7 @@ def test_contract_report_silent_until_hours_verify(run: Runner, db_path: Path) -
 
     verified_hours(run)
     with Store(db_path) as store:
-        heard = cppa_reports.contract_report(
-            store, buyer_code="BUY-01", as_of="2027-01-03"
-        )
+        heard = cppa_reports.contract_report(store, buyer_code="BUY-01", as_of="2027-01-03")
     row = heard["contracts"][0]
     assert row["silent"] is False
     assert row["verified_hours"] == 2

@@ -61,9 +61,7 @@ def test_approve_newer_revision_supersedes_atomically(seeded: Runner, db_path: P
     assert actions.count("document.approve") == 2
 
 
-def test_approve_older_draft_after_newer_approved_is_stale(
-    seeded: Runner, db_path: Path
-) -> None:
+def test_approve_older_draft_after_newer_approved_is_stale(seeded: Runner, db_path: Path) -> None:
     add_doc(seeded)
     add_doc(seeded, revision=2)
     with Store(db_path) as store:
@@ -122,9 +120,7 @@ def test_withdraw_draft_and_non_manual(seeded: Runner, db_path: Path) -> None:
     assert "document.withdraw" in _audit_actions(seeded)
 
 
-def test_withdraw_approved_manual_of_operating_asset_refused(
-    seeded: Runner, db_path: Path
-) -> None:
+def test_withdraw_approved_manual_of_operating_asset_refused(seeded: Runner, db_path: Path) -> None:
     add_doc(seeded)  # manual for PV-01, which is operating
     with Store(db_path) as store:
         document_ops.approve_document(
@@ -144,7 +140,9 @@ def test_withdraw_error_paths(seeded: Runner, db_path: Path) -> None:
     add_doc(seeded, revision=2)
     with Store(db_path) as store:
         with pytest.raises(ValidationError) as no_reason:
-            document_ops.withdraw_document(store, "ops.lead", "DOC-PV-MANUAL", revision=1, reason="")
+            document_ops.withdraw_document(
+                store, "ops.lead", "DOC-PV-MANUAL", revision=1, reason=""
+            )
         assert no_reason.value.code == "note_required"
         with pytest.raises(NotFoundError):
             document_ops.withdraw_document(store, "ops.lead", "DOC-99", reason="Obsolete")
