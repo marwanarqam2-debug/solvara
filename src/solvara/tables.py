@@ -425,6 +425,10 @@ TABLE_ORDER = (
     "avnx_pumping_runs",
     "avnx_balances",
     "avnx_allocations",
+    "ofl_bases",
+    "ofl_staging",
+    "ofl_lifts",
+    "ofl_mobilisations",
     "users",
     "audit_log",
 )
