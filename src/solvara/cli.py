@@ -70,6 +70,7 @@ from solvara import (
     cli_market,
     cli_metering,
     cli_noise,
+    cli_ofl,
     cli_p2p,
     cli_parts,
     cli_performance,
@@ -205,6 +206,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_ldts.register,
     cli_v2gagg.register,
     cli_avnx.register,
+    cli_ofl.register,
 )
 
 
