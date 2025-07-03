@@ -763,6 +763,65 @@ restoration to a declared target use, and survey proof.
   overlapping active allocation; completion is refused while a
   balance inside the window is unverified.
 
+## Offshore wind O&M logistics
+
+- `oflbase add CODE --site SITE --name NAME --port-name PORT
+  --distance-nm NM --berth-count N --warehouse-area-m2 M2
+  --laydown-area-m2 M2 --crane-capacity-kg KG --max-draft-m M
+  [--commissioned-on DATE]` — the port promise register: distance
+  to the field, berths, shore area, crane capacity and maximum
+  draft that later logistics records are judged against; starts
+  as a draft.
+- `oflbase list [--site SITE] [--status STATUS]`,
+  `oflbase show CODE` — distance in kilometres, total shore area
+  and crane tonnes derived.
+- `oflbase status CODE draft|active|suspended|retired` —
+  activation needs a commissioned date; retiring is refused
+  while a mobilisation is active or a heavy lift is approved.
+- `oflbase report [--site SITE] [--as-of DATE]` — per-base staged
+  critical stock, below-minimum lots, approved and trailing
+  ninety-day completed lifts, heaviest approved load against the
+  crane and active mobilisation budget; exits `1` on active
+  bases with no staged critical stock, a below-minimum lot, an
+  approved lift past ninety percent of crane capacity or an
+  overrun mobilisation.
+- `oflstage add CODE --base BASE
+  --component-kind blade|gearbox|generator|converter|transformer|yaw_drive|pitch_bearing|cable_joint|main_shaft|hub
+  --quantity N --reserved-quantity N --unit-mass-kg KG
+  --criticality critical|major|minor --min-stock N` — a unit
+  heavier than the base crane is refused; starts planned.
+- `oflstage list [--base BASE] [--status STATUS]
+  [--component-kind KIND] [--criticality LEVEL]`,
+  `oflstage show CODE` — available quantity and mass, reserved
+  share and below-minimum-stock flag derived.
+- `oflstage status CODE planned|staged|depleted|cancelled
+  [--on DATE]` — staging needs the base active and stamps the
+  staged date.
+- `ofllift add CODE --base BASE --asset ASSET
+  --component-kind KIND --lift-on DATE --mass-kg KG
+  --rigging-kg KG --wind-limit-ms MS --forecast-wind-ms MS` —
+  gross load (component plus rigging) inside the base crane
+  capacity and the asset at the site the base serves; starts
+  planned.
+- `ofllift list [--base BASE] [--asset ASSET] [--status STATUS]
+  [--component-kind KIND]`, `ofllift show CODE` — gross mass,
+  crane utilisation and headroom, wind margin derived.
+- `ofllift status CODE planned|approved|completed|cancelled
+  [--on DATE]` — approval is second-person, on or before the
+  lift date, with the forecast inside the wind limit.
+- `oflmob add CODE --base BASE
+  --kind annual_service|major_component|cable_repair|blade_campaign|substation|inspection
+  --starts-on DATE --ends-on DATE --planned-turbines N
+  --technician-count N --vessel-days N --helicopter-hours H
+  --budget AMOUNT` — a package with neither vessel days nor
+  helicopter hours is refused; starts as a draft.
+- `oflmob list [--base BASE] [--status STATUS] [--kind KIND]`,
+  `oflmob show CODE` — duration, technician-days and budget per
+  turbine and per technician-day derived.
+- `oflmob status CODE draft|active|completed|cancelled
+  [--on DATE]` — activation is second-person with no overlapping
+  active mobilisation of the same kind from the same base.
+
 ## Crew, certifications, shifts, spare parts
 
 - `crew add CODE --name NAME --role operator|electrician|technician|supervisor [--home-site SITE]`
