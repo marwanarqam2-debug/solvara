@@ -960,3 +960,29 @@ batches latest verified balance, trailing thirty-day totals,
 confirmed pumping and the active allocation in one scan and
 exits 1 on stale, over-budget, solar-missed, low-storage or
 allocation-exceeded active systems.
+
+Offshore wind O&M logistics (`ofl_bases.py`, `ofl_staging.py`,
+`ofl_lifts.py`, `ofl_mobilisations.py`, `ofl_reports.py`, schema
+v73) cover the shore side of offshore operations -- distinct from
+the marine register, which tracks vessels, charters, transfers and
+weather windows at sea, and from generic spare-part stock, which
+knows nothing of ports or crane capacity. A base declares its
+port, distance to the field, berths, warehouse and laydown area,
+crane capacity and maximum draft, activates only with a
+commissioned date and refuses retirement under an active
+mobilisation or approved lift. Staging lots park major components
+at the base with quantities, reservations, criticality and a
+minimum available stock, refusing a unit the crane cannot lift.
+Heavy lifts move one component onto one turbine at the served
+site, gross load including rigging inside crane capacity, and
+approve second-person on or before the lift date with the
+forecast inside the stated wind limit. Mobilisations package a
+campaign's technicians, vessel days, helicopter hours and budget,
+refusing a package with no means of reaching the field and
+overlapping active campaigns of the same kind from the same base.
+The logistics report batches staged critical stock,
+below-minimum lots, approved and trailing ninety-day completed
+lifts, heaviest approved load and active mobilisation budget in
+one scan and exits 1 on missing critical stock, below-minimum
+lots, near-limit approved lifts or overrun mobilisations at
+active bases.

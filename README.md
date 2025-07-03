@@ -157,6 +157,16 @@ trail in the same transaction as the change.
   cap water and energy together — with portfolio reporting that
   exits `1` on stale, over-budget, solar-missed, low-storage or
   allocation-exceeded systems.
+- Offshore wind O&M logistics: port bases promise distance,
+  berths, shore area, crane capacity and draft; staging lots park
+  major components inside that crane capacity with reservations
+  and minimum-stock promises, heavy lifts approve second-person
+  inside crane and wind limits, and campaign mobilisations
+  package technicians, vessel days, helicopter hours and budget
+  without overlapping the same kind from the same base — with
+  shore-readiness reporting that exits `1` on missing critical
+  stock, below-minimum lots, near-limit approved lifts or
+  overrun mobilisations.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /
