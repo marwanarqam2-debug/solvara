@@ -5,6 +5,32 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.88.0] - 2023-12-25
+
+### Added
+
+- Offshore wind O&M logistics depth (schema v73, appended in
+  `migrations_latest_73.py`): port bases per site promising
+  distance to the field, berths, warehouse and laydown area,
+  crane capacity and maximum draft, activating only with a
+  commissioned date and refusing retirement under an active
+  mobilisation or approved lift; staging lots parking major
+  components at a base with quantities, reservations, criticality
+  and minimum available stock, refusing a unit heavier than the
+  base crane; heavy lifts moving one component onto one turbine
+  at the served site, gross load including rigging inside crane
+  capacity, approved second-person on or before the lift date
+  with the forecast inside the stated wind limit; campaign
+  mobilisations packaging technicians, vessel days, helicopter
+  hours and budget, refusing a package with no means of reaching
+  the field and overlapping active campaigns of the same kind
+  from the same base; and a shore-readiness report exiting 1 on
+  missing staged critical stock, below-minimum lots, approved
+  lifts past ninety percent of crane capacity or overrun
+  mobilisations at active bases. Distinct from the marine
+  register, which tracks vessels and transfers at sea.
+  Schema-version test asserts now pin v73.
+
 ## [0.85.0] - 2023-12-25
 
 ### Added
