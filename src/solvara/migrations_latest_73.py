@@ -76,8 +76,7 @@ LATEST_73_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (status <> 'staged' OR staged_on IS NOT NULL)
             )
             """,
-            "CREATE INDEX ofl_staging_idx"
-            " ON ofl_staging(base_id, status, component_kind)",
+            "CREATE INDEX ofl_staging_idx" " ON ofl_staging(base_id, status, component_kind)",
             """
             CREATE TABLE ofl_lifts (
                 id INTEGER PRIMARY KEY,
@@ -110,8 +109,7 @@ LATEST_73_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (approved_on IS NULL OR approved_on <= lift_on)
             )
             """,
-            "CREATE INDEX ofl_lifts_idx"
-            " ON ofl_lifts(base_id, status, lift_on)",
+            "CREATE INDEX ofl_lifts_idx" " ON ofl_lifts(base_id, status, lift_on)",
             "CREATE INDEX ofl_lifts_asset_idx ON ofl_lifts(asset_id, status)",
             """
             CREATE TABLE ofl_mobilisations (

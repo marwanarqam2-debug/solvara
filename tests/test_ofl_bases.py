@@ -156,7 +156,10 @@ def test_staging_crane_and_reservation_gates(seeded: Runner) -> None:
         min_stock="0",
     )
     assert err(seeded, over_reserved) == "ofl_reserved_above_quantity"
-    assert err(seeded, over_reserved.replace("BASE-01", "BASE-99")) == "ofl_base_not_found"
+    missing_base = over_reserved.replace("BASE-01", "BASE-99").replace(
+        "--reserved-quantity 2", "--reserved-quantity 1"
+    )
+    assert err(seeded, missing_base) == "ofl_base_not_found"
 
 
 def test_staging_lifecycle_needs_active_base(seeded: Runner) -> None:

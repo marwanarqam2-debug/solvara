@@ -108,12 +108,12 @@ def test_lift_crane_wind_and_site_gates(seeded: Runner) -> None:
         forecast="8",
     )
     assert err(seeded, storm) == "ofl_wind_limit_out_of_range"
-    assert err(seeded, storm.replace("WT-01", "WT-99")) == "asset_not_found"
+    missing_asset = storm.replace("25.001", "12").replace("WT-01", "WT-99")
+    assert err(seeded, missing_asset) == "asset_not_found"
     ok(seeded, "site add SITE-02 --name FarField --kind wind --grid-limit-kw 500")
     ok(
         seeded,
-        "asset add WT-02 --site SITE-02 --kind wind_turbine"
-        " --name TurbineWT02 --rated-kw 8000",
+        "asset add WT-02 --site SITE-02 --kind wind_turbine" " --name TurbineWT02 --rated-kw 8000",
     )
     wrong_site = storm.replace("25.001", "12").replace("WT-01", "WT-02")
     assert err(seeded, wrong_site) == "ofl_asset_site_mismatch"
@@ -123,10 +123,7 @@ def test_lift_approval_second_person_and_wind(seeded: Runner) -> None:
     active_base(seeded)
     add_turbine(seeded)
     add_lift(seeded)
-    assert (
-        err(seeded, "ofllift status LIFT-01 approved --on 2026-07-09")
-        == "segregation_of_duties"
-    )
+    assert err(seeded, "ofllift status LIFT-01 approved --on 2026-07-09") == "segregation_of_duties"
     assert (
         err(
             seeded,
@@ -135,9 +132,9 @@ def test_lift_approval_second_person_and_wind(seeded: Runner) -> None:
         )
         == "ofl_approved_after_lift"
     )
-    approved = ok(
-        seeded, "ofllift status LIFT-01 approved --on 2026-07-09", actor="marine.lead"
-    )["ofl_lift"]
+    approved = ok(seeded, "ofllift status LIFT-01 approved --on 2026-07-09", actor="marine.lead")[
+        "ofl_lift"
+    ]
     assert approved["approved_by"] == "marine.lead"
     assert approved["approved_on"] == "2026-07-09"
     # An approved lift blocks retiring its base until it completes.
