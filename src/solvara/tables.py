@@ -425,6 +425,10 @@ TABLE_ORDER = (
     "avnx_pumping_runs",
     "avnx_balances",
     "avnx_allocations",
+    "brec_passports",
+    "brec_transfers",
+    "brec_lots",
+    "brec_assays",
     "users",
     "audit_log",
 )
