@@ -189,3 +189,21 @@ the tool is refused rather than downgraded.
 - Confirm `gfsettle` settlements second-person after period end.
   Available minutes above the period, or a period overlapping an
   earlier settlement, are refused rather than clamped.
+
+## Offshore O&M logistics checks
+
+- `solvara --db fleet.db oflbase report` — exits `1` while an
+  active base holds no staged critical component, a staged lot
+  sits below its minimum available stock, an approved heavy lift
+  passes ninety percent of crane capacity, or an active
+  mobilisation has overrun its end date. Check the staging lots
+  before promising a campaign start; a planned lot is not stock
+  until it is marked staged at an active base.
+- Approve `ofllift` lifts second-person on or before the lift
+  date. A forecast above the stated wind limit is refused rather
+  than clamped, so re-plan the lift day instead of editing the
+  forecast down.
+- Activate `oflmob` mobilisations second-person; an overlapping
+  active mobilisation of the same kind from the same base is
+  refused, so complete or cancel the earlier campaign before
+  promising the same quay twice.
