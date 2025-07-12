@@ -212,9 +212,9 @@ def test_offtake_deliveries_and_reports(seeded: Runner) -> None:
 
 
 def test_schema_and_cli_surface(seeded: Runner) -> None:
-    assert SCHEMA_VERSION == 72
+    assert SCHEMA_VERSION == 74
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 72  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 74  # type: ignore[index]
     for group in (
         "desplant",
         "destrain",
