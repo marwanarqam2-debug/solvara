@@ -429,6 +429,10 @@ TABLE_ORDER = (
     "ofl_staging",
     "ofl_lifts",
     "ofl_mobilisations",
+    "brec_passports",
+    "brec_transfers",
+    "brec_lots",
+    "brec_assays",
     "users",
     "audit_log",
 )

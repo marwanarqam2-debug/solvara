@@ -167,6 +167,14 @@ trail in the same transaction as the change.
   shore-readiness reporting that exits `1` on missing critical
   stock, below-minimum lots, near-limit approved lifts or
   overrun mobilisations.
+- Battery recycling traceability: passports follow one battery by
+  unique serial and chemistry from retirement, custody transfers
+  chain named parties continuously with second-person receipt,
+  processing lots decay mass stage by stage into a terminal
+  hydromet, pyromet or direct-recycling step, and element assays
+  cap recovered metal by theoretical content and chemistry —
+  with trace reporting that exits `1` on quarantine, stale
+  dispatch, missing arrival or unproven recovery.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

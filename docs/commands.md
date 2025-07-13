@@ -821,6 +821,60 @@ restoration to a declared target use, and survey proof.
 - `oflmob status CODE draft|active|completed|cancelled
   [--on DATE]` — activation is second-person with no overlapping
   active mobilisation of the same kind from the same base.
+## Battery recycling traceability
+
+- `brecpassport add CODE --site SITE --serial SERIAL
+  --chemistry lfp|nmc|nca|lmo|lto|lead_acid|sodium_ion
+  --manufacturer NAME --model NAME --manufactured-on DATE
+  --nominal-kwh KWH --mass-kg KG --soh-percent PCT
+  [--retired-on DATE]` — one physical battery by unique serial;
+  residual energy and specific energy derived; starts registered.
+- `brecpassport list [--site SITE] [--status STATUS]
+  [--chemistry CHEMISTRY]`, `brecpassport show CODE`.
+- `brecpassport status CODE
+  registered|retired|collected|processing|recycled|quarantined|closed`
+  — moves past registered need a retired-on date, recycled needs
+  a verified lot, and closing is refused under a dispatched
+  transfer, unverified lots or assays, or no verified assay.
+- `brecpassport report [--site SITE] [--as-of DATE]` — per-passport
+  custody, lots and verified metal recovery; exits `1` on
+  quarantine, a transfer dispatched over thirty days, collected
+  or processing without a received transfer, processing without
+  a lot, or recycled/closed without a verified assay.
+- `brectransfer add CODE --passport PASSPORT --from-party NAME
+  --to-party NAME --shipped-on DATE --mass-kg KG
+  --document-ref REF` — the sender must be the party that
+  received the previous transfer, only one transfer may be
+  dispatched at a time, and shipped mass stays inside the
+  passport mass; starts dispatched.
+- `brectransfer list [--passport PASSPORT] [--status STATUS]`,
+  `brectransfer show CODE`.
+- `brectransfer status CODE dispatched|received|rejected|void
+  [--on DATE]` — receipt is second-person and dated no earlier
+  than dispatch.
+- `breclot add CODE --passport PASSPORT --facility NAME
+  --process discharge|dismantle|shred|hydromet|pyromet|direct_recycling
+  --processed-on DATE --input-kg KG --output-kg KG` — stages run
+  in order, input stays inside the previous stage output, a
+  terminal stage ends the sequence, and no lot starts while a
+  transfer is dispatched; starts recorded.
+- `breclot list [--passport PASSPORT] [--status STATUS]
+  [--process PROCESS]`, `breclot show CODE` — yield and loss
+  derived.
+- `breclot status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `brecassay add CODE --lot LOT --element ELEMENT
+  --theoretical-kg KG --recovered-kg KG --purity-percent PCT
+  --method icp_ms|icp_oes|xrf|titration|gravimetric
+  --sampled-on DATE` — the element must suit the passport
+  chemistry, recovered stays inside theoretical content and lot
+  output, one live assay per element per lot; starts recorded.
+- `brecassay list [--lot LOT] [--status STATUS]
+  [--element ELEMENT]`, `brecassay show CODE` — recovery rate
+  and purity-adjusted recovered mass derived.
+- `brecassay status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person; only verified assays count in
+  the trace report.
 
 ## Crew, certifications, shifts, spare parts
 
