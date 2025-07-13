@@ -153,14 +153,12 @@ def add_lot(
                 code="brec_input_above_passport",
             )
         dispatched = store.fetch_one(
-            "SELECT code FROM brec_transfers"
-            " WHERE passport_id = ? AND status = 'dispatched'",
+            "SELECT code FROM brec_transfers" " WHERE passport_id = ? AND status = 'dispatched'",
             (passport["id"],),
         )
         if dispatched is not None:
             raise errors.ConflictError(
-                f"transfer {dispatched['code']} is still dispatched for"
-                f" {passport_code}",
+                f"transfer {dispatched['code']} is still dispatched for" f" {passport_code}",
                 code="brec_transfer_open",
             )
         previous = store.fetch_one(
@@ -172,8 +170,7 @@ def add_lot(
         if previous is not None:
             if str(previous["process"]) in TERMINAL_PROCESSES:
                 raise errors.ConflictError(
-                    f"{passport_code} already passed terminal stage"
-                    f" {previous['process']}",
+                    f"{passport_code} already passed terminal stage" f" {previous['process']}",
                     code="brec_terminal_stage_done",
                 )
             if PROCESS_RANK[process] < PROCESS_RANK[str(previous["process"])]:
@@ -224,8 +221,7 @@ _LOT_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="brec_lot",
     label="processing lot",
-    message="processing lot {code} was recorded by {actor};"
-    " a second person must verify it",
+    message="processing lot {code} was recorded by {actor};" " a second person must verify it",
     on_column="verified_on",
     table="brec_lots",
     transitions=LOT_TRANSITIONS,

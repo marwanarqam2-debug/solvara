@@ -152,9 +152,7 @@ def add_passport(
     note = validate.optional_text(note, "note")
     with store.transaction():
         site = sites.require_open_site(store, site_code)
-        clash = store.fetch_one(
-            "SELECT code FROM brec_passports WHERE serial = ?", (serial,)
-        )
+        clash = store.fetch_one("SELECT code FROM brec_passports WHERE serial = ?", (serial,))
         if clash is not None:
             raise errors.ConflictError(
                 f"serial {serial} already carries passport {clash['code']}",
@@ -207,8 +205,7 @@ def _open_counts(store: Store, passport_id: object) -> Row:
         "   AND brec_assays.status = 'verified') AS verified_assays",
         (passport_id, passport_id, passport_id, passport_id, passport_id),
     )
-    assert row is not None  # aggregate always returns one row
-    return row
+    return entity.require_written(row)  # aggregate always returns one row
 
 
 def set_passport_status(store: Store, actor: str, code: str, status: str) -> Payload:
@@ -229,20 +226,17 @@ def set_passport_status(store: Store, actor: str, code: str, status: str) -> Pay
         if target == "closed":
             if int(counts["dispatched"]):
                 raise errors.ConflictError(
-                    f"battery passport {code} still has a dispatched"
-                    " custody transfer",
+                    f"battery passport {code} still has a dispatched" " custody transfer",
                     code="brec_transfer_open",
                 )
             if int(counts["open_lots"]) or int(counts["open_assays"]):
                 raise errors.ConflictError(
-                    f"battery passport {code} still has unverified"
-                    " lots or assays",
+                    f"battery passport {code} still has unverified" " lots or assays",
                     code="brec_records_unverified",
                 )
             if not int(counts["verified_assays"]):
                 raise errors.ConflictError(
-                    f"battery passport {code} has no verified assay"
-                    " proving recovered metal",
+                    f"battery passport {code} has no verified assay" " proving recovered metal",
                     code="brec_no_verified_assay",
                 )
 

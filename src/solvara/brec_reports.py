@@ -24,9 +24,7 @@ from solvara.timeutil import date_or_today
 from solvara.units import ratio_bp
 
 
-def trace_report(
-    store: Store, site_code: str | None = None, as_of: str | None = None
-) -> Payload:
+def trace_report(store: Store, site_code: str | None = None, as_of: str | None = None) -> Payload:
     sites.require_site_filter(store, site_code)
     day = date_or_today(as_of, "as_of")
     stale_before = (day - timedelta(days=30)).isoformat()
@@ -83,11 +81,7 @@ def trace_report(
         missing_lot = status == "processing" and not int(row["lots"])
         unproven_recovery = status in ("recycled", "closed") and theoretical == 0
         concern = bool(
-            quarantined
-            or stale_dispatch
-            or missing_arrival
-            or missing_lot
-            or unproven_recovery
+            quarantined or stale_dispatch or missing_arrival or missing_lot or unproven_recovery
         )
         passport_rows.append(
             {

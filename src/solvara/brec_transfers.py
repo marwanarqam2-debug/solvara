@@ -61,9 +61,7 @@ transfer_row = entity.row_lookup(
 
 def present_transfer(store: Store, row: Row) -> Payload:
     presented = entity.present(row, _SPEC)
-    presented["mass_share_bp"] = ratio_bp(
-        int(row["mass_grams"]), int(row["passport_mass_grams"])
-    )
+    presented["mass_share_bp"] = ratio_bp(int(row["mass_grams"]), int(row["passport_mass_grams"]))
     presented["in_transit"] = row["status"] == "dispatched"
     return presented
 
@@ -125,14 +123,12 @@ def add_transfer(
                 code="brec_transfer_mass_above_passport",
             )
         open_row = store.fetch_one(
-            "SELECT code FROM brec_transfers"
-            " WHERE passport_id = ? AND status = 'dispatched'",
+            "SELECT code FROM brec_transfers" " WHERE passport_id = ? AND status = 'dispatched'",
             (passport["id"],),
         )
         if open_row is not None:
             raise errors.ConflictError(
-                f"transfer {open_row['code']} is still dispatched for"
-                f" {passport_code}",
+                f"transfer {open_row['code']} is still dispatched for" f" {passport_code}",
                 code="brec_transfer_already_open",
             )
         last = store.fetch_one(
@@ -186,8 +182,7 @@ _TRANSFER_DECISION = entity.DatedDecision(
     decisive="received",
     entity="brec_transfer",
     label="custody transfer",
-    message="custody transfer {code} was dispatched by {actor};"
-    " a second person must receive it",
+    message="custody transfer {code} was dispatched by {actor};" " a second person must receive it",
     on_column="received_on",
     table="brec_transfers",
     transitions=TRANSFER_TRANSITIONS,

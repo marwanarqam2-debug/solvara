@@ -130,9 +130,9 @@ def test_transfer_chain_continuity_and_second_person(seeded: Runner) -> None:
         err(seeded, "brectransfer status TR-01 received --on 2026-01-11", actor="qa.lead")
         == "brec_received_before_shipment"
     )
-    received = ok(
-        seeded, "brectransfer status TR-01 received --on 2026-01-14", actor="qa.lead"
-    )["brec_transfer"]
+    received = ok(seeded, "brectransfer status TR-01 received --on 2026-01-14", actor="qa.lead")[
+        "brec_transfer"
+    ]
     assert received["received_by"] == "qa.lead" and received["in_transit"] is False
     # The next sender must be the party that received the battery.
     broken = TRANSFER.format(
@@ -145,9 +145,7 @@ def test_transfer_chain_continuity_and_second_person(seeded: Runner) -> None:
         doc="DOC-3",
     )
     assert err(seeded, broken) == "brec_chain_break"
-    add_transfer(
-        seeded, code="TR-04", sender="RecyclerCo", receiver="PlantA", shipped="2026-01-15"
-    )
+    add_transfer(seeded, code="TR-04", sender="RecyclerCo", receiver="PlantA", shipped="2026-01-15")
     listed = ok(seeded, "brectransfer list --passport BP-01 --status dispatched")
     assert [row["code"] for row in listed["brec_transfers"]] == ["TR-04"]
 
@@ -155,23 +153,49 @@ def test_transfer_chain_continuity_and_second_person(seeded: Runner) -> None:
 def test_transfer_mass_and_timing_caps(seeded: Runner) -> None:
     add_passport(seeded)
     # Registered passports do not move.
-    assert err(seeded, TRANSFER.format(
-        code="TR-01", passport="BP-01", sender="SiteOps", receiver="RecyclerCo",
-        shipped="2026-01-12", mass="500", doc="DOC-1",
-    )) == "brec_passport_not_movable"
+    assert (
+        err(
+            seeded,
+            TRANSFER.format(
+                code="TR-01",
+                passport="BP-01",
+                sender="SiteOps",
+                receiver="RecyclerCo",
+                shipped="2026-01-12",
+                mass="500",
+                doc="DOC-1",
+            ),
+        )
+        == "brec_passport_not_movable"
+    )
     ok(seeded, "brecpassport status BP-01 retired")
     heavy = TRANSFER.format(
-        code="TR-01", passport="BP-01", sender="SiteOps", receiver="RecyclerCo",
-        shipped="2026-01-12", mass="501", doc="DOC-1",
+        code="TR-01",
+        passport="BP-01",
+        sender="SiteOps",
+        receiver="RecyclerCo",
+        shipped="2026-01-12",
+        mass="501",
+        doc="DOC-1",
     )
     assert err(seeded, heavy) == "brec_transfer_mass_above_passport"
     early = TRANSFER.format(
-        code="TR-01", passport="BP-01", sender="SiteOps", receiver="RecyclerCo",
-        shipped="2026-01-09", mass="500", doc="DOC-1",
+        code="TR-01",
+        passport="BP-01",
+        sender="SiteOps",
+        receiver="RecyclerCo",
+        shipped="2026-01-09",
+        mass="500",
+        doc="DOC-1",
     )
     assert err(seeded, early) == "brec_shipped_before_retirement"
     same = TRANSFER.format(
-        code="TR-01", passport="BP-01", sender="SiteOps", receiver="SiteOps",
-        shipped="2026-01-12", mass="500", doc="DOC-1",
+        code="TR-01",
+        passport="BP-01",
+        sender="SiteOps",
+        receiver="SiteOps",
+        shipped="2026-01-12",
+        mass="500",
+        doc="DOC-1",
     )
     assert err(seeded, same) == "brec_transfer_same_party"

@@ -20,8 +20,13 @@ from solvara import entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
-from solvara.units import half_up_div, ratio_bp, require_bp, require_non_negative
-from solvara.units import require_positive
+from solvara.units import (
+    half_up_div,
+    ratio_bp,
+    require_bp,
+    require_non_negative,
+    require_positive,
+)
 
 ELEMENTS = (
     "lithium",
@@ -110,9 +115,7 @@ def present_assay(store: Store, row: Row) -> Payload:
     recovered = int(row["recovered_grams"])
     presented["recovery_bp"] = ratio_bp(recovered, theoretical)
     presented["unrecovered_grams"] = theoretical - recovered
-    presented["pure_recovered_grams"] = half_up_div(
-        recovered * int(row["purity_bp"]), 10000
-    )
+    presented["pure_recovered_grams"] = half_up_div(recovered * int(row["purity_bp"]), 10000)
     return presented
 
 
@@ -182,8 +185,7 @@ def add_assay(
                 code="brec_sampled_before_processing",
             )
         clash = store.fetch_one(
-            "SELECT code FROM brec_assays"
-            " WHERE lot_id = ? AND element = ? AND status <> 'void'",
+            "SELECT code FROM brec_assays" " WHERE lot_id = ? AND element = ? AND status <> 'void'",
             (lot["id"], element),
         )
         if clash is not None:
@@ -225,8 +227,7 @@ _ASSAY_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="brec_assay",
     label="element assay",
-    message="element assay {code} was recorded by {actor};"
-    " a second person must verify it",
+    message="element assay {code} was recorded by {actor};" " a second person must verify it",
     on_column="verified_on",
     table="brec_assays",
     transitions=ASSAY_TRANSITIONS,

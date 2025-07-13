@@ -76,27 +76,43 @@ def test_lot_yield_and_stage_order(seeded: Runner) -> None:
     assert lot["terminal"] is False and lot["input_share_bp"] == 10000
     # Input may not exceed the previous stage output.
     heavy = LOT.format(
-        code="LOT-02", passport="BP-01", process="hydromet",
-        processed="2026-01-25", input_kg="421", output_kg="180",
+        code="LOT-02",
+        passport="BP-01",
+        process="hydromet",
+        processed="2026-01-25",
+        input_kg="421",
+        output_kg="180",
     )
     assert err(seeded, heavy) == "brec_input_above_previous_output"
     # Stages do not run backwards.
     backwards = LOT.format(
-        code="LOT-02", passport="BP-01", process="dismantle",
-        processed="2026-01-25", input_kg="420", output_kg="400",
+        code="LOT-02",
+        passport="BP-01",
+        process="dismantle",
+        processed="2026-01-25",
+        input_kg="420",
+        output_kg="400",
     )
     assert err(seeded, backwards) == "brec_stage_out_of_order"
     # The recorder cannot verify their own lot.
     assert err(seeded, "breclot status LOT-01 verified --on 2026-01-21") != ""
     ok(seeded, "breclot status LOT-01 verified --on 2026-01-21", actor="qa.lead")
     terminal = add_lot(
-        seeded, code="LOT-02", process="hydromet", processed="2026-01-25",
-        input_kg="420", output_kg="180",
+        seeded,
+        code="LOT-02",
+        process="hydromet",
+        processed="2026-01-25",
+        input_kg="420",
+        output_kg="180",
     )
     assert terminal["terminal"] is True
     extra = LOT.format(
-        code="LOT-03", passport="BP-01", process="pyromet",
-        processed="2026-01-26", input_kg="180", output_kg="100",
+        code="LOT-03",
+        passport="BP-01",
+        process="pyromet",
+        processed="2026-01-26",
+        input_kg="180",
+        output_kg="100",
     )
     assert err(seeded, extra) == "brec_terminal_stage_done"
     listed = ok(seeded, "breclot list --passport BP-01 --process hydromet")
@@ -108,13 +124,27 @@ def test_lot_blocked_while_dispatched(seeded: Runner) -> None:
     from tests.test_brec_passports import add_transfer
 
     add_transfer(seeded)
-    assert err(seeded, LOT.format(
-        code="LOT-01", passport="BP-01", process="shred",
-        processed="2026-01-20", input_kg="500", output_kg="420",
-    )) == "brec_transfer_open"
+    assert (
+        err(
+            seeded,
+            LOT.format(
+                code="LOT-01",
+                passport="BP-01",
+                process="shred",
+                processed="2026-01-20",
+                input_kg="500",
+                output_kg="420",
+            ),
+        )
+        == "brec_transfer_open"
+    )
     over = LOT.format(
-        code="LOT-01", passport="BP-01", process="shred",
-        processed="2026-01-20", input_kg="500", output_kg="501",
+        code="LOT-01",
+        passport="BP-01",
+        process="shred",
+        processed="2026-01-20",
+        input_kg="500",
+        output_kg="501",
     )
     assert err(seeded, over) == "brec_output_above_input"
 
@@ -125,24 +155,72 @@ def test_assay_recovery_and_chemistry_caps(seeded: Runner) -> None:
     assert assay["recovery_bp"] == 9000 and assay["unrecovered_grams"] == 6000
     assert assay["pure_recovered_grams"] == 52_920
     # One live assay per element per lot.
-    assert err(seeded, ASSAY.format(
-        code="AS-02", lot="LOT-02", element="nickel", theoretical="60",
-        recovered="54", purity="98", method="xrf", sampled="2026-01-27",
-    )) == "brec_assay_element_taken"
+    assert (
+        err(
+            seeded,
+            ASSAY.format(
+                code="AS-02",
+                lot="LOT-02",
+                element="nickel",
+                theoretical="60",
+                recovered="54",
+                purity="98",
+                method="xrf",
+                sampled="2026-01-27",
+            ),
+        )
+        == "brec_assay_element_taken"
+    )
     # Recovered metal cannot exceed the lot output or the theory.
-    assert err(seeded, ASSAY.format(
-        code="AS-02", lot="LOT-02", element="cobalt", theoretical="200",
-        recovered="190", purity="98", method="xrf", sampled="2026-01-27",
-    )) == "brec_recovered_above_output"
-    assert err(seeded, ASSAY.format(
-        code="AS-02", lot="LOT-02", element="cobalt", theoretical="20",
-        recovered="21", purity="98", method="xrf", sampled="2026-01-27",
-    )) == "brec_recovered_above_theoretical"
+    assert (
+        err(
+            seeded,
+            ASSAY.format(
+                code="AS-02",
+                lot="LOT-02",
+                element="cobalt",
+                theoretical="200",
+                recovered="190",
+                purity="98",
+                method="xrf",
+                sampled="2026-01-27",
+            ),
+        )
+        == "brec_recovered_above_output"
+    )
+    assert (
+        err(
+            seeded,
+            ASSAY.format(
+                code="AS-02",
+                lot="LOT-02",
+                element="cobalt",
+                theoretical="20",
+                recovered="21",
+                purity="98",
+                method="xrf",
+                sampled="2026-01-27",
+            ),
+        )
+        == "brec_recovered_above_theoretical"
+    )
     # An NMC pack yields no lead.
-    assert err(seeded, ASSAY.format(
-        code="AS-02", lot="LOT-02", element="lead", theoretical="20",
-        recovered="10", purity="98", method="xrf", sampled="2026-01-27",
-    )) == "brec_element_not_in_chemistry"
+    assert (
+        err(
+            seeded,
+            ASSAY.format(
+                code="AS-02",
+                lot="LOT-02",
+                element="lead",
+                theoretical="20",
+                recovered="10",
+                purity="98",
+                method="xrf",
+                sampled="2026-01-27",
+            ),
+        )
+        == "brec_element_not_in_chemistry"
+    )
     listed = ok(seeded, "brecassay list --lot LOT-02 --element nickel")
     assert [row["code"] for row in listed["brec_assays"]] == ["AS-01"]
 
@@ -160,7 +238,18 @@ def test_close_needs_verified_assay_and_no_open_records(seeded: Runner) -> None:
     # Closed passports take no further custody transfers.
     from tests.test_brec_passports import TRANSFER
 
-    assert err(seeded, TRANSFER.format(
-        code="TR-09", passport="BP-01", sender="RecyclerCo", receiver="PlantA",
-        shipped="2026-02-01", mass="100", doc="DOC-9",
-    )) == "brec_passport_closed"
+    assert (
+        err(
+            seeded,
+            TRANSFER.format(
+                code="TR-09",
+                passport="BP-01",
+                sender="RecyclerCo",
+                receiver="PlantA",
+                shipped="2026-02-01",
+                mass="100",
+                doc="DOC-9",
+            ),
+        )
+        == "brec_passport_closed"
+    )
