@@ -5,6 +5,28 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.89.0] - 2023-12-25
+
+### Added
+
+- Battery recycling traceability depth (schema v74, appended in
+  `migrations_latest_74.py`; v73 reserved by the parallel round
+  88): battery passports by fleet-unique serial with chemistry,
+  nominal energy, mass and state of health, moving registered to
+  closed with quarantine and closing refused under open or
+  unproven records; custody transfers chaining named parties
+  continuously, one dispatched at a time, receipt second-person;
+  processing lots running discharge, dismantle and shred into a
+  terminal hydromet, pyromet or direct-recycling stage with mass
+  only decaying between stages; element assays capping recovered
+  metal by theoretical content, lot output and the elements the
+  chemistry can yield, one live assay per element per lot,
+  verified second-person; and a trace report exiting 1 on
+  quarantine, stale dispatch, missing arrival or lot, or
+  unproven recovery. Distinct from the generic end-of-life batch
+  ledger, which weighs mixed hardware and never follows one
+  battery's serial. Schema-version test asserts now pin v74.
+
 ## [0.85.0] - 2023-12-25
 
 ### Added
