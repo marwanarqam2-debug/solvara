@@ -960,3 +960,23 @@ batches latest verified balance, trailing thirty-day totals,
 confirmed pumping and the active allocation in one scan and
 exits 1 on stale, over-budget, solar-missed, low-storage or
 allocation-exceeded active systems.
+
+Battery recycling traceability (`brec_passports.py`,
+`brec_transfers.py`, `brec_lots.py`, `brec_assays.py`,
+`brec_reports.py`, schema v74) follows one physical battery by
+serial from retirement to recovered metal -- distinct from the
+generic end-of-life batch ledger (schema v30), which weighs mixed
+hardware lots and never follows one battery or its metal yields.
+A passport fixes chemistry, nominal energy, mass and state of
+health under a fleet-unique serial. Custody transfers chain named
+parties continuously -- the sender must be the previous receiver,
+only one transfer may be dispatched at a time, and receipt is
+second-person. Processing lots run discharge, dismantle and
+shred into a terminal hydromet, pyromet or direct-recycling stage
+with mass only decaying between stages and no lot starting while
+a transfer is dispatched. Element assays cap recovered metal by
+theoretical content, lot output and the elements the chemistry
+can yield, one live assay per element per lot, verifying
+second-person. The trace report batches custody, lots and
+verified recovery in one scan and exits 1 on quarantine, stale
+dispatch, missing arrival or lot, or unproven recovery.

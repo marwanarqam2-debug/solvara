@@ -157,6 +157,14 @@ trail in the same transaction as the change.
   cap water and energy together — with portfolio reporting that
   exits `1` on stale, over-budget, solar-missed, low-storage or
   allocation-exceeded systems.
+- Battery recycling traceability: passports follow one battery by
+  unique serial and chemistry from retirement, custody transfers
+  chain named parties continuously with second-person receipt,
+  processing lots decay mass stage by stage into a terminal
+  hydromet, pyromet or direct-recycling step, and element assays
+  cap recovered metal by theoretical content and chemistry —
+  with trace reporting that exits `1` on quarantine, stale
+  dispatch, missing arrival or unproven recovery.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /
