@@ -155,3 +155,40 @@ def test_soc_reset_after_recalibration_needs_a_note(seeded: Runner) -> None:
     ok(seeded, "battery complete DP-02 --final-soc-percent 34")
     report = ok(seeded, "battery soc BAT-01")["battery_soc"]
     assert report["soc_bp"] == 3400 and report["completed_plans"] == 2
+
+
+def test_three_day_dispatch_chain_keeps_soc_continuity(seeded: Runner) -> None:
+    # Day one: charge from 40%, measured 57% (as in the curtailment
+    # scenario).  Day two: discharge, measured 46%.  Day three:
+    # charge again from that measured 46% -- continuity is a chain
+    # across days, not a per-plan convenience.
+    assert _plan(seeded)[0] == 0
+    ok(seeded, "battery complete DP-01 --final-soc-percent 57")
+    evening = {
+        "--direction": "discharge",
+        "--starts-at": "2026-01-11T18:00:00Z",
+        "--ends-at": "2026-01-11T19:00:00Z",
+        "--efficiency-percent": "90",
+        "--initial-soc-percent": "57",
+    }
+    assert _plan(seeded, "DP-02", **evening)[0] == 0
+    ok(seeded, "battery complete DP-02 --final-soc-percent 46")
+    # Planning day three from the day-one projection refuses.
+    stale = {
+        "--starts-at": "2026-01-12T10:00:00Z",
+        "--ends-at": "2026-01-12T11:00:00Z",
+        "--power-kw": "50",
+        "--initial-soc-percent": "58.5",
+    }
+    status, payload, _ = _plan(seeded, "DP-03", **stale)
+    assert status == 1 and payload["error"] == "soc_discontinuity"  # type: ignore[index]
+    status, payload, _ = _plan(seeded, "DP-03", **{**stale, "--initial-soc-percent": "46"})
+    assert status == 0
+    # 50 kW for an hour at 92.5% stores 46,250 Wh: 46% -> 50.63%.
+    plan = payload["dispatch_plan"]  # type: ignore[index]
+    assert plan["stored_wh"] == 46_250 and plan["projected_soc_bp"] == 5063
+    ok(seeded, "battery complete DP-03 --final-soc-percent 50")
+    report = ok(seeded, "battery soc BAT-01")["battery_soc"]
+    assert report["completed_plans"] == 3 and report["soc_bp"] == 5000
+    assert report["charged_wh"] == 185_000 + 46_250
+    assert report["discharged_wh"] == 111_111
