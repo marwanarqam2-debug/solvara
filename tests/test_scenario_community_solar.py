@@ -161,3 +161,42 @@ def test_voided_credit_leaves_the_ledger(seeded: Runner) -> None:
     assert err(seeded, "cscredit apply PD-01 SS-03 --amount-usd 1 --on 2026-02-10") == (
         "credit_not_settled"
     )
+
+
+def test_second_garden_month_accumulates_in_the_ledger(seeded: Runner) -> None:
+    _enroll_three(seeded)
+    _run_period(seeded)
+    january = ok(seeded, "cscredit ledger --garden GD-01")["cs_credit_ledger"]
+    # February: the same subscriptions, 8,000 kWh generated, and the
+    # segregated confirm/allocate/settle chain runs again in March.
+    cs_add_period(
+        seeded,
+        "PD-02",
+        **{
+            "--period-start": "2026-02-01",
+            "--period-end": "2026-03-01",
+            "--generated-kwh": "8000",
+        },
+    )
+    ok(seeded, "csperiod status PD-02 confirmed --on 2026-03-01", actor="qa.lead")
+    allocated = ok(seeded, "csperiod status PD-02 allocated --on 2026-03-02", actor="billing.lead")[
+        "cs_period"
+    ]
+    assert allocated["allocated_wh"] == 4_000_000
+    ok(seeded, "csperiod status PD-02 settled --on 2026-03-03", actor="finance.lead")
+    february = _credits(seeded, "PD-02")
+    assert sum(credit["allocated_wh"] for credit in february) == 4_000_000
+    # 28-day fees: 50 shares at $1 prorated 28/30 is $46.66 after per-credit rounding.
+    assert sum(credit["fee_cents"] for credit in february) == 4_666
+    assert sum(credit["credit_cents"] for credit in february) == 40_000
+    # The ledger is cumulative across months, and a windowed ledger
+    # isolates February without touching January's totals.
+    ledger = ok(seeded, "cscredit ledger --garden GD-01")["cs_credit_ledger"]
+    assert ledger["credit_count"] == 6
+    assert ledger["net_cents"] == january["net_cents"] + 40_000 - 4_666
+    assert ledger["outstanding_cents"] == ledger["net_cents"]
+    windowed = ok(seeded, "cscredit ledger --garden GD-01 --from 2026-02-01 --to 2026-02-28")[
+        "cs_credit_ledger"
+    ]
+    assert windowed["credit_count"] == 3
+    assert windowed["net_cents"] == 40_000 - 4_666
