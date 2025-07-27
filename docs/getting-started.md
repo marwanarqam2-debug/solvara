@@ -255,3 +255,16 @@ draft is not a baseline yet.
 | `segregation_of_duties` | You created or measured the item; a second person must approve, settle or verify it. The register is unchanged. |
 | `bad_period` / `bad_date` (exit `2`) | The dates as given cannot be used — a reversed window, a review date before the effective date, a settlement before its measurement. Fix the arguments; nothing was written. |
 | `*_not_found` on a report filter | The filter resolves: `--site`, `--buyer` and `--contractor` must name a real register entry. A free-form label such as `--cluster` instead returns an empty report. |
+
+## Where the workflows are proven
+
+The tour above touches one register at a time. Whole workflows --
+closing a month from meter readings to a paid invoice, repairing a
+fault under permit, riding out a curtailment day on the battery,
+allocating a community-solar month, recovering from storm damage,
+and commissioning a greenfield site -- are exercised end to end by
+the scenario suites in the test tree, and the command reference's
+scenario walkthroughs map each one to its command chain. When a
+refusal in the table above surprises you, the matching scenario is
+usually the shortest explanation of which step, actor or gate the
+register was waiting for.
