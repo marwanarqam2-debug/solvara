@@ -51,6 +51,39 @@ Keep a Changelog; versions follow semantic versioning.
   unproven recovery. Distinct from the generic end-of-life batch
   ledger, which weighs mixed hardware and never follows one
   battery's serial. Schema-version test asserts now pin v74.
+## [0.90.0] - 2023-12-25
+
+### Added
+
+- Integration and end-to-end scenario tests, with no schema
+  change (still v72): six new scenario suites walk whole operator
+  workflows through the CLI and pin conservation across register
+  boundaries -- month close (`test_scenario_month_close.py`:
+  metering, segregated settlement finalization, contract billing,
+  partial payment, overdue reporting and the termination guard,
+  plus estimated-reading partial closes and void-and-replace),
+  fault repair (`test_scenario_fault_repair.py`: fault, outage,
+  certified crew shift, permit-gated work, spare parts, inspection
+  and availability pricing), a curtailment day
+  (`test_scenario_battery_curtailment.py`: effective limit, spill
+  estimate, charge soak, evening discharge, state-of-charge
+  continuity across days and noted resets), a community-solar
+  month (`test_scenario_community_solar.py`: enrollment,
+  segregated confirm/allocate/settle, credit application, ledger
+  conservation, mid-period churn with replacement, voided credits
+  and a second accumulating month), storm recovery
+  (`test_scenario_storm_recovery.py`: incident linked to fault,
+  corrective actions, insurance claim against the cover limit,
+  competing claims and overdue actions) and greenfield
+  commissioning (`test_scenario_commissioning.py`: init, lease,
+  operating-permit compliance, insurance, asset/site lifecycles,
+  first generation, health/metrics/status, export, backup and
+  restore, and handover to named user roles).
+- Scenario documentation: command-chain walkthroughs in the
+  command reference, operator scenario checks in the runbook, the
+  scenario test pattern and its conservation invariants in the
+  development guide, the scenario layer in the architecture
+  notes, and pointers from the README and getting-started tour.
 
 ## [0.85.0] - 2023-12-25
 

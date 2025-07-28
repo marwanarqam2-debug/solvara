@@ -161,6 +161,39 @@ that every target named in CI and the docs exists.
 4. No internal working notes, credentials or private data in the
    repository; the hygiene guard test enforces the tracked tree.
 
+## Scenario tests
+
+Unit and register tests pin one module at a time; the
+`tests/test_scenario_*.py` files pin the hand-offs between
+registers. Each scenario walks a whole operator workflow through
+the CLI entry point -- month close, fault repair, a curtailment
+day, a community-solar month, storm recovery, greenfield
+commissioning -- and asserts conservation across the chain:
+settlement net plus fee equals the invoice, allocated watt-hours
+sum to the subscribed share of generation, applied plus
+outstanding re-adds to net, committed plus remaining equals the
+cover limit. Refusals are part of the scenario: a step attempted
+out of order, by the wrong actor, or over an open gate must fail
+with its typed error and leave every register untouched.
+
+Write new scenarios the same way: seed through the CLI helpers in
+`tests/conftest.py`, state the invariant in the module docstring,
+keep the arithmetic exact (integer cents, watt-hours, basis
+points), and run the file targeted while iterating:
+
+```console
+$ make test TEST=tests/test_scenario_month_close.py
+$ make test TEST=tests/test_scenario_fault_repair.py
+$ make test TEST=tests/test_scenario_battery_curtailment.py
+$ make test TEST=tests/test_scenario_community_solar.py
+$ make test TEST=tests/test_scenario_storm_recovery.py
+$ make test TEST=tests/test_scenario_commissioning.py
+```
+
+A scenario that needs a new register behaviour is a sign the
+behaviour belongs in that register's own tests first; the scenario
+then proves the composition, not the rule.
+
 ## Troubleshooting
 
 - **`uv.lock` changed under you** -- `make sync` locally, inside

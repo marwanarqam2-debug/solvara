@@ -5358,3 +5358,59 @@ splits each settlement period back down to the members.
 - `v2gaggalloc status CODE pending|approved|paid|held|void
   [--on DATE]` — approval is second-person; held parks a disputed
   share without voiding it.
+
+## End-to-end scenario walkthroughs
+
+The registers above compose into operator workflows; each chain
+below is exercised end to end by a scenario test file, so the
+hand-offs (not just the individual commands) are pinned behaviour.
+
+- **Month close** (`tests/test_scenario_month_close.py`): `meter
+  add` and `tariff add` per leg, `reading add` at the window
+  bounds, `settlement create`, a second person runs `settlement
+  finalize`, then `contract add`, `billing generate`, `billing
+  invoice`, `billing pay` in parts, `billing overdue --as-of`
+  until the balance lands, and only then `contract status
+  terminated`. Export minus import is the settlement net;
+  settlement plus fixed fee is the invoice; paid plus outstanding
+  always re-adds to the invoice. An estimated reading makes the
+  settlement partial (exit `1` on create) and finalization needs
+  `--accept-partial`; voiding a settlement frees its window for a
+  corrected replacement.
+- **Fault repair** (`tests/test_scenario_fault_repair.py`): `fault
+  add` faults the asset, `outage add` bounds the downtime, `crew
+  add` plus `cert add` gate an electrical `shift add`, `work add
+  --requires-permit` with `permit request`/`issue`/`activate`
+  gates the repair, `part consume` books spares, and completion
+  waits for `permit release`. `inspection add`, `fault status
+  resolved --resolution`, return to `operating`, and `report
+  asset` prices the outage hours.
+- **Curtailment day** (`tests/test_scenario_battery_curtailment.py`):
+  `curtailment add` drops the `limit --at` answer inside its
+  window, `curtailment estimate` bounds the spill, and `battery
+  plan`/`complete` charge through the window and discharge after
+  it. State of charge is a chain: each plan's `--initial-soc-percent`
+  must match the last measured value, or carry `--soc-reset` with a
+  `--note`. `battery soc` reports the accumulated legs.
+- **Community solar month** (`tests/test_scenario_community_solar.py`):
+  `csgarden add`/`status open`, `cssubscriber add`/`status
+  verified`, `cssubscription add`/`status active`, then
+  `csperiod add` with segregated `confirmed`, `allocated` and
+  `settled` steps by three different actors. `cscredit list`,
+  `cscredit apply` and `cscredit ledger` conserve energy and
+  money: allocated watt-hours sum to the subscribed share of
+  generation, and applied plus outstanding re-adds to net.
+- **Storm recovery** (`tests/test_scenario_storm_recovery.py`):
+  `policy add`, `fault add`, `outage add`, `incident report
+  --fault`, segregated `incident investigate`, `action add`,
+  `incident root-cause`, and `insclaim add`/`submit`/`approve`/
+  `settle` against the policy limit. The incident closes only
+  after its actions verify; settled claim money stays committed
+  against the cover limit.
+- **Commissioning** (`tests/test_scenario_commissioning.py`):
+  `init`, `site add`, `lease add`/`status active`, `sitepermit
+  add`/`status granted`, `policy add`, asset and site lifecycles
+  to `operating`, then `sitepermit compliance`, `health`,
+  `metrics`, `status`, `export`, `backup` and `restore` prove the
+  register sound. Named `user add` roles take over from there:
+  viewers read, operators mutate, only admins manage users.

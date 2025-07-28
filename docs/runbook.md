@@ -207,3 +207,46 @@ the tool is refused rather than downgraded.
   active mobilisation of the same kind from the same base is
   refused, so complete or cancel the earlier campaign before
   promising the same quay twice.
+## Scenario checks: month close, storm, commissioning
+
+These are the operator sequences the scenario tests pin; run them
+in order and treat a refusal as information, not an obstacle to
+route around.
+
+- **Month close.** Create the settlement, have a second person
+  finalize it, generate billing, invoice, and watch `billing
+  overdue --as-of` until the balance lands. A partial settlement
+  (estimated or gapped readings) exits `1` on creation and needs
+  explicit `--accept-partial` at finalization; the flag stays on
+  the record, so an auditor can see the month closed on an
+  estimate. Never void-and-recreate to make a partial month look
+  clean: voiding frees the window, but the voided original stays
+  in the register and the audit trail.
+- **Fault repair.** The fault faults the asset immediately; do not
+  return it to `operating` by hand. Work under an active permit,
+  release the permit before completing the work order, resolve the
+  fault with a resolution note, and let `report asset` price the
+  downtime. If `permit_active` or `permit_unreleased` refuses, the
+  lockout is still on -- find the lock holder, do not cancel the
+  permit to force the transition.
+- **Curtailment day.** Check `limit --at` inside and outside the
+  window before planning battery dispatch. Charge plans must start
+  from the last measured state of charge; `soc_discontinuity`
+  means the register and the BMS disagree, and the honest fix is
+  `--soc-reset` with a note naming the recalibration, never editing
+  the plan to a convenient number.
+- **Storm recovery.** Report the incident against the fault, let a
+  second person investigate, and file the claim against the policy
+  with the incident reference. Approved claim money commits against
+  the cover limit and stays committed after settlement, so check
+  `policy show` remaining cover before approving a second storm
+  claim. The incident closes only when its corrective actions are
+  verified; `action overdue --as-of` lists what is holding it open,
+  worst first.
+- **Commissioning.** An operating site with only an applied-for
+  permit fails `sitepermit compliance` -- that is the report doing
+  its job. After granting, prove the register with `health`,
+  `metrics` and `status`, take an `export` and a `backup`, and
+  restore the backup to a scratch target to prove it answers
+  before handing the site to named users. The first named user
+  must be an admin; after that, unknown actors cannot mutate.

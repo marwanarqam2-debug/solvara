@@ -277,6 +277,18 @@ directly. Coverage is gated at the measured level in
 executable specification: the test suite runs every documented
 command in it and in this README against a fresh database.
 
+## End-to-end scenarios
+
+Beyond per-register tests, six scenario suites walk whole operator
+workflows through the CLI and check that money, energy and cover
+are conserved across registers: month close from metering to a
+paid invoice, fault repair from detection to return to service, a
+battery soaking a curtailment day, a community-solar month from
+enrollment to applied credits, storm recovery from damage to a
+settled claim, and greenfield commissioning from an empty database
+to a restored backup. The command reference maps each workflow to
+its command chain; the runbook gives the operator checks.
+
 ## Documentation
 
 - [Getting started](docs/getting-started.md)

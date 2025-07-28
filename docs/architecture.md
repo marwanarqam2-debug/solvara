@@ -1005,3 +1005,18 @@ can yield, one live assay per element per lot, verifying
 second-person. The trace report batches custody, lots and
 verified recovery in one scan and exits 1 on quarantine, stale
 dispatch, missing arrival or lot, or unproven recovery.
+The scenario layer (`tests/test_scenario_*.py`) sits above the
+register modules and below no production code at all: it drives
+the CLI exactly as an operator does and asserts that value is
+conserved across register boundaries. Money crosses from metering
+through settlements into billing periods without appearing or
+vanishing; energy crosses from generation periods into bill
+credits and from dispatch plans into the state-of-charge report;
+cover crosses from policies into claims and stays committed after
+settlement. Segregation of duties is likewise a cross-register
+property -- creator, confirmer, allocator, settler, investigator
+and claim decider are distinct hands -- and the scenarios pin it
+at each hand-off, including that a refused step writes nothing.
+Because scenarios seed only through public commands, they also
+guard the composition of the CLI surface itself: a renamed flag
+or a changed payload shape breaks a workflow, not just a unit.
