@@ -110,6 +110,7 @@ def register(sub: SubParsers) -> None:
         get_one=glith_batches.get_batch,
         list_fn=glith_batches.list_batches,
         status=(glith_batches.set_batch_status, glith_batches.BATCH_STATUSES, (_ON,)),
+        list_key="glith_batches",
     )
     _cf.register_group(
         sub,
