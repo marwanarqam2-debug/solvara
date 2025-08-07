@@ -271,10 +271,10 @@ def test_mrv_verification_against_ledger(seeded: Runner) -> None:
 
 
 def test_reports_and_schema_version(seeded: Runner) -> None:
-    assert SCHEMA_VERSION == 74
-    assert SCHEMA_VERSION == 74
-    assert SCHEMA_VERSION == 74
-    assert SCHEMA_VERSION == 74
+    assert SCHEMA_VERSION == 75
+    assert SCHEMA_VERSION == 75
+    assert SCHEMA_VERSION == 75
+    assert SCHEMA_VERSION == 75
     ccus_active_unit(seeded)
     ccus_active_storage(seeded)
     ccus_active_well(seeded)
@@ -286,7 +286,7 @@ def test_reports_and_schema_version(seeded: Runner) -> None:
     credits = report_payload(seeded, "ccus_credit_report", "ccuscredit report")
     assert credits["credit_count"] == 0 and credits["has_credit_concern"] is False
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 74
-    assert status == 0 and payload["schema_version"] == 74
-    assert status == 0 and payload["schema_version"] == 74
-    assert status == 0 and payload["schema_version"] == 74
+    assert status == 0 and payload["schema_version"] == 75
+    assert status == 0 and payload["schema_version"] == 75
+    assert status == 0 and payload["schema_version"] == 75
+    assert status == 0 and payload["schema_version"] == 75

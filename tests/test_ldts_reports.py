@@ -71,8 +71,8 @@ def test_export_carries_ldts_tables(seeded: Runner, tmp_path: Path) -> None:
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 74
-    assert document["schema_version"] == 74
+    assert document["schema_version"] == 75
+    assert document["schema_version"] == 75
     tables = document["tables"]
     expected = {
         "ldts_stores": ["TS-01"],
@@ -85,9 +85,9 @@ def test_export_carries_ldts_tables(seeded: Runner, tmp_path: Path) -> None:
 
 
 def test_schema_and_mutating_surface(run: Runner) -> None:
-    assert SCHEMA_VERSION == 74
+    assert SCHEMA_VERSION == 75
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 74  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 75  # type: ignore[index]
     from solvara.cli import MUTATING, build_parser, leaf_commands
 
     groups = ("ldtsstore", "ldtsdispatch", "ldtsreading", "ldtscampaign")
