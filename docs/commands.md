@@ -876,6 +876,62 @@ restoration to a declared target use, and survey proof.
   verification is second-person; only verified assays count in
   the trace report.
 
+## Geothermal brine lithium extraction
+
+- `glithfield add CODE --site SITE --reservoir NAME
+  --technology dle_adsorption|dle_ion_exchange|dle_membrane|evaporation|precipitation
+  --design-flow-litres-day N --feed-grade-mg-l N
+  --recovery-target-percent PCT [--commissioned-on DATE]` — one
+  reservoir and extraction plant; feed lithium and nameplate
+  output derived from flow, grade and target; starts planned.
+- `glithfield list [--site SITE] [--status STATUS]
+  [--technology TECHNOLOGY]`, `glithfield show CODE`.
+- `glithfield status CODE
+  planned|commissioning|operating|suspended|decommissioned` —
+  operating needs a commissioned-on date, and decommissioning is
+  refused under unverified batches or assays or stored product.
+- `glithfield report [--site SITE] [--as-of DATE]` — per-field
+  verified yield, reinjection, latest chemistry and product
+  balance; exits `1` on no recent verified batch, recovery below
+  target, poor direct-extraction reinjection, stale or difficult
+  chemistry, or long-stored product.
+- `glithbatch add CODE --field FIELD --run-on DATE
+  --brine-litres N --feed-grade-mg-l N --recovered-kg KG
+  --spent-litres N` — recovered lithium may not exceed the feed
+  content derived from volume and grade, spent brine may not
+  exceed brine processed, and the field must be operating or
+  suspended; starts recorded.
+- `glithbatch list [--field FIELD] [--status STATUS]`,
+  `glithbatch show CODE` — theoretical content, recovery rate
+  against target and reinjection ratio derived.
+- `glithbatch status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person; only verified batches make
+  product or count in the report.
+- `glithassay add CODE --field FIELD --sampled-on DATE
+  --lithium-mg-l N --magnesium-mg-l N --calcium-mg-l N
+  --silica-mg-l N --boron-mg-l N
+  --method icp_ms|icp_oes|aas|titration` — brine chemistry from
+  commissioning onward; starts recorded.
+- `glithassay list [--field FIELD] [--status STATUS]
+  [--method METHOD]`, `glithassay show CODE` — magnesium- and
+  calcium-to-lithium ratios and grade class derived.
+- `glithassay status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person; only verified assays count as
+  current chemistry.
+- `glithproduct add CODE --batch BATCH
+  --compound carbonate|hydroxide|chloride|metal --mass-kg KG
+  --purity-percent PCT` — contained lithium derives from the
+  compound factor, and lots on one batch may never together
+  contain more lithium than it recovered; starts stored.
+- `glithproduct list [--batch BATCH] [--field FIELD]
+  [--status STATUS] [--compound COMPOUND]`,
+  `glithproduct show CODE` — contained lithium, lithium
+  carbonate equivalent and batch share derived.
+- `glithproduct status CODE stored|shipped|delivered|void
+  [--on DATE] [--buyer NAME]` — shipping needs a named buyer and
+  a date no earlier than the batch run; voiding a stored lot
+  returns its lithium to the batch balance.
+
 ## Crew, certifications, shifts, spare parts
 
 - `crew add CODE --name NAME --role operator|electrician|technician|supervisor [--home-site SITE]`
