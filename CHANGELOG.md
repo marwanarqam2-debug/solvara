@@ -5,6 +5,34 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.91.0] - 2023-12-25
+
+### Added
+
+- Geothermal brine lithium extraction operations (schema v75,
+  appended in `migrations_latest_75.py`): brine fields per site
+  fixing reservoir, extraction technology (direct lithium
+  extraction by adsorption, ion exchange or membrane, evaporation
+  or precipitation), design flow, feed grade and recovery target
+  with nameplate output derived, operating only with a
+  commissioned date and refusing decommissioning under unverified
+  records or stored product; extraction batches metering brine
+  processed, feed grade, lithium recovered (capped by the feed
+  content derived from volume and grade) and spent brine returned
+  for reinjection, verified second-person; brine assays tracking
+  lithium against magnesium, calcium, silica and boron with the
+  magnesium-to-lithium ratio and grade class derived, verified
+  second-person; product lots turning a verified batch's
+  recovered lithium into carbonate, hydroxide, chloride or metal
+  whose contained lithium, via each compound's stoichiometric
+  factor, may never together exceed the recovery, shipping to a
+  named buyer; and a brine report exiting 1 on no recent verified
+  batch, below-target recovery, poor direct-extraction
+  reinjection, stale or difficult chemistry, or long-stored
+  product. Distinct from the geothermal power register, which
+  never meters brine chemistry or lithium yield. Schema-version
+  test asserts now pin v75.
+
 ## [0.88.0] - 2023-12-25
 
 ### Added
