@@ -175,6 +175,15 @@ trail in the same transaction as the change.
   cap recovered metal by theoretical content and chemistry —
   with trace reporting that exits `1` on quarantine, stale
   dispatch, missing arrival or unproven recovery.
+- Geothermal brine lithium extraction: fields fix reservoir,
+  technology, design flow, feed grade and recovery target with
+  nameplate output derived; extraction batches cap recovered
+  lithium by feed content and track spent-brine reinjection,
+  brine assays derive the magnesium-to-lithium ratio, and
+  product lots cap contained lithium by what their verified
+  batch recovered — with brine reporting that exits `1` on
+  below-target recovery, poor reinjection, stale or difficult
+  chemistry, or long-stored product.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

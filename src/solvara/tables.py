@@ -433,6 +433,10 @@ TABLE_ORDER = (
     "brec_transfers",
     "brec_lots",
     "brec_assays",
+    "glith_fields",
+    "glith_batches",
+    "glith_assays",
+    "glith_products",
     "users",
     "audit_log",
 )

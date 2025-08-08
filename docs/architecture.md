@@ -1005,6 +1005,24 @@ can yield, one live assay per element per lot, verifying
 second-person. The trace report batches custody, lots and
 verified recovery in one scan and exits 1 on quarantine, stale
 dispatch, missing arrival or lot, or unproven recovery.
+Geothermal brine lithium extraction (`glith_fields.py`,
+`glith_batches.py`, `glith_assays.py`, `glith_products.py`,
+`glith_reports.py`, schema v75) follows lithium from reservoir
+brine to saleable compound -- distinct from the geothermal power
+register, which follows wells and generation and never meters
+brine chemistry, lithium yield or product mass. A field fixes
+reservoir, technology, design flow, feed grade and recovery
+target, with nameplate output derived rather than claimed.
+Extraction batches cap recovered lithium by the feed content
+derived from volume and grade and track spent brine returned
+for reinjection; assays derive the magnesium-to-lithium ratio
+that decides selective-extraction economics; product lots cap
+contained lithium, via each compound's stoichiometric factor,
+by what their verified batch recovered. The brine report
+batches verified yield, reinjection, latest chemistry and
+product balance in one scan and exits 1 on stale or missing
+records, below-target recovery, poor reinjection, difficult
+chemistry or long-stored product.
 The scenario layer (`tests/test_scenario_*.py`) sits above the
 register modules and below no production code at all: it drives
 the CLI exactly as an operator does and asserts that value is
