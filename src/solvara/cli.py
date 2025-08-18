@@ -75,6 +75,7 @@ from solvara import (
     cli_p2p,
     cli_parts,
     cli_performance,
+    cli_phc,
     cli_planning,
     cli_portfolio,
     cli_procurement,
@@ -209,6 +210,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_avnx.register,
     cli_ofl.register,
     cli_brec.register,
+    cli_phc.register,
 )
 
 
