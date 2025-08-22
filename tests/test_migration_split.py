@@ -66,15 +66,15 @@ LATEST_RANGES = (
 
 
 def test_registry_is_byte_identical_to_pre_split() -> None:
-    assert SCHEMA_VERSION == 74
-    assert SCHEMA_VERSION == 74
+    assert SCHEMA_VERSION == 76
+    assert SCHEMA_VERSION == 76
     assert [version for version, _ in MIGRATIONS] == list(range(1, 70))
     assert sum(len(statements) for _, statements in MIGRATIONS) == 910
     # The schema-68 prefix is byte-identical; 69 only appends.
     prefix = hashlib.sha256(repr(MIGRATIONS[:68]).encode()).hexdigest()
     assert prefix == REGISTRY_FINGERPRINT
-    assert SCHEMA_VERSION == 74
-    assert SCHEMA_VERSION == 74
+    assert SCHEMA_VERSION == 76
+    assert SCHEMA_VERSION == 76
     assert [version for version, _ in MIGRATIONS] == list(range(1, 69))
     assert sum(len(statements) for _, statements in MIGRATIONS) == 902
     digest = hashlib.sha256(repr(MIGRATIONS).encode()).hexdigest()
@@ -111,8 +111,8 @@ def test_fresh_database_schema_is_identical(tmp_path: Path) -> None:
         assert store.schema_version() == 69
         assert store.migrate() == 73
         assert store.schema_version() == 73
-        assert store.migrate() == 74
-        assert store.schema_version() == 74
+        assert store.migrate() == 76
+        assert store.schema_version() == 76
         rows = store.conn.execute(
             "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"
         ).fetchall()
@@ -141,7 +141,7 @@ def test_upgrade_from_pre_split_schema_version(tmp_path: Path) -> None:
         assert store.schema_version() == 50
         assert store.migrate() == 69
         assert store.migrate() == 73
-        assert store.migrate() == 74
+        assert store.migrate() == 76
         rows = store.conn.execute(
             "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"
         ).fetchall()
