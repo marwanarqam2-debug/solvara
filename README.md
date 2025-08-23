@@ -175,6 +175,15 @@ trail in the same transaction as the change.
   cap recovered metal by theoretical content and chemistry —
   with trace reporting that exits `1` on quarantine, stale
   dispatch, missing arrival or unproven recovery.
+- Pumped-hydro cavern operations: caverns promise head, usable
+  volume, an operating level band, maximum flow and a seepage
+  limit, with inventory and potential energy derived from
+  confirmed water movements; pump-turbine units are checked
+  against the hydraulic power the head delivers, movements cap
+  implied efficiency by the declared efficiency, and inspections
+  judge seepage against the limit — with cavern reporting that
+  exits `1` on missing units, overdue or failed inspections,
+  stale planned movements or weak realised round-trip efficiency.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /
