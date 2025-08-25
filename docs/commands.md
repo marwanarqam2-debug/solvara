@@ -931,6 +931,71 @@ restoration to a declared target use, and survey proof.
   [--on DATE] [--buyer NAME]` — shipping needs a named buyer and
   a date no earlier than the batch run; voiding a stored lot
   returns its lithium to the batch balance.
+## Pumped-hydro cavern operations
+
+- `phccavern add CODE --site SITE --name NAME
+  --geology granite|basalt|salt|limestone|sandstone|shale
+  --head-m M --usable-volume-m3 M3 [--dead-volume-m3 M3]
+  --initial-volume-m3 M3 --min-level-percent PCT
+  --max-level-percent PCT --max-flow-m3s M3S --depth-m M
+  --seepage-limit-m3-day M3 [--commissioned-on DATE]` — the
+  initial inventory starts inside the operating level band,
+  seepage limit inside one percent of usable volume per day;
+  current inventory, fill, potential energy and hydrostatic
+  pressure derived; starts draft.
+- `phccavern list [--site SITE] [--status STATUS]
+  [--geology GEOLOGY]`, `phccavern show CODE`.
+- `phccavern status CODE draft|active|suspended|retired` —
+  activation needs a commissioned date; retirement is refused
+  under an active unit, a planned movement or an unverified
+  inspection.
+- `phccavern report [--site SITE] [--as-of DATE]` — per-cavern
+  inventory, realised round-trip efficiency and latest verified
+  inspection; exits `1` on an active cavern with no active unit,
+  inventory outside the band, a missing, overdue or failed
+  inspection, seepage over the limit, a stale planned movement
+  or realised round-trip efficiency below sixty percent.
+- `phcunit add CODE --cavern CAVERN --name NAME
+  --kind reversible_francis|ternary_set|separate_pump_turbine
+  --rated-power-kw KW --pump-power-kw KW --max-flow-m3s M3S
+  --pump-efficiency-percent PCT
+  --turbine-efficiency-percent PCT [--commissioned-on DATE]` —
+  rated power inside the turbine power the cavern head and flow
+  deliver, pump power covering the lift against that head;
+  starts draft.
+- `phcunit list [--cavern CAVERN] [--status STATUS]
+  [--kind KIND]`, `phcunit show CODE` — hydraulic, turbine and
+  pump-input power, round-trip efficiency and flow share derived.
+- `phcunit status CODE draft|active|maintenance|suspended|retired`
+  — activation needs a commissioned date, an active cavern and
+  room under the cavern maximum flow for all active units.
+- `phcmove add CODE --unit UNIT
+  --kind pump|generate|makeup|drain --occurred-on DATE
+  --duration-hours H --volume-m3 M3 [--energy-kwh KWH]` —
+  average flow inside the unit maximum, volume inside the
+  operating band, implied efficiency inside the declared
+  efficiency and above half; makeup and drain carry no energy;
+  starts planned.
+- `phcmove list [--unit UNIT] [--cavern CAVERN]
+  [--status STATUS] [--kind KIND]`, `phcmove show CODE` —
+  signed volume, potential energy, average flow and implied
+  efficiency derived.
+- `phcmove status CODE planned|confirmed|void [--on DATE]` —
+  confirmation is second-person and leaves the cavern inventory
+  inside its operating band; confirmed movements never void.
+- `phcinsp add CODE --cavern CAVERN
+  --kind liner|rock_mass|penstock|gate_valve|surge_shaft|seepage
+  --method visual|sonar|pressure_test|rov|diver|geophysics
+  --result pass|conditional|fail --inspected-on DATE
+  --next-due-on DATE --seepage-m3-day M3 --pressure-kpa KPA` —
+  a pass cannot carry seepage above the cavern limit, a fail
+  brings the next inspection inside ninety days; starts recorded.
+- `phcinsp list [--cavern CAVERN] [--status STATUS]
+  [--kind KIND] [--result RESULT]`, `phcinsp show CODE` —
+  seepage share of the limit and interval derived.
+- `phcinsp status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person; only verified inspections
+  clear the cavern report.
 
 ## Crew, certifications, shifts, spare parts
 

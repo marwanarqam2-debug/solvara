@@ -437,6 +437,10 @@ TABLE_ORDER = (
     "glith_batches",
     "glith_assays",
     "glith_products",
+    "phc_caverns",
+    "phc_units",
+    "phc_movements",
+    "phc_inspections",
     "users",
     "audit_log",
 )

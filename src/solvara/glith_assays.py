@@ -54,9 +54,7 @@ _SPEC: entity.Spec = (
     "verified_on",
     *entity.SPEC_TAIL,
 )
-assay_row = entity.row_lookup(
-    _SELECT, "glith_assays", "brine assay", "glith_assay_not_found"
-)
+assay_row = entity.row_lookup(_SELECT, "glith_assays", "brine assay", "glith_assay_not_found")
 
 
 def grade_class(lithium_mg_l: int) -> str:
@@ -70,20 +68,12 @@ def grade_class(lithium_mg_l: int) -> str:
 def present_assay(store: Store, row: Row) -> Payload:
     presented = entity.present(row, _SPEC)
     lithium = int(row["lithium_mg_l"])
-    presented["mg_li_ratio_milli"] = half_up_div(
-        int(row["magnesium_mg_l"]) * 1000, lithium
-    )
-    presented["ca_li_ratio_milli"] = half_up_div(
-        int(row["calcium_mg_l"]) * 1000, lithium
-    )
+    presented["mg_li_ratio_milli"] = half_up_div(int(row["magnesium_mg_l"]) * 1000, lithium)
+    presented["ca_li_ratio_milli"] = half_up_div(int(row["calcium_mg_l"]) * 1000, lithium)
     presented["grade_class"] = grade_class(lithium)
     presented["design_grade_mg_l"] = int(row["design_grade_mg_l"])
-    presented["grade_vs_design_bp"] = half_up_div(
-        lithium * 10000, int(row["design_grade_mg_l"])
-    )
-    presented["difficult_chemistry"] = (
-        int(presented["mg_li_ratio_milli"]) > MG_LI_DIFFICULT_MILLI
-    )
+    presented["grade_vs_design_bp"] = half_up_div(lithium * 10000, int(row["design_grade_mg_l"]))
+    presented["difficult_chemistry"] = int(presented["mg_li_ratio_milli"]) > MG_LI_DIFFICULT_MILLI
     return presented
 
 
@@ -138,9 +128,7 @@ def add_assay(
                 " assays need a field at least commissioning",
                 code="glith_field_not_commissioning",
             )
-        if field["commissioned_on"] is not None and sampled < str(
-            field["commissioned_on"]
-        ):
+        if field["commissioned_on"] is not None and sampled < str(field["commissioned_on"]):
             raise errors.ValidationError(
                 "sampled_on precedes the field commissioned_on date",
                 code="glith_sampled_before_commissioning",
@@ -180,8 +168,7 @@ _ASSAY_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="glith_assay",
     label="brine assay",
-    message="brine assay {code} was recorded by {actor};"
-    " a second person must verify it",
+    message="brine assay {code} was recorded by {actor};" " a second person must verify it",
     on_column="verified_on",
     table="glith_assays",
     transitions=ASSAY_TRANSITIONS,

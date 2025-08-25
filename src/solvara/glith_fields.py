@@ -63,9 +63,7 @@ _SPEC: entity.Spec = (
     "created_by",
     *entity.SPEC_TAIL,
 )
-field_row = entity.row_lookup(
-    _SELECT, "glith_fields", "brine field", "glith_field_not_found"
-)
+field_row = entity.row_lookup(_SELECT, "glith_fields", "brine field", "glith_field_not_found")
 
 
 def present_field(store: Store, row: Row) -> Payload:

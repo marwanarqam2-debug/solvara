@@ -30,9 +30,7 @@ STALE_DAYS = 90
 DLE_REINJECTION_FLOOR_BP = 9000
 
 
-def brine_report(
-    store: Store, site_code: str | None = None, as_of: str | None = None
-) -> Payload:
+def brine_report(store: Store, site_code: str | None = None, as_of: str | None = None) -> Payload:
     sites.require_site_filter(store, site_code)
     day = date_or_today(as_of, "as_of")
     stale_before = (day - timedelta(days=STALE_DAYS)).isoformat()
@@ -59,8 +57,7 @@ def brine_report(
         brine = sum(int(b["brine_litres"]) for b in batches)
         spent = sum(int(b["spent_litres"]) for b in batches)
         theoretical = sum(
-            theoretical_grams(int(b["brine_litres"]), int(b["feed_grade_mg_l"]))
-            for b in batches
+            theoretical_grams(int(b["brine_litres"]), int(b["feed_grade_mg_l"])) for b in batches
         )
         recovered = sum(int(b["recovered_grams"]) for b in batches)
         latest_batch = max((str(b["run_on"]) for b in batches), default=None)
@@ -87,8 +84,7 @@ def brine_report(
             for p in products
         )
         stored_old = any(
-            p["status"] == "stored" and str(p["batch_run_on"]) < stale_before
-            for p in products
+            p["status"] == "stored" and str(p["batch_run_on"]) < stale_before for p in products
         )
         status = str(row["status"])
         live = status in ("operating", "suspended")
@@ -99,13 +95,9 @@ def brine_report(
             if assay is not None
             else None
         )
-        no_recent_batch = live and (
-            latest_batch is None or latest_batch < stale_before
-        )
+        no_recent_batch = live and (latest_batch is None or latest_batch < stale_before)
         below_target = bool(
-            live
-            and recovery_bp is not None
-            and recovery_bp < int(row["recovery_target_bp"])
+            live and recovery_bp is not None and recovery_bp < int(row["recovery_target_bp"])
         )
         poor_reinjection = bool(
             live
@@ -113,12 +105,8 @@ def brine_report(
             and reinjection_bp is not None
             and reinjection_bp < DLE_REINJECTION_FLOOR_BP
         )
-        stale_assay = live and (
-            assay is None or str(assay["sampled_on"]) < stale_before
-        )
-        difficult = bool(
-            live and mg_li_milli is not None and mg_li_milli > MG_LI_DIFFICULT_MILLI
-        )
+        stale_assay = live and (assay is None or str(assay["sampled_on"]) < stale_before)
+        difficult = bool(live and mg_li_milli is not None and mg_li_milli > MG_LI_DIFFICULT_MILLI)
         concern = bool(
             no_recent_batch
             or below_target
@@ -144,9 +132,7 @@ def brine_report(
                 "recovery_bp": recovery_bp,
                 "recovery_target_bp": int(row["recovery_target_bp"]),
                 "latest_assay_on": assay["sampled_on"] if assay else None,
-                "latest_grade_mg_l": (
-                    int(assay["lithium_mg_l"]) if assay else None
-                ),
+                "latest_grade_mg_l": (int(assay["lithium_mg_l"]) if assay else None),
                 "mg_li_ratio_milli": mg_li_milli,
                 "product_lots": len(products),
                 "product_lithium_grams": product_lithium,
@@ -172,9 +158,7 @@ def brine_report(
         "theoretical_grams": theoretical_total,
         "recovered_grams": recovered_total,
         "recovery_bp": ratio_bp(recovered_total, theoretical_total),
-        "product_lithium_grams": entity.total_of(
-            field_rows, "product_lithium_grams"
-        ),
+        "product_lithium_grams": entity.total_of(field_rows, "product_lithium_grams"),
         "has_glith_concern": any(bool(r["concern"]) for r in field_rows),
         "fields": field_rows,
     }

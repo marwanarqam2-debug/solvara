@@ -53,9 +53,7 @@ _SPEC: entity.Spec = (
     "verified_on",
     *entity.SPEC_TAIL,
 )
-batch_row = entity.row_lookup(
-    _SELECT, "glith_batches", "extraction batch", "glith_batch_not_found"
-)
+batch_row = entity.row_lookup(_SELECT, "glith_batches", "extraction batch", "glith_batch_not_found")
 
 
 def theoretical_grams(brine_litres: int, feed_grade_mg_l: int) -> int:
@@ -70,14 +68,10 @@ def present_batch(store: Store, row: Row) -> Payload:
     presented["theoretical_grams"] = theoretical
     presented["recovery_bp"] = ratio_bp(recovered, theoretical)
     presented["recovery_target_bp"] = int(row["recovery_target_bp"])
-    presented["meets_target"] = (
-        ratio_bp(recovered, theoretical) is not None
-        and int(ratio_bp(recovered, theoretical) or 0)
-        >= int(row["recovery_target_bp"])
-    )
-    presented["reinjection_bp"] = ratio_bp(
-        int(row["spent_litres"]), int(row["brine_litres"])
-    )
+    presented["meets_target"] = ratio_bp(recovered, theoretical) is not None and int(
+        ratio_bp(recovered, theoretical) or 0
+    ) >= int(row["recovery_target_bp"])
+    presented["reinjection_bp"] = ratio_bp(int(row["spent_litres"]), int(row["brine_litres"]))
     presented["brine_loss_litres"] = int(row["brine_litres"]) - int(row["spent_litres"])
     presented["flow_share_bp"] = ratio_bp(
         int(row["brine_litres"]), int(row["design_flow_litres_day"])
@@ -107,9 +101,7 @@ def require_batch(store: Store, code: str) -> Row:
     """Batch row for a product lot; void batches take none."""
     row = batch_row(store, code)
     if row["status"] == "void":
-        raise errors.ConflictError(
-            f"extraction batch {code} is void", code="glith_batch_void"
-        )
+        raise errors.ConflictError(f"extraction batch {code} is void", code="glith_batch_void")
     return row
 
 
@@ -189,8 +181,7 @@ _BATCH_DECISION = entity.DatedDecision(
     decisive="verified",
     entity="glith_batch",
     label="extraction batch",
-    message="extraction batch {code} was recorded by {actor};"
-    " a second person must verify it",
+    message="extraction batch {code} was recorded by {actor};" " a second person must verify it",
     on_column="verified_on",
     table="glith_batches",
     transitions=BATCH_TRANSITIONS,

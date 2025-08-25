@@ -46,8 +46,7 @@ LATEST_75_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                        OR commissioned_on IS NOT NULL)
             )
             """,
-            "CREATE INDEX glith_fields_idx"
-            " ON glith_fields(site_id, status, technology)",
+            "CREATE INDEX glith_fields_idx" " ON glith_fields(site_id, status, technology)",
             """
             CREATE TABLE glith_batches (
                 id INTEGER PRIMARY KEY,
@@ -74,8 +73,7 @@ LATEST_75_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (verified_on IS NULL OR verified_on >= run_on)
             )
             """,
-            "CREATE INDEX glith_batches_idx"
-            " ON glith_batches(field_id, status, run_on)",
+            "CREATE INDEX glith_batches_idx" " ON glith_batches(field_id, status, run_on)",
             """
             CREATE TABLE glith_assays (
                 id INTEGER PRIMARY KEY,
@@ -103,8 +101,7 @@ LATEST_75_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                 CHECK (verified_on IS NULL OR verified_on >= sampled_on)
             )
             """,
-            "CREATE INDEX glith_assays_idx"
-            " ON glith_assays(field_id, status, sampled_on)",
+            "CREATE INDEX glith_assays_idx" " ON glith_assays(field_id, status, sampled_on)",
             """
             CREATE TABLE glith_products (
                 id INTEGER PRIMARY KEY,
@@ -128,8 +125,7 @@ LATEST_75_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                        = (shipped_on IS NOT NULL))
             )
             """,
-            "CREATE INDEX glith_products_idx"
-            " ON glith_products(batch_id, status, compound)",
+            "CREATE INDEX glith_products_idx" " ON glith_products(batch_id, status, compound)",
         ),
     ),
 )

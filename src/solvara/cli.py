@@ -52,8 +52,8 @@ from solvara import (
     cli_forecasting,
     cli_fpv,
     cli_geoheat,
-    cli_glith,
     cli_geothermal,
+    cli_glith,
     cli_grid,
     cli_gridforming,
     cli_guarantee,
@@ -76,6 +76,7 @@ from solvara import (
     cli_p2p,
     cli_parts,
     cli_performance,
+    cli_phc,
     cli_planning,
     cli_portfolio,
     cli_procurement,
@@ -211,6 +212,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_ofl.register,
     cli_brec.register,
     cli_glith.register,
+    cli_phc.register,
 )
 
 

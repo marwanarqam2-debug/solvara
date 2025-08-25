@@ -113,6 +113,33 @@ Keep a Changelog; versions follow semantic versioning.
   development guide, the scenario layer in the architecture
   notes, and pointers from the README and getting-started tour.
 
+## [0.92.0] - 2023-12-25
+
+### Added
+
+- Pumped-hydro cavern operations depth (schema v76, appended in
+  `migrations_latest_76.py`; v75 reserved by the parallel round
+  91): caverns fixing geology, gross head, usable and dead
+  volume, the operating level band, maximum flow, depth and a
+  seepage limit, with current inventory and potential energy
+  derived from the initial volume and signed confirmed
+  movements; pump-turbine units whose rated and pump power are
+  checked against the hydraulic power the head and flow
+  deliver, active units together inside the cavern maximum
+  flow; water movements (pump, generate, makeup, drain) whose
+  average flow, volume, energy and implied efficiency must
+  agree with the unit and the band, confirming second-person
+  only while inventory stays inside the band; cavern
+  inspections judging liner, rock mass, penstock, gate, surge
+  shaft and seepage against the seepage limit and hydrostatic
+  pressure, verified second-person; and a cavern report exiting
+  1 on a missing active unit, out-of-band inventory, overdue
+  or failed inspection, seepage over the limit, stale planned
+  movements or weak realised round-trip efficiency. Distinct
+  from the generic long-duration storage ledger, which tracks
+  watt-hours without head, flow or seepage. Schema-version
+  test asserts now pin v76.
+
 ## [0.85.0] - 2023-12-25
 
 ### Added

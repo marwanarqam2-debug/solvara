@@ -58,9 +58,7 @@ def test_assay_ratios_and_grade_class(seeded: Runner) -> None:
     assert assay["grade_class"] == "medium"
     assert assay["grade_vs_design_bp"] == 10000
     assert assay["difficult_chemistry"] is False
-    hard = add_assay(
-        seeded, code="GA-02", lithium="100", magnesium="900", method="aas"
-    )
+    hard = add_assay(seeded, code="GA-02", lithium="100", magnesium="900", method="aas")
     assert hard["mg_li_ratio_milli"] == 9000
     assert hard["grade_class"] == "low" and hard["difficult_chemistry"] is True
     rich = add_assay(seeded, code="GA-03", lithium="500", magnesium="100")
@@ -72,16 +70,22 @@ def test_assay_ratios_and_grade_class(seeded: Runner) -> None:
 def test_assay_state_and_second_person(seeded: Runner) -> None:
     operating_field(seeded)
     early = ASSAY.format(
-        code="GA-01", field="GF-01", sampled="2025-12-31", lithium="200",
-        magnesium="400", calcium="1000", silica="50", boron="10",
+        code="GA-01",
+        field="GF-01",
+        sampled="2025-12-31",
+        lithium="200",
+        magnesium="400",
+        calcium="1000",
+        silica="50",
+        boron="10",
         method="icp_ms",
     )
     assert err(seeded, early) == "glith_sampled_before_commissioning"
     add_assay(seeded)
     assert err(seeded, "glithassay status GA-01 verified --on 2026-02-02") != ""
-    verified = ok(
-        seeded, "glithassay status GA-01 verified --on 2026-02-02", actor="qa.lead"
-    )["glith_assay"]
+    verified = ok(seeded, "glithassay status GA-01 verified --on 2026-02-02", actor="qa.lead")[
+        "glith_assay"
+    ]
     assert verified["verified_by"] == "qa.lead"
     assert err(seeded, "glithassay status GA-01 void") != ""
 
@@ -107,8 +111,11 @@ def test_product_capped_by_recovered_lithium(seeded: Runner) -> None:
     add_product(seeded)
     # Only ~21.2 kg of lithium remains undrawn in the batch.
     over = PRODUCT.format(
-        code="GP-02", batch="GB-01", compound="carbonate",
-        mass="200", purity="99",
+        code="GP-02",
+        batch="GB-01",
+        compound="carbonate",
+        mass="200",
+        purity="99",
     )
     assert err(seeded, over) == "glith_product_above_recovery"
     # Voiding the stored lot returns its lithium to the balance.
@@ -121,8 +128,11 @@ def test_product_needs_verified_batch(seeded: Runner) -> None:
     operating_field(seeded)
     add_batch(seeded)
     unverified = PRODUCT.format(
-        code="GP-01", batch="GB-01", compound="carbonate",
-        mass="800", purity="99",
+        code="GP-01",
+        batch="GB-01",
+        compound="carbonate",
+        mass="800",
+        purity="99",
     )
     assert err(seeded, unverified) == "glith_batch_not_verified"
     ok(seeded, "glithbatch status GB-01 void")
@@ -133,13 +143,16 @@ def test_product_shipping_needs_buyer_and_date(seeded: Runner) -> None:
     operating_field(seeded)
     verified_batch(seeded)
     add_product(seeded)
-    assert err(
-        seeded, "glithproduct status GP-01 shipped --on 2026-02-10"
-    ) == "glith_buyer_required"
-    assert err(
-        seeded,
-        "glithproduct status GP-01 shipped --buyer CellCo --on 2026-01-15",
-    ) == "glith_shipped_before_run"
+    assert (
+        err(seeded, "glithproduct status GP-01 shipped --on 2026-02-10") == "glith_buyer_required"
+    )
+    assert (
+        err(
+            seeded,
+            "glithproduct status GP-01 shipped --buyer CellCo --on 2026-01-15",
+        )
+        == "glith_shipped_before_run"
+    )
     shipped = ok(
         seeded,
         "glithproduct status GP-01 shipped --buyer CellCo --on 2026-02-10",
@@ -155,8 +168,6 @@ def test_decommission_refused_over_stored_product(seeded: Runner) -> None:
     operating_field(seeded)
     verified_batch(seeded)
     add_product(seeded)
-    assert err(seeded, "glithfield status GF-01 decommissioned") == (
-        "glith_product_stored"
-    )
+    assert err(seeded, "glithfield status GF-01 decommissioned") == ("glith_product_stored")
     ok(seeded, "glithproduct status GP-01 void")
     ok(seeded, "glithfield status GF-01 decommissioned")

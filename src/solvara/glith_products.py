@@ -62,9 +62,7 @@ _SPEC: entity.Spec = (
     "created_by",
     *entity.SPEC_TAIL,
 )
-product_row = entity.row_lookup(
-    _SELECT, "glith_products", "product lot", "glith_product_not_found"
-)
+product_row = entity.row_lookup(_SELECT, "glith_products", "product lot", "glith_product_not_found")
 
 
 def lithium_grams(compound: str, mass_grams: int, purity_bp: int) -> int:
@@ -75,16 +73,12 @@ def lithium_grams(compound: str, mass_grams: int, purity_bp: int) -> int:
 
 def present_product(store: Store, row: Row) -> Payload:
     presented = entity.present(row, _SPEC)
-    contained = lithium_grams(
-        str(row["compound"]), int(row["mass_grams"]), int(row["purity_bp"])
-    )
+    contained = lithium_grams(str(row["compound"]), int(row["mass_grams"]), int(row["purity_bp"]))
     presented["lithium_grams"] = contained
     # Lithium carbonate equivalent of the contained lithium.
     presented["lce_grams"] = half_up_div(contained * 5323, 1000)
     presented["batch_recovered_grams"] = int(row["batch_recovered_grams"])
-    presented["batch_share_bp"] = ratio_bp(
-        contained, int(row["batch_recovered_grams"])
-    )
+    presented["batch_share_bp"] = ratio_bp(contained, int(row["batch_recovered_grams"]))
     return presented
 
 
@@ -119,8 +113,7 @@ def _drawn_grams(store: Store, batch_id: object) -> int:
         (batch_id,),
     )
     return sum(
-        lithium_grams(str(r["compound"]), int(r["mass_grams"]), int(r["purity_bp"]))
-        for r in rows
+        lithium_grams(str(r["compound"]), int(r["mass_grams"]), int(r["purity_bp"])) for r in rows
     )
 
 

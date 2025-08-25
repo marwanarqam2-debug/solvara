@@ -1023,6 +1023,32 @@ batches verified yield, reinjection, latest chemistry and
 product balance in one scan and exits 1 on stale or missing
 records, below-target recovery, poor reinjection, difficult
 chemistry or long-stored product.
+Pumped-hydro cavern operations (`phc_caverns.py`, `phc_units.py`,
+`phc_movements.py`, `phc_inspections.py`, `phc_reports.py`,
+schema v76) follow the water itself -- distinct from the generic
+long-duration storage ledger, which tracks watt-hours in and out
+of a unit but knows nothing of head, flow, cavern volume or
+seepage, and from the hydrogen salt-cavern register, which stores
+gas under pressure rather than water under head. A cavern fixes
+geology, gross head, usable and dead volume, the operating level
+band, maximum flow, depth and a seepage limit; current inventory
+derives from the initial volume plus signed confirmed movements,
+and potential energy from volume and head, so neither can be
+typed into existence. Pump-turbine units declare rated and pump
+power, maximum flow and both efficiencies, checked against the
+hydraulic power the head and flow deliver, and active units
+together stay inside the cavern maximum flow. Movements record
+one pump, generate, makeup or drain run whose average flow,
+volume, energy and implied efficiency must agree with the unit
+and the band, confirming second-person only while the inventory
+left behind stays inside that band. Inspections judge liner,
+rock mass, penstock, gate, surge shaft and seepage against the
+seepage limit and hydrostatic pressure, a fail shortening the
+next due date. The cavern report batches inventory, realised
+round-trip efficiency and the latest verified inspection in one
+scan and exits 1 on a missing unit, out-of-band inventory,
+overdue or failed inspection, seepage over the limit, stale
+planned movements or weak realised efficiency.
 The scenario layer (`tests/test_scenario_*.py`) sits above the
 register modules and below no production code at all: it drives
 the CLI exactly as an operator does and asserts that value is
