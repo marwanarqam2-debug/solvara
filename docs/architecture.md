@@ -1020,3 +1020,25 @@ at each hand-off, including that a refused step writes nothing.
 Because scenarios seed only through public commands, they also
 guard the composition of the CLI surface itself: a renamed flag
 or a changed payload shape breaks a workflow, not just a unit.
+
+## Scale and robustness layer
+
+Above the scenario layer sit the scale and robustness suites
+(`tests/test_scale_*.py`, `tests/test_robustness_*.py`), which pin
+behaviour the one-row-at-a-time register tests cannot see. The
+scale suites seed operator-sized data -- hundreds of bulk meter
+readings, a sixty-site fleet, a month of quarter-hour telemetry
+and hourly weather -- and assert that listing, search, capacity
+roll-up and report aggregation stay exact (bucket sums conserve
+against report totals, energy conserves across intervals) inside
+generous timing bounds that exist to catch pathological
+regressions, not to benchmark. The robustness suites attack the
+input seams every value crosses: hostile and unicode names stored
+literally, LIKE wildcards that must not widen a search, absurd
+magnitudes refused as validation instead of crashing conversion,
+corrupt exchange files refused whole, and concurrent writers on
+separate connections serialising through SQLite's busy timeout
+with exactly one winner per code and whole-transaction rollback,
+audit rows included. No production code or schema changes ride
+along: the layer only proves properties the existing design
+already claims.
