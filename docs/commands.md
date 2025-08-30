@@ -5414,3 +5414,30 @@ hand-offs (not just the individual commands) are pinned behaviour.
   `metrics`, `status`, `export`, `backup` and `restore` prove the
   register sound. Named `user add` roles take over from there:
   viewers read, operators mutate, only admins manage users.
+
+## Scale and robustness checks
+
+The same commands behave identically at feed scale and under
+hostile input; the suites in `tests/test_scale_*.py` and
+`tests/test_robustness_*.py` pin the operator-visible contract:
+
+- `bulk-import readings|samples|weather <file>` lands hundreds to
+  thousands of rows in one transaction with a savepoint per row.
+  Re-importing the same file refuses every row as a duplicate and
+  writes nothing; a file over 10,000 rows refuses whole with
+  `too_many_rows` before any row lands. CRLF endings, padded
+  headers, quoted commas and blank lines are tolerated.
+- `site list --search <text>` matches the text literally: `%`,
+  `_` and `\` in the search are data, not LIKE pattern, and a
+  search matching nothing is an empty list, not an error.
+- `energy`, `telemetry summary|gaps|quality`, `weather
+  daily|monthly` and `performance ratio` aggregate a month of
+  feed data exactly: bucket counts sum to report totals and
+  completeness is reported in basis points, never rounded away.
+- `export`, `verify`, `import`, `backup` and `restore` refuse
+  truncated, binary or wrong-schema files with a typed error and
+  write nothing; `restore` refuses an existing target without
+  `--force`.
+- Absurd values (`1e100000`, `NaN`, fractional watt-hours) fail
+  as validation errors with exit 2, never as crashes, and a
+  refused command writes nothing.
