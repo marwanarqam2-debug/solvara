@@ -289,6 +289,17 @@ settled claim, and greenfield commissioning from an empty database
 to a restored backup. The command reference maps each workflow to
 its command chain; the runbook gives the operator checks.
 
+## Scale and robustness
+
+Six further suites prove the register at operator scale and
+under hostile input: bulk hourly readings and a sixty-site fleet,
+a month of telemetry and weather aggregation, SQL-shaped and
+unicode names stored literally, corrupt exchange files refused
+whole, and concurrent writers serialising without lost updates
+or doubled audit rows. Timing bounds in the scale suites are
+generous regression guards, and every robustness refusal asserts
+that nothing was written.
+
 ## Documentation
 
 - [Getting started](docs/getting-started.md)
