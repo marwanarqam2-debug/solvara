@@ -5,6 +5,38 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.93.0] - 2023-12-25
+
+### Added
+
+- Performance and robustness tests, with no schema change (still
+  v74) and no production code change: six new suites pin behaviour
+  at operator scale and under hostile input -- bulk hourly meter
+  readings importing, conserving energy, refusing a duplicate
+  re-import whole and chaining out-of-order rows
+  (`test_scale_bulk_readings.py`); a sixty-site, 720-asset fleet
+  listing, searching, rolling up capacity and tailing the audit
+  log exactly (`test_scale_fleet_listing.py`); a month of
+  quarter-hour telemetry and hourly weather aggregating through
+  summary, gap, quality, daily/monthly and performance-ratio
+  reports with bucket sums conserving against totals
+  (`test_scale_reports.py`); SQL-shaped and unicode names stored
+  literally, LIKE wildcards matching literally, absurd magnitudes
+  and fractional units refused as validation, and offset
+  timestamps canonicalised (`test_robustness_inputs.py`); tolerant
+  bulk CSV shapes, the 10,000-row cap, corrupt export/backup
+  files refused whole, and backup/restore at feed scale
+  (`test_robustness_files.py`); and concurrent writers
+  serialising without lost updates, one winner per raced code,
+  lock waits, and whole-transaction rollback including audit rows
+  (`test_robustness_concurrency.py`). Timing bounds are generous
+  regression guards, not benchmarks.
+- Scale and robustness documentation: the layer in the
+  architecture notes, the command contract in the command
+  reference, the test pattern in the development guide, operator
+  checks in the runbook, and pointers from the README and
+  getting-started tour.
+
 ## [0.88.0] - 2023-12-25
 
 ### Added
