@@ -54,9 +54,7 @@ def seed_telemetry_month(run: Runner, tmp_path: Path) -> tuple[dict, float]:  # 
     return bulk(run, "samples", path)
 
 
-def test_telemetry_month_summary_buckets_conserve(
-    seeded: Runner, tmp_path: Path
-) -> None:
+def test_telemetry_month_summary_buckets_conserve(seeded: Runner, tmp_path: Path) -> None:
     result, elapsed = seed_telemetry_month(seeded, tmp_path)
     assert result["imported"] == DAYS * 96 and result["failed"] == 0
     assert elapsed < 30.0
@@ -86,9 +84,7 @@ def test_telemetry_month_summary_buckets_conserve(
     assert summary["estimated_energy_wh"] == 115 * DAYS * 24 * 1000
 
 
-def test_telemetry_month_gaps_and_quality_clean(
-    seeded: Runner, tmp_path: Path
-) -> None:
+def test_telemetry_month_gaps_and_quality_clean(seeded: Runner, tmp_path: Path) -> None:
     seed_telemetry_month(seeded, tmp_path)
     window = (
         "--channel",
@@ -115,8 +111,7 @@ def test_telemetry_month_gaps_and_quality_clean(
 def seed_weather_month(run: Runner, tmp_path: Path) -> tuple[dict, float]:  # type: ignore[type-arg]
     ok(
         run,
-        "weather station-add WS-01 --site SITE-01 --kind combined"
-        " --interval-seconds 3600",
+        "weather station-add WS-01 --site SITE-01 --kind combined" " --interval-seconds 3600",
     )
     lines = ["code,station,at,irradiance_wm2,ambient_temp_c,rainfall_mm"]
     for hour in range(DAYS * 24):
@@ -127,9 +122,7 @@ def seed_weather_month(run: Runner, tmp_path: Path) -> tuple[dict, float]:  # ty
     return bulk(run, "weather", path)
 
 
-def test_weather_month_daily_and_monthly_aggregates(
-    seeded: Runner, tmp_path: Path
-) -> None:
+def test_weather_month_daily_and_monthly_aggregates(seeded: Runner, tmp_path: Path) -> None:
     result, elapsed = seed_weather_month(seeded, tmp_path)
     assert result["imported"] == DAYS * 24 and result["failed"] == 0
     assert elapsed < 30.0
@@ -147,9 +140,7 @@ def test_weather_month_daily_and_monthly_aggregates(
     assert len(daily["buckets"]) == DAYS
     assert all(bucket["observations"] == 24 for bucket in daily["buckets"])
     assert all(bucket["completeness_bp"] == 10_000 for bucket in daily["buckets"])
-    assert all(
-        bucket["mean_irradiance_wm2_milli"] == 500_000 for bucket in daily["buckets"]
-    )
+    assert all(bucket["mean_irradiance_wm2_milli"] == 500_000 for bucket in daily["buckets"])
     assert daily["totals"]["observations"] == DAYS * 24
     assert daily["totals"]["mean_irradiance_wm2_milli"] == 500_000
     payload, elapsed = report(seeded, "weather", "monthly", *window)
@@ -164,9 +155,7 @@ def test_weather_month_daily_and_monthly_aggregates(
     assert june["cooling_degree_days_milli"] == DAYS * 2000
 
 
-def test_performance_ratio_over_weather_month(
-    seeded: Runner, tmp_path: Path
-) -> None:
+def test_performance_ratio_over_weather_month(seeded: Runner, tmp_path: Path) -> None:
     seed_weather_month(seeded, tmp_path)
     add_generation_meter(seeded)
     # 500 kWp at a steady 500 W/m2 for 720 h expects 180,000 kWh;

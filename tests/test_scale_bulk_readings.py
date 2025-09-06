@@ -42,9 +42,7 @@ def import_readings(run: Runner, path: Path) -> tuple[int, dict, float]:  # type
     return status, payload["bulk_import"], elapsed  # type: ignore[index,return-value]
 
 
-def test_bulk_hourly_readings_import_and_conserve_energy(
-    seeded: Runner, tmp_path: Path
-) -> None:
+def test_bulk_hourly_readings_import_and_conserve_energy(seeded: Runner, tmp_path: Path) -> None:
     add_generation_meter(seeded)
     path = readings_csv(tmp_path / "hourly.csv", "M-GEN-01", range(HOURS))
     status, result, elapsed = import_readings(seeded, path)
@@ -106,9 +104,7 @@ def test_bulk_readings_out_of_order_still_chain(seeded: Runner, tmp_path: Path) 
     # Reverse chronological order: each row lands before every
     # neighbour already stored, so the following-counter guard is
     # what keeps the history honest.
-    path = readings_csv(
-        tmp_path / "reversed.csv", "M-GEN-01", range(149, -1, -1), start_kwh=500
-    )
+    path = readings_csv(tmp_path / "reversed.csv", "M-GEN-01", range(149, -1, -1), start_kwh=500)
     status, result, elapsed = import_readings(seeded, path)
     assert status == 0 and result["imported"] == 150 and result["failed"] == 0
     assert elapsed < 30.0
@@ -141,9 +137,7 @@ def test_bulk_reading_window_slices_at_scale(seeded: Runner, tmp_path: Path) -> 
     # Half-open slices: [since, until) holds exactly its hours, and
     # the first row of a slice still carries its delta from the
     # reading before the slice, so slices sum to the whole.
-    middle = ok(
-        seeded, f"reading list M-GEN-01 --since {stamp(100)} --until {stamp(200)}"
-    )
+    middle = ok(seeded, f"reading list M-GEN-01 --since {stamp(100)} --until {stamp(200)}")
     assert middle["count"] == 100
     assert middle["readings"][0]["at"] == stamp(100)
     assert middle["readings"][-1]["at"] == stamp(199)

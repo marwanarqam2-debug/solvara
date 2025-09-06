@@ -25,9 +25,7 @@ def counts(run: Runner) -> dict:  # type: ignore[type-arg]
     return ok(run, "status")["counts"]
 
 
-def test_bulk_csv_tolerant_shapes_import_exactly(
-    seeded: Runner, tmp_path: Path
-) -> None:
+def test_bulk_csv_tolerant_shapes_import_exactly(seeded: Runner, tmp_path: Path) -> None:
     add_generation_meter(seeded)
     # CRLF endings, spaces around headers and values, a quoted note
     # containing commas and quotes, blank lines between rows, and a
@@ -35,7 +33,7 @@ def test_bulk_csv_tolerant_shapes_import_exactly(
     path = tmp_path / "messy.csv"
     path.write_bytes(
         b" meter , at , cumulative_kwh , note , spreadsheet_junk \r\n"
-        b"M-GEN-01,2026-01-01T00:00:00Z,100,\"start, \"\"quoted\"\"\",x\r\n"
+        b'M-GEN-01,2026-01-01T00:00:00Z,100,"start, ""quoted""",x\r\n'
         b"\r\n"
         b" M-GEN-01 , 2026-01-02T00:00:00Z , 250 , plain , y \r\n"
         b",,,,\r\n"
@@ -54,9 +52,7 @@ def test_bulk_csv_tolerant_shapes_import_exactly(
     assert listed["readings"][0]["note"] == 'start, "quoted"'
 
 
-def test_bulk_csv_row_cap_refuses_before_writing(
-    seeded: Runner, tmp_path: Path
-) -> None:
+def test_bulk_csv_row_cap_refuses_before_writing(seeded: Runner, tmp_path: Path) -> None:
     add_generation_meter(seeded)
     path = tmp_path / "huge.csv"
     lines = ["meter,at,cumulative_kwh"]
@@ -77,9 +73,7 @@ def test_bulk_csv_row_cap_refuses_before_writing(
         raise AssertionError("10,001 rows parsed without refusal")
 
 
-def test_corrupt_export_files_refuse_and_write_nothing(
-    seeded: Runner, tmp_path: Path
-) -> None:
+def test_corrupt_export_files_refuse_and_write_nothing(seeded: Runner, tmp_path: Path) -> None:
     before = counts(seeded)
     shapes = {
         "empty.json": b"",
@@ -111,9 +105,7 @@ def test_corrupt_export_files_refuse_and_write_nothing(
     assert after["audit_log"] == before["audit_log"]
 
 
-def test_corrupt_bulk_and_backup_files_refuse(
-    seeded: Runner, tmp_path: Path
-) -> None:
+def test_corrupt_bulk_and_backup_files_refuse(seeded: Runner, tmp_path: Path) -> None:
     add_generation_meter(seeded)
     before = counts(seeded)
     binary_csv = tmp_path / "binary.csv"
@@ -135,22 +127,16 @@ def test_corrupt_bulk_and_backup_files_refuse(
     assert status == 2
     assert payload["error"] == "environment_error"  # type: ignore[index]
     assert not target.exists()
-    status, payload, _ = seeded(
-        "restore", str(tmp_path / "missing.db"), "--to", str(target)
-    )
+    status, payload, _ = seeded("restore", str(tmp_path / "missing.db"), "--to", str(target))
     assert status == 2 and not target.exists()
 
 
-def test_backup_restore_and_export_at_feed_scale(
-    seeded: Runner, tmp_path: Path
-) -> None:
+def test_backup_restore_and_export_at_feed_scale(seeded: Runner, tmp_path: Path) -> None:
     add_generation_meter(seeded)
     lines = ["meter,at,cumulative_kwh"]
     for hour in range(300):
         day, hour_of_day = divmod(hour, 24)
-        lines.append(
-            f"M-GEN-01,2026-01-{day + 1:02d}T{hour_of_day:02d}:00:00Z,{hour * 10}"
-        )
+        lines.append(f"M-GEN-01,2026-01-{day + 1:02d}T{hour_of_day:02d}:00:00Z,{hour * 10}")
     path = tmp_path / "readings.csv"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     status, payload, _ = seeded("bulk-import", "readings", str(path))

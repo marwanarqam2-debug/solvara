@@ -146,8 +146,7 @@ def test_code_name_and_actor_boundaries(run: Runner) -> None:
     assert error_code(lambda: validate.require_actor("a" * 81)) == "value_too_long"
     # Through the CLI the same boundaries hold and write nothing.
     assert (
-        err(run, f"site add {'A' * 33} --name North --kind solar --grid-limit-kw 10")
-        == "bad_code"
+        err(run, f"site add {'A' * 33} --name North --kind solar --grid-limit-kw 10") == "bad_code"
     )
     status, payload, _ = run(
         "site",

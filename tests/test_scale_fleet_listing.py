@@ -99,9 +99,7 @@ def test_fleet_asset_listing_and_capacity_rollup(run: Runner, db_path: Path) -> 
     assert elapsed < 10.0
     assert payload["count"] == ASSETS_PER_SITE
     assert {asset["site"] for asset in payload["assets"]} == {"FLEET-042"}
-    assert sum(asset["rated_power_w"] for asset in payload["assets"]) == (
-        ASSETS_PER_SITE * RATED_W
-    )
+    assert sum(asset["rated_power_w"] for asset in payload["assets"]) == (ASSETS_PER_SITE * RATED_W)
     # Capacity roll-up agrees with the listing, row for row.
     capacity, elapsed = timed(run, "site capacity FLEET-042")
     assert elapsed < 10.0

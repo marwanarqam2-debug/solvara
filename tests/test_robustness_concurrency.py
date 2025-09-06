@@ -109,7 +109,7 @@ def test_held_write_lock_blocks_then_releases_cleanly(db_path: Path) -> None:
     try:
         # The store promises a five-second busy timeout by default.
         timeout = waiter.fetch_one("PRAGMA busy_timeout")
-        assert timeout is not None and int(list(timeout.values())[0]) == 5000
+        assert timeout is not None and int(next(iter(timeout.values()))) == 5000
         with holder.transaction():
             add_site(holder, "HELD-01")
             # Readers on another connection still see the last
@@ -134,11 +134,13 @@ def test_held_write_lock_blocks_then_releases_cleanly(db_path: Path) -> None:
 def test_failed_transaction_rolls_back_whole(db_path: Path) -> None:
     with migrated_store(db_path) as store:
         add_site(store, "KEEP-01")
-        with pytest.raises(RuntimeError, match="simulated crash"):
-            with store.transaction():
-                add_site(store, "LOST-01")
-                add_site(store, "LOST-02")
-                raise RuntimeError("simulated crash")
+        with (
+            pytest.raises(RuntimeError, match="simulated crash"),
+            store.transaction(),
+        ):
+            add_site(store, "LOST-01")
+            add_site(store, "LOST-02")
+            raise RuntimeError("simulated crash")
         codes = [row["code"] for row in store.fetch_all("SELECT code FROM sites")]
         assert codes == ["KEEP-01"]
         # Audit rows from the rolled-back transaction are gone too:
@@ -153,12 +155,14 @@ def test_nested_transactions_join_the_outer_one(db_path: Path) -> None:
     with migrated_store(db_path) as store:
         # Domain writes open their own transaction; nesting them in
         # an outer block makes the batch atomic as a unit.
-        with pytest.raises(RuntimeError, match="abort batch"):
+        with (
+            pytest.raises(RuntimeError, match="abort batch"),
+            store.transaction(),
+        ):
+            add_site(store, "BATCH-01")
             with store.transaction():
-                add_site(store, "BATCH-01")
-                with store.transaction():
-                    add_site(store, "BATCH-02")
-                raise RuntimeError("abort batch")
+                add_site(store, "BATCH-02")
+            raise RuntimeError("abort batch")
         assert store.count_rows("sites") == 0
         assert store.count_rows("audit_log") == 0
         with store.transaction():
