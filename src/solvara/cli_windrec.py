@@ -10,6 +10,7 @@ from solvara import cli_fields as _cf
 from solvara import windrec_blades as blades
 from solvara import windrec_campaigns as campaigns
 from solvara import windrec_damage as damage
+from solvara import windrec_jobs as jobs
 from solvara import windrec_reports as reports
 from solvara.cli_common import SubParsers
 from solvara.cli_windrec_fields import (
@@ -247,7 +248,7 @@ def register(sub: SubParsers) -> None:
             "status",
         ],
         add=(
-            campaigns.add_job,
+            jobs.add_job,
             (
                 _F("code"),
                 _CAMPAIGN_REQ,
@@ -270,10 +271,10 @@ def register(sub: SubParsers) -> None:
             _BLADE_FILTER,
             _F("--status", choices=damage.JOB_STATUSES),
         ),
-        get_one=campaigns.get_job,
-        list_fn=campaigns.list_jobs,
+        get_one=jobs.get_job,
+        list_fn=jobs.list_jobs,
         status=(
-            campaigns.set_job_status,
+            jobs.set_job_status,
             damage.JOB_STATUSES,
             (
                 _ON,
