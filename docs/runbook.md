@@ -250,3 +250,29 @@ route around.
   restore the backup to a scratch target to prove it answers
   before handing the site to named users. The first named user
   must be an admin; after that, unknown actors cannot mutate.
+
+## Feed scale and hostile input
+
+- **Bulk feeds.** `bulk-import` is the way in for meter readings,
+  telemetry samples and weather observations at volume. A file
+  over 10,000 rows refuses whole (`too_many_rows`); split it by
+  month. Re-importing a file already loaded is safe: every row
+  refuses as a duplicate, nothing is written, and the partial
+  answer itemises each line. Rows may arrive out of chronological
+  order; the counter guards still chain them into one history.
+- **Corrupt exchange files.** `verify` before `import`, always.
+  Truncated, binary or wrong-schema exports refuse with a typed
+  error and write nothing, and `restore` refuses a junk backup
+  and an existing target without `--force`. If a restore target
+  matters, restore to a scratch path first and check `status`
+  counts against the source.
+- **Concurrent operators.** Several processes may open the same
+  database; writers serialise through the five-second busy
+  timeout. A writer that cannot get the lock fails cleanly with
+  nothing written -- retry it rather than forcing anything. A
+  race to create the same code has exactly one winner; the rest
+  get `duplicate_code`.
+- **Absurd values.** Magnitudes beyond the storable integer
+  range, non-finite numbers and fractional watt-hours fail as
+  validation (exit 2) with nothing written. Treat a stream of
+  them as an upstream feed fault, not an operator typo.

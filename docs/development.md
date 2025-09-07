@@ -194,6 +194,31 @@ A scenario that needs a new register behaviour is a sign the
 behaviour belongs in that register's own tests first; the scenario
 then proves the composition, not the rule.
 
+## Scale and robustness tests
+
+The `tests/test_scale_*.py` suites seed operator-sized data --
+bulk hourly readings, a sixty-site fleet, a month of telemetry
+and weather -- and assert exact aggregation inside generous
+timing bounds. Keep bounds an order of magnitude over local runs:
+they are regression guards against pathological blow-ups, not
+benchmarks, and a flaky bound teaches everyone to ignore the
+suite. Seed through bulk import or the domain layer, never by
+writing rows directly, so the data carries the same audit trail
+production data would. The `tests/test_robustness_*.py` suites
+attack the shared seams -- validation, exact decimal parsing,
+timestamps, file exchange, concurrent connections -- and every
+refusal asserts that nothing was written, not just that an error
+came back. Run them targeted while iterating:
+
+```console
+$ make test TEST=tests/test_scale_bulk_readings.py
+$ make test TEST=tests/test_scale_fleet_listing.py
+$ make test TEST=tests/test_scale_reports.py
+$ make test TEST=tests/test_robustness_inputs.py
+$ make test TEST=tests/test_robustness_files.py
+$ make test TEST=tests/test_robustness_concurrency.py
+```
+
 ## Troubleshooting
 
 - **`uv.lock` changed under you** -- `make sync` locally, inside

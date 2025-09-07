@@ -268,3 +268,12 @@ scenario walkthroughs map each one to its command chain. When a
 refusal in the table above surprises you, the matching scenario is
 usually the shortest explanation of which step, actor or gate the
 register was waiting for.
+
+The same registers are also proven at feed scale and under
+hostile input: bulk-imported months of readings, telemetry and
+weather aggregate exactly, a sixty-site fleet lists and searches
+without widening on wildcard characters, corrupt export and
+backup files refuse whole, and concurrent operators serialise
+without losing each other's writes. The scale and robustness
+suites in the test tree state each invariant; the runbook's
+feed-scale section gives the operator checks.
