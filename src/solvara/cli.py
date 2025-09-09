@@ -88,6 +88,7 @@ from solvara import (
     cli_restoration,
     cli_retrofit,
     cli_safety_access,
+    cli_scp,
     cli_secondlife,
     cli_settlements,
     cli_site_permits,
@@ -213,6 +214,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_brec.register,
     cli_glith.register,
     cli_phc.register,
+    cli_scp.register,
 )
 
 
