@@ -83,6 +83,7 @@ def register(sub: SubParsers) -> None:
         get_one=scp_canopies.get_canopy,
         list_fn=scp_canopies.list_canopies,
         status=(scp_canopies.set_canopy_status, scp_canopies.CANOPY_STATUSES, ()),
+        list_key="scp_canopies",
         extra=(
             _cf.lines_report_command(
                 "report",
