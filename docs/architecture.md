@@ -1049,6 +1049,29 @@ round-trip efficiency and the latest verified inspection in one
 scan and exits 1 on a missing unit, out-of-band inventory,
 overdue or failed inspection, seepage over the limit, stale
 planned movements or weak realised efficiency.
+Solar canopy parking operations (`scp_canopies.py`, `scp_bays.py`,
+`scp_sessions.py`, `scp_inspections.py`, `scp_reports.py`,
+schema v77) follow the generating roof over a car park --
+distinct from the ground-mounted solar array register, which has
+no bays beneath it, from the EV charging network, which has no
+structure overhead, and from agrivoltaics, which shades crops
+rather than vehicles. A canopy fixes structure, bay capacity,
+covered area, generating capacity, clearance, tilt, azimuth,
+snow and wind loads and drainage, with capacity density and area
+per bay held in their physical bands. Bays are the numbered
+spaces under it, dimensions fitted to their kind and only EV
+bays carrying a standard-rating charger, never outnumbering the
+canopy. Sessions record one stay whose vehicle fits the bay,
+whose charged energy stays inside the charger rating and whose
+solar share stays inside both the energy and the canopy
+nameplate, confirming second-person. Inspections judge
+structure, drainage, lighting, corrosion, electrical and snow
+findings against a span/250 deflection limit and a ponding
+limit, a fail shortening the next due date. The canopy report
+batches bays, thirty-day occupancy, solar share and the latest
+verified inspection in one scan and exits 1 on a missing bay,
+overdue or failed inspection, stale recorded sessions or
+chargers outrating the canopy.
 The scenario layer (`tests/test_scenario_*.py`) sits above the
 register modules and below no production code at all: it drives
 the CLI exactly as an operator does and asserts that value is
