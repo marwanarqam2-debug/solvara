@@ -1,13 +1,16 @@
-"""Round 81 guard: the migration split changed layout, not schema.
+"""Migration-layout guard: splitting modules changes layout, not schema.
 
-``migrations_recent`` (versions 30-50) and ``migrations_latest``
-(51-67) each grew past 1,000 lines and were split into per-range
-modules, with the original modules left as aggregators that
-concatenate the ranges in version order. The fingerprints below
-were captured from the pre-split registry at v0.78.0 / schema 67:
-if a future edit reorders, drops, duplicates or rewrites a shipped
-statement while moving code around, these tests fail instead of a
-field database silently diverging.
+Round 81 split ``migrations_recent`` (versions 30-50) and
+``migrations_latest`` (51+) into per-range modules with the original
+modules left as aggregators. Round 96 splits every range module that
+still exceeded 500 lines into smaller range modules, keeping each
+range's first versions in place and moving the rest verbatim.
+
+The fingerprints below were captured from the registry at v0.93.0 /
+schema 76, immediately before the round-96 split: if a future edit
+reorders, drops, duplicates or rewrites a shipped statement while
+moving code around, these tests fail instead of a field database
+silently diverging from a fresh one.
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ import re
 import sqlite3
 from pathlib import Path
 
+from solvara.migrations_final import FINAL_MIGRATIONS
 from solvara.migrations_latest import LATEST_MIGRATIONS
 from solvara.migrations_latest_51_52 import LATEST_51_52_MIGRATIONS
 from solvara.migrations_latest_53_55 import LATEST_53_55_MIGRATIONS
@@ -25,6 +29,13 @@ from solvara.migrations_latest_59_61 import LATEST_59_61_MIGRATIONS
 from solvara.migrations_latest_62_64 import LATEST_62_64_MIGRATIONS
 from solvara.migrations_latest_65_67 import LATEST_65_67_MIGRATIONS
 from solvara.migrations_latest_69 import LATEST_69_MIGRATIONS
+from solvara.migrations_latest_70 import LATEST_70_MIGRATIONS
+from solvara.migrations_latest_71 import LATEST_71_MIGRATIONS
+from solvara.migrations_latest_72 import LATEST_72_MIGRATIONS
+from solvara.migrations_latest_73 import LATEST_73_MIGRATIONS
+from solvara.migrations_latest_74 import LATEST_74_MIGRATIONS
+from solvara.migrations_latest_75 import LATEST_75_MIGRATIONS
+from solvara.migrations_latest_76 import LATEST_76_MIGRATIONS
 from solvara.migrations_recent import RECENT_MIGRATIONS
 from solvara.migrations_recent_30_33 import RECENT_30_33_MIGRATIONS
 from solvara.migrations_recent_34_36 import RECENT_34_36_MIGRATIONS
@@ -38,14 +49,14 @@ from solvara.store import Store
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# sha256(repr(MIGRATIONS[:68])) recaptured at schema 68 after restoring
-# tables lost in parallel merges; the full-registry and fresh-database
-# fingerprints extend it append-only to schema 69 (round 82).
-REGISTRY_FINGERPRINT = "96cd18164e94f4f7acab4405b086e7b8011aeb7ad607e0884ddf6958ff24315f"
-SCHEMA_FINGERPRINT = "e9dfe54be32f0045f5ccea3e3b5c3a2df10dbaa591a179738404d7c905007ea5"
-FULL_REGISTRY_FINGERPRINT = "dabe7e522ac1fa46a3c1ecedff0eeba2f3432d1432c3528065f4e2879a05dbb7"
+# sha256(repr(MIGRATIONS)) and the fresh-database sqlite_master dump,
+# both captured at v0.93.0 / schema 76 before the round-96 split.
+REGISTRY_FINGERPRINT = "3a594126415c24adb594b1f3e6cae02c2628567ef69f92aa7e70a321389e0e36"
+SCHEMA_FINGERPRINT = "760126d6087f85c528f4ef405d8c336398f8aa8976ac6495fb5e7f033d3329c6"
 
-RECENT_RANGES = (
+Chunk = tuple[tuple[int, tuple[str, ...]], ...]
+
+RECENT_RANGES: tuple[tuple[int, int, Chunk], ...] = (
     (30, 33, RECENT_30_33_MIGRATIONS),
     (34, 36, RECENT_34_36_MIGRATIONS),
     (37, 39, RECENT_37_39_MIGRATIONS),
@@ -54,7 +65,7 @@ RECENT_RANGES = (
     (46, 48, RECENT_46_48_MIGRATIONS),
     (49, 50, RECENT_49_50_MIGRATIONS),
 )
-LATEST_RANGES = (
+LATEST_RANGES: tuple[tuple[int, int, Chunk], ...] = (
     (51, 52, LATEST_51_52_MIGRATIONS),
     (53, 55, LATEST_53_55_MIGRATIONS),
     (56, 58, LATEST_56_58_MIGRATIONS),
@@ -62,27 +73,29 @@ LATEST_RANGES = (
     (62, 64, LATEST_62_64_MIGRATIONS),
     (65, 68, LATEST_65_67_MIGRATIONS),
     (69, 69, LATEST_69_MIGRATIONS),
+    (70, 70, LATEST_70_MIGRATIONS),
+    (71, 71, LATEST_71_MIGRATIONS),
+    (72, 72, LATEST_72_MIGRATIONS),
+    (73, 73, LATEST_73_MIGRATIONS),
+    (74, 74, LATEST_74_MIGRATIONS),
+    (75, 75, LATEST_75_MIGRATIONS),
+    (76, 76, LATEST_76_MIGRATIONS),
 )
+
+
+def _schema_dump(store: Store) -> list[tuple[object, ...]]:
+    rows = store.conn.execute(
+        "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"
+    ).fetchall()
+    return [tuple(row) for row in rows]
 
 
 def test_registry_is_byte_identical_to_pre_split() -> None:
     assert SCHEMA_VERSION == 76
-    assert SCHEMA_VERSION == 76
-    assert SCHEMA_VERSION == 76
-    assert SCHEMA_VERSION == 76
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 70))
-    assert sum(len(statements) for _, statements in MIGRATIONS) == 910
-    # The schema-68 prefix is byte-identical; 69 only appends.
-    prefix = hashlib.sha256(repr(MIGRATIONS[:68]).encode()).hexdigest()
-    assert prefix == REGISTRY_FINGERPRINT
-    assert SCHEMA_VERSION == 76
-    assert SCHEMA_VERSION == 76
-    assert SCHEMA_VERSION == 76
-    assert SCHEMA_VERSION == 76
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 69))
-    assert sum(len(statements) for _, statements in MIGRATIONS) == 902
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 77))
+    assert sum(len(statements) for _, statements in MIGRATIONS) == 971
     digest = hashlib.sha256(repr(MIGRATIONS).encode()).hexdigest()
-    assert digest == FULL_REGISTRY_FINGERPRINT
+    assert digest == REGISTRY_FINGERPRINT
 
 
 def test_range_modules_concatenate_in_original_order() -> None:
@@ -90,15 +103,28 @@ def test_range_modules_concatenate_in_original_order() -> None:
         (RECENT_RANGES, RECENT_MIGRATIONS),
         (LATEST_RANGES, LATEST_MIGRATIONS),
     ):
-        joined: tuple[tuple[int, tuple[str, ...]], ...] = ()
+        joined: Chunk = ()
         for low, high, chunk in ranges:
             assert [version for version, _ in chunk] == list(range(low, high + 1))
             joined += chunk
         assert joined == aggregate
     # The aggregators sit in the registry exactly where the
-    # monoliths did: recent is versions 30-50, latest 51-69.
+    # monoliths did: final is 22-29, recent 30-50, latest 51-76.
+    assert [version for version, _ in FINAL_MIGRATIONS] == list(range(22, 30))
+    assert MIGRATIONS[21:29] == FINAL_MIGRATIONS
     assert MIGRATIONS[29:50] == RECENT_MIGRATIONS
     assert MIGRATIONS[50:] == LATEST_MIGRATIONS
+
+
+def test_every_version_has_statements_and_no_duplicates() -> None:
+    seen: set[tuple[int, str]] = set()
+    for version, statements in MIGRATIONS:
+        assert statements, f"migration {version} is empty"
+        for statement in statements:
+            assert statement.strip(), f"migration {version} has a blank statement"
+            key = (version, statement)
+            assert key not in seen, f"migration {version} repeats a statement"
+            seen.add(key)
 
 
 def test_no_migration_module_exceeds_1000_lines() -> None:
@@ -111,23 +137,14 @@ def test_no_migration_module_exceeds_1000_lines() -> None:
 
 def test_fresh_database_schema_is_identical(tmp_path: Path) -> None:
     with Store(tmp_path / "fleet.db") as store:
-        assert store.migrate() == 69
-        assert store.schema_version() == 69
-        assert store.migrate() == 73
-        assert store.schema_version() == 73
-        assert store.migrate() == 75
-        assert store.schema_version() == 75
         assert store.migrate() == 76
         assert store.schema_version() == 76
-        rows = store.conn.execute(
-            "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"
-        ).fetchall()
-    dump = [tuple(row) for row in rows]
-    assert len(dump) == 1338
+        dump = _schema_dump(store)
+    assert len(dump) == 1430
     assert hashlib.sha256(repr(dump).encode()).hexdigest() == SCHEMA_FINGERPRINT
     kinds = [row[0] for row in dump]
-    assert kinds.count("table") == 407
-    assert kinds.count("index") == 931
+    assert kinds.count("table") == 435
+    assert kinds.count("index") == 995
 
 
 def test_upgrade_from_pre_split_schema_version(tmp_path: Path) -> None:
@@ -145,14 +162,9 @@ def test_upgrade_from_pre_split_schema_version(tmp_path: Path) -> None:
     conn.close()
     with Store(path) as store:
         assert store.schema_version() == 50
-        assert store.migrate() == 69
-        assert store.migrate() == 73
-        assert store.migrate() == 75
         assert store.migrate() == 76
-        rows = store.conn.execute(
-            "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"
-        ).fetchall()
-    dump = [tuple(row) for row in rows]
+        assert store.schema_version() == 76
+        dump = _schema_dump(store)
     assert hashlib.sha256(repr(dump).encode()).hexdigest() == SCHEMA_FINGERPRINT
 
 
