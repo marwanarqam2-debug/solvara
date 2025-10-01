@@ -127,12 +127,12 @@ def test_every_version_has_statements_and_no_duplicates() -> None:
             seen.add(key)
 
 
-def test_no_migration_module_exceeds_1000_lines() -> None:
+def test_no_migration_module_exceeds_500_lines() -> None:
     modules = sorted((ROOT / "src" / "solvara").glob("migrations*.py"))
-    assert len(modules) >= 19
+    assert len(modules) >= 34
     for module in modules:
         lines = len(module.read_text().splitlines())
-        assert lines <= 1000, f"{module.name} is {lines} lines"
+        assert lines <= 500, f"{module.name} is {lines} lines"
 
 
 def test_fresh_database_schema_is_identical(tmp_path: Path) -> None:
