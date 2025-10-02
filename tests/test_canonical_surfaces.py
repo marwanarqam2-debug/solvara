@@ -1,0 +1,197 @@
+"""One canonical implementation per behaviour, one registration path.
+
+Round 96 deleted seven unreachable duplicate modules left behind by
+parallel splits. These tests pin the surviving surfaces so the
+consolidation cannot silently fork again:
+
+- re-exported names are the *same objects* as the canonical module's,
+  not a second copy with the same name;
+- grade/contract behaviour is defined in the canonical module, not
+  redefined in a lookalike;
+- every command group registers exactly once, and the command
+  surface (428 groups, 2,011 leaves at v0.93.0) is unchanged by
+  deleting the duplicate VPP market registrar. A future round that
+  adds commands updates the snapshot deliberately.
+"""
+
+from __future__ import annotations
+
+import argparse
+
+import pytest
+
+from solvara import (
+    fpv_arrays,
+    fpv_equipment,
+    secondlife_commercial,
+    secondlife_modules,
+    secondlife_packs,
+    secondlife_tests,
+    secondlife_warranty,
+)
+from solvara.cli import REGISTRARS, build_parser
+
+# (re-exporting module, canonical module, names that must be identical)
+REEXPORTS = (
+    (
+        fpv_arrays,
+        fpv_equipment,
+        (
+            "MOORING_KINDS",
+            "ANCHOR_TYPES",
+            "INVERTER_PLATFORMS",
+            "present_mooring",
+            "add_mooring",
+            "present_inverter",
+            "add_inverter",
+        ),
+    ),
+    (
+        secondlife_packs,
+        secondlife_modules,
+        (
+            "MODULE_STATUSES",
+            "MODULE_TRANSITIONS",
+            "present_module",
+            "add_module",
+            "get_module",
+            "list_modules",
+            "set_module_status",
+        ),
+    ),
+    (
+        secondlife_packs,
+        secondlife_tests,
+        (
+            "TEST_KINDS",
+            "TEST_STATUSES",
+            "TEST_TRANSITIONS",
+            "present_test",
+            "add_test",
+            "get_test",
+            "list_tests",
+            "set_test_status",
+        ),
+    ),
+    (
+        secondlife_commercial,
+        secondlife_warranty,
+        (
+            "present_warranty",
+            "add_warranty",
+            "get_warranty",
+            "list_warranties",
+            "set_warranty_status",
+            "CLAIM_KINDS",
+            "CLAIM_STATUSES",
+            "CLAIM_TRANSITIONS",
+            "WARRANTY_STATUSES",
+            "WARRANTY_TRANSITIONS",
+            "claim_row",
+            "warranty_row",
+            "add_claim",
+            "get_claim",
+            "list_claims",
+            "set_claim_status",
+        ),
+    ),
+)
+
+
+@pytest.mark.parametrize(
+    ("surface", "canonical", "names"),
+    REEXPORTS,
+    ids=[f"{s.__name__}-from-{c.__name__}" for s, c, _ in REEXPORTS],
+)
+def test_reexports_are_the_canonical_objects(
+    surface: object, canonical: object, names: tuple[str, ...]
+) -> None:
+    for name in names:
+        assert getattr(surface, name) is getattr(canonical, name), (
+            f"{surface.__name__}.{name} is a copy, not "  # type: ignore[attr-defined]
+            f"{canonical.__name__}.{name}"  # type: ignore[attr-defined]
+        )
+
+
+def test_grade_behaviour_is_defined_in_packs() -> None:
+    """The deleted secondlife_grades/grading copies redefined these."""
+    for name in ("add_grade", "set_grade_status", "grade_for_soh", "grade_rank"):
+        func = getattr(secondlife_packs, name)
+        assert func.__module__ == "solvara.secondlife_packs", name
+
+
+def test_contract_behaviour_is_defined_in_commercial() -> None:
+    """The deleted secondlife_contracts copy redefined these."""
+    for name in ("add_contract", "present_contract", "get_contract"):
+        func = getattr(secondlife_commercial, name)
+        assert func.__module__ == "solvara.secondlife_commercial", name
+
+
+def test_warranty_and_claim_behaviour_is_defined_in_warranty() -> None:
+    """The deleted secondlife_claims copy redefined the claim half."""
+    for name in ("add_warranty", "add_claim", "set_claim_status"):
+        func = getattr(secondlife_warranty, name)
+        assert func.__module__ == "solvara.secondlife_warranty", name
+
+
+def test_mooring_and_inverter_behaviour_is_defined_in_equipment() -> None:
+    """The deleted fpv_gear/fpv_moorings copies redefined these."""
+    for name in ("add_mooring", "add_inverter", "present_mooring", "present_inverter"):
+        func = getattr(fpv_equipment, name)
+        assert func.__module__ == "solvara.fpv_equipment", name
+
+
+def _command_groups() -> dict[str, argparse.ArgumentParser]:
+    parser = build_parser()
+    for action in parser._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            return dict(action.choices)
+    raise AssertionError("parser has no subcommands")
+
+
+def test_every_command_group_registers_exactly_once() -> None:
+    groups = _command_groups()
+    # argparse would silently shadow a duplicate registration, so
+    # compare against the registrar count and the known snapshot.
+    assert len(REGISTRARS) == 89
+    assert len(groups) == 428
+    leaves = 0
+    for group in groups.values():
+        for action in group._actions:
+            if isinstance(action, argparse._SubParsersAction):
+                leaves += len(action.choices)
+    assert leaves == 2011
+
+
+@pytest.mark.parametrize(
+    "group",
+    [
+        # VPP market groups: cli_vpp + cli_vpp_ops, not cli_vpp_market.
+        "vppportfolio",
+        "vppenrollment",
+        "vppdispatch",
+        "vppbid",
+        "vppbaseline",
+        "vppavailability",
+        "vppsettlement",
+        # Second-life groups served by the canonical modules.
+        "slpack",
+        "slgrade",
+        "slmodule",
+        "sltest",
+        "slcontract",
+        "slwarranty",
+        "slclaim",
+        # FPV equipment groups served by fpv_equipment.
+        "fpvmooring",
+        "fpvinverter",
+    ],
+)
+def test_consolidated_command_groups_exist(group: str) -> None:
+    assert group in _command_groups()
+
+
+def test_registrars_are_unique() -> None:
+    assert len(set(REGISTRARS)) == len(REGISTRARS)
+    modules = [register.__module__ for register in REGISTRARS]
+    assert len(set(modules)) == len(modules), "a registrar module registered twice"
