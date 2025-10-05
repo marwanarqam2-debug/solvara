@@ -9,6 +9,7 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import h2net_capacity as capacity
 from solvara import h2net_cavern as cavern
+from solvara import h2net_leaks as leaks
 from solvara import h2net_ops as ops
 from solvara import h2net_reports as reports
 from solvara.cli_common import SubParsers
@@ -256,25 +257,25 @@ def register_ops(sub: SubParsers) -> None:
             "status",
         ],
         add=(
-            ops.add_leak,
+            leaks.add_leak,
             (
                 _F("code"),
                 _SEGMENT_FILTER,
                 _CAVERN_FILTER,
-                _F("--source", choices=ops.LEAK_SOURCES, **REQ),
+                _F("--source", choices=leaks.LEAK_SOURCES, **REQ),
                 _F("--detected-on", **REQ),
                 _F("--estimated-kg", kw="estimated_grams", conv=mass("estimated"), **REQ),
-                _F("--severity", choices=ops.LEAK_SEVERITIES, **REQ),
+                _F("--severity", choices=leaks.LEAK_SEVERITIES, **REQ),
                 _NOTE,
             ),
         ),
         list_filters=(
             _SEGMENT_FILTER,
             _CAVERN_FILTER,
-            _F("--status", choices=ops.LEAK_STATUSES),
-            _F("--severity", choices=ops.LEAK_SEVERITIES),
+            _F("--status", choices=leaks.LEAK_STATUSES),
+            _F("--severity", choices=leaks.LEAK_SEVERITIES),
         ),
-        get_one=ops.get_leak,
-        list_fn=ops.list_leaks,
-        status=(ops.set_leak_status, ops.LEAK_STATUSES, (_ON,)),
+        get_one=leaks.get_leak,
+        list_fn=leaks.list_leaks,
+        status=(leaks.set_leak_status, leaks.LEAK_STATUSES, (_ON,)),
     )

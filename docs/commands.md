@@ -997,6 +997,67 @@ restoration to a declared target use, and survey proof.
   verification is second-person; only verified inspections
   clear the cavern report.
 
+## Solar canopy parking operations
+
+- `scpcanopy add CODE --site SITE --name NAME
+  --structure single_post|double_post|long_span|pergola
+  --bay-capacity N --canopy-area-m2 M2 --capacity-kw KW
+  --clearance-m M --tilt-deg DEG --azimuth-deg DEG
+  --snow-load-pa PA --wind-load-pa PA
+  --drainage gutter|soakaway|rain_garden|direct
+  [--commissioned-on DATE]` — capacity density and covered area
+  per bay inside their bands, clearance and tilt bounded; bay
+  counts, charger capacity and solar share derived; starts draft.
+- `scpcanopy list [--site SITE] [--status STATUS]
+  [--structure STRUCTURE] [--drainage DRAINAGE]`,
+  `scpcanopy show CODE`.
+- `scpcanopy status CODE draft|active|suspended|retired` —
+  activation needs a commissioned date; retirement is refused
+  under an available bay, an unconfirmed session or an
+  unverified inspection.
+- `scpcanopy report [--site SITE] [--as-of DATE]` — per-canopy
+  bays, thirty-day occupancy, solar share and latest verified
+  inspection; exits `1` on an active canopy with no available
+  bay, a missing, overdue or failed inspection, a stale recorded
+  session or chargers outrating the canopy beyond grid assist.
+- `scpbay add CODE --canopy CANOPY --bay-number N
+  --kind standard|accessible|ev|family|loading --width-m M
+  --length-m M [--charger-power-kw KW]` — dimensions fit the
+  kind, only EV bays carry a standard-rating charger, live bays
+  never outnumber the canopy capacity; starts available.
+- `scpbay list [--canopy CANOPY] [--status STATUS] [--kind KIND]`,
+  `scpbay show CODE` — confirmed sessions, parked hours, energy,
+  solar share and fees derived.
+- `scpbay status CODE available|maintenance|closed|retired` —
+  retirement is refused under an unconfirmed session.
+- `scpsession add CODE --bay BAY
+  --vehicle-kind car|van|truck|motorcycle|bicycle
+  --occurred-on DATE --duration-hours H [--energy-kwh KWH]
+  [--solar-kwh KWH] [--fee-usd USD]` — the vehicle fits the bay
+  kind, charged energy inside charger rating over the stay,
+  solar share inside the energy and the canopy nameplate;
+  starts recorded.
+- `scpsession list [--bay BAY] [--canopy CANOPY]
+  [--status STATUS] [--vehicle-kind KIND]`,
+  `scpsession show CODE` — solar share, grid energy, average
+  charge power and fee per hour derived.
+- `scpsession status CODE recorded|confirmed|void [--on DATE]` —
+  confirmation is second-person; confirmed sessions never void.
+- `scpinsp add CODE --canopy CANOPY
+  --kind structure|drainage|lighting|corrosion|electrical|snow_load
+  --method visual|torque_test|thermal|load_test|ultrasonic|drone
+  --result pass|conditional|fail --inspected-on DATE
+  --next-due-on DATE --deflection-mm MM --ponding-m M` — a pass
+  cannot carry deflection beyond span/250 or roof-loading
+  ponding, a fail brings the next inspection inside ninety days;
+  starts recorded.
+- `scpinsp list [--canopy CANOPY] [--status STATUS] [--kind KIND]
+  [--result RESULT]`, `scpinsp show CODE` — deflection limit and
+  interval derived.
+- `scpinsp status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person; only verified inspections
+  clear the canopy report.
+
 ## Crew, certifications, shifts, spare parts
 
 - `crew add CODE --name NAME --role operator|electrician|technician|supervisor [--home-site SITE]`

@@ -441,6 +441,10 @@ TABLE_ORDER = (
     "phc_units",
     "phc_movements",
     "phc_inspections",
+    "scp_canopies",
+    "scp_bays",
+    "scp_sessions",
+    "scp_inspections",
     "users",
     "audit_log",
 )

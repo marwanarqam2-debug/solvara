@@ -193,6 +193,15 @@ trail in the same transaction as the change.
   judge seepage against the limit — with cavern reporting that
   exits `1` on missing units, overdue or failed inspections,
   stale planned movements or weak realised round-trip efficiency.
+- Solar canopy parking operations: canopies promise bay
+  capacity, covered area, generating capacity, clearance and
+  snow/wind loads, with density and area per bay banded; bays
+  fit their kind and only EV bays carry standard-rating
+  chargers, sessions cap charged energy by the charger and
+  solar share by the canopy nameplate, and inspections judge
+  deflection and ponding — with canopy reporting that exits
+  `1` on missing bays, overdue or failed inspections, stale
+  sessions or chargers outrating the canopy.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

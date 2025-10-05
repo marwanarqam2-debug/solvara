@@ -363,10 +363,10 @@ def test_export_health_and_surface(seeded: Runner, tmp_path: Path) -> None:
     cs_verified_subscriber(seeded)
     cs_active_subscription(seeded)
     cs_add_period(seeded)
-    assert SCHEMA_VERSION == 76
-    assert SCHEMA_VERSION == 76
-    assert SCHEMA_VERSION == 76
-    assert SCHEMA_VERSION == 76
+    assert SCHEMA_VERSION == 77
+    assert SCHEMA_VERSION == 77
+    assert SCHEMA_VERSION == 77
+    assert SCHEMA_VERSION == 77
     status, payload, _ = seeded("status")
     assert status == 0 and payload["schema_version"] == SCHEMA_VERSION  # type: ignore[index]
     path = tmp_path / "export.json"
