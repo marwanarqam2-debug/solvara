@@ -12,9 +12,10 @@ from __future__ import annotations
 
 from solvara import entity, sites
 from solvara.geoheat_contracts import list_contracts
+from solvara.geoheat_exchangers import exchanger_row
 from solvara.geoheat_loads import list_links, list_loads
 from solvara.geoheat_ops import list_reinjections, list_scaling, scaling_risk
-from solvara.geoheat_wells import exchanger_row, list_wells
+from solvara.geoheat_wells import list_wells
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import day_or_today, parse_day
