@@ -441,6 +441,10 @@ TABLE_ORDER = (
     "phc_units",
     "phc_movements",
     "phc_inspections",
+    "wrp_projects",
+    "wrp_turbines",
+    "wrp_works",
+    "wrp_assessments",
     "users",
     "audit_log",
 )
