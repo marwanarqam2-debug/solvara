@@ -16,10 +16,10 @@ def settled_pool(run: Runner) -> None:
 
 
 def test_schema_version_is_71() -> None:
-    assert SCHEMA_VERSION == 76
-    assert SCHEMA_VERSION == 76
-    assert SCHEMA_VERSION == 76
-    assert SCHEMA_VERSION == 76
+    assert SCHEMA_VERSION == 78
+    assert SCHEMA_VERSION == 78
+    assert SCHEMA_VERSION == 78
+    assert SCHEMA_VERSION == 78
 
 
 def test_pool_report_totals(seeded: Runner) -> None:
