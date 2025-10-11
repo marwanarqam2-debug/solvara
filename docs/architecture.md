@@ -1049,6 +1049,29 @@ round-trip efficiency and the latest verified inspection in one
 scan and exits 1 on a missing unit, out-of-band inventory,
 overdue or failed inspection, seepage over the limit, stale
 planned movements or weak realised efficiency.
+Wind repowering operations (`wrp_projects.py`, `wrp_turbines.py`,
+`wrp_works.py`, `wrp_assessments.py`, `wrp_reports.py`, schema
+v78) follow the physical swap itself -- distinct from the generic
+repowering ledger, which re-rates existing assets and prices
+payback but knows nothing of turbine positions, rotor geometry,
+crane lifts or noise limits. A project fixes the site, grid
+export cap, baseline and target annual energy, permit reference
+and target commercial-operation date; approval is second-person
+and needs a layout whose new capacity already beats the old, and
+the layout then locks. Turbine rows state old machines on
+existing foundations and new machines reusing, extending or
+replacing one, with blade-tip clearance and specific power
+checked and the new layout capped by the export limit. Works
+sequence dismantling, foundations, crane lifts, cabling, grid
+outage, commissioning and restoration inside the project window,
+and completing a dismantle, lift or commissioning work moves its
+turbine in the same transaction. Assessments judge noise, shadow
+flicker, wake, bird/bat and grid compliance against permit
+limits, the result agreeing with the figures, verified
+second-person. The project report batches layout uplift, works
+and consent state in one scan and exits 1 on no uplift, count
+not reduced, overdue work, unverified or failed assessments,
+missing verified noise, or a passed target COD.
 The scenario layer (`tests/test_scenario_*.py`) sits above the
 register modules and below no production code at all: it drives
 the CLI exactly as an operator does and asserts that value is
