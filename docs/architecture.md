@@ -722,8 +722,9 @@ daily cap. The same round split second-life contracts/warranties/
 claims into `secondlife_contracts.py`, grade assessments/modules
 into `secondlife_grades.py` and floating moorings/inverters into
 `fpv_gear.py`, each re-exported from its original.
-Geothermal direct-use heat (`geoheat_wells.py`, `geoheat_loads.py`,
-`geoheat_contracts.py`, `geoheat_ops.py`, `geoheat_reports.py`,
+Geothermal direct-use heat (`geoheat_wells.py`,
+`geoheat_exchangers.py`, `geoheat_loads.py`, `geoheat_contracts.py`,
+`geoheat_ops.py`, `geoheat_reports.py`,
 schema v59) runs production/reinjection/observation wells whose
 thermal capacity derives from flow, specific heat and design
 temperature drop, exchangers bounded by that capacity with the
@@ -739,7 +740,8 @@ into `secondlife_warranty.py`, second-life modules into
 `secondlife_modules.py` and FPV moorings/inverters into
 `fpv_equipment.py`, each re-exported from its original.
 Wind blade repair and life extension (`windrec_blades.py`,
-`windrec_damage.py`, `windrec_campaigns.py`, `windrec_life.py`,
+`windrec_damage.py`, `windrec_campaigns.py`, `windrec_jobs.py`,
+`windrec_life.py`,
 `windrec_warranty.py`, `windrec_reports.py`, schema v60) registers
 blades at rotor positions on wind-turbine assets, drone/rope and
 other inspections (drone wind limit and rope crew minimum refused
