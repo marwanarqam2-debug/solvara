@@ -1,8 +1,9 @@
-"""Repair campaigns: budgeted, contracted windows at one site.
+"""Repair campaigns: budgeted, contracted repair windows.
 
-Jobs inside a campaign live in windrec_jobs (split in round 94).
-Spend is derived from completed jobs, never stored; over-budget
-is flagged, not refused after the money is spent.
+A campaign is a budgeted, contracted window at one site; the
+jobs inside it live in windrec_jobs. Spend is derived from
+completed jobs, never stored; over-budget is flagged, not
+refused after the money is spent.
 """
 
 from __future__ import annotations
@@ -12,11 +13,7 @@ from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
 from solvara.units import ratio_bp, require_positive
-from solvara.windrec_damage import (
-    CAMPAIGN_KINDS,
-    CAMPAIGN_STATUSES,
-    CAMPAIGN_TRANSITIONS,
-)
+from solvara.windrec_damage import CAMPAIGN_KINDS, CAMPAIGN_STATUSES, CAMPAIGN_TRANSITIONS
 
 _CAMPAIGN_SELECT = (
     "SELECT wr_campaigns.*, sites.code AS site_code,"

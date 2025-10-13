@@ -11,7 +11,8 @@ not refused or clamped, because the sample is what the lab found.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
-from solvara.geoheat_wells import exchanger_row, require_live_well
+from solvara.geoheat_exchangers import exchanger_row
+from solvara.geoheat_wells import require_live_well
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day

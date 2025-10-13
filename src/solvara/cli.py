@@ -104,6 +104,7 @@ from solvara import (
     cli_warranty_env,
     cli_weather,
     cli_windrec,
+    cli_wrp,
 )
 from solvara.access import authorize
 from solvara.cli_mutating import ADMIN_ONLY, MUTATING
@@ -215,6 +216,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_glith.register,
     cli_phc.register,
     cli_scp.register,
+    cli_wrp.register,
 )
 
 

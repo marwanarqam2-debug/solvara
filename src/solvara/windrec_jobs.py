@@ -1,10 +1,9 @@
 """Blade repair jobs inside a repair campaign.
 
-Split from windrec_campaigns in round 94: campaigns keep the
-budgeted, contracted window; this module owns the jobs inside
-it. Each job repairs one damage case, sits inside the campaign
-window and on its site, and completing or cancelling a job moves
-its damage to repaired or deferred in the same transaction.
+Split from windrec_campaigns at the job seam: a job repairs one
+damage case inside its campaign window and on its site, and
+completing or cancelling it moves the damage in the same
+transaction. Campaigns themselves stay in windrec_campaigns.
 """
 
 from __future__ import annotations

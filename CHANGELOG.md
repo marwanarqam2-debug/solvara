@@ -5,6 +5,42 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.95.0] - 2023-12-25
+
+### Added
+
+- Wind repowering operations (schema v78, appended in
+  `migrations_latest_78.py`; v77 reserved by the parallel round
+  94): projects per site fixing the grid export cap, baseline
+  and target annual energy, permit reference and target
+  commercial-operation date, approved second-person only with a
+  layout whose new capacity beats the old and completing only
+  with every old turbine removed, every new turbine
+  commissioned, no open work and no unverified assessment;
+  turbine positions for old machines on existing foundations
+  and new machines reusing, extending or replacing one, with
+  blade-tip clearance, specific power and the export cap
+  checked and tip height derived; works sequencing dismantling,
+  foundations, crane lifts, cabling, grid outage, commissioning
+  and restoration inside the project window, completion
+  second-person with actual cost and driving the turbine event
+  in the same transaction; noise, shadow-flicker, wake,
+  bird/bat and grid-compliance assessments whose result must
+  agree with the permit limit, verified second-person; and a
+  project report exiting 1 on no capacity uplift, count not
+  reduced, overdue work, unverified or failed assessment, no
+  verified noise assessment while building, or a passed target
+  COD. Distinct from the generic repowering ledger, which
+  re-rates existing assets and prices payback. Schema-version
+  test asserts now pin v78.
+
+### Changed
+
+- Split repair jobs out of `windrec_campaigns.py` into
+  `windrec_jobs.py` and heat exchangers out of
+  `geoheat_wells.py` into `geoheat_exchangers.py`, at their
+  entity seams with callers updated; behaviour unchanged.
+
 ## [0.91.0] - 2023-12-25
 
 ### Added

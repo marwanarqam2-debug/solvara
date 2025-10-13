@@ -722,8 +722,9 @@ daily cap. The same round split second-life contracts/warranties/
 claims into `secondlife_contracts.py`, grade assessments/modules
 into `secondlife_grades.py` and floating moorings/inverters into
 `fpv_gear.py`, each re-exported from its original.
-Geothermal direct-use heat (`geoheat_wells.py`, `geoheat_loads.py`,
-`geoheat_contracts.py`, `geoheat_ops.py`, `geoheat_reports.py`,
+Geothermal direct-use heat (`geoheat_wells.py`,
+`geoheat_exchangers.py`, `geoheat_loads.py`, `geoheat_contracts.py`,
+`geoheat_ops.py`, `geoheat_reports.py`,
 schema v59) runs production/reinjection/observation wells whose
 thermal capacity derives from flow, specific heat and design
 temperature drop, exchangers bounded by that capacity with the
@@ -739,7 +740,8 @@ into `secondlife_warranty.py`, second-life modules into
 `secondlife_modules.py` and FPV moorings/inverters into
 `fpv_equipment.py`, each re-exported from its original.
 Wind blade repair and life extension (`windrec_blades.py`,
-`windrec_damage.py`, `windrec_campaigns.py`, `windrec_life.py`,
+`windrec_damage.py`, `windrec_campaigns.py`, `windrec_jobs.py`,
+`windrec_life.py`,
 `windrec_warranty.py`, `windrec_reports.py`, schema v60) registers
 blades at rotor positions on wind-turbine assets, drone/rope and
 other inspections (drone wind limit and rope crew minimum refused
@@ -1072,6 +1074,29 @@ batches bays, thirty-day occupancy, solar share and the latest
 verified inspection in one scan and exits 1 on a missing bay,
 overdue or failed inspection, stale recorded sessions or
 chargers outrating the canopy.
+Wind repowering operations (`wrp_projects.py`, `wrp_turbines.py`,
+`wrp_works.py`, `wrp_assessments.py`, `wrp_reports.py`, schema
+v78) follow the physical swap itself -- distinct from the generic
+repowering ledger, which re-rates existing assets and prices
+payback but knows nothing of turbine positions, rotor geometry,
+crane lifts or noise limits. A project fixes the site, grid
+export cap, baseline and target annual energy, permit reference
+and target commercial-operation date; approval is second-person
+and needs a layout whose new capacity already beats the old, and
+the layout then locks. Turbine rows state old machines on
+existing foundations and new machines reusing, extending or
+replacing one, with blade-tip clearance and specific power
+checked and the new layout capped by the export limit. Works
+sequence dismantling, foundations, crane lifts, cabling, grid
+outage, commissioning and restoration inside the project window,
+and completing a dismantle, lift or commissioning work moves its
+turbine in the same transaction. Assessments judge noise, shadow
+flicker, wake, bird/bat and grid compliance against permit
+limits, the result agreeing with the figures, verified
+second-person. The project report batches layout uplift, works
+and consent state in one scan and exits 1 on no uplift, count
+not reduced, overdue work, unverified or failed assessments,
+missing verified noise, or a passed target COD.
 The scenario layer (`tests/test_scenario_*.py`) sits above the
 register modules and below no production code at all: it drives
 the CLI exactly as an operator does and asserts that value is

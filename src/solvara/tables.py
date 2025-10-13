@@ -445,6 +445,10 @@ TABLE_ORDER = (
     "scp_bays",
     "scp_sessions",
     "scp_inspections",
+    "wrp_projects",
+    "wrp_turbines",
+    "wrp_works",
+    "wrp_assessments",
     "users",
     "audit_log",
 )

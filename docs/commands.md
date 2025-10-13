@@ -1057,6 +1057,65 @@ restoration to a declared target use, and survey proof.
 - `scpinsp status CODE recorded|verified|void [--on DATE]` —
   verification is second-person; only verified inspections
   clear the canopy report.
+## Wind repowering operations
+
+- `wrpproj add CODE --site SITE --name NAME
+  --grid-export-cap-kw KW --baseline-annual-kwh KWH
+  --target-annual-kwh KWH --starts-on DATE --target-cod-on DATE
+  [--permit-ref REF]` — target energy beats the baseline and
+  fits what the export cap could carry in a year; layout
+  capacity, count reduction and capacity factors derived;
+  starts draft.
+- `wrpproj list [--site SITE] [--status STATUS]`,
+  `wrpproj show CODE`.
+- `wrpproj status CODE draft|approved|in_progress|completed|cancelled
+  [--on DATE]` — approval is second-person and needs a permit
+  reference plus new capacity beating old; completion needs
+  every old turbine removed, every new one commissioned, no
+  open work and no unverified assessment.
+- `wrpproj report [--site SITE] [--as-of DATE]` — per-project
+  layout uplift, works and consent state; exits `1` on no
+  capacity uplift, count not reduced, overdue work, unverified
+  or failed assessment, no verified noise assessment while
+  building, or target COD passed uncompleted.
+- `wrpturb add CODE --project PROJECT --role old|new --model MODEL
+  --rated-kw KW --rotor-m M --hub-m M
+  --foundation existing|reused|extended|new` — blade-tip
+  clearance and specific power inside real rotor bands, new
+  layout together inside the grid export cap, layout locked at
+  approval; tip height and specific power derived.
+- `wrpturb list [--project PROJECT] [--role ROLE]
+  [--status STATUS] [--foundation FOUNDATION]`,
+  `wrpturb show CODE`.
+- `wrpturb status CODE planned|removed|installed|commissioned|void`
+  — only voiding a planned position is direct, and only while
+  draft; removal, installation and commissioning arrive by
+  completing the matching work.
+- `wrpwork add CODE --project PROJECT [--turbine TURBINE]
+  --kind dismantle|foundation|crane_lift|cable|grid_outage|commissioning|restoration
+  --contractor NAME --planned-start-on DATE --planned-end-on DATE
+  --estimated-usd USD` — window inside the project, turbine role
+  matching the kind, no overlap or duplicate open event work on
+  one turbine; starts planned.
+- `wrpwork list [--project PROJECT] [--turbine TURBINE]
+  [--kind KIND] [--status STATUS]`, `wrpwork show CODE` —
+  planned days and cost variance derived.
+- `wrpwork status CODE planned|in_progress|completed|cancelled
+  [--on DATE] [--actual-usd USD]` — completion is second-person
+  with the actual cost, and completing a dismantle, crane lift
+  or commissioning moves its turbine in the same transaction.
+- `wrpassess add CODE --project PROJECT
+  --kind noise|shadow_flicker|wake|bird_bat|grid_compliance
+  --method modelled|measured --limit N --measured N
+  --result pass|conditional|fail --assessed-on DATE
+  --next-due-on DATE` — the result must agree with the permit
+  limit; headroom and share of limit derived; starts recorded.
+- `wrpassess list [--project PROJECT] [--kind KIND]
+  [--method METHOD] [--result RESULT] [--status STATUS]`,
+  `wrpassess show CODE`.
+- `wrpassess status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person, dated no earlier than the
+  assessment.
 
 ## Crew, certifications, shifts, spare parts
 

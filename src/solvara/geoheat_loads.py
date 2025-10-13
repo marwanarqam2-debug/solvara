@@ -16,7 +16,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, validate
-from solvara.geoheat_wells import require_live_exchanger
+from solvara.geoheat_exchangers import require_live_exchanger
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.units import ratio_bp, require_positive

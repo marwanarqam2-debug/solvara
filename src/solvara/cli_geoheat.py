@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from solvara import cli_fields as _cf
 from solvara import geoheat_contracts as contracts
+from solvara import geoheat_exchangers as exchangers
 from solvara import geoheat_loads as loads
 from solvara import geoheat_ops as ops
 from solvara import geoheat_reports as reports
@@ -113,12 +114,12 @@ def register(sub: SubParsers) -> None:
         "gh_exchanger",
         ["code", "well", "name", "kind", "rated_thermal_kw", "active_loads", "status"],
         add=(
-            wells.add_exchanger,
+            exchangers.add_exchanger,
             (
                 _F("code"),
                 _WELL_REQ,
                 _F("--name", **REQ),
-                _F("--kind", choices=wells.EXCHANGER_KINDS, **REQ),
+                _F("--kind", choices=exchangers.EXCHANGER_KINDS, **REQ),
                 _kw("--rated-thermal-kw", "rated_thermal_w"),
                 _temp("--primary-in-c", "primary_in_tenths_c"),
                 _temp("--primary-out-c", "primary_out_tenths_c"),
@@ -138,11 +139,11 @@ def register(sub: SubParsers) -> None:
             _WELL_FILTER,
             _SITE_FILTER,
             _F("--status", choices=planned),
-            _F("--kind", choices=wells.EXCHANGER_KINDS),
+            _F("--kind", choices=exchangers.EXCHANGER_KINDS),
         ),
-        get_one=wells.get_exchanger,
-        list_fn=wells.list_exchangers,
-        status=(wells.set_exchanger_status, planned, ()),
+        get_one=exchangers.get_exchanger,
+        list_fn=exchangers.list_exchangers,
+        status=(exchangers.set_exchanger_status, planned, ()),
     )
     _cf.register_group(
         sub,

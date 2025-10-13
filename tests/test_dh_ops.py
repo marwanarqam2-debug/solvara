@@ -331,9 +331,9 @@ def test_seasonal_plans_servability(seeded: Runner) -> None:
 
 def test_export_health_and_surface(seeded: Runner, tmp_path: Path) -> None:
     _meter(seeded)
-    assert SCHEMA_VERSION == 77
+    assert SCHEMA_VERSION == 78
     status, payload, _ = seeded("health")
-    assert status == 0 and payload["health"]["schema_version"] == 77  # type: ignore[index]
+    assert status == 0 and payload["health"]["schema_version"] == 78  # type: ignore[index]
     path = tmp_path / "export.json"
     assert seeded("export", str(path))[0] == 0
     document = json.loads(path.read_text())

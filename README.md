@@ -202,6 +202,17 @@ trail in the same transaction as the change.
   deflection and ponding — with canopy reporting that exits
   `1` on missing bays, overdue or failed inspections, stale
   sessions or chargers outrating the canopy.
+- Wind repowering operations: projects fix the grid export cap,
+  baseline and target annual energy and permit reference, with
+  approval gated on a layout whose new capacity beats the old;
+  turbine positions check blade-tip clearance and specific power
+  inside the export cap, works sequence dismantling, crane lifts
+  and commissioning driving turbine events in the same
+  transaction, and noise, shadow-flicker, wake, bird/bat and
+  grid-compliance assessments judge figures against permit
+  limits — with project reporting that exits `1` on no uplift,
+  overdue works, unverified or failed assessments, or a passed
+  target COD.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /
