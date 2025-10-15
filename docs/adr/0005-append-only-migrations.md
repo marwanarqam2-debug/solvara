@@ -19,7 +19,7 @@ Migrations are append-only declarations, split by version range
 across `schema.py` and the `migrations_*.py` modules. A shipped
 migration is never edited; a correction is a new migration.
 New versions append to the last `migrations_latest_*` range
-module while it stays under 1,000 lines, then a new range
+module while it stays under 500 lines, then a new range
 module starts; `migrations_recent.py` and `migrations_latest.py`
 are aggregators that concatenate their ranges in version order.
 
@@ -44,8 +44,13 @@ change as the code that uses it.
   history, and the alternative — squashing — would break field
   databases. Splitting by version range keeps each file
   navigable; since round 81 no migration module exceeds 1,000
-  lines, and a fingerprint test proves a split moved statements
-  verbatim rather than editing them.
+  lines, and since round 96 none exceeds 500 -- the eleven
+  range modules that had grown past that keep their first
+  versions in place and move the rest verbatim into smaller
+  range modules. A fingerprint test captured before the split
+  proves it moved statements verbatim rather than editing them,
+  and the layout guard fails if a module grows past the cap
+  again.
 - `health` compares the database schema against the version
   this build expects and degrades on mismatch, so a wrapper
   notices a tool/database skew before an operator does.

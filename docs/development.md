@@ -89,7 +89,16 @@ that every target named in CI and the docs exists.
   `timeutil.py`, `units.py` (exact integer arithmetic) and
   `render.py` (output shapes). Schema migrations are append-only
   in `schema.py` and `migrations_*.py`; never edit a shipped
-  migration.
+  migration. No module exceeds 500 lines: split a growing module
+  at a seam, keep the first part in place, move the rest verbatim
+  and re-export under the existing name. Every module must stay
+  reachable from the CLI, the package init or the tests -- a
+  parallel split that produces two copies of one seam keeps the
+  reachable copy and deletes the other in the same change, never
+  leaving an orphan duplicate to diverge. The guards are
+  `tests/test_module_layout.py`,
+  `tests/test_canonical_surfaces.py` and
+  `tests/test_migration_submodules.py`.
 - `tests/` -- one file per domain area plus guard tests
   (hygiene, documented examples, dynamic-SQL, dev-experience).
   `tests/conftest.py` provides the `run` fixture, which drives the

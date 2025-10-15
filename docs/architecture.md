@@ -8,7 +8,7 @@ Solvara is layered so derivations live in one place:
   `migrations_latest_*` range modules behind their aggregators):
   append-only, contiguity-checked SQLite migrations, split by
   version range (early in `schema.py`, then 8-13, 14-21, 22-29,
-  30-50 and 51-67), no module over 1,000 lines. A shipped
+  30-50 and 51-76), no module over 500 lines. A shipped
   migration is never edited; new versions append to the last
   `migrations_latest_*` range module.
 - **Store** (`store.py`): connection, `BEGIN IMMEDIATE` transaction
@@ -1134,3 +1134,36 @@ with exactly one winner per code and whole-transaction rollback,
 audit rows included. No production code or schema changes ride
 along: the layer only proves properties the existing design
 already claims.
+
+## Module-layout layer
+
+Round 96 is a layout-only quality pass with no schema change
+(still v76) and no behaviour change. Eleven migration range
+modules had grown past 500 lines; each now keeps its first
+versions in place and moves the rest verbatim into smaller range
+modules (`migrations_final_26_29.py`, `migrations_recent_35.py`,
+`migrations_latest_60_61.py` and their siblings), concatenating
+them back under the existing export name. The registry
+fingerprint captured at v0.93.0 proves the statement sequence is
+byte-for-byte unchanged, and no module in the package now
+exceeds 500 lines.
+
+The same pass deleted seven unreachable duplicate modules left
+behind by parallel splits -- `secondlife_grades.py`,
+`secondlife_grading.py`, `secondlife_contracts.py`,
+`secondlife_claims.py`, `fpv_gear.py`, `fpv_moorings.py` and
+`cli_vpp_market.py` (2,252 lines). Each duplicated a canonical
+implementation (`secondlife_packs.py` / `secondlife_modules.py`,
+`secondlife_commercial.py`, `secondlife_warranty.py`,
+`fpv_equipment.py`, and the `cli_vpp.py` / `cli_vpp_ops.py`
+registrars) and nothing imported the copy, so it could only
+diverge. Three guards keep the layout honest:
+`tests/test_module_layout.py` (500-line cap, every module
+reachable from the CLI, package init or tests, no exact
+duplicate function bodies beyond allowlisted thin status
+wrappers), `tests/test_canonical_surfaces.py` (re-exports are
+the identical objects, command surface unchanged at 428 groups
+and 2,011 leaves) and `tests/test_migration_submodules.py`
+(moved chunks are exact slices of their aggregators). When a
+parallel split produces two copies of one seam, the merge keeps
+the reachable one and deletes the other in the same change.

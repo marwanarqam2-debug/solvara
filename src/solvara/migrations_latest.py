@@ -1,8 +1,8 @@
 """Latest schema migrations (versions 51-73).
 
-Split into per-range modules (each under 1,000 lines) in
-round 81; this module concatenates them in the original
-version order, so the registry schema.py builds is
+Split into per-range modules in round 81 and again in
+round 96 (each now under 500 lines); this module
+concatenates them in the original version order, so the registry schema.py builds is
 byte-for-byte the same sequence of statements as before
 the split. Append-only: new migrations go in a new range
 module (or extend the last one while it stays small),
