@@ -1,12 +1,7 @@
-"""Latest schema migrations (versions 51-73).
-
-Split into per-range modules in round 81 and again in
-round 96 (each now under 500 lines); this module
-concatenates them in the original version order, so the registry schema.py builds is
-byte-for-byte the same sequence of statements as before
-the split. Append-only: new migrations go in a new range
-module (or extend the last one while it stays small),
-never edit a shipped migration in place.
+"""Latest schema migrations (versions 51-79), concatenated in
+version order from per-range modules (each under 500 lines).
+Append-only: new migrations go in a new range module, never
+edit a shipped migration in place.
 """
 
 from __future__ import annotations
@@ -27,6 +22,7 @@ from solvara.migrations_latest_75 import LATEST_75_MIGRATIONS
 from solvara.migrations_latest_76 import LATEST_76_MIGRATIONS
 from solvara.migrations_latest_77 import LATEST_77_MIGRATIONS
 from solvara.migrations_latest_78 import LATEST_78_MIGRATIONS
+from solvara.migrations_latest_79 import LATEST_79_MIGRATIONS
 
 LATEST_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
     LATEST_51_52_MIGRATIONS
@@ -45,4 +41,5 @@ LATEST_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
     + LATEST_76_MIGRATIONS
     + LATEST_77_MIGRATIONS
     + LATEST_78_MIGRATIONS
+    + LATEST_79_MIGRATIONS
 )

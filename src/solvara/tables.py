@@ -449,6 +449,10 @@ TABLE_ORDER = (
     "wrp_turbines",
     "wrp_works",
     "wrp_assessments",
+    "tlag_lagoons",
+    "tlag_turbines",
+    "tlag_sluices",
+    "tlag_cycles",
     "users",
     "audit_log",
 )
