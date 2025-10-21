@@ -91,7 +91,7 @@ def _schema_dump(store: Store) -> list[tuple[object, ...]]:
 
 
 def test_registry_is_byte_identical_to_pre_split() -> None:
-    assert SCHEMA_VERSION == 78
+    assert SCHEMA_VERSION == 79
     assert [version for version, _ in MIGRATIONS] == list(range(1, 79))
     assert sum(len(statements) for _, statements in MIGRATIONS) == 992
     digest = hashlib.sha256(repr(MIGRATIONS).encode()).hexdigest()
@@ -137,8 +137,8 @@ def test_no_migration_module_exceeds_500_lines() -> None:
 
 def test_fresh_database_schema_is_identical(tmp_path: Path) -> None:
     with Store(tmp_path / "fleet.db") as store:
-        assert store.migrate() == 78
-        assert store.schema_version() == 78
+        assert store.migrate() == 79
+        assert store.schema_version() == 79
         dump = _schema_dump(store)
     assert len(dump) == 1459
     assert hashlib.sha256(repr(dump).encode()).hexdigest() == SCHEMA_FINGERPRINT
@@ -162,8 +162,8 @@ def test_upgrade_from_pre_split_schema_version(tmp_path: Path) -> None:
     conn.close()
     with Store(path) as store:
         assert store.schema_version() == 50
-        assert store.migrate() == 78
-        assert store.schema_version() == 78
+        assert store.migrate() == 79
+        assert store.schema_version() == 79
         dump = _schema_dump(store)
     assert hashlib.sha256(repr(dump).encode()).hexdigest() == SCHEMA_FINGERPRINT
 
