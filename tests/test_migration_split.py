@@ -2,15 +2,12 @@
 
 Round 81 split ``migrations_recent`` (versions 30-50) and
 ``migrations_latest`` (51+) into per-range modules with the original
-modules left as aggregators. Round 96 splits every range module that
-still exceeded 500 lines into smaller range modules, keeping each
-range's first versions in place and moving the rest verbatim.
-
-The fingerprints below were captured from the registry at v0.93.0 /
-schema 76, immediately before the round-96 split: if a future edit
-reorders, drops, duplicates or rewrites a shipped statement while
-moving code around, these tests fail instead of a field database
-silently diverging from a fresh one.
+modules left as aggregators; round 96 split every range module over
+500 lines the same way. The fingerprints below were recaptured at
+v0.97.0 / schema 79, after the tidal lagoon tables landed: if a
+future edit reorders, drops, duplicates or rewrites a shipped
+statement while moving code around, these tests fail instead of a
+field database silently diverging from a fresh one.
 """
 
 from __future__ import annotations
@@ -36,6 +33,9 @@ from solvara.migrations_latest_73 import LATEST_73_MIGRATIONS
 from solvara.migrations_latest_74 import LATEST_74_MIGRATIONS
 from solvara.migrations_latest_75 import LATEST_75_MIGRATIONS
 from solvara.migrations_latest_76 import LATEST_76_MIGRATIONS
+from solvara.migrations_latest_77 import LATEST_77_MIGRATIONS
+from solvara.migrations_latest_78 import LATEST_78_MIGRATIONS
+from solvara.migrations_latest_79 import LATEST_79_MIGRATIONS
 from solvara.migrations_recent import RECENT_MIGRATIONS
 from solvara.migrations_recent_30_33 import RECENT_30_33_MIGRATIONS
 from solvara.migrations_recent_34_36 import RECENT_34_36_MIGRATIONS
@@ -50,9 +50,9 @@ from solvara.store import Store
 ROOT = Path(__file__).resolve().parent.parent
 
 # sha256(repr(MIGRATIONS)) and the fresh-database sqlite_master dump,
-# both captured at v0.93.0 / schema 76 before the round-96 split.
-REGISTRY_FINGERPRINT = "75fda58397fa109ea7c406e756475d910c1ea1111826b1a93c52262feb26b9ef"
-SCHEMA_FINGERPRINT = "0bc1c41eb3d58e895bd48f93f368d06913b3102ebbeae7b2e84979b755dd7a37"
+# both recaptured at v0.97.0 / schema 79.
+REGISTRY_FINGERPRINT = "b4f45d939ac52ecd854725f0d6190efd12234cacc435ac74693fe0196d898a03"
+SCHEMA_FINGERPRINT = "e263cb54da30add7e9c73caeb68499ccac9b16514c1a5eb26b0b2420f0247322"
 
 Chunk = tuple[tuple[int, tuple[str, ...]], ...]
 
@@ -80,6 +80,9 @@ LATEST_RANGES: tuple[tuple[int, int, Chunk], ...] = (
     (74, 74, LATEST_74_MIGRATIONS),
     (75, 75, LATEST_75_MIGRATIONS),
     (76, 76, LATEST_76_MIGRATIONS),
+    (77, 77, LATEST_77_MIGRATIONS),
+    (78, 78, LATEST_78_MIGRATIONS),
+    (79, 79, LATEST_79_MIGRATIONS),
 )
 
 
@@ -90,10 +93,10 @@ def _schema_dump(store: Store) -> list[tuple[object, ...]]:
     return [tuple(row) for row in rows]
 
 
-def test_registry_is_byte_identical_to_pre_split() -> None:
+def test_registry_matches_recaptured_fingerprint() -> None:
     assert SCHEMA_VERSION == 79
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 79))
-    assert sum(len(statements) for _, statements in MIGRATIONS) == 992
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 80))
+    assert sum(len(statements) for _, statements in MIGRATIONS) == 1001
     digest = hashlib.sha256(repr(MIGRATIONS).encode()).hexdigest()
     assert digest == REGISTRY_FINGERPRINT
 
@@ -109,7 +112,7 @@ def test_range_modules_concatenate_in_original_order() -> None:
             joined += chunk
         assert joined == aggregate
     # The aggregators sit in the registry exactly where the
-    # monoliths did: final is 22-29, recent 30-50, latest 51-76.
+    # monoliths did: final is 22-29, recent 30-50, latest 51-79.
     assert [version for version, _ in FINAL_MIGRATIONS] == list(range(22, 30))
     assert MIGRATIONS[21:29] == FINAL_MIGRATIONS
     assert MIGRATIONS[29:50] == RECENT_MIGRATIONS
@@ -135,16 +138,16 @@ def test_no_migration_module_exceeds_500_lines() -> None:
         assert lines <= 500, f"{module.name} is {lines} lines"
 
 
-def test_fresh_database_schema_is_identical(tmp_path: Path) -> None:
+def test_fresh_database_schema_matches_fingerprint(tmp_path: Path) -> None:
     with Store(tmp_path / "fleet.db") as store:
         assert store.migrate() == 79
         assert store.schema_version() == 79
         dump = _schema_dump(store)
-    assert len(dump) == 1459
+    assert len(dump) == 1472
     assert hashlib.sha256(repr(dump).encode()).hexdigest() == SCHEMA_FINGERPRINT
     kinds = [row[0] for row in dump]
-    assert kinds.count("table") == 443
-    assert kinds.count("index") == 1016
+    assert kinds.count("table") == 447
+    assert kinds.count("index") == 1025
 
 
 def test_upgrade_from_pre_split_schema_version(tmp_path: Path) -> None:
