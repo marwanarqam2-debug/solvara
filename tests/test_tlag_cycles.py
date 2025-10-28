@@ -88,9 +88,7 @@ def test_cycle_level_mode_and_window_guards(seeded: Runner) -> None:
         fields = _cycle_fields("CYC-01", **over)
         assert err(seeded, CYCLE.format(**fields)) == code
     add_cycle(seeded)
-    overlap = _cycle_fields(
-        "CYC-02", starts="2026-05-02T10:00:00Z", ends="2026-05-02T12:00:00Z"
-    )
+    overlap = _cycle_fields("CYC-02", starts="2026-05-02T10:00:00Z", ends="2026-05-02T12:00:00Z")
     assert err(seeded, CYCLE.format(**overlap)) == "tlag_cycle_overlap"
     # A flood cycle after the ebb window fills the basin back up.
     flood = add_cycle(

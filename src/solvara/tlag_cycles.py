@@ -195,9 +195,7 @@ def add_cycle(
             ("start_level", start_level_milli_m),
             ("end_level", end_level_milli_m),
         ):
-            if not (
-                int(lagoon["min_level_milli_m"]) <= level <= int(lagoon["max_level_milli_m"])
-            ):
+            if not (int(lagoon["min_level_milli_m"]) <= level <= int(lagoon["max_level_milli_m"])):
                 raise errors.ValidationError(
                     f"{label} {level} milli-m outside the lagoon level band"
                     f" {lagoon['min_level_milli_m']}..{lagoon['max_level_milli_m']}",
@@ -283,9 +281,7 @@ def set_cycle_status(
             seconds = period_seconds(
                 parse_instant(str(row["starts_at"])), parse_instant(str(row["ends_at"]))
             )
-            _energy_guard(
-                store, lagoon, actual_wh, theoretical_cycle_wh(row), seconds, "actual"
-            )
+            _energy_guard(store, lagoon, actual_wh, theoretical_cycle_wh(row), seconds, "actual")
             extra = {"actual_wh": actual_wh, "closed_by": actor, "closed_on": day}
         entity.apply_status_change(
             store,

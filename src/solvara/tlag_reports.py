@@ -27,9 +27,7 @@ STALE_CYCLE_DAYS = 35
 MIN_REALISATION_BP = 7000
 
 
-def lagoon_report(
-    store: Store, site_code: str | None = None, as_of: str | None = None
-) -> Payload:
+def lagoon_report(store: Store, site_code: str | None = None, as_of: str | None = None) -> Payload:
     sites.require_site_filter(store, site_code)
     day = date_or_today(as_of, "as_of")
     as_of_text = day.isoformat()
@@ -77,9 +75,7 @@ def lagoon_report(
     for row in rows:
         status = str(row["status"])
         operating = status == "operating"
-        prism = prism_volume_m3(
-            int(row["basin_area_milli_km2"]), int(row["mean_range_milli_m"])
-        )
+        prism = prism_volume_m3(int(row["basin_area_milli_km2"]), int(row["mean_range_milli_m"]))
         seconds = exchange_seconds(prism, int(row["active_discharge_milli_m3s"]))
         realisation = ratio_bp(int(row["actual_wh_total"]), int(row["predicted_wh_total"]))
         target_passed = status == "approved" and str(row["target_operating_on"]) < as_of_text
@@ -109,8 +105,7 @@ def lagoon_report(
                 "target_operating_on": row["target_operating_on"],
                 "turbine_capacity_w": int(row["turbine_capacity_w"]),
                 "grid_export_cap_w": int(row["grid_export_cap_w"]),
-                "grid_headroom_w": int(row["grid_export_cap_w"])
-                - int(row["turbine_capacity_w"]),
+                "grid_headroom_w": int(row["grid_export_cap_w"]) - int(row["turbine_capacity_w"]),
                 "commissioned_turbines": int(row["commissioned_turbines"]),
                 "active_discharge_milli_m3s": int(row["active_discharge_milli_m3s"]),
                 "prism_volume_m3": prism,
