@@ -1078,25 +1078,30 @@ Wind repowering operations (`wrp_projects.py`, `wrp_turbines.py`,
 `wrp_works.py`, `wrp_assessments.py`, `wrp_reports.py`, schema
 v78) follow the physical swap itself -- distinct from the generic
 repowering ledger, which re-rates existing assets and prices
-payback but knows nothing of turbine positions, rotor geometry,
-crane lifts or noise limits. A project fixes the site, grid
-export cap, baseline and target annual energy, permit reference
-and target commercial-operation date; approval is second-person
-and needs a layout whose new capacity already beats the old, and
-the layout then locks. Turbine rows state old machines on
-existing foundations and new machines reusing, extending or
-replacing one, with blade-tip clearance and specific power
-checked and the new layout capped by the export limit. Works
-sequence dismantling, foundations, crane lifts, cabling, grid
-outage, commissioning and restoration inside the project window,
-and completing a dismantle, lift or commissioning work moves its
-turbine in the same transaction. Assessments judge noise, shadow
-flicker, wake, bird/bat and grid compliance against permit
-limits, the result agreeing with the figures, verified
-second-person. The project report batches layout uplift, works
-and consent state in one scan and exits 1 on no uplift, count
-not reduced, overdue work, unverified or failed assessments,
-missing verified noise, or a passed target COD.
+payback. A project fixes the site, grid export cap, baseline and
+target energy, permit reference and target COD; approval is
+second-person, needs new capacity beating old, and locks the
+layout. Turbine rows check geometry and specific power inside
+the cap, works drive turbine events in the same transaction,
+and assessments judge noise, flicker, wake, bird/bat and grid
+compliance against permit limits, verified second-person. The
+report exits 1 on no uplift, overdue works, unverified or failed
+assessments, missing verified noise, or a passed target COD.
+Tidal lagoon operations (`tlag_lagoons.py`, `tlag_turbines.py`,
+`tlag_sluices.py`, `tlag_cycles.py`, `tlag_reports.py`, schema
+v79) impound rather than ride the current -- distinct from the
+tidal-stream register. A lagoon fixes basin area, wall, mean
+range, operating level band, export cap, design energy and
+consent; approval is second-person and needs turbine capacity
+plus sluice discharge that exchanges the tidal prism inside
+half a tidal cycle. Turbines state a head band inside the level
+span and lock at approval; only sluices claim discharge, fish
+passes and locks claim none. Ebb and flood cycles move levels
+the way their mode says and cap predicted and actual energy by
+both the basin physics between the levels and the commissioned
+nameplate over the window, closing second-person. The report
+exits 1 on a passed target date, slow exchange, sluice
+maintenance, stale cycles or low realisation.
 The scenario layer (`tests/test_scenario_*.py`) sits above the
 register modules and below no production code at all: it drives
 the CLI exactly as an operator does and asserts that value is
@@ -1162,8 +1167,8 @@ diverge. Three guards keep the layout honest:
 reachable from the CLI, package init or tests, no exact
 duplicate function bodies beyond allowlisted thin status
 wrappers), `tests/test_canonical_surfaces.py` (re-exports are
-the identical objects, command surface unchanged at 428 groups
-and 2,011 leaves) and `tests/test_migration_submodules.py`
+the identical objects, command surface pinned at 440 groups
+and 2,062 leaves) and `tests/test_migration_submodules.py`
 (moved chunks are exact slices of their aggregators). When a
 parallel split produces two copies of one seam, the merge keeps
 the reachable one and deletes the other in the same change.
