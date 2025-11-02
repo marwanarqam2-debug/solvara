@@ -211,6 +211,43 @@ def second_person_dated_status(
         return get_one(store, code)
 
 
+def dated_status_setter(
+    statuses: tuple[str, ...],
+    *,
+    lookup: Callable[[Store, str], Row],
+    get_one: Callable[[Store, str], Payload],
+    decision: DatedDecision,
+) -> Callable[[Store, str, str, str, str | None], Payload]:
+    """Declare one register's dated-decision setter as data.
+
+    Every plain ``set_<entity>_status`` over a ``DatedDecision``
+    repeated the same body: validate the target against the
+    register's statuses, then run the shared second-person dated
+    transition and present the row. Registers whose setter carries
+    extra domain checks keep their own function and call
+    ``second_person_dated_status`` directly; the plain ones declare
+    only their statuses, lookup, presenter and decision here, so
+    the validate-then-delegate body exists exactly once.
+    """
+
+    def setter(store: Store, actor: str, code: str, status: str, on: str | None = None) -> Payload:
+        from solvara import validate
+
+        target = validate.require_choice(status, statuses, "status")
+        return second_person_dated_status(
+            store,
+            actor,
+            lookup=lookup,
+            get_one=get_one,
+            code=code,
+            target=target,
+            on=on,
+            decision=decision,
+        )
+
+    return setter
+
+
 def confirmed_lifecycle(
     store: Store,
     actor: str,
@@ -353,6 +390,51 @@ def status_guard(
         return row
 
     return guard
+
+
+def retirement_guard(
+    *,
+    parent_status_column: str,
+    parent_code_column: str,
+    parent_label: str,
+    parent_terminal_status: str,
+    parent_error_code: str,
+    blocker_sql: str,
+    blocker_message: str,
+    blocker_error_code: str,
+    active_target: str = "active",
+    retire_target: str = "retired",
+) -> Callable[[Store, str, str], Callable[[Row], None]]:
+    """Declare a parent-and-blocker retirement guard as data.
+
+    Child registers repeated the same two checks around their
+    lifecycle: activating is refused while the parent row (joined
+    into the child row as ``parent_status_column`` /
+    ``parent_code_column``) sits in its terminal status, and
+    retiring is refused while a blocker child row exists
+    (``blocker_sql`` by parent id, first by code). The messages
+    and stable error codes stay exactly the register's own;
+    ``blocker_message`` may use ``{code}`` and ``{blocker}``.
+    """
+
+    def guard_factory(store: Store, code: str, target: str) -> Callable[[Row], None]:
+        def guard(row: Row) -> None:
+            if target == active_target and row[parent_status_column] == parent_terminal_status:
+                raise ConflictError(
+                    f"{parent_label} {row[parent_code_column]} is {parent_terminal_status}",
+                    code=parent_error_code,
+                )
+            if target == retire_target:
+                found = store.fetch_one(blocker_sql, (row["id"],))
+                if found is not None:
+                    raise ConflictError(
+                        blocker_message.format(code=code, blocker=found["code"]),
+                        code=blocker_error_code,
+                    )
+
+        return guard
+
+    return guard_factory
 
 
 def grouped_rows(

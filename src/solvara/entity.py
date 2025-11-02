@@ -139,6 +139,38 @@ def require_row(row: Row | None, label: str, code: str, error_code: str | None =
     return row
 
 
+def active_row_guard(
+    lookup: Callable[[Store, str], Row],
+    *,
+    label: str,
+    terminal_status: str,
+    not_active_code: str,
+    terminal_code: str,
+) -> Callable[..., Row]:
+    """Declare a parent-row guard for child records as data.
+
+    Parent registers repeated the same ``require_<entity>`` body:
+    fetch the row, refuse a non-active parent when the caller needs
+    a working one, and always refuse the terminal status. The
+    active check runs first, so a retired parent asked for as
+    active reports ``not_active_code``; the label, statuses and
+    stable error codes stay exactly the register's own.
+    """
+
+    def require(store: Store, code: str, *, active: bool = False) -> Row:
+        row = lookup(store, code)
+        if active and row["status"] != "active":
+            raise ConflictError(
+                f"{label} {code} is {row['status']}, not active",
+                code=not_active_code,
+            )
+        if row["status"] == terminal_status:
+            raise ConflictError(f"{label} {code} is {terminal_status}", code=terminal_code)
+        return row
+
+    return require
+
+
 def optional_fault_id(store: Store, fault_code: str | None) -> int | None:
     """Resolve an optional fault link to its id, typed not-found."""
     if fault_code is None:
