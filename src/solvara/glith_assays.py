@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara import glith_fields as fields
+from solvara.entity_decisions import dated_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -175,17 +176,6 @@ _ASSAY_DECISION = entity.DatedDecision(
 )
 
 
-def set_assay_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, ASSAY_STATUSES, "status")
-    return entity.second_person_dated_status(
-        store,
-        actor,
-        lookup=assay_row,
-        get_one=get_assay,
-        code=code,
-        target=target,
-        on=on,
-        decision=_ASSAY_DECISION,
-    )
+set_assay_status = dated_status_setter(
+    ASSAY_STATUSES, lookup=assay_row, get_one=get_assay, decision=_ASSAY_DECISION
+)

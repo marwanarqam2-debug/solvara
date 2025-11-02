@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from solvara import brec_passports as passports
 from solvara import entity, errors, validate
+from solvara.entity_decisions import dated_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -189,17 +190,6 @@ _TRANSFER_DECISION = entity.DatedDecision(
 )
 
 
-def set_transfer_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, TRANSFER_STATUSES, "status")
-    return entity.second_person_dated_status(
-        store,
-        actor,
-        lookup=transfer_row,
-        get_one=get_transfer,
-        code=code,
-        target=target,
-        on=on,
-        decision=_TRANSFER_DECISION,
-    )
+set_transfer_status = dated_status_setter(
+    TRANSFER_STATUSES, lookup=transfer_row, get_one=get_transfer, decision=_TRANSFER_DECISION
+)
