@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from solvara import dlr_lines as lines
 from solvara import entity, errors, validate
+from solvara.entity_decisions import dated_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -231,20 +232,12 @@ _ASSESSMENT_DECISION = entity.DatedDecision(
 )
 
 
-def set_assessment_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, ASSESSMENT_STATUSES, "status")
-    return entity.second_person_dated_status(
-        store,
-        actor,
-        lookup=assessment_row,
-        get_one=get_assessment,
-        code=code,
-        target=target,
-        on=on,
-        decision=_ASSESSMENT_DECISION,
-    )
+set_assessment_status = dated_status_setter(
+    ASSESSMENT_STATUSES,
+    lookup=assessment_row,
+    get_one=get_assessment,
+    decision=_ASSESSMENT_DECISION,
+)
 
 
 def verified_ceiling_w(store: Store, line: Row) -> tuple[int, str | None]:
