@@ -19,7 +19,7 @@ from __future__ import annotations
 from solvara import agrivoltaics, entity, errors, sqlident, validate
 from solvara.entity_decisions import (
     DatedDecision,
-    second_person_dated_status,
+    dated_status_setter,
 )
 from solvara.entity_lifecycle import (
     apply_status_change,
@@ -392,17 +392,6 @@ _SOIL_DECISION = DatedDecision(
 )
 
 
-def set_soil_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, SOIL_STATUSES, "status")
-    return second_person_dated_status(
-        store,
-        actor,
-        lookup=soil_row,
-        get_one=get_soil,
-        code=code,
-        target=target,
-        on=on,
-        decision=_SOIL_DECISION,
-    )
+set_soil_status = dated_status_setter(
+    SOIL_STATUSES, lookup=soil_row, get_one=get_soil, decision=_SOIL_DECISION
+)

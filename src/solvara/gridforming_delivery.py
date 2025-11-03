@@ -18,7 +18,7 @@ from solvara.entity import SPEC_TAIL, create_row, presenting_lister, row_lookup
 from solvara.entity_decisions import (
     DatedDecision,
     confirmed_lifecycle,
-    second_person_dated_status,
+    dated_status_setter,
 )
 from solvara.entity_lifecycle import (
     CONFIRMED_SETTLED_LIFECYCLE,
@@ -240,20 +240,9 @@ _EVENT_DECISION = DatedDecision(
 )
 
 
-def set_event_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, EVENT_STATUSES, "status")
-    return second_person_dated_status(
-        store,
-        actor,
-        lookup=event_row,
-        get_one=get_event,
-        code=code,
-        target=target,
-        on=on,
-        decision=_EVENT_DECISION,
-    )
+set_event_status = dated_status_setter(
+    EVENT_STATUSES, lookup=event_row, get_one=get_event, decision=_EVENT_DECISION
+)
 
 
 _SETTLEMENT_SELECT = (

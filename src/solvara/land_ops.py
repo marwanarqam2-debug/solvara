@@ -22,7 +22,7 @@ from collections.abc import Callable
 from solvara import entity, land, validate
 from solvara.entity_decisions import (
     DatedDecision,
-    second_person_dated_status,
+    dated_status_setter,
     status_setter,
 )
 from solvara.entity_present import (
@@ -170,20 +170,10 @@ _WORK_DECISION = DatedDecision(
 )
 
 
-def set_work_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    """planned -> in_progress -> completed (second person), or cancelled."""
-    return second_person_dated_status(
-        store,
-        actor,
-        lookup=work_row,
-        get_one=get_work,
-        code=code,
-        target=validate.require_choice(status, WORK_STATUSES, "status"),
-        on=on,
-        decision=_WORK_DECISION,
-    )
+# planned -> in_progress -> completed (second person), or cancelled.
+set_work_status = dated_status_setter(
+    WORK_STATUSES, lookup=work_row, get_one=get_work, decision=_WORK_DECISION
+)
 
 
 _GRAZING_SELECT = (

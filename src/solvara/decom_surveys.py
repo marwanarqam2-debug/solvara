@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from solvara import decom_programs as programs
 from solvara import entity, validate
+from solvara.entity_decisions import dated_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -142,17 +143,6 @@ _SURVEY_DECISION = entity.DatedDecision(
 )
 
 
-def set_survey_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, SURVEY_STATUSES, "status")
-    return entity.second_person_dated_status(
-        store,
-        actor,
-        lookup=survey_row,
-        get_one=get_survey,
-        code=code,
-        target=target,
-        on=on,
-        decision=_SURVEY_DECISION,
-    )
+set_survey_status = dated_status_setter(
+    SURVEY_STATUSES, lookup=survey_row, get_one=get_survey, decision=_SURVEY_DECISION
+)
