@@ -18,6 +18,7 @@ from datetime import timedelta
 
 from solvara import entity, errors, validate
 from solvara import phc_caverns as caverns
+from solvara.entity_decisions import dated_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -207,17 +208,9 @@ _INSPECTION_DECISION = entity.DatedDecision(
 )
 
 
-def set_inspection_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, INSPECTION_STATUSES, "status")
-    return entity.second_person_dated_status(
-        store,
-        actor,
-        lookup=inspection_row,
-        get_one=get_inspection,
-        code=code,
-        target=target,
-        on=on,
-        decision=_INSPECTION_DECISION,
-    )
+set_inspection_status = dated_status_setter(
+    INSPECTION_STATUSES,
+    lookup=inspection_row,
+    get_one=get_inspection,
+    decision=_INSPECTION_DECISION,
+)

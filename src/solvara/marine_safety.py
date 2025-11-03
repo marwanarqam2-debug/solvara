@@ -21,6 +21,7 @@ from the logged quantities.
 from __future__ import annotations
 
 from solvara import entity, errors, marine, validate
+from solvara.entity_decisions import dated_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, optional_day, parse_day, parse_instant
@@ -416,17 +417,6 @@ _FUEL_DECISION = entity.DatedDecision(
 )
 
 
-def set_fuel_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, FUEL_STATUSES, "status")
-    return entity.second_person_dated_status(
-        store,
-        actor,
-        lookup=fuel_row,
-        get_one=get_fuel,
-        code=code,
-        target=target,
-        on=on,
-        decision=_FUEL_DECISION,
-    )
+set_fuel_status = dated_status_setter(
+    FUEL_STATUSES, lookup=fuel_row, get_one=get_fuel, decision=_FUEL_DECISION
+)
