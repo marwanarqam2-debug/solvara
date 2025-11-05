@@ -13,9 +13,8 @@ modules back to passed in the same transaction.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
 from solvara import entity, errors, sites, validate
+from solvara.entity_decisions import retirement_guard
 from solvara.render import Payload
 from solvara.secondlife_packs import (
     grade_rank,
@@ -151,26 +150,20 @@ def add_line(
         )
 
 
-def _line_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
-    def guard(row: Row) -> None:
-        if target == "active" and row["site_status"] == "decommissioned":
-            raise errors.ConflictError(
-                f"site {row['site_code']} is decommissioned", code="site_closed"
-            )
-        if target == "retired":
-            found = store.fetch_one(
-                "SELECT code FROM sl_batches WHERE line_id = ?"
-                " AND status IN ('planned','in_progress','completed')"
-                " ORDER BY code LIMIT 1",
-                (row["id"],),
-            )
-            if found is not None:
-                raise errors.ConflictError(
-                    f"repurposing line {code} still has open batch {found['code']}",
-                    code="line_batches_open",
-                )
-
-    return guard
+_line_guard = retirement_guard(
+    parent_status_column="site_status",
+    parent_code_column="site_code",
+    parent_label="site",
+    parent_terminal_status="decommissioned",
+    parent_error_code="site_closed",
+    blocker_sql=(
+        "SELECT code FROM sl_batches WHERE line_id = ?"
+        " AND status IN ('planned','in_progress','completed')"
+        " ORDER BY code LIMIT 1"
+    ),
+    blocker_message="repurposing line {code} still has open batch {blocker}",
+    blocker_error_code="line_batches_open",
+)
 
 
 set_line_status = entity.status_setter(

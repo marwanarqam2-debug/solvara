@@ -10,10 +10,9 @@ tariff value of a delivered consignment is exact cents.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
 from solvara import ccus_capture, entity, errors, validate
 from solvara.ccus_storage import require_live_storage
+from solvara.entity_decisions import retirement_guard
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today
@@ -189,26 +188,20 @@ def add_route(
         )
 
 
-def _route_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
-    def guard(row: Row) -> None:
-        if target == "active" and row["storage_status"] == "retired":
-            raise errors.ConflictError(
-                f"storage site {row['storage_code']} is retired", code="storage_site_retired"
-            )
-        if target == "retired":
-            found = store.fetch_one(
-                "SELECT code FROM ccus_shipments WHERE route_id = ?"
-                " AND status IN ('planned','dispatched','in_transit')"
-                " ORDER BY code LIMIT 1",
-                (row["id"],),
-            )
-            if found is not None:
-                raise errors.ConflictError(
-                    f"transport route {code} still has open shipment {found['code']}",
-                    code="route_shipments_open",
-                )
-
-    return guard
+_route_guard = retirement_guard(
+    parent_status_column="storage_status",
+    parent_code_column="storage_code",
+    parent_label="storage site",
+    parent_terminal_status="retired",
+    parent_error_code="storage_site_retired",
+    blocker_sql=(
+        "SELECT code FROM ccus_shipments WHERE route_id = ?"
+        " AND status IN ('planned','dispatched','in_transit')"
+        " ORDER BY code LIMIT 1"
+    ),
+    blocker_message="transport route {code} still has open shipment {blocker}",
+    blocker_error_code="route_shipments_open",
+)
 
 
 set_route_status = entity.status_setter(
