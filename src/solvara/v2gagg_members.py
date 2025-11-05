@@ -87,19 +87,13 @@ list_members = entity.presenting_lister(
 )
 
 
-def require_member(store: Store, code: str, *, active: bool = False) -> Row:
-    """Member row for an allocation; optionally only an active member."""
-    row = member_row(store, code)
-    if active and row["status"] != "active":
-        raise errors.ConflictError(
-            f"pool member {code} is {row['status']}, not active",
-            code="v2gagg_member_not_active",
-        )
-    if row["status"] == "withdrawn":
-        raise errors.ConflictError(
-            f"pool member {code} is withdrawn", code="v2gagg_member_withdrawn"
-        )
-    return row
+require_member = entity.active_row_guard(
+    member_row,
+    label="pool member",
+    terminal_status="withdrawn",
+    not_active_code="v2gagg_member_not_active",
+    terminal_code="v2gagg_member_withdrawn",
+)
 
 
 def add_member(

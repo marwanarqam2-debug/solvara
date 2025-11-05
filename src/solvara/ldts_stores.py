@@ -103,17 +103,13 @@ list_stores = entity.presenting_lister(
 )
 
 
-def require_store(store: Store, code: str, *, active: bool = False) -> Row:
-    """Store row for a child record; optionally only an active store."""
-    row = store_row(store, code)
-    if active and row["status"] != "active":
-        raise errors.ConflictError(
-            f"thermal store {code} is {row['status']}, not active",
-            code="ldts_store_not_active",
-        )
-    if row["status"] == "retired":
-        raise errors.ConflictError(f"thermal store {code} is retired", code="ldts_store_retired")
-    return row
+require_store = entity.active_row_guard(
+    store_row,
+    label="thermal store",
+    terminal_status="retired",
+    not_active_code="ldts_store_not_active",
+    terminal_code="ldts_store_retired",
+)
 
 
 def check_temp(row: Row, temp_tenths: int, field: str) -> None:

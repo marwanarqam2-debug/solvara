@@ -87,17 +87,13 @@ list_bases = entity.presenting_lister(
 )
 
 
-def require_base(store: Store, code: str, *, active: bool = False) -> Row:
-    """Base row for a child record; optionally only an active one."""
-    row = base_row(store, code)
-    if active and row["status"] != "active":
-        raise errors.ConflictError(
-            f"O&M base {code} is {row['status']}, not active",
-            code="ofl_base_not_active",
-        )
-    if row["status"] == "retired":
-        raise errors.ConflictError(f"O&M base {code} is retired", code="ofl_base_retired")
-    return row
+require_base = entity.active_row_guard(
+    base_row,
+    label="O&M base",
+    terminal_status="retired",
+    not_active_code="ofl_base_not_active",
+    terminal_code="ofl_base_retired",
+)
 
 
 def add_base(
