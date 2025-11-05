@@ -69,20 +69,13 @@ list_aggregators = entity.lister(
 )
 
 
-def require_aggregator(store: Store, code: str, *, active: bool = False) -> Row:
-    """Aggregator row for a child record; optionally only an active one."""
-    row = aggregator_row(store, code)
-    if active and row["status"] != "active":
-        raise errors.ConflictError(
-            f"demand-response aggregator {code} is {row['status']}, not active",
-            code="dra_aggregator_not_active",
-        )
-    if row["status"] == "retired":
-        raise errors.ConflictError(
-            f"demand-response aggregator {code} is retired",
-            code="dra_aggregator_retired",
-        )
-    return row
+require_aggregator = entity.active_row_guard(
+    aggregator_row,
+    label="demand-response aggregator",
+    terminal_status="retired",
+    not_active_code="dra_aggregator_not_active",
+    terminal_code="dra_aggregator_retired",
+)
 
 
 def add_aggregator(

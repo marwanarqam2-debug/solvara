@@ -98,17 +98,13 @@ list_systems = entity.presenting_lister(
 )
 
 
-def require_system(store: Store, code: str, *, active: bool = False) -> Row:
-    """System row for a child record; optionally only an active one."""
-    row = system_row(store, code)
-    if active and row["status"] != "active":
-        raise errors.ConflictError(
-            f"nexus system {code} is {row['status']}, not active",
-            code="avnx_system_not_active",
-        )
-    if row["status"] == "retired":
-        raise errors.ConflictError(f"nexus system {code} is retired", code="avnx_system_retired")
-    return row
+require_system = entity.active_row_guard(
+    system_row,
+    label="nexus system",
+    terminal_status="retired",
+    not_active_code="avnx_system_not_active",
+    terminal_code="avnx_system_retired",
+)
 
 
 def add_system(

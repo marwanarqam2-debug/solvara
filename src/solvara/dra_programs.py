@@ -82,20 +82,13 @@ list_programs = entity.lister(
 )
 
 
-def require_program(store: Store, code: str, *, active: bool = False) -> Row:
-    """Program row for a child record; optionally only an active one."""
-    row = program_row(store, code)
-    if active and row["status"] != "active":
-        raise errors.ConflictError(
-            f"demand-response program {code} is {row['status']}, not active",
-            code="dra_program_not_active",
-        )
-    if row["status"] == "cancelled":
-        raise errors.ConflictError(
-            f"demand-response program {code} is cancelled",
-            code="dra_program_cancelled",
-        )
-    return row
+require_program = entity.active_row_guard(
+    program_row,
+    label="demand-response program",
+    terminal_status="cancelled",
+    not_active_code="dra_program_not_active",
+    terminal_code="dra_program_cancelled",
+)
 
 
 def add_program(
