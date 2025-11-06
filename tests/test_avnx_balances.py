@@ -144,7 +144,15 @@ def test_allocation_joint_budget_coherence(seeded: Runner) -> None:
 def test_allocation_activation_overlap_and_completion(seeded: Runner) -> None:
     active_system(seeded)
     add_alloc(seeded)
-    add_alloc(seeded, code="ALLOC-02", starts="2026-08-01", ends="2026-11-01", water="9000000")
+    add_alloc(
+        seeded,
+        code="ALLOC-02",
+        starts="2026-08-01",
+        ends="2026-11-01",
+        water="9000000",
+        energy="2700",
+        kind="wet_season",
+    )
     assert (
         err(seeded, "avnxalloc status ALLOC-01 active --on 2026-07-01") == "segregation_of_duties"
     )
