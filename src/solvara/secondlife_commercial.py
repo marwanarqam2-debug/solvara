@@ -312,7 +312,11 @@ def present_contract(_store: Store, row: Row) -> Payload:
     return presented
 
 
-get_contract = entity.derived_presenter(contract_row, present_contract)
+def get_contract(store: Store, code: str) -> Payload:
+    """One contract presented from its canonical row lookup."""
+    return present_contract(store, contract_row(store, code))
+
+
 list_contracts = entity.presenting_lister(
     "list_contracts",
     _CONTRACT_SELECT,

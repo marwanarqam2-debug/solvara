@@ -180,7 +180,7 @@ def test_export_carries_phc_tables(seeded: Runner, tmp_path: Path) -> None:
 
 
 def test_schema_and_mutating_surface(run: Runner) -> None:
-    assert SCHEMA_VERSION == 78
+    assert SCHEMA_VERSION == 79
     status, payload, _ = run("status")
     assert status == 0 and payload["schema_version"] == 77  # type: ignore[index]
     from solvara.cli import MUTATING, build_parser, leaf_commands

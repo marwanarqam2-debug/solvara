@@ -8,10 +8,10 @@ consolidation cannot silently fork again:
   not a second copy with the same name;
 - grade/contract behaviour is defined in the canonical module, not
   redefined in a lookalike;
-- every command group registers exactly once, and the command
-  surface (428 groups, 2,011 leaves at v0.93.0) is unchanged by
-  deleting the duplicate VPP market registrar. A future round that
-  adds commands updates the snapshot deliberately.
+- every command group registers exactly once, against the command
+  surface snapshot (440 groups, 2,062 leaves at v0.97.0, after the
+  tidal lagoon groups landed). A future round that adds commands
+  updates the snapshot deliberately.
 """
 
 from __future__ import annotations
@@ -153,14 +153,14 @@ def test_every_command_group_registers_exactly_once() -> None:
     groups = _command_groups()
     # argparse would silently shadow a duplicate registration, so
     # compare against the registrar count and the known snapshot.
-    assert len(REGISTRARS) == 89
-    assert len(groups) == 428
+    assert len(REGISTRARS) == 92
+    assert len(groups) == 440
     leaves = 0
     for group in groups.values():
         for action in group._actions:
             if isinstance(action, argparse._SubParsersAction):
                 leaves += len(action.choices)
-    assert leaves == 2011
+    assert leaves == 2062
 
 
 @pytest.mark.parametrize(
@@ -185,6 +185,11 @@ def test_every_command_group_registers_exactly_once() -> None:
         # FPV equipment groups served by fpv_equipment.
         "fpvmooring",
         "fpvinverter",
+        # Tidal lagoon groups served by the tlag modules.
+        "tlaglagoon",
+        "tlagturbine",
+        "tlagsluice",
+        "tlagcycle",
     ],
 )
 def test_consolidated_command_groups_exist(group: str) -> None:

@@ -204,15 +204,20 @@ trail in the same transaction as the change.
   sessions or chargers outrating the canopy.
 - Wind repowering operations: projects fix the grid export cap,
   baseline and target annual energy and permit reference, with
-  approval gated on a layout whose new capacity beats the old;
-  turbine positions check blade-tip clearance and specific power
-  inside the export cap, works sequence dismantling, crane lifts
-  and commissioning driving turbine events in the same
-  transaction, and noise, shadow-flicker, wake, bird/bat and
-  grid-compliance assessments judge figures against permit
-  limits — with project reporting that exits `1` on no uplift,
-  overdue works, unverified or failed assessments, or a passed
-  target COD.
+  approval gated on new capacity beating the old; turbine
+  positions check clearance and specific power inside the cap,
+  works drive turbine events in the same transaction, and
+  assessments judge noise, flicker, wake, bird/bat and grid
+  compliance against permit limits — reporting exits `1` on no
+  uplift, overdue works, unverified assessments or passed COD.
+- Tidal lagoon operations: lagoons fix basin area, wall, mean
+  range, operating level band, export cap and consent, with
+  approval gated on sluice discharge that exchanges the tidal
+  prism inside half a tidal cycle; bulb turbines state a head
+  band inside the level span, and ebb/flood generation cycles
+  cap predicted and actual energy by basin physics and by the
+  commissioned nameplate — reporting exits `1` on slow exchange,
+  sluice maintenance, stale cycles or low realisation.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

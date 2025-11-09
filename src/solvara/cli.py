@@ -97,6 +97,7 @@ from solvara import (
     cli_soiling,
     cli_telemetry,
     cli_tidal,
+    cli_tlag,
     cli_topology,
     cli_training,
     cli_v2gagg,
@@ -217,6 +218,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_phc.register,
     cli_scp.register,
     cli_wrp.register,
+    cli_tlag.register,
 )
 
 

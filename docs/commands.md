@@ -1117,6 +1117,59 @@ restoration to a declared target use, and survey proof.
   verification is second-person, dated no earlier than the
   assessment.
 
+## Tidal lagoon operations
+
+- `tlaglagoon add CODE --site SITE --name NAME
+  --basin-area-km2 KM2 --wall-length-m M --mean-range-m M
+  --min-level-m M --max-level-m M --grid-export-cap-kw KW
+  --design-annual-kwh KWH --target-operating-on DATE
+  [--consent-ref REF]` — the level band spans at least the mean
+  range, design energy fits both the export cap and the basin
+  physics over 705 semidiurnal cycles; prism volume, theoretical
+  cycle energy and exchange time derived; starts draft.
+- `tlaglagoon list [--site SITE] [--status STATUS]`,
+  `tlaglagoon show CODE`.
+- `tlaglagoon status CODE
+  draft|approved|operating|decommissioned|cancelled [--on DATE]`
+  — approval is second-person and needs a consent reference,
+  turbines and sluice discharge that exchanges the prism inside
+  half a tidal cycle; operating needs a commissioned turbine.
+- `tlaglagoon report [--site SITE] [--as-of DATE]` — per-lagoon
+  consent, exchange and generation state; exits `1` on a passed
+  target date, no commissioned turbine, slow prism exchange, a
+  sluice in maintenance, stale cycles, or low realisation.
+- `tlagturbine add CODE --lagoon LAGOON
+  --kind bulb|rim|straflo --rated-kw KW --runner-m M
+  --min-head-m M --rated-head-m M --max-head-m M` — the head
+  band sits inside the lagoon level span, the fleet inside the
+  grid export cap, and the layout locks at approval.
+- `tlagturbine list [--lagoon LAGOON] [--kind KIND]
+  [--status STATUS]`, `tlagturbine show CODE`.
+- `tlagturbine status CODE planned|installed|commissioned|void
+  [--on DATE]` — installation and commissioning are dated and
+  second-person; commissioning needs the lagoon approved.
+- `tlagsluice add CODE --lagoon LAGOON
+  --kind sluice|fish_pass|navigation_lock --width-m M
+  --sill-level-m M --discharge-m3s M3S` — only sluices claim
+  discharge, and every sill sits inside the level band.
+- `tlagsluice list [--lagoon LAGOON] [--kind KIND]
+  [--status STATUS]`, `tlagsluice show CODE`.
+- `tlagsluice status CODE planned|active|maintenance|retired`
+  — the last active sluice of an operating lagoon cannot leave
+  service.
+- `tlagcycle add CODE --lagoon LAGOON --mode ebb|flood
+  --starts-at TIMESTAMP --ends-at TIMESTAMP --start-level-m M
+  --end-level-m M --predicted-kwh KWH` — levels move the way the
+  mode says, inside the band, without overlapping a live cycle;
+  predicted energy is capped by basin physics and by the
+  commissioned nameplate over the window.
+- `tlagcycle list [--lagoon LAGOON] [--mode MODE]
+  [--status STATUS]`, `tlagcycle show CODE` — theoretical
+  energy, efficiency cap and forecast error derived.
+- `tlagcycle status CODE open|closed|void [--on DATE]
+  [--actual-kwh KWH]` — closing is second-person with the
+  actual, capped the same way as the prediction.
+
 ## Crew, certifications, shifts, spare parts
 
 - `crew add CODE --name NAME --role operator|electrician|technician|supervisor [--home-site SITE]`

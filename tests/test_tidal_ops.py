@@ -300,10 +300,10 @@ def test_cli_surface_export_and_text(seeded: Runner, tmp_path: Path) -> None:
     verified_output(seeded)
     status, payload, _ = seeded("status")
     assert status == 0 and payload["schema_version"] == SCHEMA_VERSION  # type: ignore[index]
-    assert SCHEMA_VERSION == 78
-    assert SCHEMA_VERSION == 78
-    assert SCHEMA_VERSION == 78
-    assert SCHEMA_VERSION == 78
+    assert SCHEMA_VERSION == 79
+    assert SCHEMA_VERSION == 79
+    assert SCHEMA_VERSION == 79
+    assert SCHEMA_VERSION == 79
     path = tmp_path / "export.json"
     assert seeded("export", str(path))[0] == 0
     document = json.loads(path.read_text())
