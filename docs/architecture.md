@@ -382,7 +382,7 @@ specs, shared lifecycle transition maps in `entity`, and shared
 report total/count and site-filter helpers, with no
 command-surface change.
 Concentrated solar thermal (`csp.py`, `csp_fields.py`,
-`csp_thermal.py`, `csp_fluid.py`, `csp_dispatch.py`,
+`csp_thermal.py`, `csp_storage_units.py`, `csp_fluid.py`, `csp_dispatch.py`,
 `csp_output.py`, `csp_mirrors.py`, `csp_reports.py`, schema v43)
 runs the thermal half of the fleet on the same ledger. The plant
 register carries aperture, design DNI and loop temperatures;
