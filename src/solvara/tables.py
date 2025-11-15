@@ -449,6 +449,10 @@ TABLE_ORDER = (
     "wrp_turbines",
     "wrp_works",
     "wrp_assessments",
+    "sdt_plants",
+    "sdt_collectors",
+    "sdt_days",
+    "sdt_checks",
     "users",
     "audit_log",
 )
