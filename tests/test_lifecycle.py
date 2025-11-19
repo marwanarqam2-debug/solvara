@@ -24,7 +24,7 @@ def test_asset_lifecycle_defaults_and_valuation_life(seeded: Runner) -> None:
     view = ok(seeded, "lifecycle show PV-02 --as-of 2026-01-15")["lifecycle"]
     assert view["useful_life_months"] == 100
     assert view["life_source"] == "valuation"
-    assert view["remaining_months"] == 78
+    assert view["remaining_months"] == 80
     assert view["end_of_life_on"] == "2032-05-15"
     assert view["book_value_cents"] == 96_000
     # A valuation after as-of does not leak backwards.

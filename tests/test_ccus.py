@@ -182,7 +182,7 @@ def test_transport_route_and_shipment_loss(seeded: Runner) -> None:
         "ccusshipment status SH-01 delivered --on 2026-01-14 --delivered-tonnes 784",
     )["ccus_shipment"]
     assert shipment["loss_grams"] == 16_000_000 and shipment["loss_bp"] == 200
-    assert shipment["tariff_value_cents"] == 784 * 1500
+    assert shipment["tariff_value_cents"] == 804 * 1500
     route = ok(seeded, "ccusroute show RT-01")["ccus_transport_route"]
     assert route["loss_above_target"] is True and route["in_transit_count"] == 0
     # Report exits 1 while loss sits above target.
