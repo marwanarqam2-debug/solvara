@@ -42,7 +42,13 @@ ALLOWED_DUPLICATE_WRAPPERS = {
             ("ldts_readings", "set_reading_status"),
         }
     ),
-    frozenset({("fpv_ops", "set_inspection_status"), ("phc_inspections", "set_inspection_status")}),
+    frozenset(
+        {
+            ("fpv_ops", "set_inspection_status"),
+            ("phc_inspections", "set_inspection_status"),
+            ("scp_inspections", "set_inspection_status"),
+        }
+    ),
 }
 
 
