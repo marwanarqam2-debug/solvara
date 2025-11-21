@@ -1117,6 +1117,70 @@ restoration to a declared target use, and survey proof.
   verification is second-person, dated no earlier than the
   assessment.
 
+## Solar thermal district operations
+
+- `sdtplant add CODE --site SITE --name NAME
+  --design-supply-c C --design-return-c C --peak-demand-kw KW
+  --annual-demand-kwh KWH --target-solar-percent PCT
+  --storage-medium pit|tank|borehole|phase_change
+  --storage-capacity-kwh KWH --backup-capacity-kw KW
+  --starts-on DATE [--network-ref REF]` — supply at least 10 C
+  above return, annual demand inside what peak could carry in a
+  year, target solar fraction at most 95%; field totals, target
+  solar heat and achieved fraction derived; starts draft.
+- `sdtplant list [--site SITE] [--status STATUS]
+  [--storage-medium MEDIUM]`, `sdtplant show CODE`.
+- `sdtplant status CODE draft|approved|operating|suspended|retired
+  [--on DATE]` — approval is second-person and needs a network
+  reference, a live collector field whose rating plus backup
+  covers peak demand, and seasonal storage holding at least a
+  twentieth of the targeted annual solar heat; operating needs
+  an operating collector; retiring needs every collector stood
+  down and no unverified day or check.
+- `sdtplant report [--site SITE] [--as-of DATE]` — per-plant
+  solar fraction, field and check state; exits `1` on an
+  operating plant below its target fraction, unverified or
+  failed or overdue checks, unverified days, a maintenance-heavy
+  field, or stale day records.
+- `sdtcoll add CODE --plant PLANT
+  --kind flat_plate|evacuated_tube|parabolic_trough|linear_fresnel
+  --aperture-m2 M2 --rated-kw KW --tilt-deg DEG
+  --azimuth-deg DEG --efficiency-percent PCT` — specific power
+  inside the 100-900 W/m2 band a thermal collector can claim,
+  live field rating at most twice peak demand; specific power
+  and peak cover derived; starts planned.
+- `sdtcoll list [--plant PLANT] [--kind KIND] [--status STATUS]`,
+  `sdtcoll show CODE`.
+- `sdtcoll status CODE
+  planned|installed|operating|maintenance|retired|void
+  [--on DATE]` — commissioning into operating is second-person;
+  a collector with an unverified check may not retire.
+- `sdtday add CODE --plant PLANT --recorded-on DATE
+  --irradiation-wh-m2 WH --solar-heat-kwh KWH
+  --backup-heat-kwh KWH --delivered-kwh KWH
+  --storage-start-kwh KWH --storage-end-kwh KWH
+  --supply-c C --return-c C` — the heat balance must close with
+  losses at most thirty percent of heat in, solar heat inside
+  the live field ceiling under the day's irradiation, storage
+  levels inside the store; solar fraction and losses derived;
+  starts recorded, one live record per plant per day.
+- `sdtday list [--plant PLANT] [--status STATUS]`,
+  `sdtday show CODE`.
+- `sdtday status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person, dated no earlier than the day.
+- `sdtcheck add CODE --plant PLANT [--collector COLLECTOR]
+  --kind stagnation|freeze_protection|glycol|pressure|leakage|insulation
+  --limit N --measured N --result pass|conditional|fail
+  --checked-on DATE --next-due-on DATE` — the result must agree
+  with the limit; headroom and share of limit derived; starts
+  recorded.
+- `sdtcheck list [--plant PLANT] [--collector COLLECTOR]
+  [--kind KIND] [--result RESULT] [--status STATUS]`,
+  `sdtcheck show CODE`.
+- `sdtcheck status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person, dated no earlier than the
+  check.
+
 ## Crew, certifications, shifts, spare parts
 
 - `crew add CODE --name NAME --role operator|electrician|technician|supervisor [--home-site SITE]`

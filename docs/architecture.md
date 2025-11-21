@@ -1097,6 +1097,29 @@ second-person. The project report batches layout uplift, works
 and consent state in one scan and exits 1 on no uplift, count
 not reduced, overdue work, unverified or failed assessments,
 missing verified noise, or a passed target COD.
+Solar thermal district operations (`sdt_plants.py`,
+`sdt_collectors.py`, `sdt_days.py`, `sdt_checks.py`,
+`sdt_reports.py`, schema v80) follow the solar side of a
+district-heating scheme -- distinct from the generic
+district-heat register, which models networks, substations and
+customer meters but knows nothing of collector aperture,
+irradiation, stagnation or solar fraction. A plant fixes the
+site, network reference, design supply/return regime, peak and
+annual demand, target solar fraction, seasonal storage and
+backup capacity; approval is second-person and needs a field
+whose rating plus backup covers peak and storage holding a
+twentieth of the targeted annual solar heat. Collector arrays
+state aperture, rating, tilt, azimuth and efficiency, with
+specific power banded and the live field capped at twice peak.
+Day records close the heat balance -- solar plus backup plus
+storage draw covering delivery with losses bounded -- with
+solar heat ceiling-checked against aperture, irradiation and
+efficiency. Checks judge stagnation, freeze protection,
+glycol, pressure, leakage and insulation against their limits,
+verified second-person. The plant report batches fraction,
+field and check state in one scan and exits 1 on a below-target
+fraction, unverified or failed or overdue checks, unverified
+or stale days, or a maintenance-heavy field.
 The scenario layer (`tests/test_scenario_*.py`) sits above the
 register modules and below no production code at all: it drives
 the CLI exactly as an operator does and asserts that value is
