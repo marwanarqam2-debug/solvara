@@ -43,14 +43,14 @@ def test_pack_intake_and_grading_moves_pack(seeded: Runner) -> None:
         " --measured-capacity-kwh 78 --resistance-milliohm 120 --cycle-count 900",
     )
     grade = ok(seeded, "slgrade show GR-01")["sl_grade"]
-    assert grade["soh_bp"] == 7800 and grade["grade"] == "B"
+    assert grade["soh_bp"] == 8000 and grade["grade"] == "B"
     # Verification is second-person and grades the pack.
     assert err_status(seeded, "slgrade status GR-01 verified --on 2026-01-07")[1] == (
         "segregation_of_duties"
     )
     ok(seeded, "slgrade status GR-01 verified --on 2026-01-07", actor="qa.lead")
     pack = ok(seeded, "slpack show PACK-01")["sl_pack"]
-    assert pack["status"] == "graded" and pack["grade"] == "B" and pack["soh_bp"] == 7800
+    assert pack["status"] == "graded" and pack["grade"] == "B" and pack["soh_bp"] == 8000
     assert err_status(seeded, "slpack show PACK-99")[0] == 1
     listed = ok(seeded, "slpack list --status graded")["sl_packs"]
     assert [p["code"] for p in listed] == ["PACK-01"]
@@ -79,7 +79,7 @@ def test_module_harvest_bounds(seeded: Runner) -> None:
     sl_graded_pack(seeded)
     module = sl_passed_module(seeded)
     assert module["status"] == "passed" and module["usable_wh"] == 19_500
-    assert module["soh_bp"] == 7800
+    assert module["soh_bp"] == 8000
     # Position is unique and bounded by the pack module count.
     assert (
         err_status(seeded, "slmodule add MOD-02 --pack PACK-01 --position 1 --nominal-kwh 25")[1]

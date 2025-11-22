@@ -25,7 +25,7 @@ is final, and only confirmed/locked records feed output reporting.
 
 from __future__ import annotations
 
-from solvara import csp, csp_thermal, entity, errors, validate
+from solvara import csp, csp_storage_units, csp_thermal, entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, optional_day, parse_instant, period_seconds
@@ -167,7 +167,7 @@ def add_dispatch(
     seconds = period_seconds(start, end)
     with store.transaction():
         plant = csp.require_operating_plant(store, plant_code)
-        storage = csp_thermal.require_active_storage(store, storage_code)
+        storage = csp_storage_units.require_active_storage(store, storage_code)
         if int(storage["plant_id"]) != int(plant["id"]):
             raise errors.ConflictError(
                 f"storage {storage_code} is not at plant {plant_code}",
@@ -276,7 +276,7 @@ def set_dispatch_status(
                     code="executed_before_approved",
                 )
             _require_no_overlap(store, row)
-            storage = csp_thermal.require_active_storage(store, str(row["storage_code"]))
+            storage = csp_storage_units.require_active_storage(store, str(row["storage_code"]))
             stored = int(storage["stored_thermal_wh"])
             thermal = int(row["thermal_wh"])
             new_stored = stored + thermal if row["mode"] == "charge" else stored - thermal

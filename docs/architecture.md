@@ -382,7 +382,7 @@ specs, shared lifecycle transition maps in `entity`, and shared
 report total/count and site-filter helpers, with no
 command-surface change.
 Concentrated solar thermal (`csp.py`, `csp_fields.py`,
-`csp_thermal.py`, `csp_fluid.py`, `csp_dispatch.py`,
+`csp_thermal.py`, `csp_storage_units.py`, `csp_fluid.py`, `csp_dispatch.py`,
 `csp_output.py`, `csp_mirrors.py`, `csp_reports.py`, schema v43)
 runs the thermal half of the fleet on the same ledger. The plant
 register carries aperture, design DNI and loop temperatures;
@@ -1102,6 +1102,48 @@ both the basin physics between the levels and the commissioned
 nameplate over the window, closing second-person. The report
 exits 1 on a passed target date, slow exchange, sluice
 maintenance, stale cycles or low realisation.
+payback but knows nothing of turbine positions, rotor geometry,
+crane lifts or noise limits. A project fixes the site, grid
+export cap, baseline and target annual energy, permit reference
+and target commercial-operation date; approval is second-person
+and needs a layout whose new capacity already beats the old, and
+the layout then locks. Turbine rows state old machines on
+existing foundations and new machines reusing, extending or
+replacing one, with blade-tip clearance and specific power
+checked and the new layout capped by the export limit. Works
+sequence dismantling, foundations, crane lifts, cabling, grid
+outage, commissioning and restoration inside the project window,
+and completing a dismantle, lift or commissioning work moves its
+turbine in the same transaction. Assessments judge noise, shadow
+flicker, wake, bird/bat and grid compliance against permit
+limits, the result agreeing with the figures, verified
+second-person. The project report batches layout uplift, works
+and consent state in one scan and exits 1 on no uplift, count
+not reduced, overdue work, unverified or failed assessments,
+missing verified noise, or a passed target COD.
+Solar thermal district operations (`sdt_plants.py`,
+`sdt_collectors.py`, `sdt_days.py`, `sdt_checks.py`,
+`sdt_reports.py`, schema v80) follow the solar side of a
+district-heating scheme -- distinct from the generic
+district-heat register, which models networks, substations and
+customer meters but knows nothing of collector aperture,
+irradiation, stagnation or solar fraction. A plant fixes the
+site, network reference, design supply/return regime, peak and
+annual demand, target solar fraction, seasonal storage and
+backup capacity; approval is second-person and needs a field
+whose rating plus backup covers peak and storage holding a
+twentieth of the targeted annual solar heat. Collector arrays
+state aperture, rating, tilt, azimuth and efficiency, with
+specific power banded and the live field capped at twice peak.
+Day records close the heat balance -- solar plus backup plus
+storage draw covering delivery with losses bounded -- with
+solar heat ceiling-checked against aperture, irradiation and
+efficiency. Checks judge stagnation, freeze protection,
+glycol, pressure, leakage and insulation against their limits,
+verified second-person. The plant report batches fraction,
+field and check state in one scan and exits 1 on a below-target
+fraction, unverified or failed or overdue checks, unverified
+or stale days, or a maintenance-heavy field.
 The scenario layer (`tests/test_scenario_*.py`) sits above the
 register modules and below no production code at all: it drives
 the CLI exactly as an operator does and asserts that value is

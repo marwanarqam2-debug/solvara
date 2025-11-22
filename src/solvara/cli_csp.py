@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from solvara import cli_fields as _cf
-from solvara import csp, csp_fields, csp_reports, csp_thermal
+from solvara import csp, csp_fields, csp_reports, csp_storage_units, csp_thermal
 from solvara.cli_common import Columns, SubParsers, command_group
 
 _E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
@@ -331,11 +331,11 @@ def _storage_group(sub: SubParsers) -> None:
                 "add",
                 "register a thermal storage unit at a CSP plant",
                 *unit,
-                csp_thermal.add_storage,
+                csp_storage_units.add_storage,
                 (
                     _F("code"),
                     _PLANT_REQ,
-                    _F("--medium", choices=csp_thermal.STORAGE_MEDIA, **REQ),
+                    _F("--medium", choices=csp_storage_units.STORAGE_MEDIA, **REQ),
                     _F(
                         "--capacity-kwh",
                         kw="capacity_thermal_wh",
@@ -374,27 +374,27 @@ def _storage_group(sub: SubParsers) -> None:
                 "list thermal storage units with fill",
                 "thermal_storage_units",
                 _STORAGE,
-                csp_thermal.list_storage,
+                csp_storage_units.list_storage,
                 (
                     _PLANT_FILTER,
                     _SITE_FILTER,
-                    _F("--status", choices=csp_thermal.STORAGE_STATUSES),
-                    _F("--medium", choices=csp_thermal.STORAGE_MEDIA),
+                    _F("--status", choices=csp_storage_units.STORAGE_STATUSES),
+                    _F("--medium", choices=csp_storage_units.STORAGE_MEDIA),
                 ),
             ),
             _R(
                 "show",
                 "show one thermal storage unit",
                 *unit,
-                csp_thermal.get_storage,
+                csp_storage_units.get_storage,
                 _CODE_ONLY,
             ),
             _cf.status_leaf(
                 "status",
                 "draft/active/maintenance/retired (drained)",
                 "thermal_storage_unit",
-                csp_thermal.set_storage_status,
-                csp_thermal.STORAGE_STATUSES,
+                csp_storage_units.set_storage_status,
+                csp_storage_units.STORAGE_STATUSES,
             ),
             lines_report_command(
                 "storage-report",

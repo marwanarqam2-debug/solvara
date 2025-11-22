@@ -5,6 +5,44 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.98.0] - 2023-12-25
+
+### Added
+
+- Solar thermal district operations (schema v80, appended in
+  `migrations_latest_80.py`; v79 reserved by the parallel round
+  97): plants per site fixing the network reference, design
+  supply/return regime, peak and annual demand, target solar
+  fraction, seasonal pit/tank/borehole/phase-change storage and
+  backup capacity, approved second-person only with a collector
+  field whose rating plus backup covers peak demand and storage
+  holding a twentieth of the targeted annual solar heat, and
+  operating only with an operating collector; collector arrays
+  (flat plate, evacuated tube, parabolic trough, linear
+  Fresnel) with specific power banded at 100-900 W/m2 and the
+  live field capped at twice peak, commissioning second-person;
+  day records closing the heat balance -- solar plus backup
+  plus storage draw covering delivery with losses at most
+  thirty percent of heat in -- with solar heat ceiling-checked
+  against live aperture, irradiation and efficiency; stagnation,
+  freeze-protection, glycol, pressure, leakage and insulation
+  checks whose result must agree with the limit, verified
+  second-person; and a plant report exiting 1 on a below-target
+  solar fraction, unverified or failed or overdue checks,
+  unverified or stale day records, or a maintenance-heavy
+  field. Distinct from the generic district-heat register,
+  which models the network and its customers. Schema-version
+  test asserts now pin v80, and the command-surface snapshot
+  now pins 92 registrars, 440 groups and 2,062 leaves.
+
+### Changed
+
+- Split CSP thermal storage units out of `csp_thermal.py` into
+  `csp_storage_units.py` at the storage seam, receivers staying
+  in `csp_thermal.py`; the shared open-dispatch retire guard
+  moved with storage and the CLI and dispatch modules now point
+  at the canonical storage module.
+
 ## [0.95.0] - 2023-12-25
 
 ### Added

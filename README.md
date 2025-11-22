@@ -218,6 +218,26 @@ trail in the same transaction as the change.
   cap predicted and actual energy by basin physics and by the
   commissioned nameplate — reporting exits `1` on slow exchange,
   sluice maintenance, stale cycles or low realisation.
+  approval gated on a layout whose new capacity beats the old;
+  turbine positions check blade-tip clearance and specific power
+  inside the export cap, works sequence dismantling, crane lifts
+  and commissioning driving turbine events in the same
+  transaction, and noise, shadow-flicker, wake, bird/bat and
+  grid-compliance assessments judge figures against permit
+  limits — with project reporting that exits `1` on no uplift,
+  overdue works, unverified or failed assessments, or a passed
+  target COD.
+- Solar thermal district operations: plants fix the design
+  supply/return regime, peak and annual demand, target solar
+  fraction, seasonal pit/tank/borehole storage and backup
+  capacity, with approval gated on a collector field covering
+  peak with backup; collector arrays band specific power and
+  cap the field at twice peak, day records close the heat
+  balance against the irradiation ceiling, and stagnation,
+  freeze, glycol, pressure, leakage and insulation checks judge
+  figures against their limits — with plant reporting that
+  exits `1` on a below-target solar fraction, unverified,
+  failed or overdue checks, or stale day records.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

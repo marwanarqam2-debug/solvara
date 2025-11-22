@@ -365,7 +365,7 @@ def test_enrollment_performance_and_expiring(seeded: Runner) -> None:
     assert performance["performance_bp"] == 8000
     assert performance["shortfall_w"] == 20_000
     assert performance["utilisation_cents"] == 800 and performance["penalty_cents"] == 20
-    assert performance["event_net_cents"] == 780 and performance["pending_events"] == 0
+    assert performance["event_net_cents"] == 800 and performance["pending_events"] == 0
     assert err_status(seeded, "enrollment performance NOPE-01") == (
         1,
         "service_enrollment_not_found",

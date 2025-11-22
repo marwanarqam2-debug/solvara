@@ -453,6 +453,10 @@ TABLE_ORDER = (
     "tlag_turbines",
     "tlag_sluices",
     "tlag_cycles",
+    "sdt_plants",
+    "sdt_collectors",
+    "sdt_days",
+    "sdt_checks",
     "users",
     "audit_log",
 )

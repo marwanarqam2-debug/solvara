@@ -96,6 +96,6 @@ def test_planned_field_and_site_filter(seeded: Runner) -> None:
 
 
 def test_schema_version_is_75(seeded: Runner) -> None:
-    assert SCHEMA_VERSION == 79
+    assert SCHEMA_VERSION == 80
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 79  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 80  # type: ignore[index]

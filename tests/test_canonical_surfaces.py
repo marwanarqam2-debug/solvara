@@ -12,6 +12,12 @@ consolidation cannot silently fork again:
   surface snapshot (440 groups, 2,062 leaves at v0.97.0, after the
   tidal lagoon groups landed). A future round that adds commands
   updates the snapshot deliberately.
+- every command group registers exactly once, and the command
+  surface is unchanged by deleting the duplicate VPP market
+  registrar. A future round that adds commands updates the
+  snapshot deliberately (92 registrars, 440 groups, 2,062 leaves
+  at v0.98.0, after the solar-canopy, wind-repowering and solar
+  thermal district groups).
 """
 
 from __future__ import annotations
