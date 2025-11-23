@@ -8,10 +8,10 @@ from ccus_storage so existing imports are unchanged.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from datetime import date, timedelta
 
 from solvara import ccus_storage, entity, errors, validate
+from solvara.entity_decisions import dated_status_setter, retirement_guard
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_utc, parse_day
@@ -141,25 +141,19 @@ def add_monitor(
         )
 
 
-def _monitor_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
-    def guard(row: Row) -> None:
-        if target == "active" and row["storage_status"] == "retired":
-            raise errors.ConflictError(
-                f"storage site {row['storage_code']} is retired", code="storage_site_retired"
-            )
-        if target == "retired":
-            found = store.fetch_one(
-                "SELECT code FROM ccus_monitoring_readings WHERE well_id = ?"
-                " AND status = 'recorded' ORDER BY code LIMIT 1",
-                (row["id"],),
-            )
-            if found is not None:
-                raise errors.ConflictError(
-                    f"monitoring well {code} still has unverified reading {found['code']}",
-                    code="monitor_readings_unverified",
-                )
-
-    return guard
+_monitor_guard = retirement_guard(
+    parent_status_column="storage_status",
+    parent_code_column="storage_code",
+    parent_label="storage site",
+    parent_terminal_status="retired",
+    parent_error_code="storage_site_retired",
+    blocker_sql=(
+        "SELECT code FROM ccus_monitoring_readings WHERE well_id = ?"
+        " AND status = 'recorded' ORDER BY code LIMIT 1"
+    ),
+    blocker_message="monitoring well {code} still has unverified reading {blocker}",
+    blocker_error_code="monitor_readings_unverified",
+)
 
 
 set_monitor_status = entity.status_setter(
@@ -309,17 +303,6 @@ _READING_DECISION = entity.DatedDecision(
 )
 
 
-def set_reading_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, READING_STATUSES, "status")
-    return entity.second_person_dated_status(
-        store,
-        actor,
-        lookup=reading_row,
-        get_one=get_reading,
-        code=code,
-        target=target,
-        on=on,
-        decision=_READING_DECISION,
-    )
+set_reading_status = dated_status_setter(
+    READING_STATUSES, lookup=reading_row, get_one=get_reading, decision=_READING_DECISION
+)

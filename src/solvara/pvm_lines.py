@@ -21,6 +21,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_decisions import retirement_guard
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today
@@ -359,26 +360,19 @@ def add_station(
         )
 
 
-def _station_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
-    def guard(row: Row) -> None:
-        if target == "active" and row["line_status"] == "retired":
-            raise errors.ConflictError(
-                f"production line {row['line_code']} is retired",
-                code="line_retired",
-            )
-        if target == "retired":
-            open_defect = store.fetch_one(
-                "SELECT code FROM pvm_defects WHERE station_id = ?"
-                " AND status IN ('open','contained') ORDER BY code LIMIT 1",
-                (row["id"],),
-            )
-            if open_defect is not None:
-                raise errors.ConflictError(
-                    f"station {code} still has open defect" f" {open_defect['code']}",
-                    code="station_defects_open",
-                )
-
-    return guard
+_station_status_guard = retirement_guard(
+    parent_status_column="line_status",
+    parent_code_column="line_code",
+    parent_label="production line",
+    parent_terminal_status="retired",
+    parent_error_code="line_retired",
+    blocker_sql=(
+        "SELECT code FROM pvm_defects WHERE station_id = ?"
+        " AND status IN ('open','contained') ORDER BY code LIMIT 1"
+    ),
+    blocker_message="station {code} still has open defect {blocker}",
+    blocker_error_code="station_defects_open",
+)
 
 
 set_station_status = entity.status_setter(

@@ -17,6 +17,7 @@ from __future__ import annotations
 from solvara import entity, errors, validate
 from solvara import v2gagg_members as members
 from solvara import v2gagg_settlements as settlements
+from solvara.entity_decisions import dated_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -242,17 +243,9 @@ _ALLOCATION_DECISION = entity.DatedDecision(
 )
 
 
-def set_allocation_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, ALLOCATION_STATUSES, "status")
-    return entity.second_person_dated_status(
-        store,
-        actor,
-        lookup=allocation_row,
-        get_one=get_allocation,
-        code=code,
-        target=target,
-        on=on,
-        decision=_ALLOCATION_DECISION,
-    )
+set_allocation_status = dated_status_setter(
+    ALLOCATION_STATUSES,
+    lookup=allocation_row,
+    get_one=get_allocation,
+    decision=_ALLOCATION_DECISION,
+)

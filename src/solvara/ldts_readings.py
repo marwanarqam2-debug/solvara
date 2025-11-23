@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara import ldts_stores as stores
+from solvara.entity_decisions import dated_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -170,20 +171,9 @@ _READING_DECISION = entity.DatedDecision(
 )
 
 
-def set_reading_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, READING_STATUSES, "status")
-    return entity.second_person_dated_status(
-        store,
-        actor,
-        lookup=reading_row,
-        get_one=get_reading,
-        code=code,
-        target=target,
-        on=on,
-        decision=_READING_DECISION,
-    )
+set_reading_status = dated_status_setter(
+    READING_STATUSES, lookup=reading_row, get_one=get_reading, decision=_READING_DECISION
+)
 
 
 def latest_verified(store: Store, store_id: int) -> Row | None:

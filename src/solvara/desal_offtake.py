@@ -14,6 +14,7 @@ from solvara import entity, errors, validate
 from solvara.desal_plants import (
     require_live_plant,
 )
+from solvara.entity_decisions import dated_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -340,17 +341,6 @@ _DELIVERY_DECISION = entity.DatedDecision(
 )
 
 
-def set_delivery_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, DELIVERY_STATUSES, "status")
-    return entity.second_person_dated_status(
-        store,
-        actor,
-        lookup=delivery_row,
-        get_one=get_delivery,
-        code=code,
-        target=target,
-        on=on,
-        decision=_DELIVERY_DECISION,
-    )
+set_delivery_status = dated_status_setter(
+    DELIVERY_STATUSES, lookup=delivery_row, get_one=get_delivery, decision=_DELIVERY_DECISION
+)

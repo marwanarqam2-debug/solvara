@@ -11,6 +11,7 @@ oxygen) the same way. Both verify second-person.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_decisions import dated_status_setter
 from solvara.h2net_pipeline import require_live_pipeline, require_live_segment
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -158,20 +159,9 @@ _LINEPACK_DECISION = entity.DatedDecision(
 )
 
 
-def set_linepack_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, READING_STATUSES, "status")
-    return entity.second_person_dated_status(
-        store,
-        actor,
-        lookup=linepack_row,
-        get_one=get_linepack,
-        code=code,
-        target=target,
-        on=on,
-        decision=_LINEPACK_DECISION,
-    )
+set_linepack_status = dated_status_setter(
+    READING_STATUSES, lookup=linepack_row, get_one=get_linepack, decision=_LINEPACK_DECISION
+)
 
 
 _PURITY_SELECT = (
@@ -299,17 +289,6 @@ _PURITY_DECISION = entity.DatedDecision(
 )
 
 
-def set_purity_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, READING_STATUSES, "status")
-    return entity.second_person_dated_status(
-        store,
-        actor,
-        lookup=purity_row,
-        get_one=get_purity,
-        code=code,
-        target=target,
-        on=on,
-        decision=_PURITY_DECISION,
-    )
+set_purity_status = dated_status_setter(
+    READING_STATUSES, lookup=purity_row, get_one=get_purity, decision=_PURITY_DECISION
+)

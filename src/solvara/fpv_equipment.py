@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, validate
+from solvara.entity_decisions import retirement_guard
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.units import ratio_bp, require_positive
@@ -147,27 +148,20 @@ def add_mooring(
         )
 
 
-def _mooring_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
-    def guard(row: Row) -> None:
-        if target == "active" and row["array_status"] == "retired":
-            raise errors.ConflictError(
-                f"floating array {row['array_code']} is retired",
-                code="array_retired",
-            )
-        if target == "retired":
-            pending = store.fetch_one(
-                "SELECT code FROM fpv_mooring_inspections"
-                " WHERE mooring_id = ? AND status = 'recorded'"
-                " ORDER BY code LIMIT 1",
-                (row["id"],),
-            )
-            if pending is not None:
-                raise errors.ConflictError(
-                    f"mooring {code} still has unverified inspection" f" {pending['code']}",
-                    code="mooring_inspections_pending",
-                )
-
-    return guard
+_mooring_guard = retirement_guard(
+    parent_status_column="array_status",
+    parent_code_column="array_code",
+    parent_label="floating array",
+    parent_terminal_status="retired",
+    parent_error_code="array_retired",
+    blocker_sql=(
+        "SELECT code FROM fpv_mooring_inspections"
+        " WHERE mooring_id = ? AND status = 'recorded'"
+        " ORDER BY code LIMIT 1"
+    ),
+    blocker_message="mooring {code} still has unverified inspection {blocker}",
+    blocker_error_code="mooring_inspections_pending",
+)
 
 
 set_mooring_status = entity.status_setter(

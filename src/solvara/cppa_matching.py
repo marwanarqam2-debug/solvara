@@ -17,6 +17,7 @@ second-person before a contract that promises it may activate.
 from __future__ import annotations
 
 from solvara import cppa, entity, errors, validate
+from solvara.entity_decisions import dated_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, format_instant, parse_day, parse_instant
@@ -287,17 +288,6 @@ _EVIDENCE_DECISION = entity.DatedDecision(
 )
 
 
-def set_evidence_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, EVIDENCE_STATUSES, "status")
-    return entity.second_person_dated_status(
-        store,
-        actor,
-        lookup=evidence_row,
-        get_one=get_evidence,
-        code=code,
-        target=target,
-        on=on,
-        decision=_EVIDENCE_DECISION,
-    )
+set_evidence_status = dated_status_setter(
+    EVIDENCE_STATUSES, lookup=evidence_row, get_one=get_evidence, decision=_EVIDENCE_DECISION
+)

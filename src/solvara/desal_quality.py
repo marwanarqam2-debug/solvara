@@ -12,6 +12,7 @@ from solvara.desal_plants import (
     require_live_plant,
 )
 from solvara.desal_water import RECORD_STATUSES, RECORD_TRANSITIONS
+from solvara.entity_decisions import dated_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -148,17 +149,6 @@ _QUALITY_DECISION = entity.DatedDecision(
 )
 
 
-def set_quality_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, RECORD_STATUSES, "status")
-    return entity.second_person_dated_status(
-        store,
-        actor,
-        lookup=quality_row,
-        get_one=get_quality,
-        code=code,
-        target=target,
-        on=on,
-        decision=_QUALITY_DECISION,
-    )
+set_quality_status = dated_status_setter(
+    RECORD_STATUSES, lookup=quality_row, get_one=get_quality, decision=_QUALITY_DECISION
+)

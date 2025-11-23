@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from solvara import avnx_systems as systems
 from solvara import entity, errors, validate
+from solvara.entity_decisions import dated_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -200,20 +201,9 @@ _BALANCE_DECISION = entity.DatedDecision(
 )
 
 
-def set_balance_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, BALANCE_STATUSES, "status")
-    return entity.second_person_dated_status(
-        store,
-        actor,
-        lookup=balance_row,
-        get_one=get_balance,
-        code=code,
-        target=target,
-        on=on,
-        decision=_BALANCE_DECISION,
-    )
+set_balance_status = dated_status_setter(
+    BALANCE_STATUSES, lookup=balance_row, get_one=get_balance, decision=_BALANCE_DECISION
+)
 
 
 def latest_verified(store: Store, system_id: int) -> Row | None:

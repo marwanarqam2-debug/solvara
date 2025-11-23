@@ -22,7 +22,7 @@ from collections.abc import Callable
 
 from solvara import errors, validate
 from solvara.entity import SPEC_TAIL, create_row, presenting_lister, require_written, row_lookup
-from solvara.entity_decisions import DatedDecision, second_person_dated_status, status_setter
+from solvara.entity_decisions import DatedDecision, dated_status_setter, status_setter
 from solvara.entity_lifecycle import (
     DRAFT_ACTIVE_LIFECYCLE,
     DRAFT_ACTIVE_STATUSES,
@@ -426,17 +426,6 @@ _TEST_DECISION = DatedDecision(
 )
 
 
-def set_test_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, TEST_STATUSES, "status")
-    return second_person_dated_status(
-        store,
-        actor,
-        lookup=test_row,
-        get_one=get_test,
-        code=code,
-        target=target,
-        on=on,
-        decision=_TEST_DECISION,
-    )
+set_test_status = dated_status_setter(
+    TEST_STATUSES, lookup=test_row, get_one=get_test, decision=_TEST_DECISION
+)

@@ -11,10 +11,10 @@ monitor per day keeps the ledger unambiguous.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from datetime import timedelta
 
 from solvara import entity, errors, validate
+from solvara.entity_decisions import retirement_guard
 from solvara.render import Payload
 from solvara.smr_modules import require_live_module
 from solvara.store import Row, Store
@@ -309,25 +309,19 @@ def add_monitor(
         )
 
 
-def _monitor_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
-    def guard(row: Row) -> None:
-        if target == "active" and row["module_status"] == "retired":
-            raise errors.ConflictError(
-                f"reactor module {row['module_code']} is retired", code="module_retired"
-            )
-        if target == "retired":
-            found = store.fetch_one(
-                "SELECT code FROM smr_radiation_readings WHERE monitor_id = ?"
-                " AND status = 'recorded' ORDER BY code LIMIT 1",
-                (row["id"],),
-            )
-            if found is not None:
-                raise errors.ConflictError(
-                    f"radiation monitor {code} still has unverified reading {found['code']}",
-                    code="monitor_readings_unverified",
-                )
-
-    return guard
+_monitor_guard = retirement_guard(
+    parent_status_column="module_status",
+    parent_code_column="module_code",
+    parent_label="reactor module",
+    parent_terminal_status="retired",
+    parent_error_code="module_retired",
+    blocker_sql=(
+        "SELECT code FROM smr_radiation_readings WHERE monitor_id = ?"
+        " AND status = 'recorded' ORDER BY code LIMIT 1"
+    ),
+    blocker_message="radiation monitor {code} still has unverified reading {blocker}",
+    blocker_error_code="monitor_readings_unverified",
+)
 
 
 set_monitor_status = entity.status_setter(

@@ -12,6 +12,7 @@ from solvara.desal_plants import (
     require_live_outfall,
     require_live_plant,
 )
+from solvara.entity_decisions import dated_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -172,20 +173,9 @@ _BRINE_DECISION = entity.DatedDecision(
 )
 
 
-def set_brine_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, RECORD_STATUSES, "status")
-    return entity.second_person_dated_status(
-        store,
-        actor,
-        lookup=brine_row,
-        get_one=get_brine,
-        code=code,
-        target=target,
-        on=on,
-        decision=_BRINE_DECISION,
-    )
+set_brine_status = dated_status_setter(
+    RECORD_STATUSES, lookup=brine_row, get_one=get_brine, decision=_BRINE_DECISION
+)
 
 
 # Storage tanks and fill/draw moves live in desal_storage (tank

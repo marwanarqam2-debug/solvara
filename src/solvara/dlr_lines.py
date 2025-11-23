@@ -66,17 +66,13 @@ list_lines = entity.lister(
 )
 
 
-def require_line(store: Store, code: str, *, active: bool = False) -> Row:
-    """Line row for a child record; optionally only an active line."""
-    row = line_row(store, code)
-    if active and row["status"] != "active":
-        raise errors.ConflictError(
-            f"transmission line {code} is {row['status']}, not active",
-            code="dlr_line_not_active",
-        )
-    if row["status"] == "retired":
-        raise errors.ConflictError(f"transmission line {code} is retired", code="dlr_line_retired")
-    return row
+require_line = entity.active_row_guard(
+    line_row,
+    label="transmission line",
+    terminal_status="retired",
+    not_active_code="dlr_line_not_active",
+    terminal_code="dlr_line_retired",
+)
 
 
 def add_line(
