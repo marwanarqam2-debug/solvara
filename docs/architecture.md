@@ -739,7 +739,7 @@ the saturation index. The same round split second-life warranties
 into `secondlife_warranty.py`, second-life modules into
 `secondlife_modules.py` and FPV moorings/inverters into
 `fpv_equipment.py`, each re-exported from its original.
-Wind blade repair and life extension (`windrec_blades.py`,
+Wind blade repair and life extension (`windrec_blades.py`, `windrec_blade_inspections.py`,
 `windrec_damage.py`, `windrec_campaigns.py`, `windrec_jobs.py`,
 `windrec_life.py`,
 `windrec_warranty.py`, `windrec_reports.py`, schema v60) registers
