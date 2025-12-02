@@ -58,6 +58,7 @@ from solvara import (
     cli_gridforming,
     cli_guarantee,
     cli_h2net,
+    cli_hxt,
     cli_hybrid,
     cli_hydrogen,
     cli_indexation,
@@ -221,6 +222,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_wrp.register,
     cli_tlag.register,
     cli_sdt.register,
+    cli_hxt.register,
 )
 
 
