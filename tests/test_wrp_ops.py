@@ -255,8 +255,8 @@ def test_export_carries_wrp_tables(seeded: Runner, tmp_path: Path) -> None:
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 80
-    assert document["schema_version"] == 80
+    assert document["schema_version"] == 81
+    assert document["schema_version"] == 81
     tables = document["tables"]
     expected = {
         "wrp_projects": ["WRP-01"],
@@ -269,9 +269,9 @@ def test_export_carries_wrp_tables(seeded: Runner, tmp_path: Path) -> None:
 
 
 def test_schema_and_mutating_surface(run: Runner) -> None:
-    assert SCHEMA_VERSION == 80
+    assert SCHEMA_VERSION == 81
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 80  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 81  # type: ignore[index]
     from solvara.cli import MUTATING, build_parser, leaf_commands
 
     groups = ("wrpproj", "wrpturb", "wrpwork", "wrpassess")
