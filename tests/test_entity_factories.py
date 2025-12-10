@@ -19,6 +19,7 @@ import pytest
 
 from solvara import entity
 from solvara import entity_decisions as decisions
+from solvara import entity_setters as setters
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -375,3 +376,18 @@ def test_count_flag_and_count_where() -> None:
     assert decisions.count_where(rows, "status", "verified") == 2
     assert decisions.count_where(rows, "status", "missing") == 0
     assert decisions.count_flag([], "flag") == 0
+
+
+# --- entity_setters declarations -----------------------------------------
+
+
+def test_opened_decision_defaults_name_the_opening_stamp() -> None:
+    decision = setters.OpenedDecision(
+        audit_action="plant.status",
+        entity="plant",
+        label="plant",
+        table="plants",
+        transitions={"draft": ("active",), "active": ("retired",)},
+    )
+    assert decision.active_status == "active"
+    assert decision.opened_column == "opened_on"
