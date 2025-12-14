@@ -18,6 +18,7 @@ second-person.
 from __future__ import annotations
 
 from solvara import cppa, entity, errors, validate
+from solvara.entity_setters import ConfirmedDecision, confirmed_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -361,23 +362,20 @@ def add_settlement(
         )
 
 
-def set_settlement_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, SETTLEMENT_STATUSES, "status")
-    return entity.confirmed_lifecycle(
-        store,
-        actor,
-        lookup=settlement_row,
-        code=code,
-        target=target,
-        transitions=SETTLEMENT_TRANSITIONS,
-        table="cpp_settlements",
-        label="corporate settlement",
-        entity="cpp_settlement",
-        audit_action="cppasettle.status",
-        present_row=get_settlement,
-        period_column="period_start",
-        period_label="period_start",
-        on=on,
-    )
+_SETTLEMENT_DECISION = ConfirmedDecision(
+    audit_action="cppasettle.status",
+    entity="cpp_settlement",
+    label="corporate settlement",
+    period_column="period_start",
+    period_label="period_start",
+    table="cpp_settlements",
+    transitions=SETTLEMENT_TRANSITIONS,
+)
+
+
+set_settlement_status = confirmed_status_setter(
+    SETTLEMENT_STATUSES,
+    lookup=settlement_row,
+    present_row=get_settlement,
+    decision=_SETTLEMENT_DECISION,
+)
