@@ -12,6 +12,7 @@ month, so a period can never be graded twice.
 from __future__ import annotations
 
 from solvara import entity, errors, suppliers, validate
+from solvara.entity_setters import ConfirmedDecision, confirmed_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_month
@@ -154,24 +155,20 @@ def add_scorecard(
         )
 
 
-def set_scorecard_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    """draft -> confirmed (second person, dated) -> locked."""
-    target = validate.require_choice(status, SCORECARD_STATUSES, "status")
-    return entity.confirmed_lifecycle(
-        store,
-        actor,
-        lookup=scorecard_row,
-        code=code,
-        target=target,
-        transitions=SCORECARD_TRANSITIONS,
-        table="pvm_scorecards",
-        label="scorecard",
-        entity="pvm_scorecard",
-        audit_action="pvscorecard.status",
-        present_row=lambda s, c: get_scorecard(s, c),
-        period_column="period",
-        period_label="period",
-        on=on,
-    )
+_SCORECARD_DECISION = ConfirmedDecision(
+    audit_action="pvscorecard.status",
+    entity="pvm_scorecard",
+    label="scorecard",
+    period_column="period",
+    period_label="period",
+    table="pvm_scorecards",
+    transitions=SCORECARD_TRANSITIONS,
+)
+
+
+set_scorecard_status = confirmed_status_setter(
+    SCORECARD_STATUSES,
+    lookup=scorecard_row,
+    present_row=get_scorecard,
+    decision=_SCORECARD_DECISION,
+)

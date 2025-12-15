@@ -12,6 +12,7 @@ locked days count toward self-sufficiency reporting.
 from __future__ import annotations
 
 import solvara.entity as entity
+from solvara.entity_setters import ConfirmedDecision, confirmed_status_setter
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import require_open_site
@@ -22,7 +23,6 @@ from solvara.validate import (
     choice_filter,
     optional_code,
     optional_text,
-    require_choice,
     require_code,
 )
 
@@ -153,23 +153,17 @@ def add_depot_energy(
         )
 
 
-def set_depot_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    """Confirm (second person) then lock a depot day."""
-    return entity.confirmed_lifecycle(
-        store,
-        actor,
-        lookup=depot_row,
-        code=code,
-        target=require_choice(status, DEPOT_STATUSES, "status"),
-        transitions=DEPOT_TRANSITIONS,
-        table="depot_energy",
-        label="depot energy",
-        entity="depot_energy",
-        audit_action="depot.status",
-        present_row=get_depot_energy,
-        period_column="period_on",
-        period_label="depot period",
-        on=on,
-    )
+_DEPOT_DECISION = ConfirmedDecision(
+    audit_action="depot.status",
+    entity="depot_energy",
+    label="depot energy",
+    period_column="period_on",
+    period_label="depot period",
+    table="depot_energy",
+    transitions=DEPOT_TRANSITIONS,
+)
+
+
+set_depot_status = confirmed_status_setter(
+    DEPOT_STATUSES, lookup=depot_row, present_row=get_depot_energy, decision=_DEPOT_DECISION
+)

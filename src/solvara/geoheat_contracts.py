@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, validate
+from solvara.entity_setters import ConfirmedDecision, confirmed_status_setter
 from solvara.geoheat_loads import require_live_load
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -400,23 +401,17 @@ def add_delivery(
         )
 
 
-def set_delivery_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, DELIVERY_STATUSES, "status")
-    return entity.confirmed_lifecycle(
-        store,
-        actor,
-        lookup=delivery_row,
-        code=code,
-        target=target,
-        transitions=DELIVERY_TRANSITIONS,
-        table="gh_deliveries",
-        label="heat delivery",
-        entity="gh_delivery",
-        audit_action="ghdelivery.status",
-        present_row=get_delivery,
-        period_column="period_on",
-        period_label="period_on",
-        on=on,
-    )
+_DELIVERY_DECISION = ConfirmedDecision(
+    audit_action="ghdelivery.status",
+    entity="gh_delivery",
+    label="heat delivery",
+    period_column="period_on",
+    period_label="period_on",
+    table="gh_deliveries",
+    transitions=DELIVERY_TRANSITIONS,
+)
+
+
+set_delivery_status = confirmed_status_setter(
+    DELIVERY_STATUSES, lookup=delivery_row, present_row=get_delivery, decision=_DELIVERY_DECISION
+)

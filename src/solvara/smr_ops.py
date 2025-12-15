@@ -12,6 +12,7 @@ confirmed record — nothing is clamped to fit the nameplate.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_setters import ConfirmedDecision, confirmed_status_setter
 from solvara.render import Payload
 from solvara.smr_modules import module_row, require_live_module
 from solvara.store import Row, Store
@@ -299,24 +300,20 @@ def add_generation(
         )
 
 
-def set_generation_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    """draft -> confirmed (second person) -> locked."""
-    target = validate.require_choice(status, GENERATION_STATUSES, "status")
-    return entity.confirmed_lifecycle(
-        store,
-        actor,
-        lookup=generation_row,
-        code=code,
-        target=target,
-        transitions=GENERATION_TRANSITIONS,
-        table="smr_generation_records",
-        label="generation record",
-        entity="smr_generation_record",
-        audit_action="smrgen.status",
-        present_row=get_generation,
-        period_column="period_on",
-        period_label="period_on",
-        on=on,
-    )
+_GENERATION_DECISION = ConfirmedDecision(
+    audit_action="smrgen.status",
+    entity="smr_generation_record",
+    label="generation record",
+    period_column="period_on",
+    period_label="period_on",
+    table="smr_generation_records",
+    transitions=GENERATION_TRANSITIONS,
+)
+
+
+set_generation_status = confirmed_status_setter(
+    GENERATION_STATUSES,
+    lookup=generation_row,
+    present_row=get_generation,
+    decision=_GENERATION_DECISION,
+)
