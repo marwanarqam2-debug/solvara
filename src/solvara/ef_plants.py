@@ -24,9 +24,9 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_setters import OpenedDecision, opened_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today
 from solvara.units import require_positive
 
 PRODUCTS = ("green_ammonia", "e_methanol", "e_methane", "e_kerosene")
@@ -270,32 +270,22 @@ def _plant_status_guard(store: Store, code: str, target: str) -> Callable[[Row],
     return guard
 
 
-def set_plant_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    """draft -> active (stamps opened_on) / suspended / retired."""
-    target = validate.require_choice(status, PLANT_STATUSES, "status")
-    day = day_or_today(on)
-    with store.transaction():
-        row = plant_row(store, code)
-        entity.check_transition("e-fuel plant", code, str(row["status"]), target, PLANT_TRANSITIONS)
-        _plant_status_guard(store, code, target)(row)
-        extra: dict[str, object] = {}
-        if target == "active" and row["opened_on"] is None:
-            extra = {"opened_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="ef_plants",
-            label="e-fuel plant",
-            row=row,
-            target=target,
-            transitions=PLANT_TRANSITIONS,
-            audit_action="efplant.status",
-            entity="ef_plant",
-            extra=extra,
-        )
-        return get_plant(store, code)
+_PLANT_DECISION = OpenedDecision(
+    audit_action="efplant.status",
+    entity="ef_plant",
+    label="e-fuel plant",
+    table="ef_plants",
+    transitions=PLANT_TRANSITIONS,
+)
+
+
+set_plant_status = opened_status_setter(
+    PLANT_STATUSES,
+    lookup=plant_row,
+    get_one=get_plant,
+    decision=_PLANT_DECISION,
+    guard_factory=_plant_status_guard,
+)
 
 
 def present_loop(store: Store, row: Row) -> Payload:

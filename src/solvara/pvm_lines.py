@@ -22,9 +22,9 @@ from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
 from solvara.entity_decisions import retirement_guard
+from solvara.entity_setters import OpenedDecision, opened_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today
 from solvara.units import ratio_bp, require_bp, require_positive
 
 TECHNOLOGIES = ("mono_perc", "topcon", "hjt", "backcontact", "thin_film")
@@ -224,34 +224,22 @@ def _line_status_guard(store: Store, code: str, target: str) -> Callable[[Row], 
     return guard
 
 
-def set_line_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    """draft -> active (stamps opened_on) / suspended / retired."""
-    target = validate.require_choice(status, LINE_STATUSES, "status")
-    day = day_or_today(on)
-    with store.transaction():
-        row = line_row(store, code)
-        entity.check_transition(
-            "production line", code, str(row["status"]), target, LINE_TRANSITIONS
-        )
-        _line_status_guard(store, code, target)(row)
-        extra: dict[str, object] = {}
-        if target == "active" and row["opened_on"] is None:
-            extra = {"opened_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="pvm_lines",
-            label="production line",
-            row=row,
-            target=target,
-            transitions=LINE_TRANSITIONS,
-            audit_action="pvline.status",
-            entity="pvm_line",
-            extra=extra,
-        )
-        return get_line(store, code)
+_LINE_DECISION = OpenedDecision(
+    audit_action="pvline.status",
+    entity="pvm_line",
+    label="production line",
+    table="pvm_lines",
+    transitions=LINE_TRANSITIONS,
+)
+
+
+set_line_status = opened_status_setter(
+    LINE_STATUSES,
+    lookup=line_row,
+    get_one=get_line,
+    decision=_LINE_DECISION,
+    guard_factory=_line_status_guard,
+)
 
 
 def present_station(store: Store, row: Row) -> Payload:

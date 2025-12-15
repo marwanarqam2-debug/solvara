@@ -20,9 +20,10 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import ef_plants, entity, errors, sites, validate
+from solvara.entity_setters import OpenedDecision, opened_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import half_up_div, require_bp, require_non_negative, require_positive
 from solvara.validity import require_window
 
@@ -192,34 +193,22 @@ def _terminal_status_guard(store: Store, code: str, target: str) -> Callable[[Ro
     return guard
 
 
-def set_terminal_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    """draft -> active (stamps opened_on) / suspended / retired."""
-    target = validate.require_choice(status, TERMINAL_STATUSES, "status")
-    day = day_or_today(on)
-    with store.transaction():
-        row = terminal_row(store, code)
-        entity.check_transition(
-            "loading terminal", code, str(row["status"]), target, TERMINAL_TRANSITIONS
-        )
-        _terminal_status_guard(store, code, target)(row)
-        extra: dict[str, object] = {}
-        if target == "active" and row["opened_on"] is None:
-            extra = {"opened_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="ef_terminals",
-            label="loading terminal",
-            row=row,
-            target=target,
-            transitions=TERMINAL_TRANSITIONS,
-            audit_action="efterminal.status",
-            entity="ef_terminal",
-            extra=extra,
-        )
-        return get_terminal(store, code)
+_TERMINAL_DECISION = OpenedDecision(
+    audit_action="efterminal.status",
+    entity="ef_terminal",
+    label="loading terminal",
+    table="ef_terminals",
+    transitions=TERMINAL_TRANSITIONS,
+)
+
+
+set_terminal_status = opened_status_setter(
+    TERMINAL_STATUSES,
+    lookup=terminal_row,
+    get_one=get_terminal,
+    decision=_TERMINAL_DECISION,
+    guard_factory=_terminal_status_guard,
+)
 
 
 def contract_tonnes(store: Store, contract_id: int) -> tuple[int, int]:
