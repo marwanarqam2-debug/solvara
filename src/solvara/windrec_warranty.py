@@ -388,7 +388,7 @@ def set_claim_status(
                 actor,
                 "warranty claim",
                 code,
-                "reported by",
+                "reported",
                 f"move it to {target}",
             )
             if day < str(row["reported_on"]):

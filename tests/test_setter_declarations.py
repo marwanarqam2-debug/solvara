@@ -24,6 +24,7 @@ from typing import cast
 import pytest
 
 import solvara.cli  # noqa: F401  (import order: ccus_records is circular alone)
+from solvara import entity_decisions as decisions
 from solvara import entity_setters as setters
 from solvara.render import Payload
 from solvara.store import Store
@@ -428,3 +429,236 @@ def test_declaration_counts_match_the_round() -> None:
                 opened.append(path.stem)
     assert confirmed == sorted(row[0] for row in CONFIRMED_DECLARATIONS)
     assert opened == sorted(row[0] for row in OPENED_DECLARATIONS)
+
+
+# --- dated declarations converted in round 102 ---------------------------
+
+# (module, setter, decision constant, statuses, transitions, lookup,
+# presenter, anchor, audit, before code, by column, date label,
+# decisive status, entity, label, message, on column, table)
+DATED_DECLARATIONS = [
+    (
+        "windrec_life",
+        "set_lep_status",
+        "_LEP_DECISION",
+        ("applied", "verified", "removed", "void"),
+        {
+            "applied": ("verified", "void"),
+            "verified": ("removed",),
+            "removed": (),
+            "void": (),
+        },
+        "lep_row",
+        "get_lep",
+        "applied_on",
+        "bladelep.status",
+        "verified_before_applied",
+        "verified_by",
+        "verified_on",
+        "verified",
+        "blade_lep",
+        "leading edge protection",
+        "leading edge protection {code} was applied by {actor};" " a second person must verify it",
+        "verified_on",
+        "wr_lep",
+    ),
+    (
+        "windrec_life",
+        "set_assessment_status",
+        "_ASSESSMENT_DECISION",
+        ("draft", "confirmed", "locked", "void"),
+        {
+            "draft": ("confirmed", "void"),
+            "confirmed": ("locked",),
+            "locked": (),
+            "void": (),
+        },
+        "assessment_row",
+        "get_assessment",
+        "assessed_on",
+        "bladelife.status",
+        "confirmed_before_assessed",
+        "confirmed_by",
+        "confirmed_on",
+        "confirmed",
+        "blade_life_assessment",
+        "life-extension assessment",
+        "life-extension assessment {code} was assessed by {actor};"
+        " a second person must confirm it",
+        "confirmed_on",
+        "wr_life_assessments",
+    ),
+    (
+        "wrp_assessments",
+        "set_assessment_status",
+        "_ASSESSMENT_DECISION",
+        ("recorded", "verified", "void"),
+        {
+            "recorded": ("verified", "void"),
+            "verified": (),
+            "void": (),
+        },
+        "assessment_row",
+        "get_assessment",
+        "assessed_on",
+        "wrpassess.status",
+        "wrp_verified_before_assessment",
+        "verified_by",
+        "verified_on",
+        "verified",
+        "wrp_assessment",
+        "repowering assessment",
+        "repowering assessment {code} was recorded by {actor};" " a second person must verify it",
+        "verified_on",
+        "wrp_assessments",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    "declaration",
+    DATED_DECLARATIONS,
+    ids=[f"{row[0]}.{row[1]}" for row in DATED_DECLARATIONS],
+)
+def test_dated_declaration_fields(declaration: tuple[object, ...]) -> None:
+    (
+        module_name,
+        _setter,
+        decision_name,
+        statuses,
+        transitions,
+        _lookup,
+        _present,
+        anchor,
+        audit_action,
+        before_code,
+        by_column,
+        date_label,
+        decisive,
+        entity,
+        label,
+        message,
+        on_column,
+        table,
+    ) = declaration
+    module = _module(str(module_name))
+    decision = getattr(module, str(decision_name))
+    assert isinstance(decision, decisions.DatedDecision)
+    assert decision.anchor_column == anchor
+    assert decision.audit_action == audit_action
+    assert decision.before_code == before_code
+    assert decision.by_column == by_column
+    assert decision.date_label == date_label
+    assert decision.decisive == decisive
+    assert decision.entity == entity
+    assert decision.label == label
+    assert decision.message == message
+    assert decision.on_column == on_column
+    assert decision.table == table
+    assert decision.transitions == transitions
+    assert tuple(decision.transitions) == statuses
+    assert decisive in statuses  # type: ignore[operator]
+
+
+@pytest.mark.parametrize(
+    "declaration",
+    DATED_DECLARATIONS,
+    ids=[f"{row[0]}.{row[1]}" for row in DATED_DECLARATIONS],
+)
+def test_dated_declaration_delegates(
+    declaration: tuple[object, ...], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module_name, setter_name, decision_name = (
+        str(declaration[0]),
+        str(declaration[1]),
+        str(declaration[2]),
+    )
+    lookup_name, present_name, decisive = (
+        str(declaration[5]),
+        str(declaration[6]),
+        str(declaration[12]),
+    )
+    module = _module(module_name)
+    seen: dict[str, object] = {}
+
+    def fake(store: Store, actor: str, **kwargs: object) -> Payload:
+        seen.update(kwargs)
+        seen["actor"] = actor
+        return {"ok": True}
+
+    monkeypatch.setattr(decisions, "second_person_dated_status", fake)
+    setter = getattr(module, setter_name)
+    assert setter.__module__ == "solvara.entity_decisions"
+    result = setter(_fake_store(), "ops.two", "XX-01", decisive, "2026-07-02")
+    assert result == {"ok": True}
+    assert seen == {
+        "actor": "ops.two",
+        "lookup": getattr(module, lookup_name),
+        "get_one": getattr(module, present_name),
+        "code": "XX-01",
+        "target": decisive,
+        "on": "2026-07-02",
+        "decision": getattr(module, decision_name),
+    }
+
+
+def test_segregation_messages_never_double_the_by() -> None:
+    """``second_person`` adds "by {actor}" itself; verbs must not.
+
+    The windrec setters passed verbs like "applied by" and
+    "planned by", producing
+    "was applied by by ops.lead" until round 102 declared them as
+    data with the full message spelled out. Pin both shapes: no
+    verb argument ends in "by", and no string in the package
+    contains the doubled word the bug produced.
+    """
+    offenders: list[str] = []
+    for path in sorted(PACKAGE.glob("*.py")):
+        tree = ast.parse(path.read_text())
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Constant)
+                and isinstance(node.value, str)
+                and "by by" in node.value
+            ):
+                offenders.append(f"{path.stem}:{node.lineno} doubled by")
+            if not isinstance(node, ast.Call):
+                continue
+            func = node.func
+            name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+            if name != "second_person" or len(node.args) < 6:
+                continue
+            verb = node.args[5]
+            if (
+                isinstance(verb, ast.Constant)
+                and isinstance(verb.value, str)
+                and verb.value.endswith(" by")
+            ):
+                offenders.append(f"{path.stem}:{node.lineno} verb {verb.value!r}")
+    assert offenders == []
+
+
+def test_dated_decision_messages_name_code_and_actor() -> None:
+    """Every declared decision message can be formatted as documented."""
+    checked = 0
+    for path in sorted(PACKAGE.glob("*.py")):
+        tree = ast.parse(path.read_text())
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            func = node.func
+            name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+            if name != "DatedDecision":
+                continue
+            for keyword in node.keywords:
+                if keyword.arg != "message":
+                    continue
+                # Only plain literals can be checked statically;
+                # f-string messages are covered by their own suites.
+                if isinstance(keyword.value, ast.Constant) and isinstance(keyword.value.value, str):
+                    rendered = keyword.value.value.format(code="XX-01", actor="ops.two")
+                    assert "XX-01" in rendered
+                    assert "ops.two" in rendered
+                    assert "by by" not in rendered
+                    checked += 1
+    assert checked >= 20, "the scan must actually find the declarations"
