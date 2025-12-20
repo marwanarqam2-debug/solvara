@@ -457,6 +457,10 @@ TABLE_ORDER = (
     "sdt_collectors",
     "sdt_days",
     "sdt_checks",
+    "hxt_terminals",
+    "hxt_tanks",
+    "hxt_loadings",
+    "hxt_checks",
     "users",
     "audit_log",
 )

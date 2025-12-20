@@ -7,6 +7,7 @@ groups register from cli_windrec_ops, in the original order.
 from __future__ import annotations
 
 from solvara import cli_fields as _cf
+from solvara import windrec_blade_inspections as inspections
 from solvara import windrec_blades as blades
 from solvara import windrec_campaigns as campaigns
 from solvara import windrec_damage as damage
@@ -112,11 +113,11 @@ def register(sub: SubParsers) -> None:
             "status",
         ],
         add=(
-            blades.add_inspection,
+            inspections.add_inspection,
             (
                 _F("code"),
                 _BLADE_REQ,
-                _F("--method", choices=blades.INSPECTION_METHODS, **REQ),
+                _F("--method", choices=inspections.INSPECTION_METHODS, **REQ),
                 _F("--inspected-on", **REQ),
                 _F("--inspector", **REQ),
                 _F(
@@ -133,12 +134,12 @@ def register(sub: SubParsers) -> None:
         ),
         list_filters=(
             _BLADE_FILTER,
-            _F("--method", choices=blades.INSPECTION_METHODS),
-            _F("--status", choices=blades.INSPECTION_STATUSES),
+            _F("--method", choices=inspections.INSPECTION_METHODS),
+            _F("--status", choices=inspections.INSPECTION_STATUSES),
         ),
-        get_one=blades.get_inspection,
-        list_fn=blades.list_inspections,
-        status=(blades.set_inspection_status, blades.INSPECTION_STATUSES, (_ON,)),
+        get_one=inspections.get_inspection,
+        list_fn=inspections.list_inspections,
+        status=(inspections.set_inspection_status, inspections.INSPECTION_STATUSES, (_ON,)),
     )
     _cf.register_group(
         sub,
