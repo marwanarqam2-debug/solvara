@@ -457,6 +457,10 @@ TABLE_ORDER = (
     "sdt_collectors",
     "sdt_days",
     "sdt_checks",
+    "fwm_units",
+    "fwm_lines",
+    "fwm_surveys",
+    "fwm_checks",
     "users",
     "audit_log",
 )
