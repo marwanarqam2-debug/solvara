@@ -6,6 +6,7 @@ from solvara import cli_fields as _cf
 from solvara import smr_fuel as fuel
 from solvara import smr_modules as modules
 from solvara import smr_ops as ops
+from solvara import smr_readings as readings
 from solvara import smr_reports as reports
 from solvara import smr_safety as safety
 from solvara import smr_waste as waste
@@ -301,7 +302,7 @@ def register(sub: SubParsers) -> None:
             "status",
         ],
         add=(
-            safety.add_reading,
+            readings.add_reading,
             (
                 _F("code"),
                 _MONITOR_REQ,
@@ -315,9 +316,9 @@ def register(sub: SubParsers) -> None:
             _MODULE_FILTER,
             _F("--status", choices=safety.READING_STATUSES),
         ),
-        get_one=safety.get_reading,
-        list_fn=safety.list_readings,
-        status=(safety.set_reading_status, safety.READING_STATUSES, (_ON,)),
+        get_one=readings.get_reading,
+        list_fn=readings.list_readings,
+        status=(readings.set_reading_status, safety.READING_STATUSES, (_ON,)),
     )
     _group(
         sub,
