@@ -161,10 +161,10 @@ def test_reports_exit_one_on_concern(seeded: Runner) -> None:
 
 
 def test_schema_and_cli_surface(seeded: Runner) -> None:
-    assert SCHEMA_VERSION == 80
+    assert SCHEMA_VERSION == 82
     status, payload, _ = seeded("status")
     assert status == 0
-    assert payload["schema_version"] == 80  # type: ignore[index]
+    assert payload["schema_version"] == 82  # type: ignore[index]
     mutating = {
         f"{group} {action}"
         for group in (
