@@ -155,10 +155,11 @@ def test_approval_gates_and_segregation(seeded: Runner) -> None:
         err(seeded, "fwmunit status FWM-03 approved", actor="chief.engineer")
         == "fwm_weakest_line_under_strength"
     )
-    add_spread(seeded)
+    for code, azimuth in (("LINE-21", "0"), ("LINE-22", "120"), ("LINE-23", "240")):
+        add_line(seeded, code, unit="FWM-02", azimuth=azimuth)
     # Creator cannot approve their own unit.
-    assert err(seeded, "fwmunit status FWM-01 approved", actor="ops.lead") != ""
-    unit = ok(seeded, "fwmunit status FWM-01 approved --on 2026-01-10", actor="chief.engineer")[
+    assert err(seeded, "fwmunit status FWM-02 approved", actor="ops.lead") != ""
+    unit = ok(seeded, "fwmunit status FWM-02 approved --on 2026-01-10", actor="chief.engineer")[
         "fwm_unit"
     ]
     assert unit["status"] == "approved"
