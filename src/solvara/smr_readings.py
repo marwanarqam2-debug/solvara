@@ -11,14 +11,12 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara.render import Payload
-from solvara.smr_safety import (
-    READING_STATUSES,
-    READING_TRANSITIONS,
-    require_active_monitor,
-)
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
 from solvara.units import require_non_negative
+
+READING_STATUSES = entity.RECORDED_VERIFIED_STATUSES
+READING_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 
 _READING_SELECT = (
     "SELECT smr_radiation_readings.*, smr_radiation_monitors.code AS monitor_code,"
@@ -86,6 +84,8 @@ def add_reading(
     require_non_negative(dose_rate_micro_sv_per_hour, "dose_rate")
     note = validate.optional_text(note, "note")
     with store.transaction():
+        from solvara.smr_safety import require_active_monitor
+
         monitor = require_active_monitor(store, monitor_code)
         existing = store.fetch_one(
             "SELECT code FROM smr_radiation_readings WHERE monitor_id = ?"

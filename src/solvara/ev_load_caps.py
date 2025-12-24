@@ -13,7 +13,6 @@ from __future__ import annotations
 
 from solvara import entity
 from solvara.errors import ConflictError, ValidationError
-from solvara.ev_hubs import LOAD_CAP_STATUSES, LOAD_CAP_TRANSITIONS, hub_row
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import format_instant, parse_instant
@@ -26,6 +25,13 @@ from solvara.validate import (
     require_code,
     require_name,
 )
+
+LOAD_CAP_STATUSES = ("draft", "active", "cancelled")
+LOAD_CAP_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "draft": ("active", "cancelled"),
+    "active": ("cancelled",),
+    "cancelled": (),
+}
 
 _LOAD_CAP_SELECT = (
     "SELECT ev_load_caps.*, ev_hubs.code AS hub_code,"
@@ -83,6 +89,8 @@ def add_load_cap(
     if ends <= starts:
         raise ValidationError("ends_at must be after starts_at", code="bad_period")
     with store.transaction():
+        from solvara.ev_hubs import hub_row
+
         hub = hub_row(store, hub_code)
         if hub["status"] == "closed":
             raise ConflictError(f"ev hub {hub_code} is closed", code="hub_closed")

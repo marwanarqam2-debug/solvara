@@ -39,8 +39,6 @@ TEST_TRANSITIONS: dict[str, tuple[str, ...]] = {
 MONITOR_KINDS = ("area", "stack", "liquid_effluent", "groundwater")
 MONITOR_STATUSES = entity.PLANNED_STATUSES
 MONITOR_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
-READING_STATUSES = entity.RECORDED_VERIFIED_STATUSES
-READING_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 
 _TEST_SELECT = (
     "SELECT smr_safety_tests.*, smr_modules.code AS module_code"
@@ -339,6 +337,8 @@ set_monitor_status = entity.status_setter(
 # Radiation readings live in smr_readings; re-exported here so
 # existing callers keep one import surface.
 from solvara.smr_readings import (  # noqa: E402
+    READING_STATUSES,
+    READING_TRANSITIONS,
     add_reading,
     get_reading,
     list_readings,

@@ -41,7 +41,6 @@ from solvara.validate import (
 CONNECTOR_TYPES = ("ccs", "chademo", "type2", "type1", "nacs")
 HUB_STATUSES = ("planned", "active", "suspended", "closed")
 CONNECTOR_STATUSES = ("planned", "available", "faulted", "maintenance", "retired")
-LOAD_CAP_STATUSES = ("draft", "active", "cancelled")
 
 HUB_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "planned": ("active", "closed"),
@@ -55,11 +54,6 @@ CONNECTOR_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "faulted": ("available", "maintenance", "retired"),
     "maintenance": ("available", "faulted", "retired"),
     "retired": (),
-}
-LOAD_CAP_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("active", "cancelled"),
-    "active": ("cancelled",),
-    "cancelled": (),
 }
 
 _HUB_SELECT = (
@@ -352,6 +346,8 @@ def assign_charger(store: Store, actor: str, code: str, *, hub_code: str | None 
 # Load caps live in ev_load_caps; re-exported here so existing
 # callers keep one import surface.
 from solvara.ev_load_caps import (  # noqa: E402
+    LOAD_CAP_STATUSES,
+    LOAD_CAP_TRANSITIONS,
     add_load_cap,
     get_load_cap,
     list_load_caps,
