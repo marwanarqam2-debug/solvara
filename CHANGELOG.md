@@ -5,6 +5,48 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [1.1.0] - 2023-12-25
+
+### Added
+
+- Floating wind mooring integrity operations (schema v82,
+  appended in `migrations_latest_82.py`; v81 reserved by the
+  parallel round 100): units per site fixing platform and anchor
+  kinds, water depth, rating, rotor and hub geometry with ten
+  metres of blade-tip clearance, per-line design tension, watch
+  circle and planned line count, approved second-person only
+  with the full planned spread whose weakest line holds at least
+  twice design tension, and operating only with every planned
+  line operating; mooring lines (chain, wire rope, synthetic
+  fibre) with scope banded between the water depth and twelve
+  times it, pretension capped at design tension, breaking load
+  at least twice pretension, one live line per azimuth and the
+  live spread capped at the planned count, commissioning
+  second-person; tension and offset surveys ceiling-checked
+  against the weakest operating line and twice the watch
+  circle, with design-tension and watch-circle exceedances
+  stored as evidence; corrosion, fatigue, abrasion,
+  marine-growth, anchor-drag and tension-sensor checks whose
+  result must agree with the limit and whose next due date falls
+  within five years, verified second-person; and a unit report
+  exiting 1 on a short spread, peak tension above eighty
+  percent of design, offset outside the watch circle,
+  unverified or failed or overdue checks, unverified or stale
+  surveys, or a maintenance-heavy spread. Distinct from the
+  generic wind register, which models turbines and production.
+  Schema-version test asserts now pin v82, the migration-split
+  guard was recaptured at schema 82, and the command-surface
+  snapshot now pins 94 registrars, 448 groups and 2,096 leaves.
+
+### Changed
+
+- Split EV load caps out of `ev_hubs.py` into `ev_load_caps.py`,
+  SMR radiation readings out of `smr_safety.py` into
+  `smr_readings.py`, and blade inspections out of
+  `windrec_blades.py` into `windrec_inspections.py`, each at its
+  register seam with the original module re-exporting the moved
+  names and CLI callers pointing at the canonical module.
+
 ## [0.98.0] - 2023-12-25
 
 ### Added
