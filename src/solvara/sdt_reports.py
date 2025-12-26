@@ -93,9 +93,7 @@ def plant_report(store: Store, site_code: str | None = None, as_of: str | None =
         )
         commissioned = int(row["operating_collectors"]) + int(row["maintenance_collectors"])
         maintenance_heavy = bool(
-            operating
-            and commissioned
-            and int(row["maintenance_collectors"]) * 2 > commissioned
+            operating and commissioned and int(row["maintenance_collectors"]) * 2 > commissioned
         )
         latest = row["latest_verified_on"]
         stale_days = bool(

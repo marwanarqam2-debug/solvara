@@ -70,7 +70,6 @@ require_active_receiver = entity.status_guard(
 )
 
 
-
 def present_receiver(store: Store, row: Row) -> Payload:
     presented = entity.present(row, _RECEIVER_SPEC)
     totals = entity.require_written(
@@ -195,4 +194,3 @@ set_receiver_status = entity.status_setter(
     get_one=get_receiver,
     guard_factory=_set_receiver_status_guard,
 )
-

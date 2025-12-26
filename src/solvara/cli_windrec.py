@@ -7,10 +7,10 @@ groups register from cli_windrec_ops, in the original order.
 from __future__ import annotations
 
 from solvara import cli_fields as _cf
-from solvara import windrec_blade_inspections as inspections
 from solvara import windrec_blades as blades
 from solvara import windrec_campaigns as campaigns
 from solvara import windrec_damage as damage
+from solvara import windrec_inspections as inspections
 from solvara import windrec_jobs as jobs
 from solvara import windrec_reports as reports
 from solvara.cli_common import SubParsers

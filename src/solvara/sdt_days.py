@@ -86,9 +86,7 @@ def present_day(_store: Store, row: Row) -> Payload:
         - int(row["storage_end_wh"])
     )
     presented["losses_wh"] = losses_wh
-    presented["loss_bp"] = ratio_bp(
-        losses_wh, solar_wh + backup_wh + int(row["storage_start_wh"])
-    )
+    presented["loss_bp"] = ratio_bp(losses_wh, solar_wh + backup_wh + int(row["storage_start_wh"]))
     presented["solar_fraction_bp"] = ratio_bp(solar_wh, solar_wh + backup_wh)
     presented["storage_delta_wh"] = int(row["storage_end_wh"]) - int(row["storage_start_wh"])
     presented["plant_status"] = row["plant_status"]

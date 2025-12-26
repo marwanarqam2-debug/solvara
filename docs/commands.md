@@ -1233,6 +1233,72 @@ restoration to a declared target use, and survey proof.
   verification is second-person, dated no earlier than the
   check.
 
+## Floating wind mooring integrity operations
+
+- `fwmunit add CODE --site SITE --name NAME
+  --platform-kind semi_submersible|spar|tension_leg|barge
+  --anchor-kind drag_embedment|suction_pile|driven_pile|gravity|plate
+  --water-depth-m M --rated-kw KW --rotor-diameter-m M
+  --hub-height-m M --design-tension-kn KN --watch-circle-m M
+  --planned-lines N --starts-on DATE [--array-ref REF]` — blade
+  tip clears the sea by ten metres, watch circle no wider than
+  the water is deep, three to twenty-four planned lines; tip
+  clearance, line cover and weakest safety factor derived;
+  starts draft.
+- `fwmunit list [--site SITE] [--status STATUS]
+  [--platform-kind KIND] [--anchor-kind KIND]`,
+  `fwmunit show CODE`.
+- `fwmunit status CODE draft|approved|operating|suspended|retired
+  [--on DATE]` — approval is second-person and needs an array
+  reference, the full planned spread of live lines, and a weakest
+  line holding at least twice design tension; operating needs
+  every planned line operating; retiring needs every line stood
+  down and no unverified survey or check.
+- `fwmunit report [--site SITE] [--as-of DATE]` — per-unit
+  spread, tension and check state; exits `1` on an operating
+  unit with a short spread, peak tension above eighty percent
+  of design, offset outside the watch circle, unverified,
+  failed or overdue checks, unverified surveys, a
+  maintenance-heavy spread, or stale surveys.
+- `fwmline add CODE --unit UNIT
+  --kind chain|wire_rope|synthetic_fibre --length-m M
+  --diameter-mm MM --min-breaking-kn KN --pretension-kn KN
+  --azimuth-deg DEG` — length between the water depth and twelve
+  times it, pretension inside design tension, breaking load at
+  least twice pretension, no two live lines on one azimuth, live
+  spread inside the planned count; scope and safety factor
+  derived; starts planned.
+- `fwmline list [--unit UNIT] [--kind KIND] [--status STATUS]`,
+  `fwmline show CODE`.
+- `fwmline status CODE
+  planned|installed|operating|maintenance|retired|void
+  [--on DATE]` — commissioning into operating is second-person;
+  a line with an unverified check may not retire.
+- `fwmsurvey add CODE --unit UNIT --recorded-on DATE
+  --mean-tension-kn KN --max-tension-kn KN --offset-m M
+  --heading-deg DEG --wave-height-m M --wind-ms MS` — peak at or
+  above mean and inside the weakest operating line's breaking
+  load, offset inside twice the watch circle; tension above
+  design and offset outside the watch circle are stored as
+  evidence; utilisation and dynamic amplification derived;
+  starts recorded, one live survey per unit per day.
+- `fwmsurvey list [--unit UNIT] [--status STATUS]`,
+  `fwmsurvey show CODE`.
+- `fwmsurvey status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person, dated no earlier than the
+  survey.
+- `fwmcheck add CODE --unit UNIT [--line LINE]
+  --kind corrosion|fatigue|abrasion|marine_growth|anchor_drag|tension_sensor
+  --limit N --measured N --result pass|conditional|fail
+  --checked-on DATE --next-due-on DATE` — the result must agree
+  with the limit and the next due date falls within five years;
+  headroom and share of limit derived; starts recorded.
+- `fwmcheck list [--unit UNIT] [--line LINE] [--kind KIND]
+  [--result RESULT] [--status STATUS]`, `fwmcheck show CODE`.
+- `fwmcheck status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person, dated no earlier than the
+  check.
+
 ## Crew, certifications, shifts, spare parts
 
 - `crew add CODE --name NAME --role operator|electrician|technician|supervisor [--home-site SITE]`

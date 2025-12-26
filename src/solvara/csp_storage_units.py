@@ -85,7 +85,6 @@ require_active_storage = entity.status_guard(
 )
 
 
-
 def retire_guard(
     store: Store, code: str, target: str, *, table: str, label: str, error: str
 ) -> Callable[[Row], None]:
@@ -114,7 +113,6 @@ def retire_guard(
                 )
 
     return guard
-
 
 
 def present_storage(store: Store, row: Row) -> Payload:

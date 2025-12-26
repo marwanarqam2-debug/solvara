@@ -20,8 +20,8 @@ from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
 from solvara.units import ratio_bp, require_non_negative, require_positive
-from solvara.windrec_blade_inspections import inspection_row
 from solvara.windrec_blades import require_live_blade
+from solvara.windrec_inspections import inspection_row
 
 DAMAGE_CLASSES = (
     "leading_edge_erosion",

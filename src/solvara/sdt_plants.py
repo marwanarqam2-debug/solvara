@@ -320,8 +320,7 @@ def _approval_guard(store: Store, row: Row) -> None:
     )
     if int(row["storage_capacity_wh"]) * 20 < target_solar_wh:
         raise errors.ConflictError(
-            "seasonal storage holds less than a twentieth of the"
-            " targeted annual solar heat",
+            "seasonal storage holds less than a twentieth of the" " targeted annual solar heat",
             code="sdt_storage_too_small",
         )
 
@@ -352,8 +351,7 @@ def _retire_guard(store: Store, row: Row) -> None:
         found = store.fetch_one(sql, (row["id"],))
         if found is not None:
             raise errors.ConflictError(
-                f"solar thermal district plant {row['code']} still has"
-                f" {label} {found['code']}",
+                f"solar thermal district plant {row['code']} still has" f" {label} {found['code']}",
                 code=error_code,
             )
 

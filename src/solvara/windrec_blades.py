@@ -4,7 +4,7 @@ A blade belongs to one wind-turbine asset at a rotor position
 (1-3, one live blade per position); its length bounds every radial
 measurement taken on it later, and its design life plus install
 date fix the design end the life-extension work argues from.
-Blade inspections live in windrec_blade_inspections.
+Blade inspections live in windrec_inspections.
 """
 
 from __future__ import annotations
@@ -300,3 +300,32 @@ def set_blade_status(store: Store, actor: str, code: str, status: str) -> Payloa
         present_row=lambda s, c, _row: get_blade(s, c),
         guard=guard,
     )
+
+
+# Blade inspections live in windrec_inspections; re-exported here
+# so existing callers keep one import surface.
+from solvara.windrec_inspections import (  # noqa: E402
+    DRONE_WIND_LIMIT_TENTHS_MS,
+    INSPECTION_METHODS,
+    INSPECTION_STATUSES,
+    INSPECTION_TRANSITIONS,
+    add_inspection,
+    get_inspection,
+    inspection_row,
+    list_inspections,
+    set_inspection_status,
+)
+
+__all__ = [
+    "BLADE_STATUSES",
+    "BLADE_TRANSITIONS",
+    "DRONE_WIND_LIMIT_TENTHS_MS",
+    "INSPECTION_METHODS",
+    "INSPECTION_STATUSES",
+    "INSPECTION_TRANSITIONS",
+    "add_inspection",
+    "get_inspection",
+    "inspection_row",
+    "list_inspections",
+    "set_inspection_status",
+]

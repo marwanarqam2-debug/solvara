@@ -170,8 +170,7 @@ def add_check(
             )
             if clash is not None:
                 raise errors.ConflictError(
-                    f"{kind} check {clash['code']} already covers"
-                    f" {plant_code} on {checked}",
+                    f"{kind} check {clash['code']} already covers" f" {plant_code} on {checked}",
                     code="sdt_check_duplicate_day",
                 )
         return entity.create_row(

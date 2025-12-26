@@ -97,13 +97,9 @@ def test_plant_validation_bands(seeded: Runner) -> None:
         == "sdt_supply_delta_too_small"
     )
     assert (
-        err(seeded, PLANT.format(**_plant_fields(supply="130")))
-        == "sdt_supply_temp_out_of_range"
+        err(seeded, PLANT.format(**_plant_fields(supply="130"))) == "sdt_supply_temp_out_of_range"
     )
-    assert (
-        err(seeded, PLANT.format(**_plant_fields(annual="50000000")))
-        == "sdt_annual_above_peak"
-    )
+    assert err(seeded, PLANT.format(**_plant_fields(annual="50000000"))) == "sdt_annual_above_peak"
     assert (
         err(seeded, PLANT.format(**_plant_fields(target="99")))
         == "sdt_target_fraction_out_of_range"
@@ -167,9 +163,7 @@ def test_collector_bands_and_field_cap(seeded: Runner) -> None:
     assert (
         err(
             seeded,
-            COLLECTOR.format(
-                **_collector_fields("COLL-02", aperture="2000", rated="1000")
-            ),
+            COLLECTOR.format(**_collector_fields("COLL-02", aperture="2000", rated="1000")),
         )
         == "sdt_field_above_peak_cap"
     )
@@ -189,9 +183,9 @@ def test_collector_commissioning_is_second_person(seeded: Runner) -> None:
     )
     ok(seeded, "sdtcoll status COLL-01 maintenance")
     ok(seeded, "sdtcoll status COLL-01 retired")
-    plant = ok(
-        seeded, "sdtplant status SDT-01 retired --on 2026-03-01", actor="chief.engineer"
-    )["sdt_plant"]
+    plant = ok(seeded, "sdtplant status SDT-01 retired --on 2026-03-01", actor="chief.engineer")[
+        "sdt_plant"
+    ]
     assert plant["status"] == "retired" and plant["retired_by"] == "chief.engineer"
     # A retired plant takes no new collectors.
     assert (

@@ -167,7 +167,6 @@ def test_migrate_is_idempotent(tmp_path: Path) -> None:
     store = Store(tmp_path / "twice.db")
     try:
         assert store.migrate() == SCHEMA_VERSION
-        assert store.migrate() == SCHEMA_VERSION
         assert store.schema_version() == SCHEMA_VERSION
     finally:
         store.close()

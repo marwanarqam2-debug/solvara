@@ -1144,6 +1144,28 @@ verified second-person. The plant report batches fraction,
 field and check state in one scan and exits 1 on a below-target
 fraction, unverified or failed or overdue checks, unverified
 or stale days, or a maintenance-heavy field.
+Floating wind mooring integrity operations (`fwm_units.py`,
+`fwm_lines.py`, `fwm_surveys.py`, `fwm_checks.py`,
+`fwm_reports.py`, schema v82) follow the station-keeping side of
+a floating turbine -- distinct from the generic wind register,
+which models turbines and production but knows nothing of
+pretension, breaking load, scope or anchor drag. A unit fixes
+the site, array reference, platform and anchor kinds, water
+depth, rating, rotor and hub geometry, per-line design tension,
+watch circle and planned line count; approval is second-person
+and needs the full spread whose weakest line holds twice design
+tension. Lines state kind, length, diameter, breaking load,
+pretension and azimuth, with scope banded against depth and the
+live spread capped at the planned count. Surveys close one date
+with mean and peak tension, offset, heading, wave height and
+wind, ceiling-checked against the weakest operating line, with
+exceedances stored as evidence. Checks judge corrosion, fatigue,
+abrasion, marine growth, anchor drag and tension-sensor drift
+against their limits, verified second-person. The unit report
+batches spread, tension and check state in one scan and exits 1
+on a short spread, high tension, offset outside the watch
+circle, unverified, failed or overdue checks, unverified or
+stale surveys, or a maintenance-heavy spread.
 The scenario layer (`tests/test_scenario_*.py`) sits above the
 register modules and below no production code at all: it drives
 the CLI exactly as an operator does and asserts that value is

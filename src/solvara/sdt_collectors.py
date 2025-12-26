@@ -160,9 +160,7 @@ def add_collector(
     with store.transaction():
         plant = plants.require_open_plant(store, plant_code)
         field = plants.field_totals(store, plant["id"])
-        cover_bp = ratio_bp(
-            int(field["collector_rated_w"]) + rated_w, int(plant["peak_demand_w"])
-        )
+        cover_bp = ratio_bp(int(field["collector_rated_w"]) + rated_w, int(plant["peak_demand_w"]))
         if cover_bp is not None and cover_bp > MAX_FIELD_COVER_BP:
             raise errors.ConflictError(
                 f"collector field would rate {cover_bp}bp of peak"

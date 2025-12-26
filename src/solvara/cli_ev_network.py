@@ -14,6 +14,7 @@ from solvara import (
     cli_ev_roaming,
     ev_connectors,
     ev_hubs,
+    ev_load_caps,
     ev_network_reports,
     ev_tariffs,
 )
@@ -338,7 +339,7 @@ def _load_cap_group(sub: SubParsers) -> None:
                 "add",
                 "draft a load cap for a hub window",
                 *cap,
-                ev_hubs.add_load_cap,
+                ev_load_caps.add_load_cap,
                 (
                     _cf.CODE_FIELD,
                     _HUB_REQ,
@@ -354,19 +355,19 @@ def _load_cap_group(sub: SubParsers) -> None:
                 "list load caps",
                 "ev_load_caps",
                 _LOAD_CAP,
-                ev_hubs.list_load_caps,
+                ev_load_caps.list_load_caps,
                 (
                     _HUB_FILTER,
                     _cf.SITE_FILTER_FIELD,
                     _F("--status", choices=ev_hubs.LOAD_CAP_STATUSES),
                 ),
             ),
-            _R("show", "show one load cap", *cap, ev_hubs.get_load_cap, (_cf.CODE_FIELD,)),
+            _R("show", "show one load cap", *cap, ev_load_caps.get_load_cap, (_cf.CODE_FIELD,)),
             _E(
                 "status",
                 "draft/active/cancelled (activation is second-person)",
                 *cap,
-                ev_hubs.set_load_cap_status,
+                ev_load_caps.set_load_cap_status,
                 (
                     _cf.CODE_FIELD,
                     _F("status", choices=ev_hubs.LOAD_CAP_STATUSES),

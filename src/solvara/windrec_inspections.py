@@ -1,12 +1,12 @@
 """Wind turbine blade inspections.
 
-Inspections are drone, rope-access, platform, ground or internal:
-a drone flight above its wind limit and a lone rope worker are
-refused whole rather than recorded as if they happened, coverage
-is never clamped, one live inspection per blade, method and day,
-and verification is second-person, dated no earlier than the
-inspection itself. Split out of windrec_blades, which keeps the
-blade register the inspections are taken against.
+Split from ``windrec_blades`` at the inspection seam: inspections
+are drone, rope-access, platform, ground or internal; a drone
+flight above its wind limit and a lone rope worker are refused
+whole rather than recorded as if they happened, coverage is
+never clamped, and verification is second-person. Re-exported
+from ``windrec_blades`` so existing callers keep one import
+surface.
 """
 
 from __future__ import annotations
@@ -16,7 +16,6 @@ from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import day_or_today, parse_day
 from solvara.units import require_non_negative, require_positive
-from solvara.windrec_blades import require_live_blade
 
 INSPECTION_METHODS = ("drone", "rope", "platform", "ground", "internal")
 INSPECTION_STATUSES = entity.RECORDED_VERIFIED_STATUSES
@@ -108,6 +107,8 @@ def add_inspection(
         )
     note = validate.optional_text(note, "note")
     with store.transaction():
+        from solvara.windrec_blades import require_live_blade
+
         blade = require_live_blade(store, blade_code)
         if day < str(blade["installed_on"]):
             raise errors.ValidationError(

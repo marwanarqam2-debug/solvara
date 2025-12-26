@@ -77,8 +77,7 @@ def test_export_carries_brec_tables(seeded: Runner, tmp_path: Path) -> None:
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 81
-    assert document["schema_version"] == 81
+    assert document["schema_version"] == 82
     tables = document["tables"]
     expected = {
         "brec_passports": ["BP-01"],
@@ -91,10 +90,12 @@ def test_export_carries_brec_tables(seeded: Runner, tmp_path: Path) -> None:
 
 
 def test_schema_and_mutating_surface(run: Runner) -> None:
-    assert SCHEMA_VERSION == 81
-    assert SCHEMA_VERSION == 81
+    assert SCHEMA_VERSION == 82
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 81  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 82  # type: ignore[index]
+    assert SCHEMA_VERSION == 82
+    status, payload, _ = run("status")
+    assert status == 0 and payload["schema_version"] == 82  # type: ignore[index]
     from solvara.cli import MUTATING, build_parser, leaf_commands
 
     groups = ("brecpassport", "brectransfer", "breclot", "brecassay")

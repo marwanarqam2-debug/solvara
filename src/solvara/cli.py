@@ -51,6 +51,7 @@ from solvara import (
     cli_flicker,
     cli_forecasting,
     cli_fpv,
+    cli_fwm,
     cli_geoheat,
     cli_geothermal,
     cli_glith,
@@ -223,6 +224,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_tlag.register,
     cli_sdt.register,
     cli_hxt.register,
+    cli_fwm.register,
 )
 
 

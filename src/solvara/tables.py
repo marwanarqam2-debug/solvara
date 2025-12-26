@@ -461,6 +461,10 @@ TABLE_ORDER = (
     "hxt_tanks",
     "hxt_loadings",
     "hxt_checks",
+    "fwm_units",
+    "fwm_lines",
+    "fwm_surveys",
+    "fwm_checks",
     "users",
     "audit_log",
 )
