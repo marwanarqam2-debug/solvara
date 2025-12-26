@@ -238,6 +238,18 @@ trail in the same transaction as the change.
   figures against their limits — with plant reporting that
   exits `1` on a below-target solar fraction, unverified,
   failed or overdue checks, or stale day records.
+- Floating wind mooring integrity operations: units fix the
+  platform and anchor kinds, water depth, rotor and hub geometry,
+  per-line design tension, watch circle and planned line count,
+  with approval gated on the full spread whose weakest line holds
+  twice design tension; mooring lines band scope against depth
+  and cap pretension at design, surveys record tension and
+  offset evidence against physical ceilings, and corrosion,
+  fatigue, abrasion, marine-growth, anchor-drag and
+  tension-sensor checks judge figures against their limits —
+  with unit reporting that exits `1` on a short spread,
+  high tension, offset outside the watch circle, unverified,
+  failed or overdue checks, or stale surveys.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /
