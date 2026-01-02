@@ -5,6 +5,20 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [1.2.0] - 2023-12-25
+
+### Changed
+
+- Declared confirmed and opened entity setters as data through
+  `entity_setters.py` instead of repeating factory boilerplate
+  across the ccus, cppa, desal, district-heat, EV, floating-PV,
+  geothermal-heat, grid-forming, hydrogen, PV-manufacturing,
+  SMR, e-fuels, retrofit, peer-to-peer, wind-repair and
+  wind-repowering modules, fixing a doubled "by" in wind-repair
+  segregation messages; new setter-declaration tests pin the
+  confirmed and opened factory contracts and every declared
+  transition-table shape.
+
 ## [1.1.0] - 2023-12-25
 
 ### Added
