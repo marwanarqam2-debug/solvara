@@ -14,9 +14,10 @@ the blade's design end plus the extension, in presentation.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_decisions import DatedDecision, dated_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import add_months, day_or_today, parse_day
+from solvara.timeutil import add_months, parse_day
 from solvara.units import ratio_bp, require_non_negative, require_positive
 from solvara.windrec_blades import blade_row, design_end_on, require_live_blade
 
@@ -166,46 +167,25 @@ def add_lep(
         )
 
 
-def set_lep_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, LEP_STATUSES, "status")
-    day = day_or_today(on, "on")
-    with store.transaction():
-        row = lep_row(store, code)
-        entity.check_transition(
-            "leading edge protection", code, str(row["status"]), target, LEP_TRANSITIONS
-        )
-        extra: dict[str, object] = {}
-        if target == "verified":
-            entity.second_person(
-                row,
-                "created_by",
-                actor,
-                "leading edge protection",
-                code,
-                "applied by",
-                "verify it",
-            )
-            if day < str(row["applied_on"]):
-                raise errors.ValidationError(
-                    f"verified_on {day} precedes applied_on {row['applied_on']}",
-                    code="verified_before_applied",
-                )
-            extra = {"verified_by": actor, "verified_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="wr_lep",
-            label="leading edge protection",
-            row=row,
-            target=target,
-            transitions=LEP_TRANSITIONS,
-            audit_action="bladelep.status",
-            entity="blade_lep",
-            extra=extra,
-        )
-        return get_lep(store, code)
+_LEP_DECISION = DatedDecision(
+    anchor_column="applied_on",
+    audit_action="bladelep.status",
+    before_code="verified_before_applied",
+    by_column="verified_by",
+    date_label="verified_on",
+    decisive="verified",
+    entity="blade_lep",
+    label="leading edge protection",
+    message="leading edge protection {code} was applied by {actor}; a second person must verify it",
+    on_column="verified_on",
+    table="wr_lep",
+    transitions=LEP_TRANSITIONS,
+)
+
+
+set_lep_status = dated_status_setter(
+    LEP_STATUSES, lookup=lep_row, get_one=get_lep, decision=_LEP_DECISION
+)
 
 
 _ASSESSMENT_SELECT = (
@@ -371,47 +351,26 @@ def add_assessment(
         )
 
 
-def set_assessment_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, ASSESSMENT_STATUSES, "status")
-    day = day_or_today(on, "on")
-    with store.transaction():
-        row = assessment_row(store, code)
-        entity.check_transition(
-            "life-extension assessment",
-            code,
-            str(row["status"]),
-            target,
-            ASSESSMENT_TRANSITIONS,
-        )
-        extra: dict[str, object] = {}
-        if target == "confirmed":
-            entity.second_person(
-                row,
-                "created_by",
-                actor,
-                "life-extension assessment",
-                code,
-                "assessed by",
-                "confirm it",
-            )
-            if day < str(row["assessed_on"]):
-                raise errors.ValidationError(
-                    f"confirmed_on {day} precedes assessed_on {row['assessed_on']}",
-                    code="confirmed_before_assessed",
-                )
-            extra = {"confirmed_by": actor, "confirmed_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="wr_life_assessments",
-            label="life-extension assessment",
-            row=row,
-            target=target,
-            transitions=ASSESSMENT_TRANSITIONS,
-            audit_action="bladelife.status",
-            entity="blade_life_assessment",
-            extra=extra,
-        )
-        return get_assessment(store, code)
+_ASSESSMENT_DECISION = DatedDecision(
+    anchor_column="assessed_on",
+    audit_action="bladelife.status",
+    before_code="confirmed_before_assessed",
+    by_column="confirmed_by",
+    date_label="confirmed_on",
+    decisive="confirmed",
+    entity="blade_life_assessment",
+    label="life-extension assessment",
+    message="life-extension assessment {code} was assessed by {actor};"
+    " a second person must confirm it",
+    on_column="confirmed_on",
+    table="wr_life_assessments",
+    transitions=ASSESSMENT_TRANSITIONS,
+)
+
+
+set_assessment_status = dated_status_setter(
+    ASSESSMENT_STATUSES,
+    lookup=assessment_row,
+    get_one=get_assessment,
+    decision=_ASSESSMENT_DECISION,
+)

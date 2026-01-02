@@ -242,7 +242,7 @@ def set_damage_status(
         extra: dict[str, object] = {}
         if target == "closed":
             entity.second_person(
-                row, "created_by", actor, "blade damage", code, "reported by", "close it"
+                row, "created_by", actor, "blade damage", code, "reported", "close it"
             )
             if day < str(row["reported_on"]):
                 raise errors.ValidationError(

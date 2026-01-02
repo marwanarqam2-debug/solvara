@@ -9,6 +9,7 @@ draft -> confirmed (second person) -> locked.
 from __future__ import annotations
 
 from solvara import entity, hydrogen
+from solvara.entity_setters import ConfirmedDecision, confirmed_status_setter
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -18,7 +19,6 @@ from solvara.validate import (
     optional_choice,
     optional_code,
     optional_text,
-    require_choice,
     require_code,
 )
 
@@ -209,23 +209,20 @@ def add_production(
         )
 
 
-def set_production_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    """draft -> confirmed (second person) -> locked."""
-    return entity.confirmed_lifecycle(
-        store,
-        actor,
-        lookup=production_row,
-        code=code,
-        target=require_choice(status, PRODUCTION_STATUSES, "status"),
-        transitions=PRODUCTION_TRANSITIONS,
-        table="hydrogen_production",
-        label="hydrogen production",
-        entity="hydrogen_production",
-        audit_action="hydrogen.production_status",
-        present_row=get_production,
-        period_column="period_on",
-        period_label="production period",
-        on=on,
-    )
+_PRODUCTION_DECISION = ConfirmedDecision(
+    audit_action="hydrogen.production_status",
+    entity="hydrogen_production",
+    label="hydrogen production",
+    period_column="period_on",
+    period_label="production period",
+    table="hydrogen_production",
+    transitions=PRODUCTION_TRANSITIONS,
+)
+
+
+set_production_status = confirmed_status_setter(
+    PRODUCTION_STATUSES,
+    lookup=production_row,
+    present_row=get_production,
+    decision=_PRODUCTION_DECISION,
+)

@@ -10,6 +10,7 @@ so existing imports are unchanged.
 from __future__ import annotations
 
 from solvara import ccus_capture, entity, errors, validate
+from solvara.entity_setters import ConfirmedDecision, confirmed_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -150,24 +151,17 @@ def add_record(
         )
 
 
-def set_record_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    """draft -> confirmed (second person) -> locked."""
-    target = validate.require_choice(status, RECORD_STATUSES, "status")
-    return entity.confirmed_lifecycle(
-        store,
-        actor,
-        lookup=record_row,
-        code=code,
-        target=target,
-        transitions=RECORD_TRANSITIONS,
-        table="ccus_capture_records",
-        label="capture record",
-        entity="ccus_capture_record",
-        audit_action="ccuscapture.status",
-        present_row=get_record,
-        period_column="period_on",
-        period_label="period_on",
-        on=on,
-    )
+_RECORD_DECISION = ConfirmedDecision(
+    audit_action="ccuscapture.status",
+    entity="ccus_capture_record",
+    label="capture record",
+    period_column="period_on",
+    period_label="period_on",
+    table="ccus_capture_records",
+    transitions=RECORD_TRANSITIONS,
+)
+
+
+set_record_status = confirmed_status_setter(
+    RECORD_STATUSES, lookup=record_row, present_row=get_record, decision=_RECORD_DECISION
+)

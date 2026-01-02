@@ -21,6 +21,7 @@ from solvara.desal_plants import (
     require_live_plant,
 )
 from solvara.desal_trains import require_active_train
+from solvara.entity_setters import ConfirmedDecision, confirmed_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -354,23 +355,20 @@ def add_production(
         )
 
 
-def set_production_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, PRODUCTION_STATUSES, "status")
-    return entity.confirmed_lifecycle(
-        store,
-        actor,
-        lookup=production_row,
-        code=code,
-        target=target,
-        transitions=PRODUCTION_TRANSITIONS,
-        table="des_production",
-        label="production record",
-        entity="des_production",
-        audit_action="desprod.status",
-        present_row=get_production,
-        period_column="period_on",
-        period_label="period_on",
-        on=on,
-    )
+_PRODUCTION_DECISION = ConfirmedDecision(
+    audit_action="desprod.status",
+    entity="des_production",
+    label="production record",
+    period_column="period_on",
+    period_label="period_on",
+    table="des_production",
+    transitions=PRODUCTION_TRANSITIONS,
+)
+
+
+set_production_status = confirmed_status_setter(
+    PRODUCTION_STATUSES,
+    lookup=production_row,
+    present_row=get_production,
+    decision=_PRODUCTION_DECISION,
+)

@@ -11,6 +11,7 @@ declared into existence.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_setters import ConfirmedDecision, confirmed_status_setter
 from solvara.fpv_arrays import array_rated_w, require_active_array
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -157,23 +158,20 @@ def add_generation(
         )
 
 
-def set_generation_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, GENERATION_STATUSES, "status")
-    return entity.confirmed_lifecycle(
-        store,
-        actor,
-        lookup=generation_row,
-        code=code,
-        target=target,
-        transitions=GENERATION_TRANSITIONS,
-        table="fpv_generation",
-        label="generation record",
-        entity="fpv_generation",
-        audit_action="fpvgen.status",
-        present_row=get_generation,
-        period_column="period_on",
-        period_label="period_on",
-        on=on,
-    )
+_GENERATION_DECISION = ConfirmedDecision(
+    audit_action="fpvgen.status",
+    entity="fpv_generation",
+    label="generation record",
+    period_column="period_on",
+    period_label="period_on",
+    table="fpv_generation",
+    transitions=GENERATION_TRANSITIONS,
+)
+
+
+set_generation_status = confirmed_status_setter(
+    GENERATION_STATUSES,
+    lookup=generation_row,
+    present_row=get_generation,
+    decision=_GENERATION_DECISION,
+)

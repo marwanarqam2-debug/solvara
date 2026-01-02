@@ -15,9 +15,10 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara import wrp_projects as projects
+from solvara.entity_decisions import DatedDecision, dated_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import ratio_bp, require_non_negative, require_positive
 
 ASSESSMENT_KINDS = ("noise", "shadow_flicker", "wake", "bird_bat", "grid_compliance")
@@ -178,47 +179,25 @@ def add_assessment(
         )
 
 
-def set_assessment_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, ASSESSMENT_STATUSES, "status")
-    day = day_or_today(on, "verified_on")
-    with store.transaction():
-        row = assessment_row(store, code)
-        entity.check_transition(
-            "repowering assessment",
-            code,
-            str(row["status"]),
-            target,
-            ASSESSMENT_TRANSITIONS,
-        )
-        extra: dict[str, object] = {}
-        if target == "verified":
-            entity.second_person(
-                row,
-                "created_by",
-                actor,
-                "repowering assessment",
-                code,
-                "recorded",
-                "verify it",
-            )
-            if day < str(row["assessed_on"]):
-                raise errors.ValidationError(
-                    f"verified_on {day} precedes assessed_on {row['assessed_on']}",
-                    code="wrp_verified_before_assessment",
-                )
-            extra = {"verified_by": actor, "verified_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="wrp_assessments",
-            label="repowering assessment",
-            row=row,
-            target=target,
-            transitions=ASSESSMENT_TRANSITIONS,
-            audit_action="wrpassess.status",
-            entity="wrp_assessment",
-            extra=extra,
-        )
-        return get_assessment(store, code)
+_ASSESSMENT_DECISION = DatedDecision(
+    anchor_column="assessed_on",
+    audit_action="wrpassess.status",
+    before_code="wrp_verified_before_assessment",
+    by_column="verified_by",
+    date_label="verified_on",
+    decisive="verified",
+    entity="wrp_assessment",
+    label="repowering assessment",
+    message="repowering assessment {code} was recorded by {actor}; a second person must verify it",
+    on_column="verified_on",
+    table="wrp_assessments",
+    transitions=ASSESSMENT_TRANSITIONS,
+)
+
+
+set_assessment_status = dated_status_setter(
+    ASSESSMENT_STATUSES,
+    lookup=assessment_row,
+    get_one=get_assessment,
+    decision=_ASSESSMENT_DECISION,
+)

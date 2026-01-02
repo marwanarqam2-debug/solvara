@@ -20,9 +20,10 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_setters import OpenedDecision, opened_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import half_up_div, ratio_bp, require_bp, require_non_negative, require_positive
 
 BUILDING_KINDS = (
@@ -252,32 +253,22 @@ def _building_status_guard(store: Store, code: str, target: str) -> Callable[[Ro
     return guard
 
 
-def set_building_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    """draft -> active (stamps opened_on) / suspended / retired."""
-    target = validate.require_choice(status, BUILDING_STATUSES, "status")
-    day = day_or_today(on)
-    with store.transaction():
-        row = building_row(store, code)
-        entity.check_transition("building", code, str(row["status"]), target, BUILDING_TRANSITIONS)
-        _building_status_guard(store, code, target)(row)
-        extra: dict[str, object] = {}
-        if target == "active" and row["opened_on"] is None:
-            extra = {"opened_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="retrofit_buildings",
-            label="building",
-            row=row,
-            target=target,
-            transitions=BUILDING_TRANSITIONS,
-            audit_action="rbbuilding.status",
-            entity="retrofit_building",
-            extra=extra,
-        )
-        return get_building(store, code)
+_BUILDING_DECISION = OpenedDecision(
+    audit_action="rbbuilding.status",
+    entity="retrofit_building",
+    label="building",
+    table="retrofit_buildings",
+    transitions=BUILDING_TRANSITIONS,
+)
+
+
+set_building_status = opened_status_setter(
+    BUILDING_STATUSES,
+    lookup=building_row,
+    get_one=get_building,
+    decision=_BUILDING_DECISION,
+    guard_factory=_building_status_guard,
+)
 
 
 _AUDIT_SELECT = (

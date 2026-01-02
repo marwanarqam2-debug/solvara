@@ -30,28 +30,8 @@ PACKAGE = ROOT / "src" / "solvara"
 MAX_MODULE_LINES = 500
 MIN_DUPLICATE_BODY_LINES = 8
 
-# Thin second-person status wrappers: the body is the same call into
-# entity.second_person_dated_status, parameterised by each module's
-# own statuses, row lookup and decision record. Consolidating them
-# would need a factory per module, which is longer than the wrapper.
-ALLOWED_DUPLICATE_WRAPPERS = {
-    frozenset({("brec_assays", "set_assay_status"), ("glith_assays", "set_assay_status")}),
-    frozenset(
-        {
-            ("ccus_monitoring", "set_reading_status"),
-            ("dh_readings", "set_reading_status"),
-            ("ldts_readings", "set_reading_status"),
-        }
-    ),
-    frozenset(
-        {
-            ("fpv_ops", "set_inspection_status"),
-            ("phc_inspections", "set_inspection_status"),
-            ("scp_inspections", "set_inspection_status"),
-        }
-    ),
-}
 # Round 99 consolidated the thin second-person status wrappers
+# (the allowlist that once named them is gone, not just emptied)
 # into entity_decisions.dated_status_setter declarations, the
 # parent-row guards into entity.active_row_guard and the
 # parent-and-blocker retirement guards into
@@ -212,6 +192,35 @@ DATED_SETTERS = (
     ("phc_inspections", "set_inspection_status"),
     ("scp_inspections", "set_inspection_status"),
     ("v2gagg_allocations", "set_allocation_status"),
+    # Round 102: the windrec/wrp hand-written dated setters.
+    ("windrec_life", "set_lep_status"),
+    ("windrec_life", "set_assessment_status"),
+    ("wrp_assessments", "set_assessment_status"),
+)
+
+# Round-102 factory declarations over entity_setters: confirmed
+# (draft -> confirmed -> locked) and opened (draft -> active,
+# stamping opened_on) setters declared as data.
+CONFIRMED_SETTERS = (
+    ("ccus_records", "set_record_status"),
+    ("cppa_settlement", "set_settlement_status"),
+    ("desal_energy", "set_production_status"),
+    ("dh_ops", "set_daily_status"),
+    ("ev_depot", "set_depot_status"),
+    ("fpv_generation", "set_generation_status"),
+    ("geoheat_contracts", "set_delivery_status"),
+    ("gridforming_delivery", "set_settlement_status"),
+    ("hydrogen_production", "set_production_status"),
+    ("pvm_scorecards", "set_scorecard_status"),
+    ("smr_ops", "set_generation_status"),
+)
+
+OPENED_SETTERS = (
+    ("ef_offtake", "set_terminal_status"),
+    ("ef_plants", "set_plant_status"),
+    ("p2p_communities", "set_community_status"),
+    ("pvm_lines", "set_line_status"),
+    ("retrofit_buildings", "set_building_status"),
 )
 
 ACTIVE_ROW_GUARDS = (
@@ -237,6 +246,10 @@ RETIREMENT_GUARDS = (
 def _factory_made(pairs: tuple[tuple[str, str], ...], defining_module: str) -> None:
     import importlib
 
+    # Some registers are circular when imported first (ccus_records
+    # <-> ccus_capture); the CLI entry point imports in a safe order.
+    importlib.import_module("solvara.cli")
+
     for module_name, attr in pairs:
         module = importlib.import_module(f"solvara.{module_name}")
         func = getattr(module, attr)
@@ -256,3 +269,11 @@ def test_active_row_guards_are_factory_made() -> None:
 
 def test_retirement_guards_are_factory_made() -> None:
     _factory_made(RETIREMENT_GUARDS, "solvara.entity_decisions")
+
+
+def test_confirmed_setters_are_factory_made() -> None:
+    _factory_made(CONFIRMED_SETTERS, "solvara.entity_setters")
+
+
+def test_opened_setters_are_factory_made() -> None:
+    _factory_made(OPENED_SETTERS, "solvara.entity_setters")

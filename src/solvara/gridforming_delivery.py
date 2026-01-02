@@ -17,7 +17,6 @@ from solvara import errors, gridforming, validate
 from solvara.entity import SPEC_TAIL, create_row, presenting_lister, row_lookup
 from solvara.entity_decisions import (
     DatedDecision,
-    confirmed_lifecycle,
     dated_status_setter,
 )
 from solvara.entity_lifecycle import (
@@ -26,6 +25,7 @@ from solvara.entity_lifecycle import (
     RECORDED_VERIFIED_STATUSES,
 )
 from solvara.entity_present import Spec, cents_field, derived_presenter, kw_field, present
+from solvara.entity_setters import ConfirmedDecision, confirmed_status_setter
 from solvara.gridforming_services import contract_row
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -398,23 +398,20 @@ def add_settlement(
         )
 
 
-def set_settlement_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, SETTLEMENT_STATUSES, "status")
-    return confirmed_lifecycle(
-        store,
-        actor,
-        lookup=settlement_row,
-        code=code,
-        target=target,
-        transitions=SETTLEMENT_TRANSITIONS,
-        table="gf_settlements",
-        label="grid-forming settlement",
-        entity="gf_settlement",
-        audit_action="gfsettle.status",
-        present_row=lambda s, c: get_settlement(s, c),
-        period_column="period_end",
-        period_label="period_end",
-        on=on,
-    )
+_SETTLEMENT_DECISION = ConfirmedDecision(
+    audit_action="gfsettle.status",
+    entity="gf_settlement",
+    label="grid-forming settlement",
+    period_column="period_end",
+    period_label="period_end",
+    table="gf_settlements",
+    transitions=SETTLEMENT_TRANSITIONS,
+)
+
+
+set_settlement_status = confirmed_status_setter(
+    SETTLEMENT_STATUSES,
+    lookup=settlement_row,
+    present_row=get_settlement,
+    decision=_SETTLEMENT_DECISION,
+)

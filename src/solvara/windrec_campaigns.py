@@ -166,7 +166,7 @@ def set_campaign_status(
                 actor,
                 "repair campaign",
                 code,
-                "planned by",
+                "planned",
                 "approve it",
             )
             extra = {"approved_by": actor, "approved_on": day}

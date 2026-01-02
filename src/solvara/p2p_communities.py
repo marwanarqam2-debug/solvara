@@ -16,9 +16,9 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_setters import OpenedDecision, opened_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today
 from solvara.units import require_positive
 
 PRICING_MODELS = ("midpoint", "seller", "buyer")
@@ -242,30 +242,19 @@ def _community_guard(store: Store, code: str, target: str) -> Callable[[Row], No
     return guard
 
 
-def set_community_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, COMMUNITY_STATUSES, "status")
-    day = day_or_today(on, "on")
-    with store.transaction():
-        row = community_row(store, code)
-        entity.check_transition(
-            "trading community", code, str(row["status"]), target, COMMUNITY_TRANSITIONS
-        )
-        extra: dict[str, object] = {}
-        if target == "active" and row["opened_on"] is None:
-            extra = {"opened_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="p2p_communities",
-            label="trading community",
-            row=row,
-            target=target,
-            transitions=COMMUNITY_TRANSITIONS,
-            audit_action="p2pcommunity.status",
-            entity="p2p_community",
-            guard=lambda: _community_guard(store, code, target)(row),
-            extra=extra,
-        )
-        return get_community(store, code)
+_COMMUNITY_DECISION = OpenedDecision(
+    audit_action="p2pcommunity.status",
+    entity="p2p_community",
+    label="trading community",
+    table="p2p_communities",
+    transitions=COMMUNITY_TRANSITIONS,
+)
+
+
+set_community_status = opened_status_setter(
+    COMMUNITY_STATUSES,
+    lookup=community_row,
+    get_one=get_community,
+    decision=_COMMUNITY_DECISION,
+    guard_factory=_community_guard,
+)

@@ -35,6 +35,7 @@ from solvara.dh_plans import present_isolation as present_isolation
 from solvara.dh_plans import present_plan as present_plan
 from solvara.dh_plans import set_isolation_status as set_isolation_status
 from solvara.dh_plans import set_plan_status as set_plan_status
+from solvara.entity_setters import ConfirmedDecision, confirmed_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -330,23 +331,17 @@ def add_daily(
         )
 
 
-def set_daily_status(
-    store: Store, actor: str, code: str, status: str, *, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, DAILY_STATUSES, "status")
-    return entity.confirmed_lifecycle(
-        store,
-        actor,
-        lookup=daily_row,
-        code=code,
-        target=target,
-        transitions=DAILY_TRANSITIONS,
-        table="dh_daily_records",
-        label="daily heat record",
-        entity="dh_daily_record",
-        audit_action="dhdaily.status",
-        present_row=get_daily,
-        period_column="period_on",
-        period_label="period_on",
-        on=on,
-    )
+_DAILY_DECISION = ConfirmedDecision(
+    audit_action="dhdaily.status",
+    entity="dh_daily_record",
+    label="daily heat record",
+    period_column="period_on",
+    period_label="period_on",
+    table="dh_daily_records",
+    transitions=DAILY_TRANSITIONS,
+)
+
+
+set_daily_status = confirmed_status_setter(
+    DAILY_STATUSES, lookup=daily_row, present_row=get_daily, decision=_DAILY_DECISION
+)
