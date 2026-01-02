@@ -20,9 +20,10 @@ from __future__ import annotations
 from solvara import entity, errors, validate
 from solvara import sdt_collectors as collectors
 from solvara import sdt_plants as plants
+from solvara.entity_decisions import dated_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import ratio_bp, require_non_negative, require_positive
 
 CHECK_KINDS = (
@@ -201,43 +202,20 @@ def add_check(
         )
 
 
-def set_check_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, CHECK_STATUSES, "status")
-    day = day_or_today(on, "verified_on")
-    with store.transaction():
-        row = check_row(store, code)
-        entity.check_transition(
-            "solar thermal check", code, str(row["status"]), target, CHECK_TRANSITIONS
-        )
-        extra: dict[str, object] = {}
-        if target == "verified":
-            entity.second_person(
-                row,
-                "created_by",
-                actor,
-                "solar thermal check",
-                code,
-                "recorded",
-                "verify it",
-            )
-            if day < str(row["checked_on"]):
-                raise errors.ValidationError(
-                    f"verified_on {day} precedes checked_on {row['checked_on']}",
-                    code="sdt_check_verified_before_checked",
-                )
-            extra = {"verified_by": actor, "verified_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="sdt_checks",
-            label="solar thermal check",
-            row=row,
-            target=target,
-            transitions=CHECK_TRANSITIONS,
-            audit_action="sdtcheck.status",
-            entity="sdt_check",
-            extra=extra,
-        )
-        return get_check(store, code)
+_VERIFIED_DECISION = entity.DatedDecision(
+    anchor_column="checked_on",
+    audit_action="sdtcheck.status",
+    before_code="sdt_check_verified_before_checked",
+    by_column="verified_by",
+    date_label="verified_on",
+    decisive="verified",
+    entity="sdt_check",
+    label="solar thermal check",
+    message="solar thermal check {code} was recorded by {actor};" " a second person must verify it",
+    on_column="verified_on",
+    table="sdt_checks",
+    transitions=CHECK_TRANSITIONS,
+)
+set_check_status = dated_status_setter(
+    CHECK_STATUSES, lookup=check_row, get_one=get_check, decision=_VERIFIED_DECISION
+)
