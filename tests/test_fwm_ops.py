@@ -1,4 +1,4 @@
-"""Floating wind surveys, checks, report, schema v82 and export."""
+"""Floating wind surveys, checks, report, schema v83 and export."""
 
 from __future__ import annotations
 
@@ -222,14 +222,14 @@ def test_export_carries_fwm_tables(seeded: Runner, tmp_path: Path) -> None:
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 82
+    assert document["schema_version"] == 83
     for table in ("fwm_units", "fwm_lines", "fwm_surveys", "fwm_checks"):
         assert document["tables"][table], table
     assert document["tables"]["fwm_units"][0]["code"] == "FWM-01"
     assert len(document["tables"]["fwm_lines"]) == 3
 
 
-def test_schema_version_is_82(seeded: Runner) -> None:
-    assert SCHEMA_VERSION == 82
+def test_schema_version_is_83(seeded: Runner) -> None:
+    assert SCHEMA_VERSION == 83
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 82  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 83  # type: ignore[index]
