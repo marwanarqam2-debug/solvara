@@ -250,6 +250,19 @@ trail in the same transaction as the change.
   with unit reporting that exits `1` on a short spread,
   high tension, offset outside the watch circle, unverified,
   failed or overdue checks, or stale surveys.
+- Offshore substation and subsea export cable operations:
+  substations fix platform kind, array-to-export voltage step-up,
+  rating, water depth, distance to shore and planned circuits,
+  with approval gated on live circuit rating covering the
+  substation rating; circuits band route length against the
+  distance to shore and match export voltage, joints and repair
+  splices pin chainage along the route, burial surveys record
+  exposed cable as evidence, thermal checks judge conductor
+  temperature and load against their limits, and faults need a
+  tested repair splice before they can close — with substation
+  reporting that exits `1` on short or under-capacity circuits,
+  open faults, exposed or stale surveys, or unverified, failed
+  or overdue thermal checks.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /
