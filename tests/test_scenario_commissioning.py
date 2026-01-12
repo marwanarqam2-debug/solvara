@@ -87,7 +87,7 @@ def test_greenfield_site_commissions_and_proves_sound(
 
     health = ok(run, "health")["health"]
     assert health["integrity"] == "ok"
-    assert health["schema_version"] == 82
+    assert health["schema_version"] == 83
     metrics = ok(run, "metrics")["metrics"]
     assert metrics["sites_operating"] == 1 and metrics["assets_operating"] == 2
     assert metrics["operating_rated_w"] == 750_000
@@ -103,7 +103,7 @@ def test_greenfield_site_commissions_and_proves_sound(
     export_path = tmp_path / "export.json"
     ok(run, f"export {export_path}")
     document = json.loads(export_path.read_text())
-    assert document["schema_version"] == 82
+    assert document["schema_version"] == 83
     assert [row["code"] for row in document["tables"]["sites"]] == ["SITE-01"]
     assert len(document["tables"]["assets"]) == 2
     assert len(document["tables"]["audit_log"]) == counts["audit_log"]
@@ -121,7 +121,7 @@ def test_greenfield_site_commissions_and_proves_sound(
     assert err(run, f"restore {backup_path} --to {target}") == "target_exists"
     assert main(["--db", str(target), "--actor", "ops.lead", "--json", "status"]) == 0
     restored = json.loads(capsys.readouterr().out)
-    assert restored["schema_version"] == 82
+    assert restored["schema_version"] == 83
     assert restored["counts"]["sites"] == 1 and restored["counts"]["assets"] == 2
     # One more audit row than the export: the backup itself is audited.
     assert restored["counts"]["audit_log"] == counts["audit_log"] + 1

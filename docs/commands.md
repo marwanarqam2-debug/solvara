@@ -1299,6 +1299,90 @@ restoration to a declared target use, and survey proof.
   verification is second-person, dated no earlier than the
   check.
 
+## Offshore substation and subsea export cable operations
+
+- `osssub add CODE --site SITE --name NAME
+  --platform-kind jacket|monopile|gravity|floating
+  --array-voltage-kv KV --export-voltage-kv KV --rated-mva MVA
+  --water-depth-m M --distance-km KM --planned-circuits N
+  --starts-on DATE [--grid-ref REF]` — export voltage steps up
+  from array voltage, one to six planned circuits; step-up,
+  circuit cover and capacity cover derived; starts draft.
+- `osssub list [--site SITE] [--status STATUS]
+  [--platform-kind KIND]`, `osssub show CODE`.
+- `osssub status CODE draft|approved|operating|suspended|retired
+  [--on DATE]` — approval is second-person and needs a grid
+  reference, the full planned live circuits and circuit rating
+  covering the substation rating; operating needs every planned
+  circuit energised; retiring needs every circuit stood down,
+  no unverified survey or check and no open fault.
+- `osssub report [--site SITE] [--as-of DATE]` — per-substation
+  circuit, burial, thermal and fault state; exits `1` on an
+  operating substation with short or under-capacity circuits,
+  open faults, exposed, unverified or stale surveys,
+  unverified, failed or overdue checks, or a maintenance-heavy
+  spread.
+- `osscircuit add CODE --substation SUB
+  --kind export|interconnector --route-km KM --voltage-kv KV
+  --conductor-mm2 MM2 --continuous-a A --rated-mva MVA
+  --burial-target-m M [--landing-ref REF]` — route between the
+  distance to shore and three times it, voltage matching export
+  voltage, live circuits inside the planned count, one live
+  circuit per landing reference; route slack and rating share
+  derived; starts planned.
+- `osscircuit list [--substation SUB] [--kind KIND]
+  [--status STATUS]`, `osscircuit show CODE`.
+- `osscircuit status CODE
+  planned|installed|energised|maintenance|retired|void
+  [--on DATE]` — energising is second-person; a circuit with an
+  open fault or unverified survey may not retire.
+- `ossjoint add CODE --circuit CIRCUIT
+  --kind factory|field|repair_splice|transition
+  --chainage-km KM --water-depth-m M --installed-on DATE` —
+  chainage on the route, depth inside twice the substation
+  depth, one live joint per chainage; starts planned.
+- `ossjoint list [--circuit CIRCUIT] [--kind KIND]
+  [--status STATUS]`, `ossjoint show CODE`.
+- `ossjoint status CODE planned|installed|tested|failed|retired|void
+  [--on DATE]` — testing is second-person, dated no earlier
+  than installation.
+- `osssurvey add CODE --circuit CIRCUIT --recorded-on DATE
+  --surveyed-km KM --min-burial-m M --mean-burial-m M
+  --exposed-m M --free-spans N --max-span-m M
+  --protection-kind none|rock_dump|mattress|trenching` —
+  surveyed length inside the route, mean burial at or above
+  the minimum; exposed or below-target burial stored as
+  evidence; coverage derived; starts recorded, one live survey
+  per circuit per day.
+- `osssurvey list [--circuit CIRCUIT] [--protection-kind KIND]
+  [--status STATUS]`, `osssurvey show CODE`.
+- `osssurvey status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person, dated no earlier than the
+  survey.
+- `osscheck add CODE --circuit CIRCUIT
+  --kind continuous|emergency|cyclic --limit-temp-c C
+  --measured-temp-c C --load-a A --assessed-a A
+  --result pass|conditional|fail --checked-on DATE
+  --next-due-on DATE` — the result must agree with temperature
+  limit and assessed rating, assessed inside twice continuous
+  rating, next due within five years; headroom derived; starts
+  recorded.
+- `osscheck list [--circuit CIRCUIT] [--kind KIND]
+  [--result RESULT] [--status STATUS]`, `osscheck show CODE`.
+- `osscheck status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person, dated no earlier than the
+  check.
+- `ossfault add CODE --circuit CIRCUIT
+  --kind insulation|phase|earth|sheath|armour|joint_failure|third_party
+  --occurred-on DATE --chainage-km KM --lost-mva MVA` —
+  chainage on the route, lost capacity inside the circuit
+  rating; starts open.
+- `ossfault list [--circuit CIRCUIT] [--kind KIND]
+  [--status STATUS]`, `ossfault show CODE`.
+- `ossfault status CODE open|investigating|repaired|closed|void
+  [--on DATE]` — marking repaired is second-person and needs a
+  tested repair splice installed since the fault.
+
 ## Crew, certifications, shifts, spare parts
 
 - `crew add CODE --name NAME --role operator|electrician|technician|supervisor [--home-site SITE]`

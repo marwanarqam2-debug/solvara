@@ -465,6 +465,12 @@ TABLE_ORDER = (
     "fwm_lines",
     "fwm_surveys",
     "fwm_checks",
+    "oss_substations",
+    "oss_circuits",
+    "oss_joints",
+    "oss_surveys",
+    "oss_checks",
+    "oss_faults",
     "users",
     "audit_log",
 )

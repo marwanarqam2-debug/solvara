@@ -1166,6 +1166,31 @@ batches spread, tension and check state in one scan and exits 1
 on a short spread, high tension, offset outside the watch
 circle, unverified, failed or overdue checks, unverified or
 stale surveys, or a maintenance-heavy spread.
+Offshore substation and subsea export cable operations
+(`oss_substations.py`, `oss_circuits.py`, `oss_joints.py`,
+`oss_surveys.py`, `oss_checks.py`, `oss_faults.py`,
+`oss_reports.py`, schema v83) follow the power ashore --
+distinct from the tidal subsea-inspection register (device
+cables) and the floating-wind mooring register
+(station-keeping). A substation fixes platform kind, array and
+export voltage, rating, water depth, distance to shore and
+planned circuit count; approval is second-person and needs a
+grid reference, the full planned live circuits and circuit
+rating covering the substation rating. Circuits band route
+length between the distance to shore and three times it and
+match export voltage, energising second-person. Joints pin
+chainage and depth, testing second-person. Burial surveys
+ceiling-check surveyed length against the route, with exposed
+or below-target burial stored as evidence. Thermal checks
+judge conductor temperature and load against limit and
+assessed rating, verified second-person. Faults cap lost
+capacity at the circuit rating and need a tested repair splice
+installed since the fault before repair can be marked. The
+substation report batches circuit, survey, check and fault
+state in one scan and exits 1 on short or under-capacity
+circuits, open faults, exposed, unverified or stale surveys,
+unverified, failed or overdue checks, or a maintenance-heavy
+spread.
 The scenario layer (`tests/test_scenario_*.py`) sits above the
 register modules and below no production code at all: it drives
 the CLI exactly as an operator does and asserts that value is
