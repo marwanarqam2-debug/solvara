@@ -5,6 +5,48 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [1.3.0] - 2023-12-25
+
+### Added
+
+- Offshore substation and subsea export cable operations
+  (schema v83, appended in `migrations_latest_83.py`):
+  substations per site fixing platform kind, array-to-export
+  voltage step-up, rating, water depth, distance to shore and
+  planned circuit count, approved second-person only with a
+  grid reference, the full planned live circuits and circuit
+  rating covering the substation rating, and operating only
+  with every planned circuit energised; export and
+  interconnector circuits with route length banded between the
+  distance to shore and three times it, voltage matching
+  export voltage, one live circuit per landing reference and
+  the live count capped at the planned count, energising
+  second-person; factory, field, transition and repair-splice
+  joints pinned to chainage and depth, tested second-person;
+  burial and protection surveys ceiling-checked against the
+  route, with exposed or below-target burial stored as
+  evidence; continuous, emergency and cyclic thermal rating
+  checks whose result must agree with conductor temperature
+  limit and assessed rating, verified second-person; and
+  faults capped at the circuit rating that need a tested
+  repair splice installed since the fault before repair can
+  be marked, with a substation report exiting 1 on short or
+  under-capacity circuits, open faults, exposed, unverified or
+  stale surveys, unverified, failed or overdue checks, or a
+  maintenance-heavy spread. Distinct from the tidal
+  subsea-inspection and floating-wind mooring registers.
+  Schema-version test asserts now pin v83, the migration-split
+  guard was recaptured at schema 83, and the command-surface
+  snapshot now pins 96 registrars, 458 groups and 2,138 leaves
+  (the v1.1.0 snapshot undercounted one registrar).
+
+### Changed
+
+- Declared the floating-wind survey and check and solar
+  thermal check verified setters as data over
+  `dated_status_setter` instead of repeating the hand-rolled
+  second-person verification body in each module.
+
 ## [1.2.0] - 2023-12-25
 
 ### Changed
