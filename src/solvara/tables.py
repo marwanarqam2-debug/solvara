@@ -465,6 +465,11 @@ TABLE_ORDER = (
     "fwm_lines",
     "fwm_surveys",
     "fwm_checks",
+    "pvre_plants",
+    "pvre_lines",
+    "pvre_batches",
+    "pvre_runs",
+    "pvre_certs",
     "users",
     "audit_log",
 )

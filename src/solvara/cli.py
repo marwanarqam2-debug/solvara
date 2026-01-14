@@ -83,6 +83,7 @@ from solvara import (
     cli_portfolio,
     cli_procurement,
     cli_pvm,
+    cli_pvre,
     cli_recycling,
     cli_recycling_ops,
     cli_reporting,
@@ -225,6 +226,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_sdt.register,
     cli_hxt.register,
     cli_fwm.register,
+    cli_pvre.register,
 )
 
 
