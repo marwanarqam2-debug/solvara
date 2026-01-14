@@ -279,7 +279,7 @@ def _set_plot_status_guard(store: Store, code: str, target: str) -> Callable[[Ro
                     code="plot_area_exceeded",
                 )
         if target == "retired":
-            for sql, label, error in (
+            blockers = (
                 (
                     "SELECT code FROM crop_cycles WHERE plot_id = ?"
                     " AND status IN ('planned','sown','growing') ORDER BY code LIMIT 1",
@@ -298,13 +298,8 @@ def _set_plot_status_guard(store: Store, code: str, target: str) -> Callable[[Ro
                     "unsettled revenue share",
                     "plot_revenue_unsettled",
                 ),
-            ):
-                found = store.fetch_one(sql, (row["id"],))
-                if found is not None:
-                    raise errors.ConflictError(
-                        f"dual-use plot {code} still has {label} {found['code']}",
-                        code=error,
-                    )
+            )
+            entity.require_no_blockers(store, row, "dual-use plot", blockers)
 
     return guard
 

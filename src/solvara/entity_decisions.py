@@ -83,6 +83,28 @@ def activation_guard(
     return guard
 
 
+def require_no_blockers(
+    store: Store,
+    row: Row,
+    label: str,
+    blockers: tuple[tuple[str, str, str], ...],
+) -> None:
+    """Refuse while any blocker child row exists, first by code.
+
+    Parent registers repeated the same retire-guard loop over
+    ``(sql, label, error_code)`` triples, each query bound to the
+    parent id; the queries, labels and stable error codes stay
+    exactly the register's own, only the loop lives here once.
+    """
+    for sql, blocker_label, error_code in blockers:
+        found = store.fetch_one(sql, (row["id"],))
+        if found is not None:
+            raise ConflictError(
+                f"{label} {row['code']} still has {blocker_label} {found['code']}",
+                code=error_code,
+            )
+
+
 def lifecycle_status(
     store: Store,
     actor: str,

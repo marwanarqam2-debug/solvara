@@ -324,13 +324,7 @@ def set_canopy_status(store: Store, actor: str, code: str, status: str) -> Paylo
                     "scp_canopy_inspections_unverified",
                 ),
             )
-            for sql, label, error_code in blockers:
-                found = store.fetch_one(sql, (row["id"],))
-                if found is not None:
-                    raise errors.ConflictError(
-                        f"solar canopy {code} still has {label} {found['code']}",
-                        code=error_code,
-                    )
+            entity.require_no_blockers(store, row, "solar canopy", blockers)
 
     entity.lifecycle_status(
         store,
