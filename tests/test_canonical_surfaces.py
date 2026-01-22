@@ -15,8 +15,8 @@ consolidation cannot silently fork again:
 - every command group registers exactly once, and the command
   surface is unchanged by deleting the duplicate VPP market
   registrar. A future round that adds commands updates the
-  snapshot deliberately (94 registrars, 448 groups, 2,096 leaves
-  at v1.1.0, after the floating wind mooring groups).
+  snapshot deliberately (96 registrars, 457 groups, 2,134 leaves
+  at v1.4.0, after the PV recycling groups).
 """
 
 from __future__ import annotations
@@ -158,14 +158,14 @@ def test_every_command_group_registers_exactly_once() -> None:
     groups = _command_groups()
     # argparse would silently shadow a duplicate registration, so
     # compare against the registrar count and the known snapshot.
-    assert len(REGISTRARS) == 94
-    assert len(groups) == 448
+    assert len(REGISTRARS) == 96
+    assert len(groups) == 457
     leaves = 0
     for group in groups.values():
         for action in group._actions:
             if isinstance(action, argparse._SubParsersAction):
                 leaves += len(action.choices)
-    assert leaves == 2096
+    assert leaves == 2134
 
 
 @pytest.mark.parametrize(
