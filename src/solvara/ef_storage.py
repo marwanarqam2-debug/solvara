@@ -204,7 +204,7 @@ def _tank_status_guard(store: Store, code: str, target: str) -> Callable[[Row], 
                 f"storage tank {code} still holds" f" {row['inventory_tonnes']} t above its heel",
                 code="tank_not_empty",
             )
-        for sql, label, error in (
+        blockers = (
             (
                 "SELECT code FROM ef_tank_moves WHERE tank_id = ?"
                 " AND status = 'recorded' ORDER BY code LIMIT 1",
@@ -218,13 +218,8 @@ def _tank_status_guard(store: Store, code: str, target: str) -> Callable[[Row], 
                 "open shipment",
                 "tank_shipments_open",
             ),
-        ):
-            found = store.fetch_one(sql, (row["id"],))
-            if found is not None:
-                raise errors.ConflictError(
-                    f"storage tank {code} still has {label} {found['code']}",
-                    code=error,
-                )
+        )
+        entity.require_no_blockers(store, row, "storage tank", blockers)
 
     return guard
 

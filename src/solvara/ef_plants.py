@@ -236,7 +236,7 @@ def _plant_status_guard(store: Store, code: str, target: str) -> Callable[[Row],
     def guard(row: Row) -> None:
         if target != "retired":
             return
-        for sql, label, error in (
+        blockers = (
             (
                 "SELECT code FROM ef_contracts WHERE plant_id = ?"
                 " AND status = 'active' ORDER BY code LIMIT 1",
@@ -259,13 +259,8 @@ def _plant_status_guard(store: Store, code: str, target: str) -> Callable[[Row],
                 "active synthesis loop",
                 "plant_loops_active",
             ),
-        ):
-            found = store.fetch_one(sql, (row["id"],))
-            if found is not None:
-                raise errors.ConflictError(
-                    f"e-fuel plant {code} still has {label} {found['code']}",
-                    code=error,
-                )
+        )
+        entity.require_no_blockers(store, row, "e-fuel plant", blockers)
 
     return guard
 

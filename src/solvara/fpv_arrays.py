@@ -243,7 +243,7 @@ def _array_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
                     code="array_no_active_mooring",
                 )
         if target == "retired":
-            for sql, label, error in (
+            blockers = (
                 (
                     "SELECT code FROM fpv_moorings WHERE array_id = ?"
                     " AND status != 'retired' ORDER BY code LIMIT 1",
@@ -268,13 +268,8 @@ def _array_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
                     "planned boat trip",
                     "array_trips_planned",
                 ),
-            ):
-                found = store.fetch_one(sql, (row["id"],))
-                if found is not None:
-                    raise errors.ConflictError(
-                        f"floating array {code} still has {label} {found['code']}",
-                        code=error,
-                    )
+            )
+            entity.require_no_blockers(store, row, "floating array", blockers)
 
     return guard
 

@@ -231,7 +231,7 @@ def set_cavern_status(
             if row["commissioned_on"] is None:
                 extra = {"commissioned_on": day}
         if target == "retired":
-            for sql, label, error in (
+            blockers = (
                 (
                     "SELECT code FROM h2n_cavern_moves WHERE cavern_id = ?"
                     " AND status = 'draft' ORDER BY code LIMIT 1",
@@ -244,13 +244,8 @@ def set_cavern_status(
                     "open leak",
                     "cavern_leaks_open",
                 ),
-            ):
-                found = store.fetch_one(sql, (row["id"],))
-                if found is not None:
-                    raise errors.ConflictError(
-                        f"salt cavern {code} still has {label} {found['code']}",
-                        code=error,
-                    )
+            )
+            entity.require_no_blockers(store, row, "salt cavern", blockers)
             inventory = inventory_grams(store, row["id"])
             if inventory > int(row["cushion_grams"]):
                 raise errors.ConflictError(

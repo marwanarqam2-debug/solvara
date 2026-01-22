@@ -191,7 +191,7 @@ def _substation_guard(store: Store, code: str, target: str) -> Callable[[Row], N
                     code="substation_isolated",
                 )
         if target == "retired":
-            for sql, label, error in (
+            blockers = (
                 (
                     "SELECT code FROM dh_exchangers WHERE substation_id = ?"
                     " AND status != 'retired' ORDER BY code LIMIT 1",
@@ -204,13 +204,8 @@ def _substation_guard(store: Store, code: str, target: str) -> Callable[[Row], N
                     "live heat meter",
                     "substation_meters_live",
                 ),
-            ):
-                found = store.fetch_one(sql, (row["id"],))
-                if found is not None:
-                    raise errors.ConflictError(
-                        f"heat substation {code} still has {label} {found['code']}",
-                        code=error,
-                    )
+            )
+            entity.require_no_blockers(store, row, "heat substation", blockers)
 
     return guard
 

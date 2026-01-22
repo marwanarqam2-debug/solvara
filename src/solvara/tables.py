@@ -474,29 +474,12 @@ TABLE_ORDER = (
     "audit_log",
 )
 
-# Tables whose rows carry a unique operator-facing code: every table
-# except child/ledger rows keyed by their parent.
+# Coded tables are every table except child/ledger rows keyed by parent.
 UNCODED_TABLES = frozenset(
-    {
-        "readings",
-        "settlement_lines",
-        "part_consumption",
-        "decommission_steps",
-        "repowering_assets",
-        "campaign_devices",
-        "telemetry_samples",
-        "index_values",
-        "plan_occurrences",
-        "alarm_events",
-        "budget_allocations",
-        "supplier_parts",
-        "purchase_lines",
-        "receipt_lines",
-        "pack_lines",
-        "cs_bill_credits",
-        "retrofit_package_measures",
-        "sl_batch_modules",
-        "audit_log",
-    }
+    "readings settlement_lines part_consumption decommission_steps"
+    " repowering_assets campaign_devices telemetry_samples index_values"
+    " plan_occurrences alarm_events budget_allocations supplier_parts"
+    " purchase_lines receipt_lines pack_lines cs_bill_credits"
+    " retrofit_package_measures sl_batch_modules audit_log".split()
 )
 CODED_TABLES = frozenset(TABLE_ORDER) - UNCODED_TABLES
