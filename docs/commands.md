@@ -1299,6 +1299,78 @@ restoration to a declared target use, and survey proof.
   verification is second-person, dated no earlier than the
   check.
 
+## PV module end-of-life recycling operations
+
+- `pvreplant add CODE --site SITE --name NAME
+  --design-intake-tonnes-day T --storage-capacity-tonnes T
+  --recovery-target-percent PCT --hazardous-cap-percent PCT
+  --starts-on DATE [--permit-ref REF]` — storage holds at
+  least a day of design intake, recovery target inside
+  50-99%, hazardous cap inside 0.1-10%; line cover, storage
+  days, verified recovery and hazardous share derived; starts
+  draft.
+- `pvreplant list [--site SITE] [--status STATUS]`,
+  `pvreplant show CODE`.
+- `pvreplant status CODE draft|approved|operating|suspended|retired
+  [--on DATE]` — approval is second-person and needs a permit
+  reference and operating dismantling capacity covering design
+  intake; operating needs an operating line; retiring needs
+  every line stood down and no open batch, unverified run or
+  unconfirmed certificate.
+- `pvreplant report [--site SITE] [--as-of DATE]` — per-plant
+  intake, yield and certificate state; exits `1` on an
+  operating plant with a quarantined batch, unverified runs,
+  unconfirmed certificates, recovery below target, hazardous
+  share above cap, a maintenance-heavy line fleet, or stale
+  verified runs.
+- `pvreline add CODE --plant PLANT
+  --kind manual_dismantling|mechanical|thermal_delamination|chemical_etching
+  --capacity-tonnes-day T --max-module-kg KG` — live line
+  fleet at most twice design intake, max module mass inside
+  5-100 kg; capacity share of design derived; starts planned.
+- `pvreline list [--plant PLANT] [--kind KIND] [--status STATUS]`,
+  `pvreline show CODE`.
+- `pvreline status CODE
+  planned|installed|operating|maintenance|retired|void
+  [--on DATE]` — commissioning into operating is second-person;
+  a line with an unverified run may not retire.
+- `pvrebatch add CODE --plant PLANT --source-ref REF
+  --module-kind mono_crystalline|poly_crystalline|thin_film_cdte|thin_film_cigs|perovskite
+  --received-on DATE --module-count N --intake-tonnes T
+  --hazardous-declared-tonnes T` — operating plant only,
+  average module mass inside 5-60 kg, declared hazardous
+  fraction at most fifteen percent, batch inside the storage
+  envelope, one live batch per source per day; starts received.
+- `pvrebatch list [--plant PLANT] [--module-kind KIND]
+  [--status STATUS]`, `pvrebatch show CODE`.
+- `pvrebatch status CODE
+  received|quarantined|accepted|processed|rejected [--on DATE]`
+  — acceptance is second-person, dated no earlier than
+  receipt; processed needs verified runs covering at least
+  ninety-five percent of intake.
+- `pvrerun add CODE --batch BATCH --line LINE --run-on DATE
+  --input-tonnes T --glass-tonnes T --silicon-tonnes T
+  --silver-kg KG --copper-tonnes T --hazardous-tonnes T
+  --residue-tonnes T` — the mass balance must close with
+  unexplained mass at most two percent of input, each yield
+  banded against module composition, hazardous share inside
+  the plant cap, input inside line capacity and what remains
+  of the batch; recovery and yield shares derived; starts
+  recorded, one live run per batch, line and day.
+- `pvrerun list [--batch BATCH] [--line LINE] [--status STATUS]`,
+  `pvrerun show CODE`.
+- `pvrerun status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person, dated no earlier than the run.
+- `pvrecert add CODE --plant PLANT
+  --material glass|silicon|silver|copper --buyer-ref REF
+  --issued-on DATE --mass-kg KG` — live certificates per
+  material never exceed verified recovered mass of that
+  material; headroom derived; starts issued.
+- `pvrecert list [--plant PLANT] [--material MATERIAL]
+  [--status STATUS]`, `pvrecert show CODE`.
+- `pvrecert status CODE issued|confirmed|void [--on DATE]` —
+  confirmation is second-person, dated no earlier than issue.
+
 ## Crew, certifications, shifts, spare parts
 
 - `crew add CODE --name NAME --role operator|electrician|technician|supervisor [--home-site SITE]`

@@ -250,6 +250,16 @@ trail in the same transaction as the change.
   with unit reporting that exits `1` on a short spread,
   high tension, offset outside the watch circle, unverified,
   failed or overdue checks, or stale surveys.
+- PV module end-of-life recycling operations: plants fix design
+  intake, storage, recovery target and hazardous cap, with
+  approval gated on operating dismantling capacity covering
+  design intake; intake batches band average module mass and
+  declared hazardous fraction, recovery runs close the mass
+  balance into glass, silicon, silver and copper yields beside
+  the hazardous fraction and residue, and offtake certificates
+  never exceed verified recovered mass — with plant reporting
+  that exits `1` on quarantined batches, unverified runs,
+  unconfirmed certificates, below-target recovery, or stale runs.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

@@ -1166,6 +1166,30 @@ batches spread, tension and check state in one scan and exits 1
 on a short spread, high tension, offset outside the watch
 circle, unverified, failed or overdue checks, unverified or
 stale surveys, or a maintenance-heavy spread.
+PV module end-of-life recycling operations (`pvre_plants.py`,
+`pvre_lines.py`, `pvre_batches.py`, `pvre_runs.py`,
+`pvre_certs.py`, `pvre_reports.py`, schema v84; v83 reserved by
+the parallel round) follow retired modules through a
+material-recovery plant -- distinct from battery recycling,
+second-life reuse and PV manufacturing. A plant fixes the site,
+permit, design intake, storage envelope, recovery target and
+hazardous cap; approval is second-person and needs operating
+dismantling capacity covering design intake. Lines state kind,
+daily capacity and heaviest accepted module, with the live
+fleet capped at twice design intake. Intake batches state
+source, module chemistry, count, mass and declared hazardous
+fraction, accepted second-person and closed as processed only
+once verified runs cover ninety-five percent of intake. Runs
+close the mass balance into glass, silicon, silver and copper
+yields beside hazardous fraction and residue, each yield
+banded against module composition and the hazardous share
+capped by the plant. Certificates certify one material to one
+buyer and never exceed verified recovered mass of that
+material. The plant report batches line, batch, yield and
+certificate state in one scan and exits 1 on quarantined
+batches, unverified runs, unconfirmed certificates,
+below-target recovery, above-cap hazardous share, a
+maintenance-heavy fleet, or stale verified runs.
 The scenario layer (`tests/test_scenario_*.py`) sits above the
 register modules and below no production code at all: it drives
 the CLI exactly as an operator does and asserts that value is
