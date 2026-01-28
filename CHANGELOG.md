@@ -5,6 +5,52 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [1.4.0] - 2023-12-25
+
+### Added
+
+- PV module end-of-life recycling and material recovery
+  operations (schema v84, appended in
+  `migrations_latest_84.py`; v83 reserved by the parallel
+  round 103): plants per site fixing the permit reference,
+  design intake, storage envelope, recovery target and
+  hazardous cap, approved second-person only with operating
+  dismantling capacity covering design intake, and operating
+  only with an operating line; dismantling lines (manual,
+  mechanical, thermal delamination, chemical etching) with the
+  live fleet capped at twice design intake, commissioning
+  second-person; intake batches by source and module chemistry
+  with average module mass banded at 5-60 kg and declared
+  hazardous fraction at most fifteen percent, accepted
+  second-person and closed as processed only once verified
+  runs cover ninety-five percent of intake; recovery runs
+  closing the mass balance into glass, silicon, silver and
+  copper yields beside the hazardous fraction and residue,
+  unexplained mass at most two percent, each yield banded
+  against module composition and the hazardous share inside
+  the plant cap, verified second-person; offtake certificates
+  per material that never exceed verified recovered mass,
+  confirmed second-person; and a plant report exiting 1 on a
+  quarantined batch, unverified runs, unconfirmed
+  certificates, below-target recovery, above-cap hazardous
+  share, a maintenance-heavy line fleet, or stale verified
+  runs. Distinct from battery recycling, second-life module
+  reuse and PV manufacturing. Schema-version test asserts now
+  pin v84, the migration-split guard was recaptured at schema
+  84, and the command-surface snapshot now pins 96 registrars,
+  457 groups and 2,134 leaves.
+
+### Changed
+
+- Declared retire blocker loops as data through
+  `entity.require_no_blockers` instead of repeating the
+  fetch-and-raise loop across twenty-four registers
+  (agrivoltaics, BESS-fire, CCUS, community-solar, CSP,
+  district-heat, e-fuels, floating-PV, floating-wind,
+  geothermal, hydrogen-export, hydrogen-network, pumped-hydro,
+  solar-canopy, solar-thermal and wind-repowering); queries,
+  labels and error codes are unchanged.
+
 ## [1.2.0] - 2023-12-25
 
 ### Changed
