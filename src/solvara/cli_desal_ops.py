@@ -11,6 +11,7 @@ from solvara import desal_energy as energy
 from solvara import desal_offtake as offtake
 from solvara import desal_quality as quality
 from solvara import desal_reports as reports
+from solvara import desal_storage as storage
 from solvara import desal_water as water
 from solvara.cli_common import SubParsers
 from solvara.cli_desal_fields import (
@@ -44,20 +45,20 @@ def register_ops(sub: SubParsers) -> None:
         "des_tank",
         ["code", "plant", "name", "kind", "capacity_m3", "level_m3", "fill_bp", "status"],
         add=(
-            water.add_tank,
+            storage.add_tank,
             (
                 _F("code"),
                 _PLANT_REQ,
                 _r("--name"),
-                _c("--kind", water.TANK_KINDS),
+                _c("--kind", storage.TANK_KINDS),
                 _m("--capacity-m3", "capacity_milli_m3", "capacity"),
                 _NOTE,
             ),
         ),
-        list_filters=(_PLANT_FILTER, _f("--status", GEAR), _f("--kind", water.TANK_KINDS)),
-        get_one=water.get_tank,
-        list_fn=water.list_tanks,
-        status=(water.set_tank_status, GEAR, ()),
+        list_filters=(_PLANT_FILTER, _f("--status", GEAR), _f("--kind", storage.TANK_KINDS)),
+        get_one=storage.get_tank,
+        list_fn=storage.list_tanks,
+        status=(storage.set_tank_status, GEAR, ()),
     )
     _cf.register_group(
         sub,
@@ -66,11 +67,11 @@ def register_ops(sub: SubParsers) -> None:
         "des_tank_move",
         ["code", "tank", "kind", "quantity_m3", "occurred_on", "status"],
         add=(
-            water.add_move,
+            storage.add_move,
             (
                 _F("code"),
                 _TANK_REQ,
-                _c("--kind", water.MOVE_KINDS),
+                _c("--kind", storage.MOVE_KINDS),
                 _m("--quantity-m3", "quantity_milli_m3", "quantity"),
                 _r("--occurred-on"),
                 _NOTE,
@@ -79,12 +80,12 @@ def register_ops(sub: SubParsers) -> None:
         list_filters=(
             _TANK_FILTER,
             _PLANT_FILTER,
-            _f("--status", water.MOVE_STATUSES),
-            _f("--kind", water.MOVE_KINDS),
+            _f("--status", storage.MOVE_STATUSES),
+            _f("--kind", storage.MOVE_KINDS),
         ),
-        get_one=water.get_move,
-        list_fn=water.list_moves,
-        status=(water.set_move_status, water.MOVE_STATUSES, (_ON,)),
+        get_one=storage.get_move,
+        list_fn=storage.list_moves,
+        status=(storage.set_move_status, storage.MOVE_STATUSES, (_ON,)),
     )
     _cf.register_group(
         sub,
