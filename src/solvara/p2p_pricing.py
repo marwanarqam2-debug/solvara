@@ -13,6 +13,7 @@ than silently accepted. Locking freezes a confirmed record.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_decisions import confirmed_lifecycle
 from solvara.p2p_communities import community_row, require_live_community
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -153,7 +154,7 @@ def set_price_status(
                     f"reference price {code} is outside the community band",
                     code="reference_outside_band",
                 )
-        return entity.confirmed_lifecycle(
+        return confirmed_lifecycle(
             store,
             actor,
             lookup=price_row,

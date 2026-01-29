@@ -10,6 +10,10 @@ lapsed relationship cannot quietly keep buying.
 from __future__ import annotations
 
 from solvara import entity, validate
+from solvara.entity_lifecycle import (
+    ACTIVE_SUSPENDED_LIFECYCLE,
+    ACTIVE_SUSPENDED_STATUSES,
+)
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.stock import part_row
@@ -23,8 +27,8 @@ from solvara.units import (
 )
 
 SUPPLIER_KINDS = ("oem", "distributor", "manufacturer")
-SUPPLIER_STATUSES = entity.ACTIVE_SUSPENDED_STATUSES
-SUPPLIER_TRANSITIONS = entity.ACTIVE_SUSPENDED_LIFECYCLE
+SUPPLIER_STATUSES = ACTIVE_SUSPENDED_STATUSES
+SUPPLIER_TRANSITIONS = ACTIVE_SUSPENDED_LIFECYCLE
 MAX_LEAD_DAYS = 3650
 
 _SELECT = "SELECT suppliers.* FROM suppliers"

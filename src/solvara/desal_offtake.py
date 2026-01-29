@@ -15,6 +15,7 @@ from solvara.desal_plants import (
     require_live_plant,
 )
 from solvara.entity_decisions import dated_status_setter
+from solvara.entity_lifecycle import CONFIRMED_VOID_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -24,7 +25,7 @@ OFFTAKE_KINDS = ("municipal", "industrial", "agricultural", "mining", "utility")
 OFFTAKE_STATUSES = entity.DRAFT_STATUSES
 OFFTAKE_TRANSITIONS = entity.DRAFT_LIFECYCLE
 DELIVERY_STATUSES = entity.CONFIRMED_VOID_STATUSES
-DELIVERY_TRANSITIONS = entity.CONFIRMED_VOID_LIFECYCLE
+DELIVERY_TRANSITIONS = CONFIRMED_VOID_LIFECYCLE
 
 
 _OFFTAKE_SELECT = (

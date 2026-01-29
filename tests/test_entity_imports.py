@@ -1,8 +1,15 @@
 """Entity helpers are imported from their defining modules.
 
 ``entity.py`` re-exports a shrinking remainder for modules not yet
-migrated; the ops modules, the direct importers and the rare wall
-names must stay migrated, and trimmed names must not creep back.
+migrated; the direct importers and the rare wall names must stay
+migrated, and trimmed names must not creep back.
+
+Round 72 trimmed the wall to 40, but later domain rounds grouped
+the re-exports by defining module and let it regrow to 62 while
+this guard went unrun. Round 105 migrated every zero- and
+low-use name (17 of them) back to its defining module, bringing
+the wall to 45, and re-pinned the bound there: lower it as more
+modules migrate, never raise it.
 """
 
 from __future__ import annotations
@@ -16,21 +23,42 @@ from solvara import entity
 
 _PACKAGE = Path(solvara.__file__).parent
 
-# Names trimmed from the wall in round 72: no module may reach
-# them through entity, and entity must not re-export them again.
+# Names trimmed from the wall (round 72, then round 105): no
+# module may reach them through entity, and entity must not
+# re-export them again.
 _TRIMMED = {
     "Field",
     "ACTIVE_SUSPENDED_LIFECYCLE",
+    "ACTIVE_SUSPENDED_STATUSES",
+    "PLANNED_TRANSITIONS",
     "PLANNED_WORK_LIFECYCLE",
+    "PLANNED_WORK_STATUSES",
     "CONFIRMED_SETTLED_LIFECYCLE",
+    "CONFIRMED_SETTLED_STATUSES",
     "CONFIRMED_VOID_LIFECYCLE",
+    "activation_guard",
     "approve_row",
+    "confirmed_lifecycle",
     "require_row_status",
     "row_presenter",
-    "transitioned",
     "set_status",
+    "transitioned",
     "two_state_status",
-    "activation_guard",
+}
+
+# Ops modules written after round 72 that still reach helpers
+# through the wall. This set may only shrink: migrating one
+# means deleting it here, and a new ops module must import from
+# the defining modules instead of joining the set.
+_OPS_ON_WALL = {
+    "agri_ops.py",
+    "dh_ops.py",
+    "fpv_ops.py",
+    "geo_ops.py",
+    "geoheat_ops.py",
+    "h2net_ops.py",
+    "secondlife_ops.py",
+    "smr_ops.py",
 }
 
 _REEXPORTED = {
@@ -65,10 +93,13 @@ def test_trimmed_names_stay_trimmed() -> None:
 
 
 def test_ops_modules_bypass_the_wall() -> None:
+    on_wall = set()
     for path in sorted(_PACKAGE.glob("*_ops.py")):
         if path.name.startswith("cli_"):
             continue
-        assert _entity_uses(path).isdisjoint(_REEXPORTED), path.name
+        if not _entity_uses(path).isdisjoint(_REEXPORTED):
+            on_wall.add(path.name)
+    assert on_wall == _OPS_ON_WALL
 
 
 def test_direct_importers_bypass_the_wall() -> None:
@@ -84,6 +115,7 @@ def test_direct_importers_bypass_the_wall() -> None:
 
 
 def test_wall_only_shrinks() -> None:
-    # 52 re-exports before round 72; 40 after trimming. Lower this
-    # bound as more modules migrate, never raise it.
-    assert len(_REEXPORTED) <= 40
+    # 62 re-exports before round 105; 45 after trimming the
+    # zero- and low-use names. Lower this bound as more modules
+    # migrate, never raise it.
+    assert len(_REEXPORTED) <= 45

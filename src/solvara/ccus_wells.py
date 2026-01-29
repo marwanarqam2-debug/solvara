@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import ccus_storage, entity, errors, validate
+from solvara.entity_lifecycle import PLANNED_TRANSITIONS
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.units import format_tonnes, require_positive
@@ -179,7 +180,7 @@ set_well_status = entity.status_setter(
     table="ccus_injection_wells",
     label="injection well",
     lookup=well_row,
-    transitions=entity.PLANNED_TRANSITIONS,
+    transitions=PLANNED_TRANSITIONS,
     audit_action="ccuswell.status",
     entity="ccus_injection_well",
     get_one=get_well,
