@@ -227,7 +227,7 @@ def _enclosure_guard(store: Store, code: str, target: str) -> Callable[[Row], No
                 code="asset_closed",
             )
         if target == "retired":
-            for sql, label, error in (
+            blockers = (
                 (
                     "SELECT code FROM bf_suppression WHERE enclosure_id = ?"
                     " AND status IN ('draft','active','suspended')"
@@ -247,13 +247,8 @@ def _enclosure_guard(store: Store, code: str, target: str) -> Callable[[Row], No
                     "unverified thermal event",
                     "enclosure_thermal_unverified",
                 ),
-            ):
-                found = store.fetch_one(sql, (row["id"],))
-                if found is not None:
-                    raise errors.ConflictError(
-                        f"enclosure {code} still has {label} {found['code']}",
-                        code=error,
-                    )
+            )
+            entity.require_no_blockers(store, row, "enclosure", blockers)
 
     return guard
 

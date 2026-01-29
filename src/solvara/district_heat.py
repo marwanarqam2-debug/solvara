@@ -266,7 +266,7 @@ def set_network_status(
             if row["commissioned_on"] is None:
                 extra = {"commissioned_on": day}
         if target == "retired":
-            for sql, label, error in (
+            blockers = (
                 (
                     "SELECT code FROM dh_substations WHERE network_id = ?"
                     " AND status != 'retired' ORDER BY code LIMIT 1",
@@ -303,12 +303,8 @@ def set_network_status(
                     "open peak shave",
                     "network_peak_shaves_open",
                 ),
-            ):
-                found = store.fetch_one(sql, (row["id"],))
-                if found is not None:
-                    raise errors.ConflictError(
-                        f"heat network {code} still has {label} {found['code']}", code=error
-                    )
+            )
+            entity.require_no_blockers(store, row, "heat network", blockers)
         entity.apply_status_change(
             store,
             actor,

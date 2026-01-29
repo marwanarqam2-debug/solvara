@@ -290,13 +290,7 @@ def _completion_guard(store: Store, row: Row) -> None:
             "wrp_assessments_unverified",
         ),
     )
-    for sql, label, error_code in blockers:
-        found = store.fetch_one(sql, (row["id"],))
-        if found is not None:
-            raise errors.ConflictError(
-                f"wind repowering project {row['code']} still has" f" {label} {found['code']}",
-                code=error_code,
-            )
+    entity.require_no_blockers(store, row, "wind repowering project", blockers)
 
 
 def set_project_status(

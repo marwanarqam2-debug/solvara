@@ -220,7 +220,7 @@ def _set_plant_status_guard(store: Store, code: str, target: str) -> Callable[[R
                         code=f"no_{kind}_well",
                     )
         if target == "retired":
-            for sql, label, error in (
+            blockers = (
                 (
                     "SELECT code FROM geo_wells WHERE plant_id = ?"
                     " AND status IN ('active','workover') ORDER BY code LIMIT 1",
@@ -239,13 +239,8 @@ def _set_plant_status_guard(store: Store, code: str, target: str) -> Callable[[R
                     "draft reinjection record",
                     "plant_reinjection_draft",
                 ),
-            ):
-                found = store.fetch_one(sql, (row["id"],))
-                if found is not None:
-                    raise errors.ConflictError(
-                        f"geothermal plant {code} still has {label} {found['code']}",
-                        code=error,
-                    )
+            )
+            entity.require_no_blockers(store, row, "geothermal plant", blockers)
 
     return guard
 

@@ -399,7 +399,7 @@ def set_garden_status(
             if row["opened_on"] is None:
                 extra = {"opened_on": day}
         if target == "retired":
-            for sql, label, error in (
+            blockers = (
                 (
                     "SELECT code FROM cs_subscriptions WHERE garden_id = ?"
                     " AND status IN ('pending','active','suspended')"
@@ -420,12 +420,8 @@ def set_garden_status(
                     "unsettled period",
                     "garden_periods_open",
                 ),
-            ):
-                found = store.fetch_one(sql, (row["id"],))
-                if found is not None:
-                    raise errors.ConflictError(
-                        f"garden {code} still has {label} {found['code']}", code=error
-                    )
+            )
+            entity.require_no_blockers(store, row, "garden", blockers)
         entity.apply_status_change(
             store,
             actor,

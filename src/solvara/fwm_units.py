@@ -350,13 +350,7 @@ def _retire_guard(store: Store, row: Row) -> None:
             "fwm_checks_unverified",
         ),
     )
-    for sql, label, error_code in blockers:
-        found = store.fetch_one(sql, (row["id"],))
-        if found is not None:
-            raise errors.ConflictError(
-                f"floating wind unit {row['code']} still has" f" {label} {found['code']}",
-                code=error_code,
-            )
+    entity.require_no_blockers(store, row, "floating wind unit", blockers)
 
 
 def set_unit_status(

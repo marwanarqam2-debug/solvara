@@ -473,6 +473,11 @@ TABLE_ORDER = (
     "oss_surveys",
     "oss_checks",
     "oss_faults",
+    "pvre_plants",
+    "pvre_lines",
+    "pvre_batches",
+    "pvre_runs",
+    "pvre_certs",
     "users",
     "audit_log",
 )

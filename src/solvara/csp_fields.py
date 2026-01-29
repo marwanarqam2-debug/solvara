@@ -199,7 +199,7 @@ def _set_field_status_guard(store: Store, code: str, target: str) -> Callable[[R
                 code="plant_retired",
             )
         if target == "retired":
-            for sql, label, error in (
+            blockers = (
                 (
                     "SELECT code FROM mirror_washes WHERE field_id = ?"
                     " AND status IN ('draft','approved','in_progress')"
@@ -214,13 +214,8 @@ def _set_field_status_guard(store: Store, code: str, target: str) -> Callable[[R
                     "unverified reflectivity reading",
                     "field_readings_open",
                 ),
-            ):
-                found = store.fetch_one(sql, (row["id"],))
-                if found is not None:
-                    raise errors.ConflictError(
-                        f"heliostat field {code} still has {label} {found['code']}",
-                        code=error,
-                    )
+            )
+            entity.require_no_blockers(store, row, "heliostat field", blockers)
 
     return guard
 

@@ -212,7 +212,7 @@ def _unit_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
                 f"site {row['site_code']} is decommissioned", code="site_closed"
             )
         if target == "retired":
-            for sql, label, error in (
+            blockers = (
                 (
                     "SELECT code FROM ccus_solvent_stocks WHERE unit_id = ?"
                     " AND status != 'retired' ORDER BY code LIMIT 1",
@@ -231,12 +231,8 @@ def _unit_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
                     "live transport route",
                     "capture_unit_routes_live",
                 ),
-            ):
-                found = store.fetch_one(sql, (row["id"],))
-                if found is not None:
-                    raise errors.ConflictError(
-                        f"capture unit {code} still has {label} {found['code']}", code=error
-                    )
+            )
+            entity.require_no_blockers(store, row, "capture unit", blockers)
 
     return guard
 

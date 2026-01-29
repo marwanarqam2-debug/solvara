@@ -317,13 +317,7 @@ def _retire_guard(store: Store, row: Row) -> None:
             "hxt_checks_unverified",
         ),
     )
-    for sql, label, error_code in blockers:
-        found = store.fetch_one(sql, (row["id"],))
-        if found is not None:
-            raise errors.ConflictError(
-                f"hydrogen export terminal {row['code']} still has" f" {label} {found['code']}",
-                code=error_code,
-            )
+    entity.require_no_blockers(store, row, "hydrogen export terminal", blockers)
 
 
 def set_terminal_status(

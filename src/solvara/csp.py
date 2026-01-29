@@ -252,7 +252,7 @@ def _set_plant_status_guard(store: Store, code: str, target: str) -> Callable[[R
                 if found is None:
                     raise errors.ConflictError(f"csp plant {code} has no {label}", code=error)
         if target == "decommissioned":
-            for sql, label, error in (
+            blockers = (
                 (
                     "SELECT code FROM heliostat_fields WHERE plant_id = ?"
                     " AND status != 'retired' ORDER BY code LIMIT 1",
@@ -285,13 +285,8 @@ def _set_plant_status_guard(store: Store, code: str, target: str) -> Callable[[R
                     "open thermal dispatch",
                     "plant_dispatch_open",
                 ),
-            ):
-                found = store.fetch_one(sql, (row["id"],))
-                if found is not None:
-                    raise errors.ConflictError(
-                        f"csp plant {code} still has {label} {found['code']}",
-                        code=error,
-                    )
+            )
+            entity.require_no_blockers(store, row, "csp plant", blockers)
 
     return guard
 

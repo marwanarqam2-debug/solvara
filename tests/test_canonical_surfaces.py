@@ -18,6 +18,8 @@ consolidation cannot silently fork again:
   snapshot deliberately (96 registrars, 458 groups, 2,138 leaves
   at v1.3.0, after the offshore substation export cable groups;
   the v1.1.0 snapshot undercounted one registrar).
+  snapshot deliberately (96 registrars, 457 groups, 2,134 leaves
+  at v1.4.0, after the PV recycling groups).
 """
 
 from __future__ import annotations
@@ -161,12 +163,14 @@ def test_every_command_group_registers_exactly_once() -> None:
     # compare against the registrar count and the known snapshot.
     assert len(REGISTRARS) == 96
     assert len(groups) == 458
+    assert len(groups) == 457
     leaves = 0
     for group in groups.values():
         for action in group._actions:
             if isinstance(action, argparse._SubParsersAction):
                 leaves += len(action.choices)
     assert leaves == 2138
+    assert leaves == 2134
 
 
 @pytest.mark.parametrize(

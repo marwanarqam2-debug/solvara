@@ -198,7 +198,7 @@ def _segment_guard(store: Store, code: str, target: str) -> Callable[[Row], None
                 code="pipeline_not_active",
             )
         if target == "retired":
-            for sql, label, error in (
+            blockers = (
                 (
                     "SELECT code FROM h2n_leaks WHERE segment_id = ?"
                     " AND status != 'closed' ORDER BY code LIMIT 1",
@@ -211,13 +211,8 @@ def _segment_guard(store: Store, code: str, target: str) -> Callable[[Row], None
                     "live compressor",
                     "segment_compressors_live",
                 ),
-            ):
-                found = store.fetch_one(sql, (row["id"],))
-                if found is not None:
-                    raise errors.ConflictError(
-                        f"pipeline segment {code} still has {label} {found['code']}",
-                        code=error,
-                    )
+            )
+            entity.require_no_blockers(store, row, "pipeline segment", blockers)
 
     return guard
 
