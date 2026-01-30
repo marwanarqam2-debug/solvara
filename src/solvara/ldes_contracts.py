@@ -20,6 +20,7 @@ a degradation assessment must not invent it.
 from __future__ import annotations
 
 from solvara import entity, validate
+from solvara.entity_lifecycle import PLANNED_WORK_LIFECYCLE, PLANNED_WORK_STATUSES
 from solvara.errors import ConflictError, ValidationError
 from solvara.ldes import check_inventory_bounds, require_live_unit, unit_row
 from solvara.render import Payload
@@ -30,8 +31,8 @@ from solvara.units import require_bp, require_non_negative, require_positive
 CONTRACT_STATUSES = entity.DRAFT_STATUSES
 CONTRACT_TRANSITIONS = entity.DRAFT_LIFECYCLE
 AUGMENTATION_KINDS = ("augmentation", "refurbishment", "capacity_test", "degradation_assessment")
-AUGMENTATION_STATUSES = entity.PLANNED_WORK_STATUSES
-AUGMENTATION_TRANSITIONS = entity.PLANNED_WORK_LIFECYCLE
+AUGMENTATION_STATUSES = PLANNED_WORK_STATUSES
+AUGMENTATION_TRANSITIONS = PLANNED_WORK_LIFECYCLE
 
 _CONTRACT_SELECT = (
     "SELECT ldes_contracts.*, ldes_units.code AS unit_code, sites.code AS site_code"

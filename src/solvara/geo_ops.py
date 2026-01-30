@@ -16,6 +16,11 @@ workover moves the well in the same transaction.
 from __future__ import annotations
 
 from solvara import entity, errors, geothermal, validate
+from solvara.entity_lifecycle import (
+    CONFIRMED_VOID_LIFECYCLE,
+    PLANNED_WORK_LIFECYCLE,
+    PLANNED_WORK_STATUSES,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, optional_day, parse_day
@@ -30,9 +35,9 @@ WORKOVER_KINDS = (
     "inspection",
     "other",
 )
-WORKOVER_STATUSES = entity.PLANNED_WORK_STATUSES
-_REINJECTION_TRANSITIONS = entity.CONFIRMED_VOID_LIFECYCLE
-_WORKOVER_TRANSITIONS = entity.PLANNED_WORK_LIFECYCLE
+WORKOVER_STATUSES = PLANNED_WORK_STATUSES
+_REINJECTION_TRANSITIONS = CONFIRMED_VOID_LIFECYCLE
+_WORKOVER_TRANSITIONS = PLANNED_WORK_LIFECYCLE
 OPEN_WORKOVER_STATUSES = ("planned", "approved", "in_progress")
 
 _REINJECTION_SELECT = (

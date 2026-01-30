@@ -190,7 +190,10 @@ def parse_csv(text: str, kind: str) -> list[tuple[int, dict[str, str]]]:
     """Parse CSV text into (line_number, row) pairs, header checked."""
     if kind not in BULK_KINDS:
         raise ValidationError(f"unknown bulk kind {kind!r}", code="bad_kind")
-    reader = csv.DictReader(io.StringIO(text))
+    # Spreadsheet exports often carry a UTF-8 byte-order mark;
+    # left in place it glues itself to the first header name and
+    # the file reads as missing that column.
+    reader = csv.DictReader(io.StringIO(text.removeprefix("\ufeff")))
     if reader.fieldnames is None:
         raise ValidationError("bulk file has no header row", code="bad_csv")
     header = [name.strip() for name in reader.fieldnames]
@@ -258,7 +261,11 @@ def import_file(store: Store, actor: str, *, kind: str, path: str) -> Payload:
     file_path = Path(path)
     if not file_path.is_file():
         raise ValidationError(f"bulk file {path} does not exist", code="not_found")
-    rows = parse_csv(file_path.read_text(encoding="utf-8"), kind)
+    try:
+        text = file_path.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise ValidationError(f"cannot read bulk file {path}: {exc}", code="bad_csv") from exc
+    rows = parse_csv(text, kind)
     result = import_rows(store, actor, kind=kind, rows=rows)
     result["path"] = path
     return result

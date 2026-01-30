@@ -12,6 +12,7 @@ from datetime import date, timedelta
 
 from solvara import ccus_storage, entity, errors, validate
 from solvara.entity_decisions import dated_status_setter, retirement_guard
+from solvara.entity_lifecycle import PLANNED_TRANSITIONS
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_utc, parse_day
@@ -161,7 +162,7 @@ set_monitor_status = entity.status_setter(
     table="ccus_monitoring_wells",
     label="monitoring well",
     lookup=monitor_row,
-    transitions=entity.PLANNED_TRANSITIONS,
+    transitions=PLANNED_TRANSITIONS,
     audit_action="ccusmonwell.status",
     entity="ccus_monitoring_well",
     get_one=get_monitor,

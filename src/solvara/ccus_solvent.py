@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import ccus_capture, entity, errors, validate
+from solvara.entity_lifecycle import PLANNED_TRANSITIONS
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -175,7 +176,7 @@ set_stock_status = entity.status_setter(
     table="ccus_solvent_stocks",
     label="solvent stock",
     lookup=stock_row,
-    transitions=entity.PLANNED_TRANSITIONS,
+    transitions=PLANNED_TRANSITIONS,
     audit_action="ccussolvent.status",
     entity="ccus_solvent_stock",
     get_one=get_stock,

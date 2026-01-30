@@ -12,6 +12,7 @@ from collections.abc import Callable
 
 from solvara import entity, errors, validate
 from solvara.desal_plants import GEAR_STATUSES, GEAR_TRANSITIONS, require_live_plant
+from solvara.entity_lifecycle import CONFIRMED_VOID_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -20,7 +21,7 @@ from solvara.units import ratio_bp, require_positive
 TANK_KINDS = ("product", "permeate", "feed", "brine")
 MOVE_KINDS = ("fill", "draw")
 MOVE_STATUSES = entity.CONFIRMED_VOID_STATUSES
-MOVE_TRANSITIONS = entity.CONFIRMED_VOID_LIFECYCLE
+MOVE_TRANSITIONS = CONFIRMED_VOID_LIFECYCLE
 
 _TANK_SELECT = (
     "SELECT des_tanks.*, des_plants.code AS plant_code,"

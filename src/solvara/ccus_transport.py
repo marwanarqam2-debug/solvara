@@ -13,6 +13,7 @@ from __future__ import annotations
 from solvara import ccus_capture, entity, errors, validate
 from solvara.ccus_storage import require_live_storage
 from solvara.entity_decisions import retirement_guard
+from solvara.entity_lifecycle import PLANNED_TRANSITIONS
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today
@@ -209,7 +210,7 @@ set_route_status = entity.status_setter(
     table="ccus_transport_routes",
     label="transport route",
     lookup=route_row,
-    transitions=entity.PLANNED_TRANSITIONS,
+    transitions=PLANNED_TRANSITIONS,
     audit_action="ccusroute.status",
     entity="ccus_transport_route",
     get_one=get_route,
