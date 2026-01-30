@@ -267,8 +267,11 @@ def _import_document(store: Store, actor: str, document: dict[str, Any]) -> Payl
 
 def _read_document(path: Path) -> dict[str, Any]:
     try:
-        document = json.loads(path.read_text())
-    except (OSError, json.JSONDecodeError) as exc:
+        # utf-8-sig so an export saved by a Windows editor with a
+        # byte-order mark still reads; binary or otherwise
+        # undecodable files are a typed bad_export, not a crash.
+        document = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ValidationError(f"cannot read import {path}: {exc}", code="bad_export") from exc
     if not isinstance(document, dict):
         raise ValidationError("import document is not a JSON object", code="bad_export")
