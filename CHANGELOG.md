@@ -5,6 +5,31 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [1.5.0] - 2023-12-25
+
+### Fixed
+
+- Desalination tank and tank-move CLI groups now import their
+  functions from `desal_storage`, where they live, instead of
+  reaching them through `desal_water`; this clears all fourteen
+  pre-existing mypy errors and `mypy src` is clean.
+- Binary or otherwise undecodable export files and bulk CSVs
+  answer with the typed `bad_export`/`bad_csv` errors at exit 2
+  instead of escaping as `internal_error`, and UTF-8
+  byte-order marks are accepted on both formats, so spreadsheet
+  CSV exports no longer read as missing their first column.
+
+### Changed
+
+- Trimmed seventeen zero- and low-use names from the `entity.py`
+  re-export wall (62 to 45) after migrating their call sites to
+  direct imports from `entity_lifecycle`/`entity_decisions`;
+  the import-wall guard is re-pinned at 45 with the eight
+  post-round-72 ops modules still on the wall as a shrink-only
+  set. New CLI error-path suites pin typed errors and exit
+  codes for file exchange, desalination tanks/moves and core
+  register lookups.
+
 ## [1.2.0] - 2023-12-25
 
 ### Changed
