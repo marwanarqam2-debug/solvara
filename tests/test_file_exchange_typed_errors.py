@@ -52,7 +52,7 @@ def test_binary_export_dry_run_is_also_typed(seeded: Runner, tmp_path: Path) -> 
 def test_truncated_utf8_export_is_bad_export(seeded: Runner, tmp_path: Path) -> None:
     # A multi-byte character cut in half by truncation.
     path = tmp_path / "cut.json"
-    path.write_bytes('{"schema_version": 82, "note": "caf'.encode() + b"\xc3")
+    path.write_bytes(b'{"schema_version": 82, "note": "caf' + b"\xc3")
     assert _error(seeded, "verify", str(path)) == (2, "bad_export")
 
 
@@ -89,9 +89,7 @@ def test_binary_csv_is_bad_csv_not_a_crash(seeded: Runner, tmp_path: Path) -> No
     assert _counts(seeded) == before
 
 
-def test_csv_with_binary_row_is_bad_csv_and_writes_nothing(
-    seeded: Runner, tmp_path: Path
-) -> None:
+def test_csv_with_binary_row_is_bad_csv_and_writes_nothing(seeded: Runner, tmp_path: Path) -> None:
     add_generation_meter(seeded)
     path = tmp_path / "mixed.csv"
     path.write_bytes(
