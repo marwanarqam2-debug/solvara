@@ -478,6 +478,11 @@ TABLE_ORDER = (
     "pvre_batches",
     "pvre_runs",
     "pvre_certs",
+    "gtes_units",
+    "gtes_cycles",
+    "gtes_audits",
+    "gtes_checks",
+    "gtes_tests",
     "users",
     "audit_log",
 )
