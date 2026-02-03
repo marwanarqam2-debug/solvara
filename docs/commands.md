@@ -1454,6 +1454,90 @@ restoration to a declared target use, and survey proof.
 - `pvrecert status CODE issued|confirmed|void [--on DATE]` —
   confirmation is second-person, dated no earlier than issue.
 
+## Grid thermal energy storage operations
+
+- `gtesunit add CODE --site SITE --name NAME
+  --medium molten_nitrate_salt|molten_chloride_salt|rock_bed|concrete_block|ceramic_brick
+  --capacity-kwh KWH --charge-rate-kw KW --discharge-rate-kw KW
+  --hot-temp-c C --cold-temp-c C
+  --heat-loss-cap-percent-day PCT --roundtrip-target-percent PCT
+  --starts-on DATE [--permit-ref REF]` — nameplate duration at
+  either rate inside 2-200 hours, temperature swing at least
+  50 C, heat-loss cap inside 0.01-5% per day, round-trip
+  target inside 50-99%; durations, verified round trip,
+  latest heat loss and tested capacity derived; starts draft.
+  Distinct from LDES contracts, district-heat stores and CSP
+  salt loops: the grid-scale thermal unit itself is the asset.
+- `gtesunit list [--site SITE] [--medium MEDIUM]
+  [--status STATUS]`, `gtesunit show CODE`.
+- `gtesunit status CODE draft|approved|operating|suspended|retired
+  [--on DATE]` — approval is second-person and needs a permit
+  reference; operating needs the latest decided insulation
+  check passed; retiring is second-person and needs no
+  unverified cycle, audit or capacity test and no undecided
+  insulation check.
+- `gtesunit report [--site SITE] [--as-of DATE]` — per-unit
+  cycle, heat-loss, insulation and capacity-test state; exits
+  `1` on an operating unit with unverified or undecided
+  records, a failed latest insulation check, round trip below
+  target, heat loss above cap, tested capacity under ninety
+  percent of nameplate, stale verified cycles or stale
+  verified heat-loss audits.
+- `gtescycle add CODE --unit UNIT --cycle-on DATE
+  --charged-kwh KWH --discharged-kwh KWH --charge-hours H
+  --discharge-hours H --start-soc-percent PCT
+  --end-soc-percent PCT --peak-temp-c C` — operating unit
+  only, charged and discharged heat inside nameplate
+  capacity, discharge at most charge, implied average leg
+  power inside the unit rates, peak temperature inside the
+  hot envelope plus overshoot; round trip, loss and average
+  leg powers derived; starts recorded, one live cycle per
+  unit and day.
+- `gtescycle list [--unit UNIT] [--status STATUS]`,
+  `gtescycle show CODE`.
+- `gtescycle status CODE recorded|verified|void [--on DATE]`
+  — verification is second-person, dated no earlier than the
+  cycle.
+- `gtesaudit add CODE --unit UNIT --audit-on DATE
+  --hold-hours H --start-kwh KWH --end-kwh KWH
+  --ambient-temp-c C --surface-temp-c C` — standing heat-loss
+  hold test: stored heat inside nameplate capacity, remaining
+  heat at most the starting heat, shell no colder than
+  ambient and no hotter than the medium envelope; loss, loss
+  share, loss per day and within-cap derived; starts
+  recorded, one live audit per unit and day.
+- `gtesaudit list [--unit UNIT] [--status STATUS]`,
+  `gtesaudit show CODE`.
+- `gtesaudit status CODE recorded|verified|void [--on DATE]`
+  — verification is second-person, dated no earlier than the
+  audit.
+- `gtescheck add CODE --unit UNIT --checked-on DATE
+  --method thermography|surface_survey|core_sample|ultrasonic
+  --coverage-percent PCT --defects-found N
+  --max-surface-temp-c C --insulation-thickness-mm MM` —
+  coverage inside 10-100%, thickness inside 10-2000 mm,
+  hottest spot inside the medium envelope; passable derived;
+  starts recorded, one live check per unit, day and method.
+- `gtescheck list [--unit UNIT] [--method METHOD]
+  [--status STATUS]`, `gtescheck show CODE`.
+- `gtescheck status CODE recorded|passed|failed|void
+  [--on DATE]` — the decision is second-person, dated no
+  earlier than the check; a pass needs at least eighty
+  percent coverage, at most two defects and no surface spot
+  above eighty degrees.
+- `gtescap add CODE --unit UNIT --tested-on DATE
+  --charged-kwh KWH --discharged-kwh KWH --hold-hours H
+  --peak-temp-c C` — capacity proof on an approved, operating
+  or suspended unit: charged heat inside nameplate capacity,
+  discharge at most charge, peak temperature inside the hot
+  envelope plus overshoot; tested capacity and round trip
+  derived; starts recorded, one live test per unit and day.
+- `gtescap list [--unit UNIT] [--status STATUS]`,
+  `gtescap show CODE`.
+- `gtescap status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person, dated no earlier than the
+  test.
+
 ## Crew, certifications, shifts, spare parts
 
 - `crew add CODE --name NAME --role operator|electrician|technician|supervisor [--home-site SITE]`

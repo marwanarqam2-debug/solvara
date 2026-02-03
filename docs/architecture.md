@@ -1215,6 +1215,28 @@ certificate state in one scan and exits 1 on quarantined
 batches, unverified runs, unconfirmed certificates,
 below-target recovery, above-cap hazardous share, a
 maintenance-heavy fleet, or stale verified runs.
+Grid thermal energy storage operations (`gtes_units.py`,
+`gtes_cycles.py`, `gtes_audits.py`, `gtes_checks.py`,
+`gtes_tests.py`, `gtes_reports.py`, schema v85) follow
+molten-salt and sensible-heat stores charged from surplus
+generation and discharged back to the grid -- distinct from
+LDES contracts, district-heat stores and CSP salt loops. A
+unit fixes medium, nameplate capacity, charge and discharge
+rates, the hot/cold envelope, the daily heat-loss cap and the
+round-trip target, with nameplate duration at either rate
+inside two to two hundred hours; approval is second-person
+and operating needs the latest decided insulation check
+passed. Cycles cap charged and discharged heat at nameplate,
+discharge at charge, and implied average leg power at the
+unit rates. Heat-loss audits derive standing loss per day
+from a hold test against the unit cap. Insulation checks
+decide pass or fail second-person, a pass only on sufficient
+coverage, few defects and a cool shell. Capacity tests prove
+discharged heat against nameplate. The unit report batches
+cycle, audit, check and test state in one scan and exits 1
+on unverified or undecided records, a failed latest check,
+below-target round trip, above-cap heat loss, low tested
+capacity, or stale verified cycles or audits.
 The scenario layer (`tests/test_scenario_*.py`) sits above the
 register modules and below no production code at all: it drives
 the CLI exactly as an operator does and asserts that value is
