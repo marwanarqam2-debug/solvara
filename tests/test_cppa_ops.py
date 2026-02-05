@@ -176,18 +176,18 @@ def test_reports_flag_concern(run: Runner) -> None:
 
 
 def test_schema_and_mutating_surface(run: Runner) -> None:
-    assert SCHEMA_VERSION == 84
+    assert SCHEMA_VERSION == 85
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 84  # type: ignore[index]
-    assert SCHEMA_VERSION == 84
+    assert status == 0 and payload["schema_version"] == 85  # type: ignore[index]
+    assert SCHEMA_VERSION == 85
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 84  # type: ignore[index]
-    assert SCHEMA_VERSION == 84
+    assert status == 0 and payload["schema_version"] == 85  # type: ignore[index]
+    assert SCHEMA_VERSION == 85
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 84  # type: ignore[index]
-    assert SCHEMA_VERSION == 84
+    assert status == 0 and payload["schema_version"] == 85  # type: ignore[index]
+    assert SCHEMA_VERSION == 85
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 84  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 85  # type: ignore[index]
     from solvara.cli import MUTATING, build_parser, leaf_commands
 
     leaves = {leaf for leaf in leaf_commands(build_parser()) if leaf.startswith("cppa")}
