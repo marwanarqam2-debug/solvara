@@ -57,6 +57,7 @@ from solvara import (
     cli_glith,
     cli_grid,
     cli_gridforming,
+    cli_gtes,
     cli_guarantee,
     cli_h2net,
     cli_hxt,
@@ -229,6 +230,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_fwm.register,
     cli_oss.register,
     cli_pvre.register,
+    cli_gtes.register,
 )
 
 
