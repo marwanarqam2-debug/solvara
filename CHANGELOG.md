@@ -5,6 +5,34 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [1.6.0] - 2023-12-25
+
+### Added
+
+- Grid-scale thermal energy storage operations (schema v85,
+  appended in `migrations_latest_85.py`): molten-salt and
+  sensible-heat storage units per site fixing the medium,
+  nameplate capacity, charge and discharge rates, hot/cold
+  envelope, daily heat-loss cap and round-trip target, with
+  nameplate duration at either rate inside two to two hundred
+  hours, approval second-person with a permit reference, and
+  operating only behind a passed latest insulation check;
+  charge/discharge cycles on operating units with heat inside
+  nameplate, discharge at most charge, implied average leg
+  power inside the unit rates and peak temperature inside the
+  envelope, verified second-person; standing heat-loss audits
+  deriving loss per day from a hold test against the unit
+  cap, verified second-person; insulation checks decided
+  pass or fail second-person, a pass only on at least eighty
+  percent coverage, at most two defects and a cool shell;
+  capacity tests proving discharged heat against nameplate,
+  verified second-person; and a unit report exiting 1 on
+  unverified or undecided records, a failed latest check,
+  below-target round trip, above-cap heat loss, low tested
+  capacity, or stale verified cycles or audits. Distinct
+  from LDES contracts, district-heat stores and CSP salt
+  loops: the thermal unit itself is the asset.
+
 ## [1.5.0] - 2023-12-25
 
 ### Fixed
