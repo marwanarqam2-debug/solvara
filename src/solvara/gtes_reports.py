@@ -94,9 +94,7 @@ def unit_report(store: Store, site_code: str | None = None, as_of: str | None = 
             " ORDER BY tested_on DESC, code DESC LIMIT 1",
             (row["id"],),
         )
-        tested_bp = (
-            ratio_bp(int(test["discharged_wh"]), int(row["capacity_wh"])) if test else None
-        )
+        tested_bp = ratio_bp(int(test["discharged_wh"]), int(row["capacity_wh"])) if test else None
         roundtrip_low = bool(
             operating
             and roundtrip_bp is not None

@@ -65,9 +65,7 @@ test_row = entity.row_lookup(_SELECT, "gtes_tests", "capacity test", "gtes_test_
 
 def present_test(store: Store, row: Row) -> Payload:
     presented = entity.present(row, _SPEC)
-    presented["tested_capacity_bp"] = ratio_bp(
-        int(row["discharged_wh"]), int(row["capacity_wh"])
-    )
+    presented["tested_capacity_bp"] = ratio_bp(int(row["discharged_wh"]), int(row["capacity_wh"]))
     presented["roundtrip_bp"] = ratio_bp(int(row["discharged_wh"]), int(row["charged_wh"]))
     presented["loss_wh"] = int(row["charged_wh"]) - int(row["discharged_wh"])
     presented["unit_status"] = row["unit_status"]

@@ -117,15 +117,15 @@ def test_check_pass_gate_and_decision(seeded: Runner) -> None:
     assert err_status(
         seeded, "gtescheck status CHK-01 failed --on 2026-01-04", actor="chief.engineer"
     ) == (2, "gtes_check_decided_before_check")
-    failed = ok(
-        seeded, "gtescheck status CHK-01 failed --on 2026-01-06", actor="chief.engineer"
-    )["gtes_check"]
+    failed = ok(seeded, "gtescheck status CHK-01 failed --on 2026-01-06", actor="chief.engineer")[
+        "gtes_check"
+    ]
     assert failed["decided_by"] == "chief.engineer"
     strong = add_check(seeded, code="CHK-02", checked="2026-01-11")
     assert strong["passable"] is True
-    passed = ok(
-        seeded, "gtescheck status CHK-02 passed --on 2026-01-12", actor="chief.engineer"
-    )["gtes_check"]
+    passed = ok(seeded, "gtescheck status CHK-02 passed --on 2026-01-12", actor="chief.engineer")[
+        "gtes_check"
+    ]
     assert passed["status"] == "passed"
     listed = ok(seeded, "gtescheck list --unit GTES-01 --method thermography")["gtes_checks"]
     assert [row["code"] for row in listed] == ["CHK-01", "CHK-02"]

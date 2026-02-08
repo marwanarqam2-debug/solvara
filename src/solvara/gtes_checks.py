@@ -59,9 +59,7 @@ _SPEC: entity.Spec = (
     "decided_on",
     *entity.SPEC_TAIL,
 )
-check_row = entity.row_lookup(
-    _SELECT, "gtes_checks", "insulation check", "gtes_check_not_found"
-)
+check_row = entity.row_lookup(_SELECT, "gtes_checks", "insulation check", "gtes_check_not_found")
 
 
 def passable(row: Row) -> bool:

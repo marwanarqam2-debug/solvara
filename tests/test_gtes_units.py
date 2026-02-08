@@ -228,14 +228,17 @@ def test_cycle_needs_operating_unit(seeded: Runner) -> None:
 def test_unit_retirement_blockers(seeded: Runner) -> None:
     operating(seeded)
     add_cycle(seeded)
-    assert err_status(
-        seeded, "gtesunit status GTES-01 retired --on 2026-03-01", actor="chief.engineer"
-    )[0] == 1
+    assert (
+        err_status(
+            seeded, "gtesunit status GTES-01 retired --on 2026-03-01", actor="chief.engineer"
+        )[0]
+        == 1
+    )
     ok(seeded, "gtescycle status CYC-01 verified --on 2026-02-02", actor="chief.engineer")
     assert err_status(seeded, "gtesunit status GTES-01 retired --on 2026-03-01")[0] == 1
-    unit = ok(
-        seeded, "gtesunit status GTES-01 retired --on 2026-03-01", actor="chief.engineer"
-    )["gtes_unit"]
+    unit = ok(seeded, "gtesunit status GTES-01 retired --on 2026-03-01", actor="chief.engineer")[
+        "gtes_unit"
+    ]
     assert unit["status"] == "retired" and unit["retired_by"] == "chief.engineer"
     assert err_status(seeded, CYCLE.format(**_cycle_fields("CYC-09", on="2026-03-02"))) == (
         1,
