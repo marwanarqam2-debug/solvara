@@ -478,6 +478,11 @@ TABLE_ORDER = (
     "pvre_batches",
     "pvre_runs",
     "pvre_certs",
+    "go_accounts",
+    "go_issuances",
+    "go_transfers",
+    "go_cancellations",
+    "go_statements",
     "users",
     "audit_log",
 )

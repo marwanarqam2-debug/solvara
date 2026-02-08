@@ -55,6 +55,7 @@ from solvara import (
     cli_geoheat,
     cli_geothermal,
     cli_glith,
+    cli_go,
     cli_grid,
     cli_gridforming,
     cli_guarantee,
@@ -229,6 +230,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_fwm.register,
     cli_oss.register,
     cli_pvre.register,
+    cli_go.register,
 )
 
 
