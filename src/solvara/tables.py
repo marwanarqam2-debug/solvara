@@ -483,6 +483,11 @@ TABLE_ORDER = (
     "gtes_audits",
     "gtes_checks",
     "gtes_tests",
+    "go_accounts",
+    "go_issuances",
+    "go_transfers",
+    "go_cancellations",
+    "go_statements",
     "users",
     "audit_log",
 )

@@ -20,6 +20,10 @@ consolidation cannot silently fork again:
   the v1.1.0 snapshot undercounted one registrar).
   snapshot deliberately (98 registrars, 468 groups, 2,180 leaves
   at v1.6.0, after the grid thermal storage groups).
+  surface snapshot (98 registrars, 468 groups, 2,180 leaves at
+  v1.7.0, after the guarantees-of-origin registry groups). A
+  future round that adds commands updates the snapshot
+  deliberately.
 """
 
 from __future__ import annotations

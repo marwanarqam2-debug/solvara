@@ -1237,6 +1237,29 @@ cycle, audit, check and test state in one scan and exits 1
 on unverified or undecided records, a failed latest check,
 below-target round trip, above-cap heat loss, low tested
 capacity, or stale verified cycles or audits.
+Guarantees-of-origin registry and portfolio carbon accounting
+(`go_accounts.py`, `go_issuances.py`, `go_movements.py`,
+`go_statements.py`, schema v86; v85 reserved by the parallel
+round) track one certificate per MWh from issuance to transfer
+or cancellation -- distinct from the carbon credit registry
+(tCO2e serials), corporate PPA contracting (the energy
+contract) and community solar (subscriber allocations). An
+account fixes holder, scheme, expiry window and grid/residual
+emission factors, one live account per holder and scheme.
+Issuance certifies a metered vintage at one site under a
+contiguous serial block that never overlaps a live block in the
+scheme, with the meter/vintage pair issued at most once and
+expiry derived from the account window. Transfers and
+cancellations draw on the same issued balance, recorded
+movements reserving balance like confirmed ones, so no MWh is
+transferred and cancelled or claimed twice; cancellations name
+beneficiary, purpose and a reporting year inside the
+vintage-to-expiry window. Audit statements derive period
+quantities and avoided/residual emissions from the same rows.
+The account report batches expiry, verification, movement and
+statement state in one scan and exits 1 on expired or
+soon-expiring live balance, unverified issuances, unconfirmed
+movements, or a stale statement.
 The scenario layer (`tests/test_scenario_*.py`) sits above the
 register modules and below no production code at all: it drives
 the CLI exactly as an operator does and asserts that value is

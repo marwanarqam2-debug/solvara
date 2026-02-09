@@ -32,6 +32,36 @@ Keep a Changelog; versions follow semantic versioning.
   capacity, or stale verified cycles or audits. Distinct
   from LDES contracts, district-heat stores and CSP salt
   loops: the thermal unit itself is the asset.
+## [1.7.0] - 2023-12-25
+
+### Added
+
+- Renewable portfolio carbon accounting and guarantees-of-origin
+  registry (schema v86, appended in `migrations_latest_86.py`;
+  v85 reserved by the parallel round): registry accounts per
+  holder and scheme (EU GO, UK REGO, US REC, I-REC) fixing the
+  expiry window and grid/residual-mix emission factors, approved
+  and closed second-person, one live account per holder and
+  scheme; issuance of one certificate per MWh against a metered
+  vintage at one site with a contiguous serial block that never
+  overlaps a live block in the same scheme and a meter/vintage
+  that cannot be issued twice, expiry derived from the account
+  window, verified second-person; transfers and cancellations
+  drawing on the same issued balance (recorded movements reserve
+  balance, so a MWh cannot be both transferred and cancelled or
+  cancelled twice), dated inside the issuance-to-expiry window,
+  cancellations naming beneficiary, purpose and a reporting year
+  inside the vintage-to-expiry window, confirmed second-person;
+  audit statements deriving issued, transferred, cancelled,
+  expired and residual quantities plus avoided and residual
+  emissions for a period, issued second-person; and an account
+  report exiting 1 on expired or soon-expiring live balance,
+  unverified issuances, unconfirmed movements, or a stale
+  statement. Distinct from the carbon credit registry, corporate
+  PPA contracting and community solar. Schema-version test
+  asserts now pin v86, the migration-split guard was recaptured
+  at schema 86, and the command-surface snapshot now pins 98
+  registrars, 468 groups and 2,180 leaves.
 
 ## [1.5.0] - 2023-12-25
 

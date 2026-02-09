@@ -260,7 +260,7 @@ def test_export_carries_gtes_tables(seeded: Runner, tmp_path: Path) -> None:
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 85
+    assert document["schema_version"] == 86
     tables = document["tables"]
     expected = {
         "gtes_units": ["GTES-01"],
@@ -274,9 +274,9 @@ def test_export_carries_gtes_tables(seeded: Runner, tmp_path: Path) -> None:
 
 
 def test_schema_and_cli_surface(seeded: Runner) -> None:
-    assert SCHEMA_VERSION == 85
+    assert SCHEMA_VERSION == 86
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 85  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 86  # type: ignore[index]
     groups = ("gtesunit", "gtescycle", "gtesaudit", "gtescheck", "gtescap")
     mutating = {f"{group} {action}" for group in groups for action in ("add", "status")}
     reads = {f"{group} {action}" for group in groups for action in ("list", "show")}

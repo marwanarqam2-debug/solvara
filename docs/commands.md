@@ -1537,6 +1537,76 @@ restoration to a declared target use, and survey proof.
 - `gtescap status CODE recorded|verified|void [--on DATE]` —
   verification is second-person, dated no earlier than the
   test.
+## Guarantees-of-origin registry and carbon accounting
+
+- `goaccount add CODE --holder-ref REF
+  --scheme eu_go|uk_rego|us_rec|irec|other --opened-on DATE
+  --expiry-months N --grid-factor-g-kwh N
+  --residual-factor-g-kwh N [--registry-ref REF]` — expiry
+  window inside 6-36 months, residual factor never below the
+  grid factor, one live account per holder and scheme; issued,
+  transferred, cancelled, residual and avoided/residual
+  emissions derived; starts draft.
+- `goaccount list [--scheme SCHEME] [--status STATUS]
+  [--holder-ref REF]`, `goaccount show CODE`.
+- `goaccount status CODE draft|active|suspended|closed
+  [--on DATE]` — approval and closing are second-person;
+  approval needs a registry reference, closing needs no live
+  balance, unverified issuance, unconfirmed movement or draft
+  statement.
+- `goaccount report [--scheme SCHEME] [--as-of DATE]` — per
+  account certificate state; exits `1` on an active account
+  with expired or soon-expiring live balance, unverified
+  issuances, unconfirmed movements, or no issued statement
+  covering the last twelve months.
+- `goissue add CODE --account ACCOUNT --site SITE
+  --technology solar|wind|hydro|geothermal|biomass|marine
+  --meter-ref REF --vintage-start DATE --vintage-end DATE
+  --issued-on DATE --quantity-mwh N --serial-start N` — active
+  account only, vintage at most twelve months, issued after the
+  vintage and within twelve months of it, serial block never
+  overlapping a live block in the scheme, meter and vintage
+  never issued twice; expiry and remaining balance derived;
+  starts issued.
+- `goissue list [--account ACCOUNT] [--site SITE]
+  [--technology KIND] [--status STATUS]`, `goissue show CODE`.
+- `goissue status CODE issued|verified|void [--on DATE]` —
+  verification is second-person; voiding needs no live
+  transfers or cancellations.
+- `gotransfer add CODE --issuance ISSUANCE --from-holder REF
+  --to-holder REF --quantity-mwh N --transferred-on DATE
+  [--price-usd-mwh USD]` — verified issuance only, distinct
+  holders, dated inside issuance-to-expiry, quantity inside the
+  remaining balance after live transfers and cancellations;
+  starts recorded.
+- `gotransfer list [--issuance ISSUANCE] [--status STATUS]
+  [--to-holder REF]`, `gotransfer show CODE`.
+- `gotransfer status CODE recorded|confirmed|void [--on DATE]`
+  — confirmation is second-person, dated no earlier than the
+  transfer.
+- `gocancel add CODE --issuance ISSUANCE --beneficiary-ref REF
+  --purpose scope2_market|disclosure|compliance|voluntary
+  --quantity-mwh N --cancelled-on DATE --reporting-year YYYY` —
+  verified issuance only, reporting year inside the
+  vintage-to-expiry window, quantity inside the shared
+  remaining balance; avoided emissions derived; starts
+  recorded.
+- `gocancel list [--issuance ISSUANCE] [--purpose PURPOSE]
+  [--status STATUS] [--beneficiary-ref REF]`,
+  `gocancel show CODE`.
+- `gocancel status CODE recorded|confirmed|void [--on DATE]` —
+  confirmation is second-person, dated no earlier than the
+  cancellation.
+- `gostmt add CODE --account ACCOUNT --period-start DATE
+  --period-end DATE --scope annual|quarterly|audit|disclosure
+  [--auditor-ref REF]` — one live statement per account, scope
+  and period; period quantities and emissions derived; starts
+  draft.
+- `gostmt list [--account ACCOUNT] [--scope SCOPE]
+  [--status STATUS]`, `gostmt show CODE`.
+- `gostmt status CODE draft|issued|void [--on DATE]` — issue is
+  second-person, dated no earlier than the period end, and
+  audit scope needs an auditor reference.
 
 ## Crew, certifications, shifts, spare parts
 
