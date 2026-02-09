@@ -273,6 +273,17 @@ trail in the same transaction as the change.
   never exceed verified recovered mass — with plant reporting
   that exits `1` on quarantined batches, unverified runs,
   unconfirmed certificates, below-target recovery, or stale runs.
+- Guarantees-of-origin registry and portfolio carbon accounting:
+  accounts per holder and scheme (EU GO, UK REGO, US REC, I-REC)
+  fix the expiry window and grid/residual emission factors;
+  issuance certifies one serial per MWh of a metered vintage with
+  serial-overlap and meter/vintage double-count guards; transfers
+  and cancellations share one issued balance so a MWh cannot be
+  claimed twice, and audit statements derive issued, transferred,
+  cancelled, expired and residual quantities with avoided and
+  residual emissions, with account reporting that exits `1` on
+  expired or expiring balance, unverified issuances, unconfirmed
+  movements, or stale statements.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /
