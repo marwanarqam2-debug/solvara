@@ -153,7 +153,16 @@ def verify_document(store: Store, document: dict[str, Any]) -> Payload:
                 if key in row:
                     # Document families repeat their code per revision;
                     # their identity is the (code, revision) pair.
+                    # Non-scalar values are already reported as type
+                    # failures above; they are unhashable, so they
+                    # cannot take part in duplicate detection.
                     identity = (row[key], row.get("revision")) if table == "documents" else row[key]
+                    parts = identity if isinstance(identity, tuple) else (identity,)
+                    if not all(
+                        part is None or (isinstance(part, str | int) and not isinstance(part, bool))
+                        for part in parts
+                    ):
+                        continue
                     if identity in seen:
                         failures.append(
                             {"table": table, "row": index, "error": f"duplicate {key}: {row[key]}"}
@@ -309,14 +318,17 @@ def backup(store: Store, path: Path) -> Payload:
 
 
 def restore(source: Path, target: Path, *, force: bool = False) -> Payload:
-    if not source.exists():
+    if not source.is_file():
         raise EnvironmentError_(f"backup not found: {source}")
     if target.exists() and not force:
         raise ValidationError(
             f"target {target} exists; pass --force to overwrite", code="target_exists"
         )
     try:
-        probe = sqlite3.connect(f"file:{source}?mode=ro", uri=True)
+        # as_uri percent-encodes '?'/'#' in the file name; building
+        # the URI by hand would truncate such a path at the '?' and
+        # probe (and then restore) an empty database instead.
+        probe = sqlite3.connect(f"{source.resolve().as_uri()}?mode=ro", uri=True)
         try:
             version = int(probe.execute("PRAGMA user_version").fetchone()[0])
             integrity = str(probe.execute("PRAGMA integrity_check").fetchone()[0])
@@ -326,6 +338,11 @@ def restore(source: Path, target: Path, *, force: bool = False) -> Payload:
         raise EnvironmentError_(f"backup {source} is not a readable database: {exc}") from exc
     if integrity != "ok":
         raise EnvironmentError_(f"backup {source} fails integrity check: {integrity}")
+    if version < 1:
+        # An empty file is a valid empty SQLite database with
+        # user_version 0, but it is not a Solvara backup; restoring
+        # it would silently replace the target with nothing.
+        raise EnvironmentError_(f"backup {source} has no Solvara schema (version 0)")
     if version > SCHEMA_VERSION:
         raise EnvironmentError_(
             f"backup schema {version} is newer than this tool ({SCHEMA_VERSION})"
