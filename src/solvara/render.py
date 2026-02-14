@@ -44,7 +44,7 @@ def _normalise(columns: list[Column]) -> list[tuple[str, str]]:
 def table(rows: list[Payload], columns: list[Column]) -> list[str]:
     """Render rows as an aligned text table; columns are (key, heading)."""
     pairs = _normalise(columns)
-    if not rows:
+    if not rows or not pairs:
         return ["(none)"]
     widths = [
         max(len(heading), *(len(str(row.get(key, ""))) for row in rows)) for key, heading in pairs
@@ -65,5 +65,7 @@ def table(rows: list[Payload], columns: list[Column]) -> list[str]:
 
 def kv(payload: Payload, keys: list[Column]) -> list[str]:
     pairs = _normalise(keys)
+    if not pairs:
+        return []
     width = max(len(label) for _, label in pairs)
     return [f"{label.ljust(width)}  {payload.get(key, '')}" for key, label in pairs]
