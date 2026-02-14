@@ -5,6 +5,32 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [1.8.0] - 2023-12-25
+
+### Fixed
+
+- Bulk CSV structure is checked before any row lands: a repeated
+  header column or a row wider than the header refuses as typed
+  `bad_csv` instead of silently dropping values, NUL bytes and
+  oversize fields are `bad_csv` rather than a csv-module crash,
+  and per-row failure lines are physical spreadsheet lines across
+  blank lines and quoted newlines.
+- Export `verify` reports non-scalar `id`/`code`/revision values
+  as type failures instead of crashing on unhashable identities.
+- Restore probes the backup through a percent-encoded SQLite URI,
+  so a file name containing `?` or `#` restores that file rather
+  than an empty database, and an empty (schema-0) file or a
+  directory is refused as not a backup, leaving any existing
+  target untouched.
+- Text rendering of an empty key/column set returns the empty
+  shape instead of crashing or emitting blank lines.
+
+### Added
+
+- Four quality suites pinning bulk-CSV structure, transfer verify
+  robustness, restore path handling, and the render/cli_common
+  handler seams. No schema or domain change (schema stays v84).
+
 ## [1.5.0] - 2023-12-25
 
 ### Fixed
