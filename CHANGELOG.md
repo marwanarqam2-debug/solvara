@@ -5,33 +5,32 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
-## [1.6.0] - 2023-12-25
+## [1.8.0] - 2023-12-25
+
+### Fixed
+
+- Bulk CSV structure is checked before any row lands: a repeated
+  header column or a row wider than the header refuses as typed
+  `bad_csv` instead of silently dropping values, NUL bytes and
+  oversize fields are `bad_csv` rather than a csv-module crash,
+  and per-row failure lines are physical spreadsheet lines across
+  blank lines and quoted newlines.
+- Export `verify` reports non-scalar `id`/`code`/revision values
+  as type failures instead of crashing on unhashable identities.
+- Restore probes the backup through a percent-encoded SQLite URI,
+  so a file name containing `?` or `#` restores that file rather
+  than an empty database, and an empty (schema-0) file or a
+  directory is refused as not a backup, leaving any existing
+  target untouched.
+- Text rendering of an empty key/column set returns the empty
+  shape instead of crashing or emitting blank lines.
 
 ### Added
 
-- Grid-scale thermal energy storage operations (schema v85,
-  appended in `migrations_latest_85.py`): molten-salt and
-  sensible-heat storage units per site fixing the medium,
-  nameplate capacity, charge and discharge rates, hot/cold
-  envelope, daily heat-loss cap and round-trip target, with
-  nameplate duration at either rate inside two to two hundred
-  hours, approval second-person with a permit reference, and
-  operating only behind a passed latest insulation check;
-  charge/discharge cycles on operating units with heat inside
-  nameplate, discharge at most charge, implied average leg
-  power inside the unit rates and peak temperature inside the
-  envelope, verified second-person; standing heat-loss audits
-  deriving loss per day from a hold test against the unit
-  cap, verified second-person; insulation checks decided
-  pass or fail second-person, a pass only on at least eighty
-  percent coverage, at most two defects and a cool shell;
-  capacity tests proving discharged heat against nameplate,
-  verified second-person; and a unit report exiting 1 on
-  unverified or undecided records, a failed latest check,
-  below-target round trip, above-cap heat loss, low tested
-  capacity, or stale verified cycles or audits. Distinct
-  from LDES contracts, district-heat stores and CSP salt
-  loops: the thermal unit itself is the asset.
+- Four quality suites pinning bulk-CSV structure, transfer verify
+  robustness, restore path handling, and the render/cli_common
+  handler seams. No schema or domain change (schema stays v84).
+
 ## [1.7.0] - 2023-12-25
 
 ### Added
@@ -62,7 +61,33 @@ Keep a Changelog; versions follow semantic versioning.
   asserts now pin v86, the migration-split guard was recaptured
   at schema 86, and the command-surface snapshot now pins 98
   registrars, 468 groups and 2,180 leaves.
+## [1.6.0] - 2023-12-25
 
+### Added
+
+- Grid-scale thermal energy storage operations (schema v85,
+  appended in `migrations_latest_85.py`): molten-salt and
+  sensible-heat storage units per site fixing the medium,
+  nameplate capacity, charge and discharge rates, hot/cold
+  envelope, daily heat-loss cap and round-trip target, with
+  nameplate duration at either rate inside two to two hundred
+  hours, approval second-person with a permit reference, and
+  operating only behind a passed latest insulation check;
+  charge/discharge cycles on operating units with heat inside
+  nameplate, discharge at most charge, implied average leg
+  power inside the unit rates and peak temperature inside the
+  envelope, verified second-person; standing heat-loss audits
+  deriving loss per day from a hold test against the unit
+  cap, verified second-person; insulation checks decided
+  pass or fail second-person, a pass only on at least eighty
+  percent coverage, at most two defects and a cool shell;
+  capacity tests proving discharged heat against nameplate,
+  verified second-person; and a unit report exiting 1 on
+  unverified or undecided records, a failed latest check,
+  below-target round trip, above-cap heat loss, low tested
+  capacity, or stale verified cycles or audits. Distinct
+  from LDES contracts, district-heat stores and CSP salt
+  loops: the thermal unit itself is the asset.
 ## [1.5.0] - 2023-12-25
 
 ### Fixed

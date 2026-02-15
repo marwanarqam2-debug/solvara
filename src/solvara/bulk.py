@@ -193,10 +193,25 @@ def parse_csv(text: str, kind: str) -> list[tuple[int, dict[str, str]]]:
     # Spreadsheet exports often carry a UTF-8 byte-order mark;
     # left in place it glues itself to the first header name and
     # the file reads as missing that column.
+    if "\x00" in text:
+        raise ValidationError("bulk file contains NUL bytes", code="bad_csv")
     reader = csv.DictReader(io.StringIO(text.removeprefix("\ufeff")))
-    if reader.fieldnames is None:
+    try:
+        fieldnames = reader.fieldnames
+    except csv.Error as exc:
+        raise ValidationError(f"bulk file is not readable CSV: {exc}", code="bad_csv") from exc
+    if fieldnames is None:
         raise ValidationError("bulk file has no header row", code="bad_csv")
-    header = [name.strip() for name in reader.fieldnames]
+    header = [name.strip() for name in fieldnames]
+    named = [name for name in header if name]
+    duplicates = sorted({name for name in named if named.count(name) > 1})
+    if duplicates:
+        # DictReader would keep only the last duplicate column and
+        # silently drop the earlier values, so refuse the file.
+        raise ValidationError(
+            f"bulk {kind} file repeats columns: {', '.join(duplicates)}",
+            code="bad_csv",
+        )
     missing = [column for column in _COLUMNS[kind] if column not in header]
     if missing:
         raise ValidationError(
@@ -204,15 +219,35 @@ def parse_csv(text: str, kind: str) -> list[tuple[int, dict[str, str]]]:
             code="bad_csv",
         )
     rows: list[tuple[int, dict[str, str]]] = []
-    for line_number, raw in enumerate(reader, start=2):
-        row = {
-            (key or "").strip(): (value or "").strip()
-            for key, value in raw.items()
-            if key is not None
-        }
-        if not any(row.values()):
-            continue
-        rows.append((line_number, row))
+    try:
+        for raw in reader:
+            # Physical line the row starts on: blank lines and
+            # quoted newlines move it past a plain row count, and
+            # failure reports must point at the real spreadsheet row.
+            # reader.line_num is the row's last physical line; the
+            # newlines embedded in quoted values span the rest.
+            embedded = sum(
+                (value or "").count("\n") for value in raw.values() if isinstance(value, str)
+            ) + sum(value.count("\n") for value in raw.get(None) or [])
+            line_number = reader.line_num - embedded
+            extra = [value.strip() for value in raw.get(None) or []]
+            if any(extra):
+                raise ValidationError(
+                    f"bulk {kind} line {line_number} has more fields than the header",
+                    code="bad_csv",
+                )
+            row = {
+                (key or "").strip(): (value or "").strip()
+                for key, value in raw.items()
+                if key is not None
+            }
+            if not any(row.values()):
+                continue
+            rows.append((line_number, row))
+    except csv.Error as exc:
+        # Oversize fields and other csv module refusals are bad
+        # input (exit 2), not an internal error.
+        raise ValidationError(f"bulk file is not readable CSV: {exc}", code="bad_csv") from exc
     if len(rows) > _MAX_ROWS:
         raise ValidationError(
             f"bulk file has {len(rows)} rows; the limit is {_MAX_ROWS}",
