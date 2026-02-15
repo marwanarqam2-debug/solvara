@@ -111,6 +111,7 @@ from solvara import (
     cli_vpp,
     cli_warranty_env,
     cli_weather,
+    cli_wec,
     cli_windrec,
     cli_wrp,
 )
@@ -233,6 +234,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_pvre.register,
     cli_gtes.register,
     cli_go.register,
+    cli_wec.register,
 )
 
 

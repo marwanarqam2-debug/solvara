@@ -488,6 +488,11 @@ TABLE_ORDER = (
     "go_transfers",
     "go_cancellations",
     "go_statements",
+    "wec_devices",
+    "wec_moorings",
+    "wec_pto_systems",
+    "wec_pto_tests",
+    "wec_survival_events",
     "users",
     "audit_log",
 )
