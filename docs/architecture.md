@@ -1260,6 +1260,33 @@ The account report batches expiry, verification, movement and
 statement state in one scan and exits 1 on expired or
 soon-expiring live balance, unverified issuances, unconfirmed
 movements, or a stale statement.
+Wave-energy converter arrays (`wec_devices.py`,
+`wec_moorings.py`, `wec_pto.py`, `wec_pto_tests.py`,
+`wec_survival.py`, schema v87) register moored generation
+devices -- distinct from tidal stream (rotor in a current, no
+survival sea state), tidal lagoons (impoundment and sluices)
+and offshore substations (export plant). A device fixes site,
+array position, conversion principle, rating, capture width,
+depth and the operating/survival Hs envelope, one live hull per
+position; approval is second-person and needs an installed
+mooring line, no failed line and an active PTO system.
+Moorings carry line and anchor type, design load, pretension
+below it and an inspection date inside five years, installed
+second-person; a failed line blocks approval and return from
+maintenance until retired, and the last installed line cannot
+retire under a generating device. PTO systems fix the pressure
+envelope -- relief above rated by at most half, hydraulic
+plant naming fluid and accumulator -- one active per device.
+PTO tests measure an active system inside the operating
+envelope, electrical inside absorbed and rating, peak inside
+relief, with efficiency and outcome derived and verification
+second-person. Survival events enter at the survival
+threshold (only drills rehearse below it), one open per
+device, exit second-person with duration derived. The array
+report batches mooring, PTO, test and survival state in one
+scan and exits 1 on a working device missing station-keeping
+or conversion, overdue inspection, unverified, stale or
+failed latest test, or a survival entry open over a fortnight.
 The scenario layer (`tests/test_scenario_*.py`) sits above the
 register modules and below no production code at all: it drives
 the CLI exactly as an operator does and asserts that value is

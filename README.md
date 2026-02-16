@@ -284,6 +284,21 @@ trail in the same transaction as the change.
   residual emissions, with account reporting that exits `1` on
   expired or expiring balance, unverified issuances, unconfirmed
   movements, or stale statements.
+- Wave-energy converter arrays: devices (point absorber,
+  oscillating water column, overtopping, attenuator, surge flap)
+  fix rated power, capture width, depth and operating versus
+  survival significant wave height at one array position each;
+  mooring lines carry anchor, design load, pretension and
+  inspection dates, installed second-person; power take-off
+  systems fix the hydraulic pressure envelope (rated, relief,
+  fluid, accumulator) with one active per device; PTO tests
+  measure absorbed against electrical power in a stated sea
+  state with derived efficiency and outcome; survival-mode
+  events record storm entries at the survival threshold and
+  second-person exits, with array reporting that exits `1` on
+  missing or failed or overdue moorings, no active PTO,
+  unverified, stale or failed tests, or stale survival entries.
+  Distinct from tidal stream turbines and tidal lagoons.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

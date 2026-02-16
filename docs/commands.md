@@ -1608,6 +1608,77 @@ restoration to a declared target use, and survey proof.
   second-person, dated no earlier than the period end, and
   audit scope needs an auditor reference.
 
+## Wave-energy converter arrays
+
+- `wecdevice add CODE --site SITE
+  --device-type point_absorber|oscillating_water_column|overtopping|attenuator|oscillating_surge
+  --array-ref REF --position-ref REF --rated-kw N
+  --capture-width-tenths-m N --water-depth-m N
+  --operating-hs-tenths N --survival-hs-tenths N
+  --commissioned-on DATE` — survival Hs above operating Hs, one
+  live device per site position; mooring, PTO, test and survival
+  figures derived; starts draft.
+- `wecdevice list [--site SITE] [--device-type KIND]
+  [--status STATUS] [--array-ref REF]`, `wecdevice show CODE`.
+- `wecdevice status CODE draft|active|maintenance|retired
+  [--on DATE]` — approval and retirement are second-person;
+  approval needs an installed mooring line, no failed line and
+  an active PTO system; retirement needs no open survival
+  event, live PTO system or unresolved mooring.
+- `wecdevice report [--device-type KIND] [--as-of DATE]` — per
+  device array state; exits `1` on a working device with no
+  installed mooring, a failed or inspection-overdue line, no
+  active PTO, an unverified or stale or failed latest PTO
+  test, or a survival event open over a fortnight.
+- `wecmooring add CODE --device DEVICE --line-ref REF
+  --line-type chain|wire|synthetic|hybrid
+  --anchor-type drag|embedment|suction|gravity|pile
+  --design-load-kn N --pretension-kn N --planned-on DATE
+  --inspection-due-on DATE` — pretension below design load,
+  inspection inside five years, one live line per reference per
+  device; margin and interval derived; starts planned.
+- `wecmooring list [--device DEVICE] [--line-type KIND]
+  [--anchor-type KIND] [--status STATUS]`,
+  `wecmooring show CODE`.
+- `wecmooring status CODE planned|installed|failed|retired
+  [--on DATE]` — installation is confirmed second-person,
+  inside the planned-to-inspection window; the last installed
+  line cannot retire under a generating device.
+- `wecpto add CODE --device DEVICE
+  --pto-type hydraulic|pneumatic|direct_drive|mechanical
+  --rated-pressure-bar N --relief-pressure-bar N
+  --commissioned-on DATE [--fluid-ref REF]
+  [--accumulator-litres N]` — relief above rated by at most
+  half, hydraulic plant needs fluid and accumulator; starts
+  draft.
+- `wecpto list [--device DEVICE] [--pto-type KIND]
+  [--status STATUS]`, `wecpto show CODE`.
+- `wecpto status CODE draft|active|isolated|retired
+  [--on DATE]` — activation is second-person and one system is
+  active per device; retirement needs no unverified test.
+- `wecptest add CODE --pto PTO --tested-on DATE --hs-tenths N
+  --period-tenths N --absorbed-kw N --electrical-kw N
+  --peak-pressure-bar N` — active PTO only, sea state inside
+  the operating envelope, electrical inside absorbed and the
+  device rating, peak inside relief; efficiency and outcome
+  derived; starts recorded, one live test per system, day and
+  sea state.
+- `wecptest list [--pto PTO] [--status STATUS]`,
+  `wecptest show CODE`.
+- `wecptest status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person, dated no earlier than the test.
+- `wecsurvival add CODE --device DEVICE
+  --trigger-kind forecast|observed|drill --started-on DATE
+  --peak-hs-tenths N [--peak-wind-kmh N]` — working device
+  only, forecast/observed peaks reach the survival threshold
+  (only a drill may rehearse below it), one open event per
+  device; starts entered.
+- `wecsurvival list [--device DEVICE] [--trigger-kind KIND]
+  [--status STATUS]`, `wecsurvival show CODE`.
+- `wecsurvival status CODE entered|exited|void [--on DATE]` —
+  exit is second-person, dated no earlier than entry; duration
+  derived.
+
 ## Crew, certifications, shifts, spare parts
 
 - `crew add CODE --name NAME --role operator|electrician|technician|supervisor [--home-site SITE]`
