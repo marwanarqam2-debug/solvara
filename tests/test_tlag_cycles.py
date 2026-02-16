@@ -185,70 +185,70 @@ def test_report_low_realisation(seeded: Runner) -> None:
 
 
 def test_schema_v79_and_export(seeded: Runner, tmp_path: Path) -> None:
-    assert SCHEMA_VERSION == 86
+    assert SCHEMA_VERSION == 87
     add_lagoon(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 86  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 87  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 86
-    assert SCHEMA_VERSION == 86
+    assert document["schema_version"] == 87
+    assert SCHEMA_VERSION == 87
     add_lagoon(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 86  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 87  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 86
-    assert SCHEMA_VERSION == 86
+    assert document["schema_version"] == 87
+    assert SCHEMA_VERSION == 87
     add_lagoon(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 86  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 87  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 86
-    assert SCHEMA_VERSION == 86
+    assert document["schema_version"] == 87
+    assert SCHEMA_VERSION == 87
     add_lagoon(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 86  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 87  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 86
-    assert SCHEMA_VERSION == 86
+    assert document["schema_version"] == 87
+    assert SCHEMA_VERSION == 87
     add_lagoon(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 86  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 87  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 86
-    assert SCHEMA_VERSION == 86
+    assert document["schema_version"] == 87
+    assert SCHEMA_VERSION == 87
     add_lagoon(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 86  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 87  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 86
-    assert SCHEMA_VERSION == 86
+    assert document["schema_version"] == 87
+    assert SCHEMA_VERSION == 87
     add_lagoon(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 86  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 87  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 86
-    assert SCHEMA_VERSION == 86
+    assert document["schema_version"] == 87
+    assert SCHEMA_VERSION == 87
     add_lagoon(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 86  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 87  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 86
+    assert document["schema_version"] == 87
     for table in ("tlag_lagoons", "tlag_turbines", "tlag_sluices", "tlag_cycles"):
         assert table in document["tables"]
     assert [row["code"] for row in document["tables"]["tlag_lagoons"]] == ["LAG-01"]

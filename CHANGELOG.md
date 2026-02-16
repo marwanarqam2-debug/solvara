@@ -5,6 +5,40 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [1.9.0] - 2023-12-25
+
+### Added
+
+- Wave-energy converter array operations (schema v87, appended
+  in `migrations_latest_87.py`): devices per array position
+  fixing conversion principle, rated power, capture width,
+  water depth and operating versus survival significant wave
+  height, approved and retired second-person, approval needing
+  an installed mooring line, no failed line and an active
+  power take-off (PTO) system; mooring lines with anchor type,
+  design load, pretension below it and inspection dates,
+  installation confirmed second-person, failed lines blocking
+  approval and return from maintenance, the last installed
+  line held under a generating device; PTO systems fixing the
+  hydraulic pressure envelope (rated and relief pressure,
+  fluid, accumulator volume), one active per device, isolation
+  and retirement without losing history; PTO performance tests
+  in a stated sea state inside the operating envelope,
+  electrical power inside absorbed power and the device
+  rating, peak pressure inside relief, efficiency and pass
+  outcome derived, verified second-person; survival-mode
+  events entering at the survival threshold (only drills
+  rehearse below it), one open per device, exit second-person
+  with duration derived; and an array report exiting 1 on a
+  working device with no installed mooring, a failed or
+  inspection-overdue line, no active PTO, an unverified, stale
+  or failed latest test, or a survival entry open over a
+  fortnight. Distinct from tidal stream turbines, tidal
+  lagoons and offshore substations. Schema-version test
+  assertions, migration fingerprints and the command-surface
+  snapshot (100 registrars, 478 groups, 2,222 leaves) recaptured
+  across the suite.
+
 ## [1.8.0] - 2023-12-25
 
 ### Fixed
