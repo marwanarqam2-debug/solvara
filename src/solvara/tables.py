@@ -488,6 +488,11 @@ TABLE_ORDER = (
     "go_transfers",
     "go_cancellations",
     "go_statements",
+    "solcast_stations",
+    "solcast_calibrations",
+    "solcast_runs",
+    "solcast_scores",
+    "solcast_alerts",
     "users",
     "audit_log",
 )
