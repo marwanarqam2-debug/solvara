@@ -1287,6 +1287,37 @@ report batches mooring, PTO, test and survival state in one
 scan and exits 1 on a working device missing station-keeping
 or conversion, overdue inspection, unverified, stale or
 failed latest test, or a survival entry open over a fortnight.
+Solar forecasting and the irradiance sensor network
+(`solcast_stations.py`, `solcast_calibrations.py`,
+`solcast_runs.py`, `solcast_scores.py`, `solcast_alerts.py`,
+`solcast_reports.py`, schema v88; v87 reserved by the parallel
+round) run the forecasting-grade sensor fleet -- distinct from
+weather observations (the measured resource record), asset
+telemetry, plant-output forecasting and soiling campaigns. A
+station fixes one sensor at one site and orientation with its
+geometry, sampling interval, accuracy class and calibration
+cadence, one live station per site, kind and orientation;
+approval is second-person and needs a verified passing or
+conditional calibration covering the date, and returning from
+suspension re-checks that cover. Calibrations record signed drift
+and uncertainty against a named reference, the result agreeing
+with the numbers (pass inside five percent drift and three
+percent uncertainty), expiry derived one station interval out,
+verified second-person. Forecast runs are one model issue over
+one stepped valid window of at most seven days with a coherent
+peak/mean/clear-sky summary, published second-person and never
+overlapping a published run of the same model. Accuracy scores
+close a published run with error statistics checked against each
+other (RMSE at least MAE, bias inside MAE, samples inside steps,
+coverage inside samples), one live score per run, grade derived
+from MAPE and persistence skill. Nowcast alerts raise a signed
+irradiance change whose sign agrees with its kind over at most
+forty-eight hours, one open alert per station and kind,
+acknowledged then cleared second-person. The station report is
+one batched grouped scan and exits 1 on an active station with
+lost or expiring calibration cover, an unverified calibration,
+an unscored published run, an open critical alert, or mean
+verified MAPE above twenty-five percent.
 The scenario layer (`tests/test_scenario_*.py`) sits above the
 register modules and below no production code at all: it drives
 the CLI exactly as an operator does and asserts that value is

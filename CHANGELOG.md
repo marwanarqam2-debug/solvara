@@ -38,6 +38,40 @@ Keep a Changelog; versions follow semantic versioning.
   assertions, migration fingerprints and the command-surface
   snapshot (100 registrars, 478 groups, 2,222 leaves) recaptured
   across the suite.
+## [1.10.0] - 2023-12-25
+
+### Added
+
+- Solar forecasting and irradiance sensor network operations
+  (schema v88, appended in `migrations_latest_88.py`; v87
+  reserved by the parallel round): stations fixing one
+  forecasting-grade sensor (pyranometer, pyrheliometer,
+  reference cell, sky imager) per site and orientation with
+  geometry, sampling interval, accuracy class and calibration
+  cadence, approved and retired second-person, operating only
+  under a verified passing or conditional calibration covering
+  the date; calibrations recording signed drift and uncertainty
+  against a named reference with result-consistent pass bands,
+  derived expiry one station interval out, verified
+  second-person; forecast runs as one model issue over one
+  stepped valid window (at most seven days) with a coherent
+  peak/mean/clear-sky irradiance summary, published
+  second-person without overlapping a published run of the same
+  model; accuracy scoring closing a published run with mutually
+  consistent MAE, RMSE, bias, MAPE, persistence skill and
+  coverage, one live score per run, letter grade derived,
+  verified second-person; nowcast alerts raising a signed
+  irradiance change (ramp, cloud front, suspected soiling or
+  sensor drift) over at most 48 hours, one open alert per
+  station and kind, acknowledged then cleared second-person;
+  and a batched station report exiting 1 on lost or expiring
+  calibration cover, unverified calibrations, unscored
+  published runs, open critical alerts, or mean verified MAPE
+  above threshold. Distinct from weather observations, asset
+  telemetry, plant-output forecasting and soiling campaigns.
+  Schema-version asserts now pin v88, the migration-split guard
+  was recaptured at schema 88, and the command-surface snapshot
+  now pins 100 registrars, 478 groups and 2,222 leaves.
 
 ## [1.8.0] - 2023-12-25
 

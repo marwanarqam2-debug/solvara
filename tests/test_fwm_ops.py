@@ -222,7 +222,7 @@ def test_export_carries_fwm_tables(seeded: Runner, tmp_path: Path) -> None:
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 87
+    assert document["schema_version"] == 88
     for table in ("fwm_units", "fwm_lines", "fwm_surveys", "fwm_checks"):
         assert document["tables"][table], table
     assert document["tables"]["fwm_units"][0]["code"] == "FWM-01"
@@ -230,6 +230,9 @@ def test_export_carries_fwm_tables(seeded: Runner, tmp_path: Path) -> None:
 
 
 def test_schema_version_is_86(seeded: Runner) -> None:
-    assert SCHEMA_VERSION == 87
+    assert SCHEMA_VERSION == 88
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 87  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 88  # type: ignore[index]
+    assert SCHEMA_VERSION == 88
+    status, payload, _ = seeded("status")
+    assert status == 0 and payload["schema_version"] == 88  # type: ignore[index]

@@ -493,6 +493,11 @@ TABLE_ORDER = (
     "wec_pto_systems",
     "wec_pto_tests",
     "wec_survival_events",
+    "solcast_stations",
+    "solcast_calibrations",
+    "solcast_runs",
+    "solcast_scores",
+    "solcast_alerts",
     "users",
     "audit_log",
 )

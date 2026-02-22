@@ -25,6 +25,11 @@ consolidation cannot silently fork again:
   v1.8.0 base already carried 99/473/2,201 against the stale
   98/468/2,180 snapshot). A future round that adds commands
   updates the snapshot deliberately.
+  surface snapshot (98 registrars, 468 groups, 2,180 leaves at
+  v1.7.0, after the guarantees-of-origin registry groups;
+  100 registrars, 478 groups, 2,222 leaves at v1.10.0, after the
+  solar-forecasting irradiance sensor network groups). A future
+  round that adds commands updates the snapshot deliberately.
 """
 
 from __future__ import annotations

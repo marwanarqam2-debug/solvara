@@ -299,6 +299,22 @@ trail in the same transaction as the change.
   missing or failed or overdue moorings, no active PTO,
   unverified, stale or failed tests, or stale survival entries.
   Distinct from tidal stream turbines and tidal lagoons.
+- Solar forecasting and irradiance sensor network: stations fix
+  one forecasting-grade sensor (pyranometer, pyrheliometer,
+  reference cell, sky imager) per site and orientation with its
+  calibration cadence, operating only under a verified passing
+  calibration; calibrations record drift and uncertainty against a
+  named reference with result-consistent pass bands and derived
+  expiry; forecast runs are one model issue over one valid window,
+  published second-person without overlapping a live issue of the
+  same model; accuracy scores close a run with mutually consistent
+  MAE/RMSE/bias/MAPE/skill/coverage and a derived letter grade;
+  nowcast alerts raise a signed irradiance change, acknowledged
+  then cleared second-person, with station reporting that exits
+  `1` on lost or expiring calibration cover, unverified
+  calibrations, unscored published runs, open critical alerts, or
+  mean MAPE above threshold. Distinct from weather observations
+  and asset telemetry.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

@@ -102,6 +102,7 @@ from solvara import (
     cli_sites,
     cli_smr,
     cli_soiling,
+    cli_solcast,
     cli_telemetry,
     cli_tidal,
     cli_tlag,
@@ -235,6 +236,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_gtes.register,
     cli_go.register,
     cli_wec.register,
+    cli_solcast.register,
 )
 
 
