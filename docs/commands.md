@@ -6173,3 +6173,79 @@ hostile input; the suites in `tests/test_scale_*.py` and
 - Absurd values (`1e100000`, `NaN`, fractional watt-hours) fail
   as validation errors with exit 2, never as crashes, and a
   refused command writes nothing.
+
+## Solar forecasting and irradiance sensor network
+
+- `solstation add CODE --site SITE
+  --sensor-kind pyranometer|pyrheliometer|reference_cell|sky_imager
+  --installed-on DATE --calibration-interval-days N
+  --accuracy-class secondary|first_class|reference
+  --latitude-mdeg N --longitude-mdeg N [--tilt-deg N]
+  [--azimuth-deg N] [--sample-interval-s N]` — one live station
+  per site, sensor kind and orientation; interval 30-730 days,
+  geometry and sampling inside physical envelopes; starts draft.
+- `solstation list [--site SITE] [--sensor-kind KIND]
+  [--status STATUS] [--accuracy-class CLASS]`,
+  `solstation show CODE`.
+- `solstation status CODE draft|active|suspended|retired
+  [--on DATE]` — approval and retiring are second-person;
+  activation and return from suspension need a verified passing
+  or conditional calibration covering the date; retiring needs
+  no open nowcast alert or unverified calibration.
+- `solstation report [--sensor-kind KIND] [--as-of DATE]` — per
+  station calibration, scoring and alert state; exits `1` on an
+  active station with lost or expiring (30 days) calibration
+  cover, an unverified calibration, an unscored published run,
+  an open critical alert, or mean verified MAPE above 2500bp.
+- `solcalib add CODE --station STATION
+  --method laboratory|field|transfer --calibrated-on DATE
+  --reference-ref REF --drift-bp N --uncertainty-bp N
+  --result pass|conditional|fail` — result agrees with the
+  numbers (pass: drift within 500bp, uncertainty within 300bp;
+  conditional: drift within 1000bp), one live calibration per
+  station per day, expiry derived one station interval out;
+  starts recorded.
+- `solcalib list [--station STATION] [--method METHOD]
+  [--result RESULT] [--status STATUS]`, `solcalib show CODE`.
+- `solcalib status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person, dated no earlier than the
+  calibration; voiding a verified calibration is second-person
+  against the verifier.
+- `solrun add CODE --station STATION --model-ref REF
+  --model-version REF --issued-at INSTANT --valid-from INSTANT
+  --valid-to INSTANT --step-minutes 5|15|30|60|180|360|1440
+  --peak-ghi-milli N --mean-ghi-milli N
+  --clear-sky-index-bp N` — active station only, window a whole
+  number of steps and at most seven days, issued inside the
+  48 hours before the window through its close, mean never
+  above peak; starts draft.
+- `solrun list [--station STATION] [--model-ref REF]
+  [--status STATUS]`, `solrun show CODE`.
+- `solrun status CODE draft|published|superseded|void
+  [--on DATE]` — publishing is second-person and never overlaps
+  a published run of the same model for the station; voiding
+  needs no live accuracy score.
+- `solscore add CODE --run RUN --scored-on DATE
+  --sample-count N --mae-milli N --rmse-milli N --bias-milli N
+  --mape-bp N --skill-bp N --coverage-bp N` — published or
+  superseded run only, scored no earlier than the window end,
+  RMSE at least MAE, bias inside MAE, samples inside steps,
+  coverage inside samples, one live score per run, letter grade
+  derived from MAPE and skill; starts recorded.
+- `solscore list [--run RUN] [--station STATION]
+  [--status STATUS]`, `solscore show CODE`.
+- `solscore status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person, dated no earlier than scoring.
+- `solalert add CODE --station STATION
+  --kind ramp_down|ramp_up|cloud_front|soiling_suspect|sensor_drift
+  --severity minor|major|critical --starts-at INSTANT
+  --ends-at INSTANT --expected-change-bp N
+  --threshold-ghi-milli N` — active station only, sign agrees
+  with kind, critical needs at least 3000bp, window at most
+  48 hours, one open alert per station and kind over a window;
+  starts raised.
+- `solalert list [--station STATION] [--kind KIND]
+  [--severity SEVERITY] [--status STATUS]`, `solalert show CODE`.
+- `solalert status CODE raised|acknowledged|cleared|void
+  [--on DATE]` — acknowledgement records who picked it up;
+  clearing is second-person against the raiser.
