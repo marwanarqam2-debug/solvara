@@ -14,6 +14,7 @@ from solvara.entity_lifecycle import (
     ACTIVE_SUSPENDED_LIFECYCLE,
     ACTIVE_SUSPENDED_STATUSES,
 )
+from solvara.entity_present import present_all
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.stock import part_row
@@ -276,7 +277,7 @@ def list_catalog(
         " ORDER BY suppliers.code, spare_parts.code",
         (supplier_filter, supplier_filter, part_filter, part_filter),
     )
-    return entity.present_all(rows, _CATALOG_SPEC)
+    return present_all(rows, _CATALOG_SPEC)
 
 
 def remove_catalog_part(store: Store, actor: str, *, supplier_code: str, part_code: str) -> Payload:

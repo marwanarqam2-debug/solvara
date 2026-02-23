@@ -18,13 +18,14 @@ from solvara.entity_lifecycle import (
     CONFIRMED_SETTLED_LIFECYCLE,
     CONFIRMED_SETTLED_STATUSES,
     CONFIRMED_VOID_LIFECYCLE,
+    CONFIRMED_VOID_STATUSES,
 )
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import optional_day, parse_day, today_iso
 from solvara.units import energy_value_cents, ratio_bp, require_non_negative, require_positive
 
-OUTPUT_STATUSES = entity.CONFIRMED_VOID_STATUSES
+OUTPUT_STATUSES = CONFIRMED_VOID_STATUSES
 SALE_STATUSES = CONFIRMED_SETTLED_STATUSES
 _OUTPUT_TRANSITIONS = CONFIRMED_VOID_LIFECYCLE
 _SALE_TRANSITIONS = CONFIRMED_SETTLED_LIFECYCLE

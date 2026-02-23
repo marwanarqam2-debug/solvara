@@ -19,6 +19,7 @@ compared for imbalance in ``telemetry_agg``.
 from __future__ import annotations
 
 from solvara import assets, entity, timeutil, units, validate
+from solvara.entity_lifecycle import TransitionSpec, transitioner
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -142,10 +143,10 @@ def add_channel(
         )
 
 
-retire_channel = entity.transitioner(
+retire_channel = transitioner(
     "retire_channel",
     channel_row,
-    entity.TransitionSpec(
+    TransitionSpec(
         table="telemetry_channels",
         label="telemetry channel",
         allowed_from=("active",),

@@ -11,7 +11,7 @@ hydrogen to the vessel; invoiced deliveries are final.
 from __future__ import annotations
 
 from solvara import entity, hydrogen_storage, offtake, validate
-from solvara.entity_lifecycle import set_status, transitioned
+from solvara.entity_lifecycle import TransitionSpec, set_status, transitioned, transitioner
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -205,10 +205,10 @@ def invoice_delivery(store: Store, actor: str, code: str) -> Payload:
     )
 
 
-_cancel_transition = entity.transitioner(
+_cancel_transition = transitioner(
     "cancel_delivery_transition",
     delivery_row,
-    entity.TransitionSpec(
+    TransitionSpec(
         allowed_from=("scheduled", "delivered"),
         audit_action="offtake.delivery_cancel",
         entity="offtake_delivery",

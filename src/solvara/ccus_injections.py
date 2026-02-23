@@ -17,13 +17,14 @@ from solvara.ccus_storage import (
     require_live_storage,
     stored_grams,
 )
+from solvara.entity_lifecycle import CONFIRMED_LOCKED_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
 from solvara.units import require_positive
 
 INJECTION_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
-INJECTION_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
+INJECTION_TRANSITIONS = CONFIRMED_LOCKED_LIFECYCLE
 LEAK_SOURCES = ("injection_well", "monitoring_well", "caprock", "pipeline", "unknown")
 LEAK_SEVERITIES = ("minor", "major", "critical")
 LEAK_STATUSES = ("reported", "investigating", "contained", "remediated", "closed")

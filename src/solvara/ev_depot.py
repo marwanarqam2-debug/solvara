@@ -12,6 +12,7 @@ locked days count toward self-sufficiency reporting.
 from __future__ import annotations
 
 import solvara.entity as entity
+from solvara.entity_lifecycle import CONFIRMED_LOCKED_LIFECYCLE
 from solvara.entity_setters import ConfirmedDecision, confirmed_status_setter
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -27,7 +28,7 @@ from solvara.validate import (
 )
 
 DEPOT_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
-DEPOT_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
+DEPOT_TRANSITIONS = CONFIRMED_LOCKED_LIFECYCLE
 
 _SELECT = (
     "SELECT depot_energy.*, sites.code AS site_code FROM depot_energy"

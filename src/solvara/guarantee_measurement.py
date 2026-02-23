@@ -12,6 +12,7 @@ nor produced the numbers.
 from __future__ import annotations
 
 from solvara import availability, entity
+from solvara.entity_lifecycle import require_status_change
 from solvara.errors import ConflictError, ValidationError
 from solvara.guarantees import guarantee_row, ld_for_shortfall, present_guarantee
 from solvara.render import Payload
@@ -76,7 +77,7 @@ def settle_guarantee(store: Store, actor: str, code: str, *, on: str) -> Payload
     settled_on = parse_day(on, "on")
     with store.transaction():
         row = guarantee_row(store, code)
-        entity.require_status_change("availability guarantee", code, str(row["status"]), "settled")
+        require_status_change("availability guarantee", code, str(row["status"]), "settled")
         if row["status"] != "active":
             raise ConflictError(
                 f"availability guarantee {code} cannot move from {row['status']} to settled",

@@ -15,6 +15,7 @@ bound is refused whole, never clamped.
 from __future__ import annotations
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_lifecycle import CONFIRMED_LOCKED_LIFECYCLE
 from solvara.h2net_pipeline import require_live_pipeline
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -25,7 +26,7 @@ CAVERN_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 CAVERN_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
 MOVE_KINDS = ("injection", "withdrawal")
 MOVE_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
-MOVE_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
+MOVE_TRANSITIONS = CONFIRMED_LOCKED_LIFECYCLE
 
 
 def inventory_grams(store: Store, cavern_id: object) -> int:

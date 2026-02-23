@@ -25,6 +25,7 @@ from solvara.ccus_mrv import (
     present_mrv as present_mrv,
     set_mrv_status as set_mrv_status,
 )
+from solvara.entity_lifecycle import CONFIRMED_VOID_STATUSES
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -45,7 +46,7 @@ CREDIT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "cancelled": (),
 }
 CREDIT_MOVE_KINDS = ("surrender", "sale")
-CREDIT_MOVE_STATUSES = entity.CONFIRMED_VOID_STATUSES
+CREDIT_MOVE_STATUSES = CONFIRMED_VOID_STATUSES
 CREDIT_MOVE_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "draft": ("confirmed", "void"),
     "confirmed": (),

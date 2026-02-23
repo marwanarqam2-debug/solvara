@@ -122,7 +122,10 @@ class JsonFormatter(logging.Formatter):
         }
         fields = getattr(record, "fields", None)
         if isinstance(fields, dict):
-            payload.update(fields)
+            # Caller fields never overwrite the reserved identity
+            # fields: a stray ``level=``/``event=`` field must not
+            # spoof the record a wrapper filters and alerts on.
+            payload.update({key: value for key, value in fields.items() if key not in payload})
         if record.exc_info and record.exc_info[0] is not None:
             # Structured exception identity, not a traceback blob:
             # wrappers alert/group on the type, and the full frames
@@ -292,10 +295,12 @@ def _emit(
         return
     bound = request_id if request_id is not None else current_request_id()
     if bound:
-        fields.setdefault("request_id", bound)
+        # The bound id wins over any caller-supplied field of the
+        # same name, so request_id and command_id always agree.
+        fields["request_id"] = bound
         # command_id is the lifecycle name for the same correlation
         # value: one invocation == one command execution.
-        fields.setdefault("command_id", bound)
+        fields["command_id"] = bound
     get_logger(component).log(level, event, extra={"fields": fields})
 
 

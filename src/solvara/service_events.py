@@ -15,6 +15,7 @@ from datetime import datetime, time, timezone
 
 from solvara import entity, validate
 from solvara.enrollments import enrollment_row
+from solvara.entity_present import present_all
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -108,7 +109,7 @@ def list_events(
             format_instant(end) if end else None,
         ),
     )
-    return entity.present_all(rows, _SPEC)
+    return present_all(rows, _SPEC)
 
 
 def _day_start(day_text: str) -> datetime:

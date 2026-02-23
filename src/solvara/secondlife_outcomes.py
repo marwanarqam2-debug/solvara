@@ -10,6 +10,7 @@ existing callers keep one import surface.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_lifecycle import CONFIRMED_VOID_STATUSES
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -26,7 +27,7 @@ INCIDENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "closed": (),
 }
 DISPOSITION_METHODS = ("recycling", "energy_recovery", "hazardous_disposal")
-DISPOSITION_STATUSES = entity.CONFIRMED_VOID_STATUSES
+DISPOSITION_STATUSES = CONFIRMED_VOID_STATUSES
 DISPOSITION_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "draft": ("confirmed", "void"),
     "confirmed": (),

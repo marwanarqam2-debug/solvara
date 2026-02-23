@@ -12,6 +12,7 @@ month, so a period can never be graded twice.
 from __future__ import annotations
 
 from solvara import entity, errors, suppliers, validate
+from solvara.entity_lifecycle import CONFIRMED_LOCKED_LIFECYCLE
 from solvara.entity_setters import ConfirmedDecision, confirmed_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -19,7 +20,7 @@ from solvara.timeutil import parse_month
 from solvara.units import ratio_bp, require_bp, require_non_negative, require_positive
 
 SCORECARD_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
-SCORECARD_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
+SCORECARD_TRANSITIONS = CONFIRMED_LOCKED_LIFECYCLE
 MAX_DEFECT_PPM = 1_000_000
 
 _SCORECARD_SELECT = (

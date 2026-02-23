@@ -9,6 +9,7 @@ from crew.py, where parts had grown alongside crew scheduling.
 from __future__ import annotations
 
 from solvara import entity, stock, validate
+from solvara.entity_present import present_all
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Store
@@ -54,9 +55,7 @@ def add_part(
 
 
 def list_parts(store: Store) -> list[Payload]:
-    return entity.present_all(
-        store.fetch_all("SELECT * FROM spare_parts ORDER BY code"), _PART_SPEC
-    )
+    return present_all(store.fetch_all("SELECT * FROM spare_parts ORDER BY code"), _PART_SPEC)
 
 
 def consume_part(

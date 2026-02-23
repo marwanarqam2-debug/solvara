@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from solvara import entity, validate
 from solvara.entity_decisions import two_state_status
-from solvara.entity_present import Field
+from solvara.entity_present import Field, present_all
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
@@ -303,7 +303,7 @@ def list_observations(
             quality,
         ),
     )
-    return entity.present_all(rows, _OBS_SPEC)
+    return present_all(rows, _OBS_SPEC)
 
 
 def observations_between(

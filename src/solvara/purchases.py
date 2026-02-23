@@ -15,6 +15,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from solvara import entity, suppliers, validate
+from solvara.entity_present import present_all
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
@@ -112,7 +113,7 @@ def present_purchase(store: Store, row: Row, *, with_lines: bool = True) -> Payl
     result["ordered_quantity"] = sum(int(line["quantity"]) for line in lines)
     result["received_quantity"] = sum(int(line["received_quantity"]) for line in lines)
     if with_lines:
-        result["lines"] = entity.present_all(lines, _LINE_SPEC)
+        result["lines"] = present_all(lines, _LINE_SPEC)
     return result
 
 

@@ -12,6 +12,7 @@ claims do not sit undecided past ninety days unnoticed.
 from __future__ import annotations
 
 from solvara import entity, validate, validity
+from solvara.entity_lifecycle import require_status_change
 from solvara.errors import ConflictError, ValidationError
 from solvara.insurance import net_committed_cents, policy_row
 from solvara.render import Payload
@@ -227,7 +228,7 @@ def _close_claim(
     """Settle or withdraw a claim, recording the settlement date if any."""
     with store.transaction():
         row = claim_row(store, code)
-        entity.require_status_change("insurance claim", code, str(row["status"]), target)
+        require_status_change("insurance claim", code, str(row["status"]), target)
         if row["status"] not in allowed_from:
             raise ConflictError(
                 f"insurance claim {code} is {row['status']}, not" f" {' or '.join(allowed_from)}",

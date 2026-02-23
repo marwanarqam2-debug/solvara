@@ -15,6 +15,7 @@ from datetime import datetime
 
 from solvara import entity, validate
 from solvara.assets import get_asset_row
+from solvara.entity_lifecycle import TransitionSpec, transitioner
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
@@ -118,10 +119,10 @@ def add_meter(
         )
 
 
-retire_meter = entity.transitioner(
+retire_meter = transitioner(
     "retire_meter",
     get_meter_row,
-    entity.TransitionSpec(
+    TransitionSpec(
         spec=_METER_SPEC,
         table="meters",
         label="meter",

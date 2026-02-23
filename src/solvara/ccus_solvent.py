@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import ccus_capture, entity, errors, validate
-from solvara.entity_lifecycle import PLANNED_TRANSITIONS
+from solvara.entity_lifecycle import CONFIRMED_VOID_STATUSES, PLANNED_TRANSITIONS
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -26,7 +26,7 @@ SOLVENT_KINDS = (
     "catalyst",
 )
 MOVE_KINDS = ("receipt", "consume", "reclaim", "dispose")
-MOVE_STATUSES = entity.CONFIRMED_VOID_STATUSES
+MOVE_STATUSES = CONFIRMED_VOID_STATUSES
 MOVE_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "draft": ("confirmed", "void"),
     "confirmed": (),

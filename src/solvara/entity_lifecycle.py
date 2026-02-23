@@ -306,7 +306,7 @@ def transitioner(
 ) -> Callable[[Store, str, str], Payload]:
     """Build a fixed-target lifecycle function from a declaration.
 
-    Domain modules declare ``cancel_x = entity.transitioner(...)``
+    Domain modules declare ``cancel_x = transitioner(...)``
     instead of repeating the same ``transitioned`` wrapper body for
     every cancel/retire/void leaf; the generated function takes
     ``(store, actor, code)`` like the hand-written wrappers did.

@@ -80,6 +80,8 @@ def require_order_by(order_by: str) -> str:
 def _columns(columns: Sequence[str], allowed: Iterable[str] | None) -> list[str]:
     if not columns:
         raise ValidationError("no columns supplied", code="unknown_column")
+    if len(set(columns)) != len(columns):
+        raise ValidationError("duplicate columns supplied", code="unknown_column")
     return [require_column(column, allowed) for column in columns]
 
 
@@ -143,8 +145,7 @@ def overlap_sql(
 ) -> str:
     """Live-row overlap probe over validated equality/range columns."""
     clauses = [f"{require_column(column)} = ?" for column in equals]
-    placeholders = ", ".join("?" for _ in range(status_count))
-    clauses.append(f"status IN ({placeholders})")
+    clauses.append(f"status IN ({placeholders(status_count)})")
     clauses.append(f"{require_column(start_column)} < ? AND ? < {require_column(end_column)}")
     clauses.append("id != ?")
     return f"SELECT code FROM {coded_table(table)} WHERE {' AND '.join(clauses)} LIMIT 1"  # noqa: S608 - identifiers validated by this module
@@ -218,7 +219,7 @@ def placeholders(count: int) -> str:
     that many ``?`` marks, never as a number, so no caller value can
     reach the statement text through an IN list.
     """
-    if count < 1:
+    if isinstance(count, bool) or not isinstance(count, int) or count < 1:
         raise ValidationError("empty IN list", code="unknown_column")
     return ", ".join("?" for _ in range(count))
 
