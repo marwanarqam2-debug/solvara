@@ -30,6 +30,21 @@ def require_within_days(within_days: int, max_days: int | None = None) -> int:
     return within_days
 
 
+def horizon_day(day: date, within_days: int) -> date:
+    """``day + within_days``, capped at the representable date range.
+
+    A report horizon is a comparison bound, not a stored date: an
+    as-of day near 9999-12-31 (or a within-days count larger than
+    the calendar) must classify everything as inside the horizon
+    instead of overflowing ``timedelta`` arithmetic into a crash.
+    """
+    if within_days >= (date.max - day).days:
+        return date.max
+    if within_days <= (date.min - day).days:
+        return date.min
+    return day + timedelta(days=within_days)
+
+
 def in_window(start: date, end: date | None, as_of: date) -> bool:
     """Half-open membership; an open-ended window never lapses."""
     return start <= as_of and (end is None or as_of < end)
@@ -46,7 +61,7 @@ def expiry_class(end: date | None, as_of: date, within_days: int) -> str:
         return "open_ended"
     if end <= as_of:
         return "lapsed"
-    if end <= as_of + timedelta(days=within_days):
+    if end <= horizon_day(as_of, within_days):
         return "expiring"
     return "current"
 
@@ -74,7 +89,7 @@ def escalated_annual_cents(base_cents: int, escalation_bp: int, years: int) -> i
 
 def notice_deadline(ends_on: date, notice_period_days: int) -> date:
     """Last day notice can be served for a window ending ``ends_on``."""
-    return ends_on - timedelta(days=notice_period_days)
+    return horizon_day(ends_on, -notice_period_days)
 
 
 def age_bucket(age_days: int) -> str:

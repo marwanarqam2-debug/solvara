@@ -12,6 +12,8 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from solvara import entity, validate
+from solvara.entity_lifecycle import TransitionSpec, transitioner
+from solvara.entity_present import present_all
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
@@ -205,7 +207,7 @@ def expiring_certifications(store: Store, *, within_days: int, as_of: str) -> li
         " ORDER BY certifications.expires_on",
         (start.isoformat(), end.isoformat()),
     )
-    return entity.present_all(rows, _CERT_SPEC)
+    return present_all(rows, _CERT_SPEC)
 
 
 _SHIFT_SPEC: entity.Spec = (
@@ -328,10 +330,10 @@ def add_shift(
         )
 
 
-cancel_shift = entity.transitioner(
+cancel_shift = transitioner(
     "cancel_shift",
     shift_row,
-    entity.TransitionSpec(
+    TransitionSpec(
         spec=_SHIFT_SPEC,
         table="shifts",
         label="shift",

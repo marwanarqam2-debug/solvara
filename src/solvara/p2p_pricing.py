@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara.entity_decisions import confirmed_lifecycle
+from solvara.entity_lifecycle import CONFIRMED_LOCKED_LIFECYCLE
 from solvara.p2p_communities import community_row, require_live_community
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -21,7 +22,7 @@ from solvara.timeutil import parse_day
 from solvara.units import ratio_bp, require_positive
 
 PRICE_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
-PRICE_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
+PRICE_TRANSITIONS = CONFIRMED_LOCKED_LIFECYCLE
 
 _PRICE_SELECT = (
     "SELECT p2p_price_records.*, p2p_communities.code AS community_code,"

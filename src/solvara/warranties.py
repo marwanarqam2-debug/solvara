@@ -14,6 +14,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from solvara import assets, entity, validate
+from solvara.entity_lifecycle import TransitionSpec, transitioner
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -87,10 +88,10 @@ def add_warranty(
         return entity.present(warranty_row(store, code), _WARRANTY_SPEC)
 
 
-void_warranty = entity.transitioner(
+void_warranty = transitioner(
     "void_warranty",
     warranty_row,
-    entity.TransitionSpec(
+    TransitionSpec(
         spec=_WARRANTY_SPEC,
         table="warranties",
         label="warranty",

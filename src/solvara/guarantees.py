@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from solvara import entity, validate, validity
 from solvara.contractors import contractor_row
+from solvara.entity_lifecycle import require_status_change
 from solvara.errors import ConflictError
 from solvara.render import Payload
 from solvara.sites import get_site_row
@@ -160,7 +161,7 @@ def add_guarantee(
 def activate_guarantee(store: Store, actor: str, code: str) -> Payload:
     with store.transaction():
         row = guarantee_row(store, code)
-        entity.require_status_change("availability guarantee", code, str(row["status"]), "active")
+        require_status_change("availability guarantee", code, str(row["status"]), "active")
         if row["status"] != "draft":
             raise ConflictError(
                 f"availability guarantee {code} cannot move from {row['status']} to active",
@@ -196,7 +197,7 @@ def activate_guarantee(store: Store, actor: str, code: str) -> Payload:
 def void_guarantee(store: Store, actor: str, code: str) -> Payload:
     with store.transaction():
         row = guarantee_row(store, code)
-        entity.require_status_change("availability guarantee", code, str(row["status"]), "void")
+        require_status_change("availability guarantee", code, str(row["status"]), "void")
         if row["status"] not in ("draft", "active"):
             raise ConflictError(
                 f"availability guarantee {code} cannot move from {row['status']} to void",

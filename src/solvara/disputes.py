@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from solvara import entity, sqlident, validate
 from solvara.contracts import period_row
+from solvara.entity_lifecycle import require_status_change
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.settlements import get_settlement
@@ -310,7 +311,7 @@ def approve_adjustment(store: Store, actor: str, code: str) -> Payload:
         entity.require_second_person(
             row["created_by"], actor, "the creator cannot approve their own adjustment"
         )
-        entity.require_status_change("billing adjustment", code, str(row["status"]), "approved")
+        require_status_change("billing adjustment", code, str(row["status"]), "approved")
         if row["status"] != "draft":
             raise ConflictError(
                 f"adjustment {code} is {row['status']}, not draft", code="bad_transition"
@@ -327,7 +328,7 @@ def approve_adjustment(store: Store, actor: str, code: str) -> Payload:
 def reject_adjustment(store: Store, actor: str, code: str) -> Payload:
     with store.transaction():
         row = adjustment_row(store, code)
-        entity.require_status_change("billing adjustment", code, str(row["status"]), "rejected")
+        require_status_change("billing adjustment", code, str(row["status"]), "rejected")
         if row["status"] not in ("draft", "approved"):
             raise ConflictError(
                 f"adjustment {code} is {row['status']} and cannot be rejected",

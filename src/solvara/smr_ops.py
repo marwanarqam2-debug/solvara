@@ -12,6 +12,7 @@ confirmed record — nothing is clamped to fit the nameplate.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_lifecycle import CONFIRMED_LOCKED_LIFECYCLE
 from solvara.entity_setters import ConfirmedDecision, confirmed_status_setter
 from solvara.render import Payload
 from solvara.smr_modules import module_row, require_live_module
@@ -34,7 +35,7 @@ SHIFT_TRANSITIONS: dict[str, tuple[str, ...]] = {
 }
 MAX_SHIFT_SECONDS = 16 * 3600
 GENERATION_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
-GENERATION_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
+GENERATION_TRANSITIONS = CONFIRMED_LOCKED_LIFECYCLE
 
 _SHIFT_SELECT = (
     "SELECT smr_operator_shifts.*, smr_modules.code AS module_code"

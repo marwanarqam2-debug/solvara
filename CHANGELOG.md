@@ -3,41 +3,41 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
-## [Unreleased]
+## [1.11.0] - 2023-12-25
 
-## [1.9.0] - 2023-12-25
+### Fixed
 
-### Added
+- Exact decimal parsing no longer rounds at the default Decimal
+  context width: a fractional tail past 28 significant digits
+  (``1.000...0001``) is refused as fractional for every scaled
+  parser instead of reading as exactly one whole unit.
+- Report horizon arithmetic caps at the representable calendar:
+  an as-of day near 9999-12-31, or a within-days count larger than
+  the calendar, classifies by the capped horizon (document review
+  report, expiry classification, notice deadlines) instead of
+  overflowing ``timedelta`` into a crash.
+- SQL statement builders refuse shapes that would reach SQLite as
+  syntax errors: a zero/negative/boolean status count in the
+  overlap probe (previously ``status IN ()``), duplicate insert or
+  update columns, and boolean/float placeholder counts.
+- Structured-log identity cannot be spoofed by caller fields:
+  ``ts``/``level``/``logger``/``event`` keep the record's own
+  values, and the bound request id wins over a caller-supplied
+  ``request_id``/``command_id`` field so the two always agree.
 
-- Wave-energy converter array operations (schema v87, appended
-  in `migrations_latest_87.py`): devices per array position
-  fixing conversion principle, rated power, capture width,
-  water depth and operating versus survival significant wave
-  height, approved and retired second-person, approval needing
-  an installed mooring line, no failed line and an active
-  power take-off (PTO) system; mooring lines with anchor type,
-  design load, pretension below it and inspection dates,
-  installation confirmed second-person, failed lines blocking
-  approval and return from maintenance, the last installed
-  line held under a generating device; PTO systems fixing the
-  hydraulic pressure envelope (rated and relief pressure,
-  fluid, accumulator volume), one active per device, isolation
-  and retirement without losing history; PTO performance tests
-  in a stated sea state inside the operating envelope,
-  electrical power inside absorbed power and the device
-  rating, peak pressure inside relief, efficiency and pass
-  outcome derived, verified second-person; survival-mode
-  events entering at the survival threshold (only drills
-  rehearse below it), one open per device, exit second-person
-  with duration derived; and an array report exiting 1 on a
-  working device with no installed mooring, a failed or
-  inspection-overdue line, no active PTO, an unverified, stale
-  or failed latest test, or a survival entry open over a
-  fortnight. Distinct from tidal stream turbines, tidal
-  lagoons and offshore substations. Schema-version test
-  assertions, migration fingerprints and the command-surface
-  snapshot (100 registrars, 478 groups, 2,222 leaves) recaptured
-  across the suite.
+### Changed
+
+- Trimmed the six lowest-use names from the ``entity.py``
+  re-export wall (46 to 40; the guard bound said 45) after
+  migrating their 45 call sites to direct imports from
+  ``entity_lifecycle``/``entity_present``: ``TransitionSpec``,
+  ``transitioner``, ``require_status_change``, ``present_all``,
+  ``CONFIRMED_VOID_STATUSES`` and ``CONFIRMED_LOCKED_LIFECYCLE``.
+  The import-wall guard is re-pinned at 40. Four quality suites
+  pin long-decimal exactness, horizon edges, statement-builder
+  guards and reserved log fields. No schema or domain change
+  (schema stays v86).
+
 ## [1.10.0] - 2023-12-25
 
 ### Added
@@ -72,7 +72,39 @@ Keep a Changelog; versions follow semantic versioning.
   Schema-version asserts now pin v88, the migration-split guard
   was recaptured at schema 88, and the command-surface snapshot
   now pins 100 registrars, 478 groups and 2,222 leaves.
+## [1.9.0] - 2023-12-25
 
+### Added
+
+- Wave-energy converter array operations (schema v87, appended
+  in `migrations_latest_87.py`): devices per array position
+  fixing conversion principle, rated power, capture width,
+  water depth and operating versus survival significant wave
+  height, approved and retired second-person, approval needing
+  an installed mooring line, no failed line and an active
+  power take-off (PTO) system; mooring lines with anchor type,
+  design load, pretension below it and inspection dates,
+  installation confirmed second-person, failed lines blocking
+  approval and return from maintenance, the last installed
+  line held under a generating device; PTO systems fixing the
+  hydraulic pressure envelope (rated and relief pressure,
+  fluid, accumulator volume), one active per device, isolation
+  and retirement without losing history; PTO performance tests
+  in a stated sea state inside the operating envelope,
+  electrical power inside absorbed power and the device
+  rating, peak pressure inside relief, efficiency and pass
+  outcome derived, verified second-person; survival-mode
+  events entering at the survival threshold (only drills
+  rehearse below it), one open per device, exit second-person
+  with duration derived; and an array report exiting 1 on a
+  working device with no installed mooring, a failed or
+  inspection-overdue line, no active PTO, an unverified, stale
+  or failed latest test, or a survival entry open over a
+  fortnight. Distinct from tidal stream turbines, tidal
+  lagoons and offshore substations. Schema-version test
+  assertions, migration fingerprints and the command-surface
+  snapshot (100 registrars, 478 groups, 2,222 leaves) recaptured
+  across the suite.
 ## [1.8.0] - 2023-12-25
 
 ### Fixed

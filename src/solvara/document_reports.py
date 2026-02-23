@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import documents, validity
 from solvara.render import Payload
 from solvara.store import Store
@@ -14,7 +12,7 @@ def review_report(store: Store, *, as_of: str, within_days: int = 90) -> Payload
     """Approved documents past review, and those falling due soon."""
     validity.require_within_days(within_days)
     day = parse_day(as_of, "as_of")
-    horizon = day + timedelta(days=within_days)
+    horizon = validity.horizon_day(day, within_days)
     approved = documents.list_documents(store, status="approved")
     overdue: list[Payload] = []
     due_soon: list[Payload] = []

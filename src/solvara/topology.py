@@ -26,6 +26,7 @@ Hierarchy rules, all checked inside the write transaction:
 from __future__ import annotations
 
 from solvara import assets, entity, validate
+from solvara.entity_lifecycle import require_status_change
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -206,7 +207,7 @@ def end_link(store: Store, actor: str, code: str, *, valid_to: str) -> Payload:
         row = link_row(store, code)
         # Links are only ever active or ended, so the no-op check is
         # the whole transition rule for unlinking.
-        entity.require_status_change("asset link", code, str(row["status"]), "ended")
+        require_status_change("asset link", code, str(row["status"]), "ended")
         if ends <= parse_day(str(row["valid_from"])):
             raise ValidationError(
                 f"valid_to {ends} must be after valid_from {row['valid_from']}",

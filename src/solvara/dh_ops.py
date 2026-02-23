@@ -35,6 +35,7 @@ from solvara.dh_plans import present_isolation as present_isolation
 from solvara.dh_plans import present_plan as present_plan
 from solvara.dh_plans import set_isolation_status as set_isolation_status
 from solvara.dh_plans import set_plan_status as set_plan_status
+from solvara.entity_lifecycle import CONFIRMED_LOCKED_LIFECYCLE
 from solvara.entity_setters import ConfirmedDecision, confirmed_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -48,7 +49,7 @@ REGIME_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "retired": (),
 }
 DAILY_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
-DAILY_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
+DAILY_TRANSITIONS = CONFIRMED_LOCKED_LIFECYCLE
 
 _REGIME_SELECT = (
     "SELECT dh_regimes.*, dh_networks.code AS network_code,"

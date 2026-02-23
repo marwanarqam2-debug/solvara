@@ -15,6 +15,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from solvara import entity, validate
+from solvara.entity_present import present_all
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -176,7 +177,7 @@ def list_prices(
             format_instant(end) if end else None,
         ),
     )
-    return entity.present_all(rows, _SPEC)
+    return present_all(rows, _SPEC)
 
 
 def series_rows(store: Store, region: str, kind: str, start: datetime, end: datetime) -> list[Row]:

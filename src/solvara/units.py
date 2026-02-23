@@ -9,7 +9,7 @@ arithmetic and explicit half-up rounding where a ratio is reported.
 
 from __future__ import annotations
 
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, localcontext
 
 from solvara.errors import ValidationError
 
@@ -34,7 +34,15 @@ MAX_STORED_INT = 9_223_372_036_854_775_807
 
 
 def _scaled_int(text: str, field: str, scale: int, unit: str) -> int:
-    scaled = _parse_decimal(text, field) * scale
+    value = _parse_decimal(text, field)
+    # The default Decimal context rounds at 28 significant digits,
+    # which would silently drop a fractional tail past that point
+    # (``1.000...0001`` reading as exactly one). Scale under a
+    # context wide enough for every digit the operator supplied,
+    # plus the scale factor, so the fractional check stays exact.
+    with localcontext() as context:
+        context.prec = max(28, len(value.as_tuple().digits) + 10)
+        scaled = value * scale
     if scaled.copy_abs() > MAX_STORED_INT:
         raise ValidationError(f"{field} is out of range: {text!r}", code="out_of_range")
     if scaled != scaled.to_integral_value():

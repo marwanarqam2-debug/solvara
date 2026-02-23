@@ -23,13 +23,14 @@ from solvara.dh_peak import (
     present_peak as present_peak,
     set_peak_status as set_peak_status,
 )
+from solvara.entity_lifecycle import CONFIRMED_VOID_STATUSES
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_utc, parse_day
 from solvara.units import format_kwh, ratio_bp, require_positive
 
 MOVE_KINDS = ("charge", "discharge")
-MOVE_STATUSES = entity.CONFIRMED_VOID_STATUSES
+MOVE_STATUSES = CONFIRMED_VOID_STATUSES
 MOVE_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "draft": ("confirmed", "void"),
     "confirmed": (),

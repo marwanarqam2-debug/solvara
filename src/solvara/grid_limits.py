@@ -14,6 +14,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from solvara import entity, grid, validate
+from solvara.entity_lifecycle import TransitionSpec, transitioner
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row, site_capacity
@@ -97,10 +98,10 @@ def add_curtailment(
         )
 
 
-cancel_curtailment = entity.transitioner(
+cancel_curtailment = transitioner(
     "cancel_curtailment",
     curtailment_row,
-    entity.TransitionSpec(
+    TransitionSpec(
         spec=_CURTAILMENT_SPEC,
         table="curtailments",
         label="curtailment",

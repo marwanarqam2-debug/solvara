@@ -30,24 +30,19 @@ from solvara.entity_decisions import (
 )
 from solvara.entity_lifecycle import (
     CONFIRMED_LOCKED_STATUSES as CONFIRMED_LOCKED_STATUSES,
-    CONFIRMED_VOID_STATUSES as CONFIRMED_VOID_STATUSES,
     DRAFT_ACTIVE_STATUSES as DRAFT_ACTIVE_STATUSES,
     DRAFT_STATUSES as DRAFT_STATUSES,
     PLANNED_STATUSES as PLANNED_STATUSES,
     RECORDED_VERIFIED_STATUSES as RECORDED_VERIFIED_STATUSES,
-    CONFIRMED_LOCKED_LIFECYCLE as CONFIRMED_LOCKED_LIFECYCLE,
     DRAFT_ACTIVE_LIFECYCLE as DRAFT_ACTIVE_LIFECYCLE,
     DRAFT_LIFECYCLE as DRAFT_LIFECYCLE,
     PLANNED_ACTIVE_LIFECYCLE as PLANNED_ACTIVE_LIFECYCLE,
     RECORDED_VERIFIED_LIFECYCLE as RECORDED_VERIFIED_LIFECYCLE,
-    TransitionSpec as TransitionSpec,
     apply_status_change as apply_status_change,
     check_transition as check_transition,
     require_second_person as require_second_person,
-    require_status_change as require_status_change,
     second_person as second_person,
     transition_binder as transition_binder,
-    transitioner as transitioner,
     update_row as update_row,
 )
 from solvara.entity_present import (
@@ -62,7 +57,7 @@ from solvara.entity_present import (
     kwh_field as kwh_field,
     milli_field as milli_field,
     present as present,
-    present_all as present_all,
+    present_all as _present_all,
     presenter as presenter,
     price_field as price_field,
     tenths_field as tenths_field,
@@ -298,7 +293,7 @@ def list_filtered(
     rows = store.fetch_all(
         sqlident.filtered_sql(select, [column for column, _ in filters], order_by), params
     )
-    return present_all(rows, spec)
+    return _present_all(rows, spec)
 
 
 FilterDef = tuple[str, str, Callable[[str | None], str | None]]

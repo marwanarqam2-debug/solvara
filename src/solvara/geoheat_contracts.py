@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, validate
+from solvara.entity_lifecycle import CONFIRMED_LOCKED_LIFECYCLE
 from solvara.entity_setters import ConfirmedDecision, confirmed_status_setter
 from solvara.geoheat_loads import require_live_load
 from solvara.render import Payload
@@ -31,7 +32,7 @@ from solvara.units import (
 CONTRACT_STATUSES = entity.DRAFT_STATUSES
 CONTRACT_TRANSITIONS = entity.DRAFT_LIFECYCLE
 DELIVERY_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
-DELIVERY_TRANSITIONS = entity.CONFIRMED_LOCKED_LIFECYCLE
+DELIVERY_TRANSITIONS = CONFIRMED_LOCKED_LIFECYCLE
 
 _CONTRACT_SELECT = (
     "SELECT gh_contracts.*, gh_loads.code AS load_code,"
