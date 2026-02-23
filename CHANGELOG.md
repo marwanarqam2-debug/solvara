@@ -5,6 +5,41 @@ Keep a Changelog; versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [1.11.0] - 2023-12-25
+
+### Fixed
+
+- Exact decimal parsing no longer rounds at the default Decimal
+  context width: a fractional tail past 28 significant digits
+  (``1.000...0001``) is refused as fractional for every scaled
+  parser instead of reading as exactly one whole unit.
+- Report horizon arithmetic caps at the representable calendar:
+  an as-of day near 9999-12-31, or a within-days count larger than
+  the calendar, classifies by the capped horizon (document review
+  report, expiry classification, notice deadlines) instead of
+  overflowing ``timedelta`` into a crash.
+- SQL statement builders refuse shapes that would reach SQLite as
+  syntax errors: a zero/negative/boolean status count in the
+  overlap probe (previously ``status IN ()``), duplicate insert or
+  update columns, and boolean/float placeholder counts.
+- Structured-log identity cannot be spoofed by caller fields:
+  ``ts``/``level``/``logger``/``event`` keep the record's own
+  values, and the bound request id wins over a caller-supplied
+  ``request_id``/``command_id`` field so the two always agree.
+
+### Changed
+
+- Trimmed the six lowest-use names from the ``entity.py``
+  re-export wall (46 to 40; the guard bound said 45) after
+  migrating their 45 call sites to direct imports from
+  ``entity_lifecycle``/``entity_present``: ``TransitionSpec``,
+  ``transitioner``, ``require_status_change``, ``present_all``,
+  ``CONFIRMED_VOID_STATUSES`` and ``CONFIRMED_LOCKED_LIFECYCLE``.
+  The import-wall guard is re-pinned at 40. Four quality suites
+  pin long-decimal exactness, horizon edges, statement-builder
+  guards and reserved log fields. No schema or domain change
+  (schema stays v86).
+
 ## [1.8.0] - 2023-12-25
 
 ### Fixed
