@@ -498,6 +498,10 @@ TABLE_ORDER = (
     "solcast_runs",
     "solcast_scores",
     "solcast_alerts",
+    "cspt_towers",
+    "cspt_calibrations",
+    "cspt_stress_checks",
+    "cspt_flux_maps",
     "users",
     "audit_log",
 )
