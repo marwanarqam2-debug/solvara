@@ -6320,3 +6320,62 @@ hostile input; the suites in `tests/test_scale_*.py` and
 - `solalert status CODE raised|acknowledged|cleared|void
   [--on DATE]` — acknowledgement records who picked it up;
   clearing is second-person against the raiser.
+
+## CSP tower receiver operations
+
+- `csptower add CODE --plant PLANT --field FIELD --receiver RECEIVER
+  --commissioned-on DATE --height-m N --receiver-elevation-m N
+  --aim-point-count N --design-flux-kw-m2 N --max-flux-kw-m2 N
+  [--calibration-interval-days N] [--stress-interval-days N]` —
+  tower-technology plant only, field and receiver at that plant,
+  one live tower per receiver, receiver no higher than the tower,
+  flux limit at least design flux; starts draft.
+- `csptower list [--plant PLANT] [--field FIELD]
+  [--receiver RECEIVER] [--status STATUS]`, `csptower show CODE`.
+- `csptower status CODE draft|active|suspended|retired [--on DATE]`
+  — approval and retiring are second-person; activation and return
+  from suspension need a verified passing flux map and a verified
+  passing or conditional stress check covering the date; retiring
+  needs no unverified child record.
+- `csptower report [--status STATUS] [--as-of DATE]` — per tower
+  calibration, stress and flux state; exits `1` on an active tower
+  with lost or expiring (30 days) flux or stress cover, an
+  unverified record, a verified failure, or under half the field
+  calibrated.
+- `csptcalib add CODE --tower TOWER --heliostat-ref REF
+  --method beam_target|camera|encoder|inclinometer
+  --calibrated-on DATE --azimuth-error-mdeg N
+  --elevation-error-mdeg N --correction-bp N
+  --result pass|conditional|fail` — result agrees with the numbers
+  (pass: error within 250mdeg, correction at least 9000bp;
+  conditional: error within 750mdeg), one live calibration per
+  heliostat per day, expiry derived one tower interval out.
+- `csptcalib list [--tower TOWER] [--method METHOD]
+  [--result RESULT] [--status STATUS]`, `csptcalib show CODE`.
+- `csptcalib status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person; voiding a verified calibration is
+  second-person against the verifier.
+- `csptstress add CODE --tower TOWER --panel-ref REF
+  --method thermography|strain_gauge|ultrasonic|visual
+  --checked-on DATE --peak-temp-tenths-c N
+  --delta-temp-tenths-c N --strain-micro N
+  --allowable-strain-micro N [--cycle-count N]
+  --result pass|conditional|fail` — pass needs strain within
+  8000bp of the allowable, conditional within the allowable, one
+  live check per panel per day, next due derived one tower stress
+  interval out.
+- `csptstress list [--tower TOWER] [--method METHOD]
+  [--result RESULT] [--status STATUS]`, `csptstress show CODE`.
+- `csptstress status CODE recorded|verified|void [--on DATE]` —
+  verification and voiding a verified check are second-person.
+- `csptflux add CODE --tower TOWER --mapped-on DATE --dni-w-m2 N
+  --peak-flux-kw-m2 N --mean-flux-kw-m2 N --uniformity-bp N
+  --spillage-bp N --aim-points-used N
+  --result pass|conditional|fail` — mean never above peak, aim
+  points inside the tower count, a pass needs peak at or under the
+  tower limit, uniformity at least 7000bp and spillage at most
+  1000bp; expiry derived one calibration interval out.
+- `csptflux list [--tower TOWER] [--result RESULT]
+  [--status STATUS]`, `csptflux show CODE`.
+- `csptflux status CODE recorded|verified|void [--on DATE]` —
+  verification and voiding a verified map are second-person.

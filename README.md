@@ -315,6 +315,16 @@ trail in the same transaction as the change.
   calibrations, unscored published runs, open critical alerts, or
   mean MAPE above threshold. Distinct from weather observations
   and asset telemetry.
+- CSP tower receiver operations: towers bind a tower plant to its
+  heliostat field and receiver with height, aim-point and flux
+  envelopes, operating only under a verified passing flux map and
+  thermal-stress check; per-heliostat pointing calibrations,
+  receiver panel stress checks and measured flux maps carry
+  result-consistent pass bands and derived expiry, verified
+  second-person, with tower reporting that exits `1` on lost or
+  expiring cover, unverified records, verified failures or an
+  under-calibrated field. Distinct from mirror washing, thermal
+  dispatch and plant output.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /
