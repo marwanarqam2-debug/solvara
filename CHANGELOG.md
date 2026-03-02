@@ -3,6 +3,23 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.13.0] - 2023-12-25
+
+### Added
+
+- Enhanced geothermal stimulation operations (schema v90; v89
+  reserved by the parallel round): injector/producer/monitor
+  wells with reservoir interval and pressure/rate envelopes,
+  stimulation stages pumped one at a time inside the envelope
+  and closed second-person, microseismic monitor arrays with
+  detection thresholds, located seismic events under a derived
+  green/amber/red traffic light, and flow tests with derived
+  injectivity/productivity index and grade. The well report
+  exits 1 on unverified red events, stale pumping, unproven
+  connectivity or missing monitor cover. Distinct from
+  hydrothermal geothermal plants, shallow geoheat boreholes and
+  desalination brine.
+
 ## [1.11.0] - 2023-12-25
 
 ### Fixed

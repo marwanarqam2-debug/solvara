@@ -6320,3 +6320,72 @@ hostile input; the suites in `tests/test_scale_*.py` and
 - `solalert status CODE raised|acknowledged|cleared|void
   [--on DATE]` — acknowledgement records who picked it up;
   clearing is second-person against the raiser.
+
+## Enhanced geothermal stimulation
+
+- `egswell add CODE --site SITE --role injector|producer|monitor
+  --pad-ref REF --wellbore-ref REF --drilled-on DATE
+  --depth-milli-m N --reservoir-top-milli-m N
+  --reservoir-bottom-milli-m N --target-temp-milli-c N
+  --max-pressure-milli-bar N --max-rate-milli-l-s N` — reservoir
+  interval inside drilled depth, monitor wells flow exactly zero,
+  one live wellbore reference per site; starts draft.
+- `egswell list [--site SITE] [--role ROLE] [--status STATUS]
+  [--pad-ref REF]`, `egswell show CODE`.
+- `egswell status CODE draft|active|suspended|retired
+  [--on DATE]` — approval and retiring are second-person;
+  retiring needs no pumping stage and no unverified seismic
+  event or flow test.
+- `egswell report [--role ROLE] [--as-of DATE]` — per well stage,
+  seismicity and flow-test state; exits `1` on an active
+  injector/producer with an unverified red event, unverified
+  events or flow tests, a stage pumping over 14 days, completed
+  stages with no verified flow test, no active monitor array at
+  the site, or a red magnitude reached.
+- `egsstage add CODE --well WELL --stage-no N --scheduled-on DATE
+  --planned-fluid-milli-m3 N --planned-proppant-kg N
+  --design-pressure-milli-bar N --design-rate-milli-l-s N` —
+  active injector/producer only, design inside the well
+  envelope, proppant concentration pumpable, one live stage
+  number per well; starts planned.
+- `egsstage list [--well WELL] [--site SITE] [--status STATUS]`,
+  `egsstage show CODE`.
+- `egsstage status CODE planned|pumping|completed|aborted|void
+  [--on DATE]` — one pumping stage per well; closure is
+  second-person.
+- `egsmonitor add CODE --site SITE --array-ref REF
+  --kind borehole_geophone|surface_array|shallow_borehole
+  --installed-on DATE --sensor-count N --depth-milli-m N
+  --sample-rate-hz N --detection-threshold-milli-mag N` — kind
+  and depth agree (surface arrays at zero), one live array
+  reference per site; starts draft.
+- `egsmonitor list [--site SITE] [--kind KIND]
+  [--status STATUS]`, `egsmonitor show CODE`.
+- `egsmonitor status CODE draft|active|suspended|retired
+  [--on DATE]` — approval and retiring are second-person;
+  retiring needs no unverified event.
+- `egsseis add CODE --monitor MONITOR --well WELL [--stage STAGE]
+  --detected-at INSTANT --magnitude-milli N --depth-milli-m N
+  --distance-milli-m N --uncertainty-milli-m N
+  --quality good|fair|poor` — active array at the well's site,
+  magnitude at or above the detection threshold, quality agrees
+  with location uncertainty, stage attribution on the same
+  well; traffic light derived (green below M1.0, amber to M2.0,
+  red at or above); starts recorded.
+- `egsseis list [--monitor MONITOR] [--well WELL]
+  [--stage STAGE] [--quality QUALITY] [--status STATUS]`,
+  `egsseis show CODE`.
+- `egsseis status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `egsflow add CODE --well WELL
+  --kind injectivity|productivity|step_rate|falloff
+  --tested-on DATE --duration-minutes N --rate-milli-l-s N
+  --wellhead-pressure-milli-bar N --bottomhole-temp-milli-c N
+  --recovery-bp N` — kind agrees with well role, rate and
+  pressure inside the envelope, temperature inside target,
+  index and grade derived, one live test per well, kind and
+  day; starts recorded.
+- `egsflow list [--well WELL] [--site SITE] [--kind KIND]
+  [--status STATUS]`, `egsflow show CODE`.
+- `egsflow status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
