@@ -498,6 +498,11 @@ TABLE_ORDER = (
     "solcast_runs",
     "solcast_scores",
     "solcast_alerts",
+    "egs_wells",
+    "egs_stages",
+    "egs_monitors",
+    "egs_seismic_events",
+    "egs_flow_tests",
     "users",
     "audit_log",
 )
