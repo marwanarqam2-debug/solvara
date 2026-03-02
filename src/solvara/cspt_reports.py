@@ -17,6 +17,8 @@ keyed by tower, not a query per tower.
 
 from __future__ import annotations
 
+from datetime import date
+
 from solvara import cspt_towers as towers
 from solvara import errors, validate
 from solvara.render import Payload
@@ -33,10 +35,10 @@ def _grouped(store: Store, sql: str, params: tuple[object, ...] = ()) -> dict[in
     return {int(row["tower_id"]): row for row in rows}
 
 
-def _days_left(until: object, day: object) -> int | None:
+def _days_left(until: object, day: date) -> int | None:
     if not until:
         return None
-    return (parse_day(str(until), "until_on") - day).days  # type: ignore[operator]
+    return (parse_day(str(until), "until_on") - day).days
 
 
 def tower_report(
