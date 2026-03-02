@@ -3,6 +3,27 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.12.0] - 2023-12-25
+
+### Added
+
+- CSP tower receiver operations (schema v89, appended in
+  `migrations_latest_89.py`): towers binding a tower-technology
+  plant to one heliostat field and one receiver with structure
+  height, receiver elevation, aim-point count, design/limiting
+  flux and calibration/stress cadences, approved and retired
+  second-person, operating only under a verified passing flux map
+  and thermal-stress check covering the date; per-heliostat
+  pointing calibrations with result-consistent error/correction
+  bands and derived expiry; receiver panel thermal-stress checks
+  judged against the strain allowable with a derived next-due
+  date; measured flux maps (DNI, peak/mean flux, uniformity,
+  spillage, aim points used) that cannot pass above the tower flux
+  limit; and a tower report exiting `1` on lost or expiring
+  cover, unverified records, verified failures or an
+  under-calibrated field. Distinct from the existing CSP plant,
+  field, receiver, washing, dispatch and output registers.
+
 ## [1.11.0] - 2023-12-25
 
 ### Fixed
