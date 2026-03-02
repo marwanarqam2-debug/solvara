@@ -252,70 +252,70 @@ def test_reports_and_concern_flags(seeded: Runner) -> None:
 
 
 def test_schema_cli_surface_and_export(seeded: Runner, tmp_path: Path) -> None:
-    assert SCHEMA_VERSION == 88
+    assert SCHEMA_VERSION == 90
     sl_active_deployment(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 88  # type: ignore[index]
-    assert SCHEMA_VERSION == 88
+    assert status == 0 and payload["schema_version"] == 90  # type: ignore[index]
+    assert SCHEMA_VERSION == 90
     sl_active_deployment(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 88  # type: ignore[index]
-    assert SCHEMA_VERSION == 88
+    assert status == 0 and payload["schema_version"] == 90  # type: ignore[index]
+    assert SCHEMA_VERSION == 90
     sl_active_deployment(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 88  # type: ignore[index]
-    assert SCHEMA_VERSION == 88
+    assert status == 0 and payload["schema_version"] == 90  # type: ignore[index]
+    assert SCHEMA_VERSION == 90
     sl_active_deployment(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 88  # type: ignore[index]
-    assert SCHEMA_VERSION == 88
+    assert status == 0 and payload["schema_version"] == 90  # type: ignore[index]
+    assert SCHEMA_VERSION == 90
     sl_active_deployment(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 88  # type: ignore[index]
-    assert SCHEMA_VERSION == 88
+    assert status == 0 and payload["schema_version"] == 90  # type: ignore[index]
+    assert SCHEMA_VERSION == 90
     sl_active_deployment(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 88  # type: ignore[index]
-    assert SCHEMA_VERSION == 88
+    assert status == 0 and payload["schema_version"] == 90  # type: ignore[index]
+    assert SCHEMA_VERSION == 90
     sl_active_deployment(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 88  # type: ignore[index]
-    assert SCHEMA_VERSION == 88
+    assert status == 0 and payload["schema_version"] == 90  # type: ignore[index]
+    assert SCHEMA_VERSION == 90
     sl_active_deployment(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 88  # type: ignore[index]
-    assert SCHEMA_VERSION == 88
+    assert status == 0 and payload["schema_version"] == 90  # type: ignore[index]
+    assert SCHEMA_VERSION == 90
     sl_active_deployment(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 88  # type: ignore[index]
-    assert SCHEMA_VERSION == 88
+    assert status == 0 and payload["schema_version"] == 90  # type: ignore[index]
+    assert SCHEMA_VERSION == 90
     sl_active_deployment(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 88  # type: ignore[index]
-    assert SCHEMA_VERSION == 88
+    assert status == 0 and payload["schema_version"] == 90  # type: ignore[index]
+    assert SCHEMA_VERSION == 90
     sl_active_deployment(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 88  # type: ignore[index]
-    assert SCHEMA_VERSION == 88
+    assert status == 0 and payload["schema_version"] == 90  # type: ignore[index]
+    assert SCHEMA_VERSION == 90
     sl_active_deployment(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 88  # type: ignore[index]
-    assert SCHEMA_VERSION == 88
+    assert status == 0 and payload["schema_version"] == 90  # type: ignore[index]
+    assert SCHEMA_VERSION == 90
     sl_active_deployment(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 88  # type: ignore[index]
-    assert SCHEMA_VERSION == 88
+    assert status == 0 and payload["schema_version"] == 90  # type: ignore[index]
+    assert SCHEMA_VERSION == 90
     sl_active_deployment(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 88  # type: ignore[index]
-    assert SCHEMA_VERSION == 88
+    assert status == 0 and payload["schema_version"] == 90  # type: ignore[index]
+    assert SCHEMA_VERSION == 90
     sl_active_deployment(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 88  # type: ignore[index]
-    assert SCHEMA_VERSION == 88
+    assert status == 0 and payload["schema_version"] == 90  # type: ignore[index]
+    assert SCHEMA_VERSION == 90
     sl_active_deployment(seeded)
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 88  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 90  # type: ignore[index]
     mutating = {
         f"{group} {action}"
         for group in (
@@ -360,6 +360,6 @@ def test_schema_cli_surface_and_export(seeded: Runner, tmp_path: Path) -> None:
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 88
+    assert document["schema_version"] == 90
     assert document["tables"]["sl_packs"]
     assert document["tables"]["sl_batch_modules"]
