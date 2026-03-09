@@ -591,3 +591,16 @@ def test_schema_and_mutating_surface(run: Runner) -> None:
         f"{group} {action}" for group in groups for action in ("add", "status")
     }
     assert len(leaves) == 21
+
+
+def test_report_text_mode_and_empty_report(run: Runner) -> None:
+    status, _payload, text = run("egswell", "report", "--as-of", "2026-02-15", as_json=False)
+    assert status == 0
+    assert "0 enhanced geothermal wells" in text
+    assert "0 with concerns" in text
+    status, payload, _ = run("egswell", "report", "--as-of", "2026-02-15")
+    assert status == 0
+    report = payload["egs_well_report"]  # type: ignore[index]
+    assert report["well_count"] == 0
+    assert report["active_bp"] is None
+    assert report["wells"] == []
