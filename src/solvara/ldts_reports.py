@@ -13,12 +13,11 @@ concerns; they hold no committed heat.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import entity, sites
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import date_or_today
+from solvara.validity import trailing_bound
 from solvara.units import half_up_div, ratio_bp
 
 
@@ -27,7 +26,7 @@ def inventory_report(
 ) -> Payload:
     sites.require_site_filter(store, site_code)
     day = date_or_today(as_of, "as_of")
-    fresh_after = (day - timedelta(days=45)).isoformat()
+    fresh_after = trailing_bound(day, 45)
     rows = store.fetch_all(
         "SELECT ldts_stores.code, ldts_stores.status, ldts_stores.medium,"
         " ldts_stores.capacity_wh, ldts_stores.reserve_floor_bp,"

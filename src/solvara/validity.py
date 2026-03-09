@@ -45,6 +45,21 @@ def horizon_day(day: date, within_days: int) -> date:
     return day + timedelta(days=within_days)
 
 
+def trailing_bound(day: date, days: int) -> str:
+    """ISO bound ``days`` before ``day``, for stale/trailing compares.
+
+    The mirror of ``horizon_day`` at the other calendar end: when
+    ``day - days`` precedes the representable range, the bound is
+    the empty string, which sorts before every ISO day. That keeps
+    both compare shapes exact -- ``recorded < bound`` is never stale
+    and ``recorded > bound`` keeps a row dated 0001-01-01 inside the
+    trailing window -- instead of underflowing ``timedelta``.
+    """
+    if days > (day - date.min).days:
+        return ""
+    return (day - timedelta(days=days)).isoformat()
+
+
 def in_window(start: date, end: date | None, as_of: date) -> bool:
     """Half-open membership; an open-ended window never lapses."""
     return start <= as_of and (end is None or as_of < end)

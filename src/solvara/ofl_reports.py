@@ -15,12 +15,11 @@ that a campaign is counting on.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import entity, sites
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import date_or_today
+from solvara.validity import trailing_bound
 from solvara.units import ratio_bp
 
 
@@ -29,7 +28,7 @@ def logistics_report(
 ) -> Payload:
     sites.require_site_filter(store, site_code)
     day = date_or_today(as_of, "as_of")
-    window_start = (day - timedelta(days=90)).isoformat()
+    window_start = trailing_bound(day, 90)
     rows = store.fetch_all(
         "SELECT ofl_bases.code, ofl_bases.status, ofl_bases.port_name,"
         " ofl_bases.distance_milli_nm, ofl_bases.crane_capacity_kg,"
