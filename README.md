@@ -325,6 +325,19 @@ trail in the same transaction as the change.
   expiring cover, unverified records, verified failures or an
   under-calibrated field. Distinct from mirror washing, thermal
   dispatch and plant output.
+- Enhanced geothermal stimulation: injector, producer and monitor
+  wells fix a drilled depth, reservoir interval, target temperature
+  and pressure/rate envelope; stimulation stages pump a planned
+  fluid/proppant programme inside that envelope, one stage at a
+  time, closed second-person; microseismic monitor arrays fix the
+  detection threshold every located event is judged against, with
+  a magnitude-derived green/amber/red traffic light; flow tests
+  (injectivity, productivity, step-rate, falloff) prove
+  connectivity with a derived index and grade; well reporting
+  exits `1` on unverified red events, stale pumping, completed
+  stages with no verified flow test, or no active monitor cover.
+  Distinct from hydrothermal geothermal plants, shallow geoheat
+  boreholes and desalination brine.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

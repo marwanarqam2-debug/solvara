@@ -502,6 +502,11 @@ TABLE_ORDER = (
     "cspt_calibrations",
     "cspt_stress_checks",
     "cspt_flux_maps",
+    "egs_wells",
+    "egs_stages",
+    "egs_monitors",
+    "egs_seismic_events",
+    "egs_flow_tests",
     "users",
     "audit_log",
 )

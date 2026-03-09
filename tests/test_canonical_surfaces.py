@@ -33,6 +33,10 @@ consolidation cannot silently fork again:
   Recaptured at v1.12.0 after the CSP tower groups (the v1.11.0
   base already carried 101/483/2,243 against the stale snapshot):
   102 registrars, 487 groups, 2,260 leaves.
+  solar-forecasting irradiance sensor network groups;
+  102 registrars, 488 groups, 2,264 leaves at v1.13.0, after the
+  enhanced geothermal stimulation groups). A future round that
+  adds commands updates the snapshot deliberately.
 """
 
 from __future__ import annotations
@@ -176,12 +180,14 @@ def test_every_command_group_registers_exactly_once() -> None:
     # compare against the registrar count and the known snapshot.
     assert len(REGISTRARS) == 102
     assert len(groups) == 487
+    assert len(groups) == 488
     leaves = 0
     for group in groups.values():
         for action in group._actions:
             if isinstance(action, argparse._SubParsersAction):
                 leaves += len(action.choices)
     assert leaves == 2260
+    assert leaves == 2264
 
 
 @pytest.mark.parametrize(

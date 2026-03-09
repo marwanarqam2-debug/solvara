@@ -1388,3 +1388,24 @@ and 2,062 leaves) and `tests/test_migration_submodules.py`
 (moved chunks are exact slices of their aggregators). When a
 parallel split produces two copies of one seam, the merge keeps
 the reachable one and deletes the other in the same change.
+
+Enhanced geothermal stimulation (`egs_wells.py`, `egs_stages.py`,
+`egs_monitors.py`, `egs_seismic.py`, `egs_flow_tests.py`,
+`egs_reports.py`, schema v90; v89 reserved by the parallel
+round) is the reservoir-creation register for hot dry rock --
+distinct from geothermal plants (`geo_*`, a producing
+hydrothermal field), geoheat (`geoheat_*`, shallow ground-source
+heat-pump boreholes) and desalination brine (`des_brine`). A
+well fixes one injector, producer or monitor borehole with its
+reservoir interval inside drilled depth and a pressure/rate
+envelope (exactly zero rate for monitors); approval and
+retirement are second-person. Stimulation stages are the planned
+pumping programme judged against that envelope, one pumping at a
+time, closed second-person. Monitor arrays fix a detection
+threshold; seismic events cannot be claimed below it, quality
+agrees with location uncertainty, and the green/amber/red
+traffic light is derived from magnitude alone. Flow tests agree
+in kind with the well role and derive their
+injectivity/productivity index and grade from rate and pressure.
+The well report batches stage, seismicity, flow-test and monitor
+cover in grouped queries and exits 1 on the concern set.
