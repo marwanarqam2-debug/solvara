@@ -3,6 +3,54 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.14.0] - 2023-12-25
+
+### Fixed
+
+- Stale/trailing report windows cap at the start of the calendar:
+  the dlr, avnx, brec, ldts and ofl reports subtracted their
+  14/30/45/90-day window with raw ``timedelta`` arithmetic, so an
+  as-of day in January of year 1 raised ``OverflowError``.
+  ``validity.trailing_bound`` returns the empty string when the
+  bound precedes the calendar, which sorts before every ISO day
+  and keeps both stale and trailing-window compares exact.
+- A report pack whose period ends on 9999-12-31 now generates:
+  pack metrics took the half-open period end through
+  ``day_bounds`` (which computes the following midnight) when
+  only the start of the end day is needed; ``timeutil.day_start``
+  is exact at ``date.max``.
+- The roster report no longer flags a certification risk when a
+  renewal covers the rest of the shift, or when the cert expires
+  on the last worked day of a midnight-ending shift; risk now
+  means no cert of the kind is valid on the last worked day.
+- The alarm delay clock is exact at the calendar maximum:
+  elapsed-seconds arithmetic replaces ``pending_since + delay``,
+  which had no representable ready-at instant near 9999-12-31.
+
+### Changed
+
+- Five quality suites pin trailing-window bounds, pack weighted
+  ratios and calendar-end periods, roster cert-risk coverage,
+  alarm zone/delay boundaries, and the table registry against
+  the migrated schema. No schema or domain change (schema stays
+  v88).
+
+## [1.13.0] - 2023-12-25
+
+### Added
+
+- Enhanced geothermal stimulation operations (schema v90; v89
+  reserved by the parallel round): injector/producer/monitor
+  wells with reservoir interval and pressure/rate envelopes,
+  stimulation stages pumped one at a time inside the envelope
+  and closed second-person, microseismic monitor arrays with
+  detection thresholds, located seismic events under a derived
+  green/amber/red traffic light, and flow tests with derived
+  injectivity/productivity index and grade. The well report
+  exits 1 on unverified red events, stale pumping, unproven
+  connectivity or missing monitor cover. Distinct from
+  hydrothermal geothermal plants, shallow geoheat boreholes and
+  desalination brine.
 ## [1.12.0] - 2023-12-25
 
 ### Added
@@ -23,23 +71,6 @@ Keep a Changelog; versions follow semantic versioning.
   cover, unverified records, verified failures or an
   under-calibrated field. Distinct from the existing CSP plant,
   field, receiver, washing, dispatch and output registers.
-## [1.13.0] - 2023-12-25
-
-### Added
-
-- Enhanced geothermal stimulation operations (schema v90; v89
-  reserved by the parallel round): injector/producer/monitor
-  wells with reservoir interval and pressure/rate envelopes,
-  stimulation stages pumped one at a time inside the envelope
-  and closed second-person, microseismic monitor arrays with
-  detection thresholds, located seismic events under a derived
-  green/amber/red traffic light, and flow tests with derived
-  injectivity/productivity index and grade. The well report
-  exits 1 on unverified red events, stale pumping, unproven
-  connectivity or missing monitor cover. Distinct from
-  hydrothermal geothermal plants, shallow geoheat boreholes and
-  desalination brine.
-
 ## [1.11.0] - 2023-12-25
 
 ### Fixed

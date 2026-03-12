@@ -16,7 +16,7 @@ re-raises immediately, delay or not.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from solvara import entity
 from solvara.alarm_state import (
@@ -162,10 +162,14 @@ def evaluate(
                     f" breach since {pending}",
                     code="out_of_order",
                 )
-            ready_at = since + timedelta(seconds=delay)
-            if at < ready_at:
-                remaining = int((ready_at - at).total_seconds())
-                return _result(rule, "pending", zone, value_milli, None, delay_remaining=remaining)
+            # Elapsed seconds, not since + delay: a breach pending
+            # near the calendar maximum has no representable
+            # ready-at instant, but the remaining wait is exact.
+            elapsed = int((at - since).total_seconds())
+            if elapsed < delay:
+                return _result(
+                    rule, "pending", zone, value_milli, None, delay_remaining=delay - elapsed
+                )
         _set_pending(store, actor, rule, None, at)
         alarm_code = code or next_alarm_code(store)
         if code is not None:

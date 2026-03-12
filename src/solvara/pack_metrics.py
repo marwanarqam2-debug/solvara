@@ -17,7 +17,7 @@ from datetime import date, timedelta
 from solvara import budget_reports, competency_matrix, portfolio, reporting, training_reports
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import day_bounds, format_instant
+from solvara.timeutil import day_start, format_instant
 from solvara.units import half_up_div
 
 Line = tuple[str, str, int, str]
@@ -58,8 +58,8 @@ def _capacity_lines(fleet: Payload, site_count: int) -> list[Line]:
 
 
 def _energy_lines(store: Store, start: date, end: date) -> list[Line]:
-    start_at, _ = day_bounds(start)
-    end_at, _ = day_bounds(end)
+    start_at = day_start(start)
+    end_at = day_start(end)
     fleet = reporting.fleet_performance(store, start=start_at, end=end_at)
     sites: list[Payload] = list(fleet["sites"])
     lines: list[Line] = [
@@ -117,8 +117,8 @@ def _finance_lines(store: Store, fleet: Payload, start: date, end: date) -> list
 
 
 def _people_and_safety_lines(store: Store, fleet: Payload, start: date, end: date) -> list[Line]:
-    start_at, _ = day_bounds(start)
-    end_at, _ = day_bounds(end)
+    start_at = day_start(start)
+    end_at = day_start(end)
     incidents = store.fetch_one(
         "SELECT COUNT(*) AS n,"
         " SUM(CASE WHEN severity = 'critical' THEN 1 ELSE 0 END) AS critical"

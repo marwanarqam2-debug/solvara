@@ -9,6 +9,8 @@ while their holder is rostered for a duty that needs them.
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from solvara import crew as crew_module
 from solvara.errors import ValidationError
 from solvara.render import Payload
@@ -76,7 +78,7 @@ def roster_report(store: Store, *, start: str, end: str, site_code: str | None =
     require_period(window_start, window_end, "roster window")
     site_id = int(get_site_row(store, site_code)["id"]) if site_code else None
     rows = store.fetch_all(
-        "SELECT shifts.code, shifts.duty, shifts.starts_at, shifts.ends_at,"
+        "SELECT shifts.code, shifts.duty, shifts.starts_at, shifts.ends_at, shifts.crew_id,"
         " crew_members.code AS crew_code, crew_members.name AS crew_name,"
         " sites.code AS site_code FROM shifts"
         " JOIN crew_members ON crew_members.id = shifts.crew_id"
@@ -114,21 +116,33 @@ def roster_report(store: Store, *, start: str, end: str, site_code: str | None =
         per_site[str(row["site_code"])] = per_site.get(str(row["site_code"]), 0) + seconds
         required = crew_module.DUTY_CERT[str(row["duty"])]
         if required is not None:
-            expiring = store.fetch_one(
-                "SELECT certifications.code, certifications.expires_on"
-                " FROM certifications JOIN crew_members"
-                " ON crew_members.id = certifications.crew_id"
-                " WHERE crew_members.code = ? AND certifications.kind = ?"
-                " AND certifications.issued_on <= ?"
-                " AND certifications.expires_on >= ?"
-                " AND certifications.expires_on < ?",
-                (
-                    row["crew_code"],
-                    required,
-                    shift_start.date().isoformat(),
-                    shift_start.date().isoformat(),
-                    shift_end.date().isoformat(),
-                ),
+            # The last day actually worked: a shift ending at
+            # midnight works no part of its end date, and a renewal
+            # valid that day covers the remainder, so neither is a
+            # risk even though a cert expires inside the shift.
+            last_worked = (shift_end - timedelta(seconds=1)).date().isoformat()
+            covered = crew_module.valid_certification(
+                store, int(row["crew_id"]), required, last_worked
+            )
+            expiring = (
+                None
+                if covered is not None
+                else store.fetch_one(
+                    "SELECT certifications.code, certifications.expires_on"
+                    " FROM certifications JOIN crew_members"
+                    " ON crew_members.id = certifications.crew_id"
+                    " WHERE crew_members.code = ? AND certifications.kind = ?"
+                    " AND certifications.issued_on <= ?"
+                    " AND certifications.expires_on >= ?"
+                    " AND certifications.expires_on < ?",
+                    (
+                        row["crew_code"],
+                        required,
+                        shift_start.date().isoformat(),
+                        shift_start.date().isoformat(),
+                        last_worked,
+                    ),
+                )
             )
             if expiring is not None:
                 cert_risks.append(

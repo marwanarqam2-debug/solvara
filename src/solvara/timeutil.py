@@ -42,6 +42,16 @@ def parse_day(text: str, field: str = "date") -> date:
         raise ValidationError(f"{field} is not an ISO date: {text!r}", code="bad_date") from None
 
 
+def day_start(day: date) -> datetime:
+    """Midnight UTC at the start of ``day``; exact even at date.max.
+
+    Half-open period ends only need the start of the end day, and
+    computing it through ``day_bounds`` would overflow on
+    9999-12-31 even though the instant itself is representable.
+    """
+    return datetime(day.year, day.month, day.day, tzinfo=UTC)
+
+
 def day_bounds(day: date) -> tuple[datetime, datetime]:
     start = datetime(day.year, day.month, day.day, tzinfo=UTC)
     try:
