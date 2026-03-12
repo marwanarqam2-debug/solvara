@@ -43,12 +43,10 @@ def test_registry_covers_exactly_the_schema(tmp_path: Path) -> None:
 
 def test_coded_and_uncoded_partition_by_code_column(tmp_path: Path) -> None:
     assert tables.CODED_TABLES.isdisjoint(UNCODED_TABLES)
-    assert tables.CODED_TABLES | UNCODED_TABLES == set(tables.TABLE_ORDER)
+    assert set(tables.TABLE_ORDER) == tables.CODED_TABLES | UNCODED_TABLES
     with _migrated(tmp_path) as store:
         for table in tables.TABLE_ORDER:
-            columns = {
-                str(row[1]) for row in store.conn.execute(f"PRAGMA table_info({table})")
-            }
+            columns = {str(row[1]) for row in store.conn.execute(f"PRAGMA table_info({table})")}
             if table in tables.CODED_TABLES:
                 assert "code" in columns, table
             else:

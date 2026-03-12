@@ -65,8 +65,8 @@ def test_empty_bound_sorts_before_every_iso_day() -> None:
     bound = trailing_bound(date.min, 30)
     assert bound == ""
     # Both compare shapes the reports use stay exact at the floor.
-    assert not "0001-01-01" < bound  # never stale
-    assert "0001-01-01" > bound  # still inside the trailing window
+    assert not bound > "0001-01-01"  # never stale
+    assert bound < "0001-01-01"  # still inside the trailing window
 
 
 @pytest.mark.parametrize(("name", "report", "count_key"), REPORTS)

@@ -34,10 +34,7 @@ def test_renewed_cert_covering_shift_end_is_not_a_risk(seeded: Runner) -> None:
     # the next day and covers the overnight remainder.
     assert add_certification_cmd(seeded, "CERT-01", expires="2026-02-01")[0] == 0
     assert (
-        add_certification_cmd(
-            seeded, "CERT-02", issued="2026-02-02", expires="2027-02-02"
-        )[0]
-        == 0
+        add_certification_cmd(seeded, "CERT-02", issued="2026-02-02", expires="2027-02-02")[0] == 0
     )
     assert (
         add_shift_cmd(
@@ -96,10 +93,7 @@ def test_cert_expiring_on_last_worked_day_covers_midnight_end(
 
 def test_roster_window_clips_partial_shifts(seeded: Runner) -> None:
     add_crew_member(seeded, "CR-01")
-    assert (
-        add_shift_cmd(seeded, "SH-01", "2026-02-01T08:00:00Z", "2026-02-01T16:00:00Z")[0]
-        == 0
-    )
+    assert add_shift_cmd(seeded, "SH-01", "2026-02-01T08:00:00Z", "2026-02-01T16:00:00Z")[0] == 0
     # Only the middle two hours fall inside the report window.
     status, report = _roster(seeded, "2026-02-01T10:00:00Z", "2026-02-01T12:00:00Z")
     assert status == 0
@@ -117,11 +111,13 @@ def test_rostering_error_paths(seeded: Runner) -> None:
     assert err_status(
         seeded, "shift roster --from 2026-02-02T00:00:00Z --to 2026-02-01T00:00:00Z"
     ) == (2, "bad_period")
-    assert err_status(
-        seeded,
-        "shift roster --from 2026-02-01T00:00:00Z --to 2026-02-02T00:00:00Z"
-        " --site NOPE-01",
-    )[1] == "site_not_found"
+    assert (
+        err_status(
+            seeded,
+            "shift roster --from 2026-02-01T00:00:00Z --to 2026-02-02T00:00:00Z" " --site NOPE-01",
+        )[1]
+        == "site_not_found"
+    )
     # Eligibility: a reversed window and an unknown site are
     # validation / not-found answers, never a crash or empty crew.
     assert err_status(
@@ -129,11 +125,14 @@ def test_rostering_error_paths(seeded: Runner) -> None:
         "shift eligible --site SITE-01 --duty operations"
         " --starts-at 2026-02-01T16:00:00Z --ends-at 2026-02-01T08:00:00Z",
     ) == (2, "bad_period")
-    assert err_status(
-        seeded,
-        "shift eligible --site NOPE-01 --duty operations"
-        " --starts-at 2026-02-01T08:00:00Z --ends-at 2026-02-01T16:00:00Z",
-    )[1] == "site_not_found"
+    assert (
+        err_status(
+            seeded,
+            "shift eligible --site NOPE-01 --duty operations"
+            " --starts-at 2026-02-01T08:00:00Z --ends-at 2026-02-01T16:00:00Z",
+        )[1]
+        == "site_not_found"
+    )
     # Exactly twelve hours is allowed; operations needs no cert.
     status, payload, _ = seeded(
         "shift",

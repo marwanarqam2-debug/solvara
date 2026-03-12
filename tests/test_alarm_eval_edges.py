@@ -58,9 +58,7 @@ def test_zone_boundaries(comparator: str, value_milli: int, zone: str) -> None:
 
 
 def _delayed_rule(run: Runner) -> None:
-    status, _payload, text = command(
-        run, ("alarm-rule", "add"), dict(_RULE_DEFAULTS), "TEMP-HI"
-    )
+    status, _payload, text = command(run, ("alarm-rule", "add"), dict(_RULE_DEFAULTS), "TEMP-HI")
     assert status == 0, text
 
 

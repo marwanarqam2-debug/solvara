@@ -19,8 +19,8 @@ from solvara import entity, sites
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import date_or_today
-from solvara.validity import trailing_bound
 from solvara.units import ratio_bp
+from solvara.validity import trailing_bound
 
 
 def nexus_report(store: Store, site_code: str | None = None, as_of: str | None = None) -> Payload:

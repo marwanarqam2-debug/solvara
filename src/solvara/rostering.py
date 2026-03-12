@@ -124,21 +124,25 @@ def roster_report(store: Store, *, start: str, end: str, site_code: str | None =
             covered = crew_module.valid_certification(
                 store, int(row["crew_id"]), required, last_worked
             )
-            expiring = None if covered is not None else store.fetch_one(
-                "SELECT certifications.code, certifications.expires_on"
-                " FROM certifications JOIN crew_members"
-                " ON crew_members.id = certifications.crew_id"
-                " WHERE crew_members.code = ? AND certifications.kind = ?"
-                " AND certifications.issued_on <= ?"
-                " AND certifications.expires_on >= ?"
-                " AND certifications.expires_on < ?",
-                (
-                    row["crew_code"],
-                    required,
-                    shift_start.date().isoformat(),
-                    shift_start.date().isoformat(),
-                    last_worked,
-                ),
+            expiring = (
+                None
+                if covered is not None
+                else store.fetch_one(
+                    "SELECT certifications.code, certifications.expires_on"
+                    " FROM certifications JOIN crew_members"
+                    " ON crew_members.id = certifications.crew_id"
+                    " WHERE crew_members.code = ? AND certifications.kind = ?"
+                    " AND certifications.issued_on <= ?"
+                    " AND certifications.expires_on >= ?"
+                    " AND certifications.expires_on < ?",
+                    (
+                        row["crew_code"],
+                        required,
+                        shift_start.date().isoformat(),
+                        shift_start.date().isoformat(),
+                        last_worked,
+                    ),
+                )
             )
             if expiring is not None:
                 cert_risks.append(

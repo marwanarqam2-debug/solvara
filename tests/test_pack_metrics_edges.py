@@ -50,9 +50,7 @@ def _site(bp: int | None, weight: int) -> Payload:
     ],
 )
 def test_weighted_bp(sites: list[Payload], expected: int | None) -> None:
-    assert (
-        pack_metrics._weighted_bp(sites, "capacity_factor_bp", "operating_rated_w") == expected
-    )
+    assert pack_metrics._weighted_bp(sites, "capacity_factor_bp", "operating_rated_w") == expected
 
 
 def test_day_start_at_calendar_ends() -> None:
@@ -100,8 +98,7 @@ def test_empty_period_is_refused(tmp_path: Path) -> None:
 def test_pack_ending_at_date_max_generates(run: Runner) -> None:
     ok(
         run,
-        "pack add PACK-MAX --title T"
-        " --period-start 9999-12-01 --period-end 9999-12-31",
+        "pack add PACK-MAX --title T" " --period-start 9999-12-01 --period-end 9999-12-31",
     )
     status, payload, _ = run("pack", "generate", "PACK-MAX")
     assert status == 0
