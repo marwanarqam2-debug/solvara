@@ -37,6 +37,10 @@ consolidation cannot silently fork again:
   102 registrars, 488 groups, 2,264 leaves at v1.13.0, after the
   enhanced geothermal stimulation groups). A future round that
   adds commands updates the snapshot deliberately.
+  Recaptured at v1.15.0 after the offshore foundation scour
+  groups (the v1.14.0 base already carried 103/492/2,281
+  against the stale snapshot): 104 registrars, 496 groups,
+  2,298 leaves.
 """
 
 from __future__ import annotations
@@ -178,16 +182,14 @@ def test_every_command_group_registers_exactly_once() -> None:
     groups = _command_groups()
     # argparse would silently shadow a duplicate registration, so
     # compare against the registrar count and the known snapshot.
-    assert len(REGISTRARS) == 102
-    assert len(groups) == 487
-    assert len(groups) == 488
+    assert len(REGISTRARS) == 104
+    assert len(groups) == 496
     leaves = 0
     for group in groups.values():
         for action in group._actions:
             if isinstance(action, argparse._SubParsersAction):
                 leaves += len(action.choices)
-    assert leaves == 2260
-    assert leaves == 2264
+    assert leaves == 2298
 
 
 @pytest.mark.parametrize(
