@@ -98,9 +98,7 @@ def pile_slenderness_bp(embedment_milli_m: int, pile_diameter_milli_m: int) -> i
     return ratio_bp(embedment_milli_m, pile_diameter_milli_m)
 
 
-def radius_multiple_bp(
-    protection_radius_milli_m: int, pile_diameter_milli_m: int
-) -> int | None:
+def radius_multiple_bp(protection_radius_milli_m: int, pile_diameter_milli_m: int) -> int | None:
     """Protection radius as a multiple of pile diameter, bp."""
     if pile_diameter_milli_m == 0:
         return None
@@ -283,9 +281,7 @@ def add_foundation(
     _require_range("pile_diameter_milli_m", pile_diameter_milli_m, 0, 15_000)
     _require_range("embedment_milli_m", embedment_milli_m, 0, 60_000)
     _require_range("design_scour_milli_m", design_scour_milli_m, 100, 8_000)
-    _require_range(
-        "protection_radius_milli_m", protection_radius_milli_m, 5_000, 60_000
-    )
+    _require_range("protection_radius_milli_m", protection_radius_milli_m, 5_000, 60_000)
     if kind == "gravity" and pile_diameter_milli_m != 0:
         raise errors.ValidationError(
             "a gravity base has no pile; pile_diameter_milli_m must be 0",
@@ -381,8 +377,7 @@ def set_foundation_status(
         if target == "active":
             if day < str(row["installed_on"]):
                 raise errors.ValidationError(
-                    f"activation on {day} precedes installed_on"
-                    f" {row['installed_on']}",
+                    f"activation on {day} precedes installed_on" f" {row['installed_on']}",
                     code="ofs_foundation_activated_before_installed",
                 )
             if row["status"] == "draft":
@@ -408,8 +403,7 @@ def set_foundation_status(
             )
             if day < str(row["installed_on"]):
                 raise errors.ValidationError(
-                    f"retired_on {day} precedes installed_on"
-                    f" {row['installed_on']}",
+                    f"retired_on {day} precedes installed_on" f" {row['installed_on']}",
                     code="ofs_foundation_retired_before_installed",
                 )
             entity.require_no_blockers(

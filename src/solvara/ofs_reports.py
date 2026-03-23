@@ -103,9 +103,7 @@ def foundation_report(
         latest_scour = int(last["max_scour_milli_m"]) if last else None
         coverage = int(last["coverage_bp"]) if last else None
         severity = (
-            surveys.severity_grade(latest_scour, design)
-            if latest_scour is not None
-            else None
+            surveys.severity_grade(latest_scour, design) if latest_scour is not None else None
         )
         survey_age = None
         if last:
@@ -187,12 +185,8 @@ def foundation_report(
         "active_bp": ratio_bp(len(active), len(presented)),
         "concern_count": len(concerns),
         "has_ofs_concern": bool(concerns),
-        "verified_survey_count": sum(
-            int(row["verified_surveys"]) for row in presented
-        ),
-        "unverified_survey_count": sum(
-            int(row["unverified_surveys"]) for row in presented
-        ),
+        "verified_survey_count": sum(int(row["verified_surveys"]) for row in presented),
+        "unverified_survey_count": sum(int(row["unverified_surveys"]) for row in presented),
         "rock_kg_total": sum(int(row["rock_kg_total"]) for row in presented),
         "placing_count": sum(int(row["placing_placements"]) for row in presented),
         "foundations": presented,

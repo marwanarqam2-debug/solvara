@@ -159,14 +159,12 @@ def add_cable(
     _require_range("burial_milli_m", burial_milli_m, 0, 4_000)
     if kind == "split_pipe" and burial_milli_m != 0:
         raise errors.ValidationError(
-            "a split pipe rides on the seabed surface;"
-            " burial_milli_m must be 0",
+            "a split pipe rides on the seabed surface;" " burial_milli_m must be 0",
             code="ofs_cable_split_pipe_burial",
         )
     if kind == "rock_berm" and burial_milli_m == 0:
         raise errors.ValidationError(
-            "a rock berm that buries nothing is not a berm;"
-            " burial_milli_m must be positive",
+            "a rock berm that buries nothing is not a berm;" " burial_milli_m must be positive",
             code="ofs_cable_berm_burial_missing",
         )
     note = validate.optional_text(note, "note")
@@ -224,9 +222,7 @@ def set_cable_status(
         )
         extra: dict[str, object] = {}
         if target == "installed":
-            foundation = foundations.foundation_row(
-                store, str(row["foundation_code"])
-            )
+            foundation = foundations.foundation_row(store, str(row["foundation_code"]))
             if day < str(foundation["installed_on"]):
                 raise errors.ValidationError(
                     f"installed_on {day} precedes the foundation's"
@@ -246,18 +242,19 @@ def set_cable_status(
             )
             if row["installed_on"] is not None and day < str(row["installed_on"]):
                 raise errors.ValidationError(
-                    f"verified_on {day} precedes installed_on"
-                    f" {row['installed_on']}",
+                    f"verified_on {day} precedes installed_on" f" {row['installed_on']}",
                     code="ofs_cable_verified_before_installed",
                 )
             extra = {"verified_by": actor, "verified_on": day}
-        if target == "removed" and row["installed_on"] is not None:
-            if day < str(row["installed_on"]):
-                raise errors.ValidationError(
-                    f"removed on {day} precedes installed_on"
-                    f" {row['installed_on']}",
-                    code="ofs_cable_removed_before_installed",
-                )
+        if (
+            target == "removed"
+            and row["installed_on"] is not None
+            and day < str(row["installed_on"])
+        ):
+            raise errors.ValidationError(
+                f"removed on {day} precedes installed_on" f" {row['installed_on']}",
+                code="ofs_cable_removed_before_installed",
+            )
         entity.apply_status_change(
             store,
             actor,

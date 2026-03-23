@@ -86,8 +86,7 @@ LATEST_91_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX ofs_foundations_idx"
-            " ON ofs_foundations(site_id, kind, status)",
+            "CREATE INDEX ofs_foundations_idx" " ON ofs_foundations(site_id, kind, status)",
             "CREATE UNIQUE INDEX ofs_foundations_live_idx"
             " ON ofs_foundations(site_id, turbine_ref)"
             " WHERE status <> 'retired'",
@@ -128,8 +127,7 @@ LATEST_91_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX ofs_surveys_idx"
-            " ON ofs_surveys(foundation_id, status, surveyed_on)",
+            "CREATE INDEX ofs_surveys_idx" " ON ofs_surveys(foundation_id, status, surveyed_on)",
             "CREATE UNIQUE INDEX ofs_surveys_live_idx"
             " ON ofs_surveys(foundation_id, kind, surveyed_on)"
             " WHERE status <> 'void'",

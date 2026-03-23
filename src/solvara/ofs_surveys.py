@@ -70,9 +70,7 @@ _SPEC: entity.Spec = (
     "verified_on",
     *entity.SPEC_TAIL,
 )
-survey_row = entity.row_lookup(
-    _SELECT, "ofs_surveys", "scour survey", "ofs_survey_not_found"
-)
+survey_row = entity.row_lookup(_SELECT, "ofs_surveys", "scour survey", "ofs_survey_not_found")
 
 
 def scour_ratio_bp(max_scour_milli_m: int, design_scour_milli_m: int) -> int | None:
@@ -107,9 +105,7 @@ def coverage_grade(coverage_bp: int) -> str:
     return "failed"
 
 
-def extent_ratio_bp(
-    scour_extent_milli_m: int, protection_radius_milli_m: int
-) -> int | None:
+def extent_ratio_bp(scour_extent_milli_m: int, protection_radius_milli_m: int) -> int | None:
     """Pit extent as a share of the protection radius, bp."""
     return ratio_bp(scour_extent_milli_m, protection_radius_milli_m)
 
@@ -121,9 +117,7 @@ def exposed_share_bp(exposed_milli_m: int, max_scour_milli_m: int) -> int | None
     return ratio_bp(exposed_milli_m, max_scour_milli_m)
 
 
-def remaining_allowance_milli_m(
-    max_scour_milli_m: int, design_scour_milli_m: int
-) -> int:
+def remaining_allowance_milli_m(max_scour_milli_m: int, design_scour_milli_m: int) -> int:
     """Allowance left before the design case is spent; may go negative."""
     return design_scour_milli_m - max_scour_milli_m
 
@@ -238,8 +232,7 @@ def add_survey(
             )
         if foundation["kind"] == "gravity" and exposed_milli_m != 0:
             raise errors.ValidationError(
-                "a gravity base has no pile to expose;"
-                " exposed_milli_m must be 0",
+                "a gravity base has no pile to expose;" " exposed_milli_m must be 0",
                 code="ofs_survey_gravity_exposed",
             )
         clash = store.fetch_one(
@@ -304,8 +297,7 @@ def set_survey_status(
             )
             if day < str(row["surveyed_on"]):
                 raise errors.ValidationError(
-                    f"verified_on {day} precedes surveyed_on"
-                    f" {row['surveyed_on']}",
+                    f"verified_on {day} precedes surveyed_on" f" {row['surveyed_on']}",
                     code="ofs_survey_verified_before_surveyed",
                 )
             extra = {"verified_by": actor, "verified_on": day}

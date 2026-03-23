@@ -131,9 +131,7 @@ def present_placement(store: Store, row: Row) -> Payload:
     presented["layer_stones_bp"] = layer_stones_bp(
         int(row["layer_milli_m"]), int(row["d50_milli_m"])
     )
-    presented["required_d50_milli_m"] = required_d50_milli_m(
-        int(row["current_milli_m_s"])
-    )
+    presented["required_d50_milli_m"] = required_d50_milli_m(int(row["current_milli_m_s"]))
     presented["stability_margin_bp"] = stability_margin_bp(
         int(row["d50_milli_m"]), int(row["current_milli_m_s"])
     )
@@ -268,13 +266,10 @@ def set_placement_status(
         if target == "placing":
             if day < str(row["scheduled_on"]):
                 raise errors.ValidationError(
-                    f"placing on {day} precedes scheduled_on"
-                    f" {row['scheduled_on']}",
+                    f"placing on {day} precedes scheduled_on" f" {row['scheduled_on']}",
                     code="ofs_placement_before_scheduled",
                 )
-            foundation = foundations.foundation_row(
-                store, str(row["foundation_code"])
-            )
+            foundation = foundations.foundation_row(store, str(row["foundation_code"]))
             if foundation["status"] != "active":
                 raise errors.ConflictError(
                     f"foundation {row['foundation_code']} is"
@@ -307,8 +302,7 @@ def set_placement_status(
             )
             if day < str(row["scheduled_on"]):
                 raise errors.ValidationError(
-                    f"closed_on {day} precedes scheduled_on"
-                    f" {row['scheduled_on']}",
+                    f"closed_on {day} precedes scheduled_on" f" {row['scheduled_on']}",
                     code="ofs_placement_closed_before_scheduled",
                 )
             extra = {"closed_by": actor, "closed_on": day}
