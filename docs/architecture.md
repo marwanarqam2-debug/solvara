@@ -1409,3 +1409,23 @@ in kind with the well role and derive their
 injectivity/productivity index and grade from rate and pressure.
 The well report batches stage, seismicity, flow-test and monitor
 cover in grouped queries and exits 1 on the concern set.
+
+Offshore foundation scour protection (`ofs_foundations.py`,
+`ofs_surveys.py`, `ofs_rock.py`, `ofs_cables.py`,
+`ofs_reports.py`, schema v91) is the fixed-bottom seabed
+register -- distinct from floating mooring integrity (`fwm_*`,
+anchored platforms with no foundation to undermine) and
+offshore logistics (`ofl_*`, port capacity and campaigns). A
+foundation fixes one turbine position with its water depth,
+pile diameter and embedment (exactly zero for gravity bases),
+design scour allowance and protection radius; approval and
+retirement are second-person. Surveys measure pit depth,
+extent, exposed pile and remaining coverage, with severity
+derived against the allowance and verification second-person.
+Rock placements must agree on placed density, two-stone layer
+thickness and stone stability in the tidal current before a
+vessel sails, one placement under way per foundation, closed
+second-person. Cable protections guard the cable approach
+with kind/burial agreement. The foundation report batches
+survey, rock and cable aggregates in grouped queries and
+exits 1 on the concern set.

@@ -6447,3 +6447,69 @@ hostile input; the suites in `tests/test_scale_*.py` and
   [--status STATUS]`, `egsflow show CODE`.
 - `egsflow status CODE recorded|verified|void [--on DATE]` —
   verification is second-person.
+
+## Offshore foundation scour protection operations
+
+Fixed-bottom seabed erosion around offshore wind foundations:
+the design scour allowance, the surveys that measure the pit,
+the rock that refills it and the guards where array cables
+meet the foundation. Distinct from floating mooring integrity
+(`fwm*`, anchored platforms with no fixed foundation) and
+offshore logistics (`ofl*`, port bases, mobilisations and
+lifts).
+
+- `ofsfdn add CODE --site SITE --turbine-ref REF
+  --kind monopile|jacket|tripod|gravity --installed-on DATE
+  --water-depth-milli-m N --pile-diameter-milli-m N
+  --embedment-milli-m N --design-scour-milli-m N
+  --protection-radius-milli-m N` — gravity bases carry zero
+  pile diameter and embedment, other kinds positive values;
+  protection radius at least twice the design scour depth;
+  one live turbine reference per site; starts draft.
+- `ofsfdn list [--site SITE] [--kind KIND] [--status STATUS]
+  [--turbine-ref REF]`, `ofsfdn show CODE`.
+- `ofsfdn status CODE draft|active|suspended|retired
+  [--on DATE]` — approval and retiring are second-person;
+  retiring needs no placement under way and no unverified
+  survey or cable protection.
+- `ofsfdn report [--kind KIND] [--as-of DATE]` — latest
+  verified pit and severity, coverage grade, survey age,
+  rock placed and cable guards per foundation; exits `1`
+  when an active foundation has action/critical scour,
+  patchy/failed coverage, no current verified survey,
+  unverified records, a stale placement or no verified
+  cable protection.
+- `ofssurvey add CODE --foundation FOUNDATION
+  --kind multibeam|rov|diver|sonar --surveyed-on DATE
+  --max-scour-milli-m N --scour-extent-milli-m N
+  --exposed-milli-m N --coverage-bp N` — pit depth and extent
+  agree on zero, exposed pile never exceeds the pit, gravity
+  bases expose nothing, one live visit per foundation, kind
+  and day; severity and coverage grades derived; starts
+  recorded.
+- `ofssurvey list [--foundation FOUNDATION] [--site SITE]
+  [--kind KIND] [--status STATUS]`, `ofssurvey show CODE`.
+- `ofssurvey status CODE recorded|verified|void [--on DATE]`
+  — verification is second-person.
+- `ofsrock add CODE --foundation FOUNDATION
+  --scheduled-on DATE --vessel-ref REF --d50-milli-m N
+  --mass-kg N --area-milli-m2 N --layer-milli-m N
+  --current-milli-m-s N` — active foundation only; implied
+  placed density inside the dumped-rock band, layer at least
+  two median stones, stone stable in the current; starts
+  planned.
+- `ofsrock list [--foundation FOUNDATION] [--site SITE]
+  [--status STATUS] [--vessel-ref REF]`, `ofsrock show CODE`.
+- `ofsrock status CODE planned|placing|completed|aborted|void
+  [--on DATE]` — one placement under way per foundation;
+  closure is second-person.
+- `ofscable add CODE --foundation FOUNDATION
+  --cable-ref REF --kind mattress|rock_berm|split_pipe|shells
+  --length-milli-m N --burial-milli-m N` — split pipes bury
+  nothing, rock berms bury something, one live guard of a
+  kind per cable per foundation; starts planned.
+- `ofscable list [--foundation FOUNDATION] [--site SITE]
+  [--kind KIND] [--status STATUS] [--cable-ref REF]`,
+  `ofscable show CODE`.
+- `ofscable status CODE planned|installed|verified|removed|void
+  [--on DATE]` — verification is second-person.

@@ -338,6 +338,20 @@ trail in the same transaction as the change.
   stages with no verified flow test, or no active monitor cover.
   Distinct from hydrothermal geothermal plants, shallow geoheat
   boreholes and desalination brine.
+- Offshore foundation scour protection: monopile, jacket, tripod
+  and gravity foundations fix a design scour allowance and
+  protection radius (gravity bases carry no pile); multibeam, ROV,
+  diver and sonar surveys record pit depth, extent, exposed pile
+  and remaining coverage with derived severity and coverage
+  grades, verified second-person; rock placements agree mass,
+  footprint and layer thickness on a placed density, keep two
+  stones of layer and stone stable in the tidal current, one
+  vessel per pit, closed second-person; cable protections guard
+  the array-cable approach with kind/burial agreement; foundation
+  reporting exits `1` on action/critical scour, patchy coverage,
+  stale or missing surveys, unverified records, stale placements
+  or no verified cable guard. Distinct from floating mooring
+  integrity and offshore logistics.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /
