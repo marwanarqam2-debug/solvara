@@ -507,6 +507,10 @@ TABLE_ORDER = (
     "egs_monitors",
     "egs_seismic_events",
     "egs_flow_tests",
+    "giga_channels",
+    "giga_racks",
+    "giga_grades",
+    "giga_safety_checks",
     "users",
     "audit_log",
 )
