@@ -143,7 +143,7 @@ def test_withdrawal_approval_frees_queue_and_caps_refund(run: Runner) -> None:
 
 
 def test_queue_report_overdue_and_schema(run: Runner) -> None:
-    assert SCHEMA_VERSION == 90
+    assert SCHEMA_VERSION == 92
     ix_queued_request(run)
     ix_add_deposit(
         run, "DEP-09", **{"--kind": "study", "--amount-usd": "5000", "--due-on": "2026-02-01"}
