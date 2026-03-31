@@ -179,8 +179,7 @@ def channel_report(
         "reject_cell_count": sum(int(row["reject_cells"]) for row in presented),
         "failed_check_count": sum(int(row["failed_checks"]) for row in presented),
         "unverified_count": sum(
-            int(row["unverified_batches"]) + int(row["unverified_checks"])
-            for row in presented
+            int(row["unverified_batches"]) + int(row["unverified_checks"]) for row in presented
         ),
         "channels": presented,
     }
@@ -190,7 +189,5 @@ def require_report_chemistry(chemistry: str | None) -> str | None:
     """Validate a report chemistry filter outside a store scan."""
     chosen = validate.optional_choice(chemistry, channels.CHEMISTRIES, "chemistry")
     if chemistry is not None and chosen is None:  # pragma: no cover
-        raise errors.ValidationError(
-            "chemistry is invalid", code="giga_chemistry_invalid"
-        )
+        raise errors.ValidationError("chemistry is invalid", code="giga_chemistry_invalid")
     return chosen

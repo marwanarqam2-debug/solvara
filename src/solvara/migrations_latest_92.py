@@ -86,8 +86,7 @@ LATEST_92_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX giga_channels_idx"
-            " ON giga_channels(site_id, chemistry, status)",
+            "CREATE INDEX giga_channels_idx" " ON giga_channels(site_id, chemistry, status)",
             "CREATE UNIQUE INDEX giga_channels_live_idx"
             " ON giga_channels(site_id, line_ref, channel_ref)"
             " WHERE status <> 'retired'",
@@ -134,8 +133,7 @@ LATEST_92_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX giga_racks_idx"
-            " ON giga_racks(site_id, kind, status)",
+            "CREATE INDEX giga_racks_idx" " ON giga_racks(site_id, kind, status)",
             "CREATE UNIQUE INDEX giga_racks_live_idx"
             " ON giga_racks(site_id, rack_ref)"
             " WHERE status <> 'retired'",
@@ -179,10 +177,8 @@ LATEST_92_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX giga_grades_idx"
-            " ON giga_grades(channel_id, status, graded_on)",
-            "CREATE INDEX giga_grades_rack_idx"
-            " ON giga_grades(rack_id, status, graded_on)",
+            "CREATE INDEX giga_grades_idx" " ON giga_grades(channel_id, status, graded_on)",
+            "CREATE INDEX giga_grades_rack_idx" " ON giga_grades(rack_id, status, graded_on)",
             "CREATE UNIQUE INDEX giga_grades_live_idx"
             " ON giga_grades(channel_id, batch_ref)"
             " WHERE status <> 'void'",
@@ -218,8 +214,7 @@ LATEST_92_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX giga_safety_idx"
-            " ON giga_safety_checks(channel_id, status, checked_on)",
+            "CREATE INDEX giga_safety_idx" " ON giga_safety_checks(channel_id, status, checked_on)",
             "CREATE INDEX giga_safety_rack_idx"
             " ON giga_safety_checks(rack_id, status, checked_on)",
             "CREATE UNIQUE INDEX giga_safety_live_idx"

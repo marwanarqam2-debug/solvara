@@ -134,7 +134,9 @@ def present_rack(store: Store, row: Row) -> Payload:
         )
     )
     presented["mean_aged_hours"] = float(totals["mean_aged_hours"])
-    presented["band_low_milli_c"] = int(row["setpoint_temp_milli_c"]) - int(row["tolerance_milli_c"])
+    presented["band_low_milli_c"] = int(row["setpoint_temp_milli_c"]) - int(
+        row["tolerance_milli_c"]
+    )
     presented["band_high_milli_c"] = int(row["setpoint_temp_milli_c"]) + int(
         row["tolerance_milli_c"]
     )
@@ -183,8 +185,7 @@ def require_active_rack(store: Store, code: str) -> Row:
     row = require_open_rack(store, code)
     if row["status"] != "active":
         raise errors.ConflictError(
-            f"ageing rack {code} is {row['status']};"
-            " grading needs an active rack",
+            f"ageing rack {code} is {row['status']};" " grading needs an active rack",
             code="giga_rack_not_active",
         )
     return row
@@ -230,8 +231,7 @@ def add_rack(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"site {site_code} already has live rack"
-                f" {clash['code']} for rack {rack_ref}",
+                f"site {site_code} already has live rack" f" {clash['code']} for rack {rack_ref}",
                 code="giga_rack_duplicate_ref",
             )
         return entity.create_row(
@@ -282,8 +282,7 @@ def set_rack_status(
         if target == "active":
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"activation on {day} precedes commissioned_on"
-                    f" {row['commissioned_on']}",
+                    f"activation on {day} precedes commissioned_on" f" {row['commissioned_on']}",
                     code="giga_rack_activated_before_commissioned",
                 )
             if row["status"] == "draft":
@@ -309,8 +308,7 @@ def set_rack_status(
             )
             if day < str(row["commissioned_on"]):
                 raise errors.ValidationError(
-                    f"retired_on {day} precedes commissioned_on"
-                    f" {row['commissioned_on']}",
+                    f"retired_on {day} precedes commissioned_on" f" {row['commissioned_on']}",
                     code="giga_rack_retired_before_commissioned",
                 )
             entity.require_no_blockers(

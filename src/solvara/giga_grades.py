@@ -134,9 +134,7 @@ def present_grade(store: Store, row: Row) -> Payload:
     )
     presented["capacity_bp"] = ratio
     presented["prime"] = row["grade"] in ("A", "B")
-    presented["slot_use_bp"] = ratio_bp(
-        int(row["cells_count"]), int(row["channel_slot_count"])
-    )
+    presented["slot_use_bp"] = ratio_bp(int(row["cells_count"]), int(row["channel_slot_count"]))
     presented["rest_days"] = int(row["aged_hours"]) // 24
     return presented
 
@@ -255,9 +253,7 @@ def add_grade(
                 f" {clash['code']} for batch {batch_ref}",
                 code="giga_grade_duplicate_batch",
             )
-        grade = derive_grade(
-            ratio, capacity_spread_bp, self_discharge_bp, ir_micro_ohm
-        )
+        grade = derive_grade(ratio, capacity_spread_bp, self_discharge_bp, ir_micro_ohm)
         return entity.create_row(
             store,
             actor,
@@ -317,8 +313,7 @@ def set_grade_status(
             )
             if day < str(row["graded_on"]):
                 raise errors.ValidationError(
-                    f"verified_on {day} precedes graded_on"
-                    f" {row['graded_on']}",
+                    f"verified_on {day} precedes graded_on" f" {row['graded_on']}",
                     code="giga_grade_verified_before_graded",
                 )
             extra = {"verified_by": actor, "verified_on": day}

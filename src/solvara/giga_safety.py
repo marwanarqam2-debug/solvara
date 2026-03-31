@@ -78,9 +78,7 @@ _SPEC: entity.Spec = (
     "verified_on",
     *entity.SPEC_TAIL,
 )
-check_row = entity.row_lookup(
-    _SELECT, "giga_safety_checks", "safety check", "giga_check_not_found"
-)
+check_row = entity.row_lookup(_SELECT, "giga_safety_checks", "safety check", "giga_check_not_found")
 
 
 def is_minimum_kind(kind: str) -> bool:
@@ -114,9 +112,7 @@ def present_check(store: Store, row: Row) -> Payload:
     presented = entity.present(row, _SPEC)
     kind = str(row["kind"])
     presented["direction"] = "minimum" if kind in MINIMUM_KINDS else "maximum"
-    presented["margin_bp"] = margin_bp(
-        kind, int(row["measured_milli"]), int(row["limit_milli"])
-    )
+    presented["margin_bp"] = margin_bp(kind, int(row["measured_milli"]), int(row["limit_milli"]))
     presented["passed"] = row["result"] == "pass"
     return presented
 
@@ -255,8 +251,7 @@ def set_check_status(
             )
             if day < str(row["checked_on"]):
                 raise errors.ValidationError(
-                    f"verified_on {day} precedes checked_on"
-                    f" {row['checked_on']}",
+                    f"verified_on {day} precedes checked_on" f" {row['checked_on']}",
                     code="giga_check_verified_before_checked",
                 )
             extra = {"verified_by": actor, "verified_on": day}
