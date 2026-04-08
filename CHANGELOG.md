@@ -3,6 +3,24 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.15.0] - 2023-12-25
+
+### Added
+
+- Offshore foundation scour protection operations (schema
+  v91): monopile, jacket, tripod and gravity foundations with
+  a design scour allowance and protection radius;
+  multibeam/ROV/diver/sonar scour surveys with derived
+  severity and coverage grades; rock placements gated on
+  placed density, two-stone layers and stone stability in
+  the tidal current; cable protections for the array-cable
+  approach; and a foundation report exiting 1 on
+  action/critical scour, low coverage, stale surveys,
+  unverified records, stale placements or missing verified
+  cable guards. Distinct from floating mooring integrity
+  and offshore logistics. Approval, verification, closure
+  and retirement are second-person.
+
 ## [1.14.0] - 2023-12-25
 
 ### Fixed

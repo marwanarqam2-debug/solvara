@@ -54,6 +54,7 @@ from solvara.migrations_latest_87 import LATEST_87_MIGRATIONS
 from solvara.migrations_latest_88 import LATEST_88_MIGRATIONS
 from solvara.migrations_latest_89 import LATEST_89_MIGRATIONS
 from solvara.migrations_latest_90 import LATEST_90_MIGRATIONS
+from solvara.migrations_latest_91 import LATEST_91_MIGRATIONS
 from solvara.migrations_recent import RECENT_MIGRATIONS
 from solvara.migrations_recent_30_33 import RECENT_30_33_MIGRATIONS
 from solvara.migrations_recent_34_36 import RECENT_34_36_MIGRATIONS
@@ -68,9 +69,11 @@ from solvara.store import Store
 ROOT = Path(__file__).resolve().parent.parent
 
 # sha256(repr(MIGRATIONS)) and the fresh-database sqlite_master dump,
-# both recaptured at v1.13.0 / schema 90.
-REGISTRY_FINGERPRINT = "18027e2ed7a744749aaadd01da4ae0bc8a1c4fd423f189cc56bb6f103e4ba11e"
-SCHEMA_FINGERPRINT = "3d45a140031f14347062cd0c53fac0fc245caa6496c6486f2817dda6a84b39fe"
+# both recaptured at v1.13.0 / schema 90, and recaptured again
+# at v1.15.0 / schema 91 after the offshore foundation scour
+# protection tables landed.
+REGISTRY_FINGERPRINT = "85358fb329d9ec7d8e6c060d0a902ca752db037e96e18b6a6b232f8bbe3aa4e0"
+SCHEMA_FINGERPRINT = "f3909cfbdc6a68d8ed9c92e12bd81d9296c2f686babfee66d131123c50bf7741"
 
 Chunk = tuple[tuple[int, tuple[str, ...]], ...]
 
@@ -112,6 +115,7 @@ LATEST_RANGES: tuple[tuple[int, int, Chunk], ...] = (
     (88, 88, LATEST_88_MIGRATIONS),
     (89, 89, LATEST_89_MIGRATIONS),
     (90, 90, LATEST_90_MIGRATIONS),
+    (91, 91, LATEST_91_MIGRATIONS),
 )
 
 
@@ -123,15 +127,15 @@ def _schema_dump(store: Store) -> list[tuple[object, ...]]:
 
 
 def test_registry_matches_recaptured_fingerprint() -> None:
-    assert SCHEMA_VERSION == 90
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 91))
-    assert sum(len(statements) for _, statements in MIGRATIONS) == 1152
+    assert SCHEMA_VERSION == 91
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 92))
+    assert sum(len(statements) for _, statements in MIGRATIONS) == 1164
 
 
 def test_registry_is_byte_identical_to_pre_split() -> None:
-    assert SCHEMA_VERSION == 90
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 91))
-    assert sum(len(statements) for _, statements in MIGRATIONS) == 1152
+    assert SCHEMA_VERSION == 91
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 92))
+    assert sum(len(statements) for _, statements in MIGRATIONS) == 1164
     digest = hashlib.sha256(repr(MIGRATIONS).encode()).hexdigest()
     assert digest == REGISTRY_FINGERPRINT
 
@@ -153,6 +157,8 @@ def test_range_modules_concatenate_in_original_order() -> None:
     # (87 reserved by the parallel round).
     # monoliths did: final is 22-29, recent 30-50, latest 51-90
     # (89 reserved by the parallel round).
+    # monoliths did: final is 22-29, recent 30-50, latest 51-91
+    # after the offshore foundation scour tables.
     assert [version for version, _ in FINAL_MIGRATIONS] == list(range(22, 30))
     assert MIGRATIONS[21:29] == FINAL_MIGRATIONS
     assert MIGRATIONS[29:50] == RECENT_MIGRATIONS
@@ -180,14 +186,14 @@ def test_no_migration_module_exceeds_500_lines() -> None:
 
 def test_fresh_database_schema_matches_fingerprint(tmp_path: Path) -> None:
     with Store(tmp_path / "fleet.db") as store:
-        assert store.migrate() == 90
-        assert store.schema_version() == 90
+        assert store.migrate() == 91
+        assert store.schema_version() == 91
         dump = _schema_dump(store)
-    assert len(dump) == 1675
+    assert len(dump) == 1691
     assert hashlib.sha256(repr(dump).encode()).hexdigest() == SCHEMA_FINGERPRINT
     kinds = [row[0] for row in dump]
-    assert kinds.count("table") == 499
-    assert kinds.count("index") == 1176
+    assert kinds.count("table") == 503
+    assert kinds.count("index") == 1188
 
 
 def test_upgrade_from_pre_split_schema_version(tmp_path: Path) -> None:
@@ -205,8 +211,8 @@ def test_upgrade_from_pre_split_schema_version(tmp_path: Path) -> None:
     conn.close()
     with Store(path) as store:
         assert store.schema_version() == 50
-        assert store.migrate() == 90
-        assert store.schema_version() == 90
+        assert store.migrate() == 91
+        assert store.schema_version() == 91
         dump = _schema_dump(store)
     assert hashlib.sha256(repr(dump).encode()).hexdigest() == SCHEMA_FINGERPRINT
 

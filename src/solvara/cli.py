@@ -79,6 +79,7 @@ from solvara import (
     cli_metering,
     cli_noise,
     cli_ofl,
+    cli_ofs,
     cli_oss,
     cli_p2p,
     cli_parts,
@@ -241,6 +242,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_solcast.register,
     cli_cspt.register,
     cli_egs.register,
+    cli_ofs.register,
 )
 
 
