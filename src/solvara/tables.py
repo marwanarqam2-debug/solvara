@@ -511,6 +511,10 @@ TABLE_ORDER = (
     "ofs_surveys",
     "ofs_rock_placements",
     "ofs_cable_protections",
+    "giga_channels",
+    "giga_racks",
+    "giga_grades",
+    "giga_safety_checks",
     "users",
     "audit_log",
 )

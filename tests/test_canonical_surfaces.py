@@ -41,6 +41,11 @@ consolidation cannot silently fork again:
   groups (the v1.14.0 base already carried 103/492/2,281
   against the stale snapshot): 104 registrars, 496 groups,
   2,298 leaves.
+  enhanced geothermal stimulation groups; recaptured at v1.16.0
+  after the gigafactory formation groups, on a base already
+  carrying 103/492/2,281: 104 registrars, 496 groups, 2,298
+  leaves). A future round that adds commands updates the
+  snapshot deliberately.
 """
 
 from __future__ import annotations
