@@ -26,14 +26,13 @@ Draft, suspended and closed accounts report without concerns.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import entity, errors, validate
 from solvara import go_accounts as accounts
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import date_or_today, day_or_today, parse_day
 from solvara.units import ratio_bp
+from solvara.validity import horizon_day, trailing_bound
 
 STATEMENT_SCOPES = ("annual", "quarterly", "audit", "disclosure")
 STATEMENT_STATUSES = ("draft", "issued", "void")
@@ -310,8 +309,8 @@ def account_report(store: Store, scheme: str | None = None, as_of: str | None = 
         validate.require_choice(scheme, accounts.SCHEMES, "scheme")
     day = date_or_today(as_of, "as_of")
     as_of_text = day.isoformat()
-    warning_before = (day + timedelta(days=EXPIRY_WARNING_DAYS)).isoformat()
-    stale_before = (day - timedelta(days=STATEMENT_STALE_DAYS)).isoformat()
+    warning_before = horizon_day(day, EXPIRY_WARNING_DAYS).isoformat()
+    stale_before = trailing_bound(day, STATEMENT_STALE_DAYS)
     rows = store.fetch_all(
         "SELECT go_accounts.code, go_accounts.holder_ref,"  # noqa: S608 - constant fragment
         " go_accounts.scheme, go_accounts.status,"

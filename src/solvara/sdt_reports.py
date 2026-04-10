@@ -16,20 +16,19 @@ plants report without concerns; they are not delivering heat.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import entity, sites
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import date_or_today
 from solvara.units import ratio_bp
+from solvara.validity import trailing_bound
 
 
 def plant_report(store: Store, site_code: str | None = None, as_of: str | None = None) -> Payload:
     sites.require_site_filter(store, site_code)
     day = date_or_today(as_of, "as_of")
     as_of_text = day.isoformat()
-    stale_before = (day - timedelta(days=30)).isoformat()
+    stale_before = trailing_bound(day, 30)
     rows = store.fetch_all(
         "SELECT sdt_plants.code, sdt_plants.status,"
         " sdt_plants.peak_demand_w, sdt_plants.target_solar_fraction_bp,"

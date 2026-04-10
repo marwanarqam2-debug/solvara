@@ -17,13 +17,12 @@ exporting under load.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import entity, sites
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import date_or_today
 from solvara.units import ratio_bp
+from solvara.validity import trailing_bound
 
 
 def substation_report(
@@ -32,7 +31,7 @@ def substation_report(
     sites.require_site_filter(store, site_code)
     day = date_or_today(as_of, "as_of")
     as_of_text = day.isoformat()
-    stale_before = (day - timedelta(days=365)).isoformat()
+    stale_before = trailing_bound(day, 365)
     rows = store.fetch_all(
         "SELECT oss_substations.code, oss_substations.status,"
         " oss_substations.rated_milli_mva,"

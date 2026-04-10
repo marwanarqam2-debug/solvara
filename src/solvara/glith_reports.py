@@ -14,8 +14,6 @@ field. Planned and decommissioned fields report without concerns.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import entity, sites
 from solvara.glith_assays import MG_LI_DIFFICULT_MILLI
 from solvara.glith_batches import theoretical_grams
@@ -25,6 +23,7 @@ from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import date_or_today
 from solvara.units import half_up_div, ratio_bp
+from solvara.validity import trailing_bound
 
 STALE_DAYS = 90
 DLE_REINJECTION_FLOOR_BP = 9000
@@ -33,7 +32,7 @@ DLE_REINJECTION_FLOOR_BP = 9000
 def brine_report(store: Store, site_code: str | None = None, as_of: str | None = None) -> Payload:
     sites.require_site_filter(store, site_code)
     day = date_or_today(as_of, "as_of")
-    stale_before = (day - timedelta(days=STALE_DAYS)).isoformat()
+    stale_before = trailing_bound(day, STALE_DAYS)
     rows = store.fetch_all(
         "SELECT glith_fields.id, glith_fields.code,"
         " glith_fields.reservoir, glith_fields.technology,"

@@ -17,13 +17,12 @@ operated.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import entity, sites
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import date_or_today
 from solvara.units import ratio_bp
+from solvara.validity import trailing_bound
 
 STALE_RECORDED_DAYS = 7
 OCCUPANCY_WINDOW_DAYS = 30
@@ -36,8 +35,8 @@ def canopy_report(store: Store, site_code: str | None = None, as_of: str | None 
     sites.require_site_filter(store, site_code)
     day = date_or_today(as_of, "as_of")
     as_of_text = day.isoformat()
-    stale_before = (day - timedelta(days=STALE_RECORDED_DAYS)).isoformat()
-    window_start = (day - timedelta(days=OCCUPANCY_WINDOW_DAYS)).isoformat()
+    stale_before = trailing_bound(day, STALE_RECORDED_DAYS)
+    window_start = trailing_bound(day, OCCUPANCY_WINDOW_DAYS)
     rows = store.fetch_all(
         "SELECT scp_canopies.code, scp_canopies.structure,"
         " scp_canopies.status, scp_canopies.bay_capacity,"
