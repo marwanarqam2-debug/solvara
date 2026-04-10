@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara.entity_lifecycle import (
     require_second_person,
     update_row,
@@ -15,12 +13,13 @@ from solvara.store import Row, Store
 from solvara.timeutil import (
     add_months,
     date_or_today,
-    day_bounds,
+    day_start,
     format_instant,
     now_stamp,
     parse_day,
 )
 from solvara.units import ceil_div, format_cents, half_up_div
+from solvara.validity import horizon_day
 
 
 def _project_in(store: Store, code: str, allowed: tuple[str, ...], verb: str) -> Row:
@@ -170,8 +169,12 @@ def project_payback(store: Store, code: str, *, as_of: str) -> Payload:
     day = parse_day(as_of, "as_of")
     row = project_row(store, code)
     window_start = add_months(day, -12)
-    start_stamp = format_instant(day_bounds(window_start + timedelta(days=1))[0])
-    end_stamp = format_instant(day_bounds(day + timedelta(days=1))[0])
+    start_stamp = format_instant(day_start(horizon_day(window_start, 1)))
+    # The exclusive end is the midnight after as_of, which is
+    # unrepresentable at 9999-12-31. A T24 bound is lexicographically
+    # exact for stored stamps: every stamp on as_of sorts below it
+    # and every stamp on a later day sorts above it.
+    end_stamp = f"{day.isoformat()}T24:00:00Z"
     revenue_row = store.fetch_one(
         "SELECT COALESCE(SUM(export_cents), 0) AS cents, COUNT(*) AS n FROM settlements"
         " WHERE site_id = ? AND status = 'finalized'"
