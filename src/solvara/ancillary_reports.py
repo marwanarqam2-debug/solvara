@@ -16,7 +16,7 @@ answer partial (exit 1), never silently priced.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timezone
 
 from solvara import entity, validate, validity
 from solvara.ancillary import PRODUCT_KINDS
@@ -274,7 +274,7 @@ def expiring_enrollments(store: Store, *, as_of: str, within_days: int = 30) -> 
     """Live enrollments ending by ``as_of + within_days``, overdue first."""
     day = parse_day(as_of, "as_of")
     validity.require_within_days(within_days, 3650)
-    horizon = day + timedelta(days=within_days)
+    horizon = validity.horizon_day(day, within_days)
     rows = store.fetch_all(
         "SELECT service_enrollments.code, service_enrollments.capacity_w,"
         " service_enrollments.starts_on, service_enrollments.ends_on,"

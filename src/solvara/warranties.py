@@ -11,7 +11,7 @@ unused limit, which is when claims should be filed, not after.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 
 from solvara import assets, entity, validate
 from solvara.entity_lifecycle import TransitionSpec, transitioner
@@ -20,6 +20,7 @@ from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_stamp, parse_day
 from solvara.units import require_positive
+from solvara.validity import horizon_day
 
 WARRANTY_KINDS = ("parts", "labour", "full", "performance")
 CLAIM_STATUSES = ("draft", "submitted", "approved", "rejected", "settled", "withdrawn")
@@ -152,7 +153,7 @@ def expiring_warranties(store: Store, *, as_of: str, within_days: int = 90) -> P
     if within_days < 0:
         raise ValidationError("within_days must not be negative", code="negative_value")
     day = parse_day(as_of, "as_of")
-    limit_day = day + timedelta(days=within_days)
+    limit_day = horizon_day(day, within_days)
     items = [
         presented
         for presented in list_warranties(store, as_of=as_of)

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 
 from solvara import entity
 from solvara.errors import ValidationError
@@ -11,6 +11,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.training import _RECORD_SELECT, _RECORD_SPEC
 from solvara.units import format_bp, half_up_div, ratio_bp
+from solvara.validity import horizon_day
 
 
 def latest_passes(store: Store, as_of: date) -> list[Row]:
@@ -37,7 +38,7 @@ def expiring_training(store: Store, *, as_of: str, within_days: int = 90) -> Pay
     day = parse_day(as_of, "as_of")
     if within_days < 0:
         raise ValidationError("within_days must not be negative", code="negative_value")
-    horizon = day + timedelta(days=within_days)
+    horizon = horizon_day(day, within_days)
     flagged: list[Payload] = []
     for row in latest_passes(store, day):
         if row["expires_on"] is None:

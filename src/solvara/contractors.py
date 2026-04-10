@@ -13,8 +13,6 @@ active assignments on the same work order.
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import timedelta
-
 from solvara import entity, sqlident, validate, validity
 from solvara.entity_lifecycle import (
     ACTIVE_SUSPENDED_LIFECYCLE,
@@ -238,7 +236,7 @@ def expiring_insurance(store: Store, *, as_of: str, within_days: int = 90) -> Pa
     """Live contractors whose insurance expires soon or already has."""
     validity.require_within_days(within_days)
     day = parse_day(as_of, "as_of")
-    horizon = day + timedelta(days=within_days)
+    horizon = validity.horizon_day(day, within_days)
     rows = store.fetch_all(
         f"{_SELECT} WHERE status != 'terminated' AND insurance_expiry_on IS NOT NULL"
         " AND insurance_expiry_on <= ? ORDER BY insurance_expiry_on, code",

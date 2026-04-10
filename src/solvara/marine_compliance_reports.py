@@ -8,14 +8,13 @@ names its bad-news field so the CLI exits 1 while it stands.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import entity, marine_safety, sites, validate
 from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import day_window, parse_day
 from solvara.units import format_milliunits, half_up_div, ratio_bp
+from solvara.validity import horizon_day
 
 
 def permit_report(
@@ -40,7 +39,7 @@ def permit_report(
         " ORDER BY marine_permits.valid_to, marine_permits.code",
         params,
     )
-    horizon = day + timedelta(days=within_days)
+    horizon = horizon_day(day, within_days)
     entries: list[Payload] = []
     expiring = 0
     lapsed = 0

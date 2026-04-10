@@ -9,7 +9,7 @@ inside a horizon with their successor coverage.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from solvara import grid_limits, metering, validity
 from solvara.render import Payload
@@ -138,7 +138,7 @@ def agreement_outlook(store: Store, *, as_of: str, within_days: int) -> Payload:
     """
     validity.require_within_days(within_days)
     start = parse_day(as_of, "as_of")
-    horizon = start + timedelta(days=within_days)
+    horizon = validity.horizon_day(start, within_days)
     rows = store.fetch_all(
         "SELECT grid_agreements.*, sites.code AS site_code FROM grid_agreements"
         " JOIN sites ON sites.id = grid_agreements.site_id"
