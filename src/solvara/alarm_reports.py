@@ -22,7 +22,12 @@ from solvara.alarms import ALARM_STATUSES, ESCALATION_MINUTES, SEVERITIES
 from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Store
-from solvara.timeutil import format_instant, parse_instant, window_stamps
+from solvara.timeutil import (
+    format_instant,
+    parse_instant,
+    trailing_instant_bound,
+    window_stamps,
+)
 from solvara.units import format_bp, ratio_bp, require_non_negative, require_positive
 from solvara.validate import optional_code
 
@@ -54,7 +59,9 @@ def escalation_check(
         for row in rows:
             limit = ESCALATION_MINUTES[str(row["severity"])]
             raised = parse_instant(str(row["raised_at"]))
-            if limit is None or raised + timedelta(minutes=limit) >= at:
+            # Elapsed compare, not raised + limit: the ready-at
+            # instant is unrepresentable near the calendar maximum.
+            if limit is None or at - raised <= timedelta(minutes=limit):
                 continue
             newly = row["escalated_at"] is None
             age = int((at - raised).total_seconds())
@@ -136,7 +143,7 @@ def stale_alarms(
     """Open alarms at least ``min_age_seconds`` old at ``at``."""
     require_non_negative(min_age_seconds, "min_age_seconds")
     site_id, site = _site_id(store, site_code)
-    cutoff = format_instant(at - timedelta(seconds=min_age_seconds))
+    cutoff = trailing_instant_bound(at, min_age_seconds)
     rows = store.fetch_all(
         f"{ALARM_SELECT} WHERE alarms.status != 'cleared'"
         " AND alarms.raised_at <= ? AND (? IS NULL OR alarms.site_id = ?)"
@@ -217,7 +224,7 @@ def kpis(store: Store, *, site_code: str, start: datetime, end: datetime) -> Pay
         " GROUP BY alarm_rules.code ORDER BY raises DESC, alarm_rules.code LIMIT 5",
         window,
     )
-    stale_cutoff = format_instant(end - timedelta(seconds=DEFAULT_STALE_SECONDS))
+    stale_cutoff = trailing_instant_bound(end, DEFAULT_STALE_SECONDS)
     stale_rows = store.fetch_all(
         f"{ALARM_SELECT} WHERE alarms.site_id = ?"
         " AND alarms.status IN ('active', 'acknowledged')"

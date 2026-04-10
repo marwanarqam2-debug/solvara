@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 from solvara import validate, weather
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, window_stamps
+from solvara.timeutil import format_instant, format_month, window_stamps
 from solvara.units import half_up_div, mean_int, ratio_bp
 
 BUCKETS = ("daily", "monthly")
@@ -89,7 +89,7 @@ def _bucket_bounds(moment: datetime, bucket: str) -> tuple[datetime, datetime, s
         return start, start + timedelta(days=1), start.date().isoformat()
     start = moment.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     end = (start + timedelta(days=32)).replace(day=1)
-    return start, end, start.strftime("%Y-%m")
+    return start, end, format_month(start.date())
 
 
 def aggregates(

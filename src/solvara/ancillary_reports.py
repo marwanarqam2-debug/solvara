@@ -23,7 +23,14 @@ from solvara.ancillary import PRODUCT_KINDS
 from solvara.enrollments import enrollment_row
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import overlap_seconds, parse_day, parse_instant, parse_month
+from solvara.timeutil import (
+    format_instant,
+    format_month,
+    overlap_seconds,
+    parse_day,
+    parse_instant,
+    parse_month,
+)
 from solvara.units import exact_cents, format_bp, format_cents, ratio_bp
 
 # W->kW (1000) x seconds->hours (3600) x micro-cents->cents (1e6):
@@ -157,8 +164,8 @@ def monthly_revenue(
         " AND (? IS NULL OR ancillary_products.kind = ?)"
         " ORDER BY sites.code, ancillary_products.code, service_events.starts_at",
         (
-            month_start.strftime("%Y-%m-%dT%H:%M:%SZ"),
-            month_end.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            format_instant(month_start),
+            format_instant(month_end),
             site_code,
             site_code,
             product_code,
@@ -214,7 +221,7 @@ def monthly_revenue(
         )
     }
     return {
-        "month": start_day.strftime("%Y-%m"),
+        "month": format_month(start_day),
         "period_start": start_day.isoformat(),
         "period_end": end_day.isoformat(),
         "groups": lines,
