@@ -146,7 +146,9 @@ def _eligible_loads(store: Store, event: Row, dispatched_at: datetime) -> list[R
             continue
         if start_minute + minutes > int(load["window_end_minute"]):
             continue
-        if dispatched_at + timedelta(minutes=int(load["ramp_minutes"])) > start:
+        # Elapsed compare: dispatched_at + ramp is unrepresentable
+        # for a dispatch near the calendar maximum.
+        if start - dispatched_at < timedelta(minutes=int(load["ramp_minutes"])):
             continue
         busy = store.fetch_one(
             "SELECT flex_dispatches.code AS code FROM flex_dispatches"
@@ -181,7 +183,9 @@ def dispatch_event(store: Store, actor: str, event: Row, at: str | None) -> None
     dispatched_at = whole_minutes(parse_instant(at, "at"), "at")
     start = parse_instant(str(event["starts_at"]))
     notice = int(event["min_notice_minutes"])
-    if dispatched_at > start - timedelta(minutes=notice):
+    # Elapsed compare: start - notice underflows for an event
+    # starting in the first hour of the calendar.
+    if start - dispatched_at < timedelta(minutes=notice):
         raise ConflictError(
             f"dispatch at {format_instant(dispatched_at)} gives less than"
             f" the {notice} minutes' notice portfolio"
