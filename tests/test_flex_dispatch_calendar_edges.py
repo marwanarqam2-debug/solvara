@@ -45,13 +45,12 @@ def test_dispatch_ramp_at_calendar_maximum(seeded: Runner) -> None:
         " --target-kw 100",
     )
     # Dispatched at the start, the 240-minute ramp cannot fit.
-    assert err_status(
-        seeded, "flexevent status EV-01 dispatched --at 9999-12-31T23:00:00Z"
-    ) == (1, "insufficient_flexible_capacity")
+    assert err_status(seeded, "flexevent status EV-01 dispatched --at 9999-12-31T23:00:00Z") == (
+        1,
+        "insufficient_flexible_capacity",
+    )
     # Exactly one ramp before the start fits exactly.
-    event = ok(
-        seeded, "flexevent status EV-01 dispatched --at 9999-12-31T19:00:00Z"
-    )["flex_event"]
+    event = ok(seeded, "flexevent status EV-01 dispatched --at 9999-12-31T19:00:00Z")["flex_event"]
     assert event["status"] == "dispatched"
     assert ok(seeded, "flexdispatch list --event EV-01")["count"] == 1
 
@@ -75,6 +74,7 @@ def test_dispatch_notice_at_calendar_minimum(seeded: Runner) -> None:
         " --target-kw 100",
     )
     # Only 30 of the required 60 notice minutes are available.
-    assert err_status(
-        seeded, "flexevent status EV-01 dispatched --at 0001-01-01T00:00:00Z"
-    ) == (1, "insufficient_notice")
+    assert err_status(seeded, "flexevent status EV-01 dispatched --at 0001-01-01T00:00:00Z") == (
+        1,
+        "insufficient_notice",
+    )

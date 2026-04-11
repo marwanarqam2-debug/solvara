@@ -3,6 +3,59 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.17.0] - 2023-12-25
+
+### Fixed
+
+- Stale/trailing report windows cap at the start of the calendar
+  in the remaining thirteen reports (decom, fwm, glith, go, gtes,
+  hxt, oss, phc, pvre, scp, sdt, tlag, wec): they subtracted
+  their 14-to-366-day window with raw ``timedelta`` arithmetic,
+  so an as-of day in January of year 1 raised ``OverflowError``.
+  They now share ``validity.trailing_bound`` with the reports
+  fixed in 1.14.0; the go expiry-warning horizon caps at
+  9999-12-31 the same way.
+- Expiring-soon horizons cap at the calendar ceiling in eleven
+  reports (ancillary enrollments, contractor insurance, crew
+  certifications, grid agreements, gridforming contracts, h2net
+  bookings, marine permits, planning occurrences, tidal
+  inspections, training, warranties): ``as_of + within_days``
+  overflowed near 9999-12-31 and for uncapped within-days counts
+  larger than the calendar. They now share
+  ``validity.horizon_day``.
+- Stored stamps are zero-padded across the whole calendar:
+  ``format_instant`` relied on ``strftime("%Y")``, which does not
+  zero-pad years below 1000 on every platform, breaking the
+  lexicographic ordering stored-stamp comparisons rely on.
+  ``format_month`` does the same for ``YYYY-MM`` labels
+  (ancillary, hydrogen, weather), and log timestamps share the
+  padded format.
+- Alarm escalation, stale and KPI reports are exact at both
+  calendar ends: escalation is an elapsed compare instead of
+  ``raised_at + limit``, and stale cutoffs use the new
+  ``timeutil.trailing_instant_bound``, whose empty-string floor
+  matches nothing instead of underflowing.
+- Flex dispatch notice and ramp checks are elapsed compares, so
+  an event starting in the first hour of the calendar and a
+  dispatch on the final day report their notice/capacity
+  conflicts instead of overflowing; scheduling under a contract
+  ending 9999-12-31 no longer computes ``ends_on + 1 day``.
+- The repowering payback window is exact at 9999-12-31: its
+  exclusive end bound is the lexicographic ``T24`` stamp of
+  as-of instead of the unrepresentable following midnight.
+- Weather daily/monthly buckets and telemetry summary/gap walks
+  terminate at the calendar maximum instead of advancing a
+  cursor past it; a gap range ending past the maximum carries
+  the ``T24`` end bound.
+
+### Changed
+
+- Six quality suites pin stale-window floors, expiring-horizon
+  ceilings, stamp padding and alarm instant bounds, flex
+  dispatch calendar edges, payback window ends, and bucket
+  walks at the calendar maximum. No schema or domain change
+  (schema stays v90).
+
 ## [1.14.0] - 2023-12-25
 
 ### Fixed

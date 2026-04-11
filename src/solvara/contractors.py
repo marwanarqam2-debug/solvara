@@ -13,6 +13,7 @@ active assignments on the same work order.
 from __future__ import annotations
 
 from collections.abc import Callable
+
 from solvara import entity, sqlident, validate, validity
 from solvara.entity_lifecycle import (
     ACTIVE_SUSPENDED_LIFECYCLE,

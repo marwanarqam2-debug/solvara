@@ -70,16 +70,24 @@ REPORTS: tuple[tuple[str, Callable[[Store], Payload], str], ...] = (
         "count",
     ),
     ("contractors", lambda s: contractors.expiring_insurance(s, as_of=MAX_DAY), "count"),
-    ("grid", lambda s: grid_reports.agreement_outlook(s, as_of=MAX_DAY, within_days=30),
-     "expiring_count"),
-    ("gridforming", lambda s: gridforming_reports.contract_report(s, as_of=MAX_DAY),
-     "contract_count"),
+    (
+        "grid",
+        lambda s: grid_reports.agreement_outlook(s, as_of=MAX_DAY, within_days=30),
+        "expiring_count",
+    ),
+    (
+        "gridforming",
+        lambda s: gridforming_reports.contract_report(s, as_of=MAX_DAY),
+        "contract_count",
+    ),
     ("h2net", lambda s: h2net_reports.capacity_report(s, as_of=MAX_DAY), "booking_count"),
-    ("marine", lambda s: marine_compliance_reports.permit_report(s, as_of=MAX_DAY),
-     "active_count"),
+    ("marine", lambda s: marine_compliance_reports.permit_report(s, as_of=MAX_DAY), "active_count"),
     ("planning", lambda s: planning_reports.due_report(s, as_of=MAX_DAY), "count"),
-    ("tidal", lambda s: tidal_health_reports.inspection_report(s, as_of=MAX_DAY),
-     "inspection_count"),
+    (
+        "tidal",
+        lambda s: tidal_health_reports.inspection_report(s, as_of=MAX_DAY),
+        "inspection_count",
+    ),
     ("training", lambda s: training_reports.expiring_training(s, as_of=MAX_DAY), "count"),
     ("warranties", lambda s: warranties.expiring_warranties(s, as_of=MAX_DAY), "count"),
 )
@@ -107,13 +115,14 @@ def test_uncapped_within_days_beyond_calendar(empty_store: Store) -> None:
     # These reports set no within-days cap, so a count larger than
     # the whole calendar must still classify, not overflow.
     huge = 10**12
-    assert contractors.expiring_insurance(empty_store, as_of="2026-01-01", within_days=huge)[
-        "count"
-    ] == 0
+    assert (
+        contractors.expiring_insurance(empty_store, as_of="2026-01-01", within_days=huge)["count"]
+        == 0
+    )
     assert crew.expiring_certifications(empty_store, within_days=huge, as_of="2026-01-01") == []
     assert crew.expiring_certifications(empty_store, within_days=30, as_of=MAX_DAY) == []
     outlook = grid_reports.agreement_outlook(empty_store, as_of="2026-01-01", within_days=huge)
     assert outlook["horizon"] == MAX_DAY
-    assert planning_reports.due_report(empty_store, as_of="2026-01-01", within_days=huge)[
-        "count"
-    ] == 0
+    assert (
+        planning_reports.due_report(empty_store, as_of="2026-01-01", within_days=huge)["count"] == 0
+    )

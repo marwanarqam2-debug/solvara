@@ -48,8 +48,7 @@ def test_format_instant_zero_pads_year(moment: datetime, expected: str) -> None:
 
 def test_stamps_sort_chronologically_across_year_1000() -> None:
     stamps = [
-        format_instant(datetime(year, 6, 1, tzinfo=UTC))
-        for year in (1, 99, 999, 1000, 2026, 9999)
+        format_instant(datetime(year, 6, 1, tzinfo=UTC)) for year in (1, 99, 999, 1000, 2026, 9999)
     ]
     assert stamps == sorted(stamps)
 
@@ -82,16 +81,12 @@ def test_escalation_near_calendar_maximum(seeded: Runner) -> None:
     rule_ok(seeded)  # critical, 15-minute limit
     raise_alarm(seeded, "ALM-LATE", "70", "9999-12-31T23:50:00Z")
     # Age 599s is inside the limit; raised + limit is unrepresentable.
-    status, payload, _ = seeded(
-        "alarm-report", "escalations", "--at", "9999-12-31T23:59:59Z"
-    )
+    status, payload, _ = seeded("alarm-report", "escalations", "--at", "9999-12-31T23:59:59Z")
     assert status == 0
     assert payload["report"]["count"] == 0  # type: ignore[index]
     rule_ok(seeded, "TEMP-HI-2", **{"--metric": "power"})
     raise_alarm(seeded, "ALM-OLD", "70", "9999-12-31T23:40:00Z", "TEMP-HI-2")
-    status, payload, _ = seeded(
-        "alarm-report", "escalations", "--at", "9999-12-31T23:59:59Z"
-    )
+    status, payload, _ = seeded("alarm-report", "escalations", "--at", "9999-12-31T23:59:59Z")
     assert status == 1
     report = payload["report"]  # type: ignore[index]
     assert [item["code"] for item in report["escalations"]] == ["ALM-OLD"]
@@ -116,7 +111,6 @@ def test_stale_and_kpis_near_calendar_minimum(seeded: Runner) -> None:
     assert payload["report"]["count"] == 0  # type: ignore[index]
     kpis = ok(
         seeded,
-        "alarm-report kpis --site SITE-01"
-        " --from 0001-01-01T00:00:00Z --to 0001-01-01T01:00:00Z",
+        "alarm-report kpis --site SITE-01" " --from 0001-01-01T00:00:00Z --to 0001-01-01T01:00:00Z",
     )["report"]
     assert kpis["raised"] == 0 and kpis["stale_active"] == []
