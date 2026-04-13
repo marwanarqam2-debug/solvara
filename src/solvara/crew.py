@@ -20,6 +20,7 @@ from solvara.sites import get_site_row
 from solvara.store import Store
 from solvara.timeutil import format_instant, overlaps, parse_day, parse_instant
 from solvara.units import require_positive
+from solvara.validity import horizon_day
 
 CREW_ROLES = ("operator", "electrician", "technician", "supervisor")
 CERT_KINDS = (
@@ -199,7 +200,7 @@ list_certifications = entity.lister(
 def expiring_certifications(store: Store, *, within_days: int, as_of: str) -> list[Payload]:
     require_positive(within_days, "within_days")
     start = parse_day(as_of, "as_of")
-    end = start + timedelta(days=within_days)
+    end = horizon_day(start, within_days)
     rows = store.fetch_all(
         "SELECT certifications.*, crew_members.code AS crew_code FROM certifications"
         " JOIN crew_members ON crew_members.id = certifications.crew_id"

@@ -10,8 +10,6 @@ nominations still open.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import entity, sites
 from solvara.h2net_capacity import list_bookings, list_nominations
 from solvara.h2net_cavern import list_caverns
@@ -19,6 +17,7 @@ from solvara.h2net_pipeline import list_pipelines
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import day_or_today, parse_day
+from solvara.validity import horizon_day
 
 
 def pipeline_report(
@@ -102,7 +101,7 @@ def cavern_report(
 
 def capacity_report(store: Store, *, as_of: str | None = None) -> Payload:
     day = day_or_today(as_of, "as_of")
-    horizon = (parse_day(day) + timedelta(days=30)).isoformat()
+    horizon = horizon_day(parse_day(day), 30).isoformat()
     rows: list[Payload] = []
     for b in list_bookings(store):
         expiring = b["status"] == "active" and day <= str(b["ends_on"]) <= horizon

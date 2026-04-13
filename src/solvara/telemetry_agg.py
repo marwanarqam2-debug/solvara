@@ -41,6 +41,19 @@ def _bucket_start(moment: datetime, bucket: str) -> datetime:
     return moment.replace(minute=0, second=0, microsecond=0)
 
 
+def _slot_end_stamp(moment: datetime, interval: int) -> str:
+    """Exclusive end stamp of the slot starting at ``moment``.
+
+    At the calendar maximum the true end is unrepresentable; the
+    lexicographic ``T24`` bound of the final day sorts after every
+    stored stamp, which is exact for a range end. No later slot
+    can follow it, so it is never parsed back for coalescing.
+    """
+    if datetime.max.replace(tzinfo=moment.tzinfo) - moment < timedelta(seconds=interval):
+        return "9999-12-31T24:00:00Z"
+    return format_instant(moment + timedelta(seconds=interval))
+
+
 def summary(
     store: Store,
     *,
@@ -79,6 +92,10 @@ def summary(
                 "suspect_samples": sum(1 for r in members if r["quality"] != "good"),
             }
         )
+        # Advance by elapsed compare: cursor + width is
+        # unrepresentable for the final bucket at the calendar max.
+        if end - cursor <= timedelta(seconds=width):
+            break
         cursor += timedelta(seconds=width)
     all_values = [int(row["value_milli"]) for row in rows]
     window_seconds = int((end - start).total_seconds())
@@ -120,17 +137,20 @@ def gaps(store: Store, *, channel_code: str, start: datetime, end: datetime) -> 
     while cursor < end:
         if format_instant(cursor) not in present:
             missing.append(cursor)
+        # Advance by elapsed compare, as in summary above.
+        if end - cursor <= timedelta(seconds=interval):
+            break
         cursor += timedelta(seconds=interval)
     ranges: list[Payload] = []
     for moment in missing:
         if ranges and parse_instant(str(ranges[-1]["ends_at"])) == moment:
-            ranges[-1]["ends_at"] = format_instant(moment + timedelta(seconds=interval))
+            ranges[-1]["ends_at"] = _slot_end_stamp(moment, interval)
             ranges[-1]["missing_samples"] = int(ranges[-1]["missing_samples"]) + 1
         else:
             ranges.append(
                 {
                     "starts_at": format_instant(moment),
-                    "ends_at": format_instant(moment + timedelta(seconds=interval)),
+                    "ends_at": _slot_end_stamp(moment, interval),
                     "missing_samples": 1,
                 }
             )

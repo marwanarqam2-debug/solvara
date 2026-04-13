@@ -9,8 +9,6 @@ must not silently improve or worsen a rate.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import validate, validity
 from solvara.errors import ValidationError
 from solvara.render import Payload
@@ -48,7 +46,7 @@ def due_report(
     """Open occurrences due by ``as_of + within_days``, overdue first."""
     validity.require_within_days(within_days)
     day = parse_day(as_of, "as_of")
-    limit = day + timedelta(days=within_days)
+    limit = validity.horizon_day(day, within_days)
     items: list[Payload] = []
     for row in _occurrence_rows(store, site_code):
         if row["work_status"] in ("completed", "cancelled"):

@@ -11,13 +11,12 @@ existing imports are unchanged.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import batchfetch, entity, sites, tidal_ops, validate
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import parse_day
 from solvara.units import format_cents, require_non_negative
+from solvara.validity import horizon_day
 
 
 def _device_param(device_code: str | None) -> str | None:
@@ -76,7 +75,7 @@ def inspection_report(
                     next_due
                     and day.isoformat()
                     <= str(next_due)
-                    <= (day + timedelta(days=within_days)).isoformat()
+                    <= horizon_day(day, within_days).isoformat()
                 ),
             }
         )

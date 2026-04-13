@@ -32,7 +32,44 @@ def parse_instant(text: str, field: str = "timestamp") -> datetime:
 
 
 def format_instant(moment: datetime) -> str:
-    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    """Stored ISO-Z stamp, year zero-padded to four digits.
+
+    ``strftime("%Y")`` does not zero-pad years below 1000 on every
+    platform, which would break the lexicographic ordering every
+    stored-stamp comparison relies on (``999-...`` sorts after
+    ``1000-...``); formatting the fields directly keeps stamps
+    sortable across the whole calendar.
+    """
+    utc = moment.astimezone(UTC)
+    return (
+        f"{utc.year:04d}-{utc.month:02d}-{utc.day:02d}"
+        f"T{utc.hour:02d}:{utc.minute:02d}:{utc.second:02d}Z"
+    )
+
+
+def format_month(day: date) -> str:
+    """``YYYY-MM`` label, year zero-padded like ``format_instant``."""
+    return f"{day.year:04d}-{day.month:02d}"
+
+
+_MIN_INSTANT = datetime(1, 1, 1, tzinfo=UTC)
+
+
+def trailing_instant_bound(moment: datetime, seconds: int) -> str:
+    """Stamp ``seconds`` before ``moment``, for stale compares.
+
+    The instant mirror of ``validity.trailing_bound``: when the
+    bound precedes the representable range it is the empty string,
+    which sorts before every stored stamp, so ``raised_at <= bound``
+    matches nothing instead of underflowing ``timedelta``
+    arithmetic. A ``seconds`` count larger than the calendar is
+    handled the same way without constructing the timedelta.
+    """
+    elapsed = moment.astimezone(UTC) - _MIN_INSTANT
+    elapsed_us = (elapsed.days * 86_400 + elapsed.seconds) * 1_000_000 + elapsed.microseconds
+    if seconds * 1_000_000 > elapsed_us:
+        return ""
+    return format_instant(moment - timedelta(seconds=seconds))
 
 
 def parse_day(text: str, field: str = "date") -> date:

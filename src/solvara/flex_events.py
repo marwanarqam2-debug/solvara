@@ -15,8 +15,6 @@ instruction set is never left behind.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import entity, validate
 from solvara.errors import ConflictError, ValidationError
 from solvara.flex_contracts import contract_row
@@ -212,8 +210,10 @@ def add_event(
                 code="target_above_capacity",
             )
         contract_start = parse_day(str(contract["starts_on"]))
-        contract_end = parse_day(str(contract["ends_on"])) + timedelta(days=1)
-        if start.date() < contract_start or end.date() > contract_end:
+        # Ordinal compare: ends_on + 1 day is unrepresentable when
+        # the contract runs to the calendar maximum.
+        contract_end_ordinal = parse_day(str(contract["ends_on"])).toordinal() + 1
+        if start.date() < contract_start or end.date().toordinal() > contract_end_ordinal:
             raise ValidationError(
                 f"event {format_instant(start)}..{format_instant(end)} lies"
                 f" outside contract {contract_code} dates"

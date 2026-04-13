@@ -39,6 +39,8 @@ import sys
 import time
 from datetime import datetime, timezone
 
+from solvara.timeutil import format_instant
+
 LOGGER_NAME = "solvara"
 
 # Operator-supplied ids end up in log files and error payloads, so the
@@ -102,6 +104,11 @@ def reset_request_id(token: contextvars.Token[str]) -> None:
     _request_id.reset(token)
 
 
+def _millis_stamp(moment: datetime) -> str:
+    """UTC stamp with milliseconds, year zero-padded via format_instant."""
+    return f"{format_instant(moment)[:-1]}.{moment.microsecond // 1000:03d}Z"
+
+
 class JsonFormatter(logging.Formatter):
     """Render a log record as one JSON object.
 
@@ -115,7 +122,7 @@ class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         moment = datetime.fromtimestamp(record.created, tz=timezone.utc)
         payload: dict[str, object] = {
-            "ts": moment.strftime("%Y-%m-%dT%H:%M:%S.") + f"{moment.microsecond // 1000:03d}Z",
+            "ts": _millis_stamp(moment),
             "level": record.levelname.lower(),
             "logger": record.name,
             "event": record.getMessage(),
@@ -141,7 +148,7 @@ class JsonFormatter(logging.Formatter):
 def now_iso() -> str:
     """Current UTC instant in the log/database timestamp format."""
     moment = datetime.now(tz=timezone.utc)
-    return moment.strftime("%Y-%m-%dT%H:%M:%S.") + f"{moment.microsecond // 1000:03d}Z"
+    return _millis_stamp(moment)
 
 
 def logging_enabled() -> bool:

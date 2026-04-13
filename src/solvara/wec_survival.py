@@ -29,13 +29,12 @@ no longer, exposed to the sea.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import entity, errors, validate
 from solvara import wec_devices as devices
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import date_or_today, day_or_today, parse_day
+from solvara.validity import trailing_bound
 
 TRIGGER_KINDS = ("forecast", "observed", "drill")
 EVENT_STATUSES = ("entered", "exited", "void")
@@ -234,8 +233,8 @@ def device_report(
         validate.require_choice(device_type, devices.DEVICE_TYPES, "device_type")
     day = date_or_today(as_of, "as_of")
     as_of_text = day.isoformat()
-    stale_test_before = (day - timedelta(days=TEST_STALE_DAYS)).isoformat()
-    stale_survival_before = (day - timedelta(days=SURVIVAL_STALE_DAYS)).isoformat()
+    stale_test_before = trailing_bound(day, TEST_STALE_DAYS)
+    stale_survival_before = trailing_bound(day, SURVIVAL_STALE_DAYS)
     rows = store.fetch_all(
         "SELECT wec_devices.code, wec_devices.device_type,"
         " wec_devices.array_ref, wec_devices.status,"

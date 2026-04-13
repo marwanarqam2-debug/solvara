@@ -19,14 +19,13 @@ cycling heat for the grid.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import entity, sites
 from solvara.gtes_units import heat_loss_bp_per_day
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import date_or_today
 from solvara.units import ratio_bp
+from solvara.validity import trailing_bound
 
 STALE_CYCLE_DAYS = 45
 STALE_AUDIT_DAYS = 180
@@ -36,8 +35,8 @@ MIN_TESTED_CAPACITY_BP = 9000
 def unit_report(store: Store, site_code: str | None = None, as_of: str | None = None) -> Payload:
     sites.require_site_filter(store, site_code)
     day = date_or_today(as_of, "as_of")
-    stale_cycle_before = (day - timedelta(days=STALE_CYCLE_DAYS)).isoformat()
-    stale_audit_before = (day - timedelta(days=STALE_AUDIT_DAYS)).isoformat()
+    stale_cycle_before = trailing_bound(day, STALE_CYCLE_DAYS)
+    stale_audit_before = trailing_bound(day, STALE_AUDIT_DAYS)
     rows = store.fetch_all(
         "SELECT gtes_units.*, sites.code AS site_code,"
         " (SELECT COUNT(*) FROM gtes_cycles"

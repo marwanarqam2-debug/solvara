@@ -12,8 +12,6 @@ expiring within thirty days of the report date.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import gridforming
 from solvara import gridforming_delivery as delivery
 from solvara import gridforming_services as services
@@ -23,6 +21,7 @@ from solvara.sites import require_site_filter
 from solvara.store import Store
 from solvara.timeutil import date_or_today, parse_day
 from solvara.units import half_up_div
+from solvara.validity import horizon_day
 
 EXPIRY_WINDOW_DAYS = 30
 
@@ -97,8 +96,8 @@ def contract_report(
     rows: list[Payload] = []
     for contract in services.list_contracts(store, unit_code=unit_code):
         active = contract["status"] == "active"
-        expiring = active and parse_day(str(contract["ends_on"])) <= day + timedelta(
-            days=EXPIRY_WINDOW_DAYS
+        expiring = active and parse_day(str(contract["ends_on"])) <= horizon_day(
+            day, EXPIRY_WINDOW_DAYS
         )
         silent = active and int(contract["verified_events"]) == 0
         rows.append(

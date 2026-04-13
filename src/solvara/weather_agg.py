@@ -11,12 +11,12 @@ neighbour-suspect detection live in ``weather_quality``).
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from solvara import validate, weather
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import format_instant, window_stamps
+from solvara.timeutil import format_instant, format_month, window_stamps
 from solvara.units import half_up_div, mean_int, ratio_bp
 
 BUCKETS = ("daily", "monthly")
@@ -83,13 +83,23 @@ def _summarize(rows: list[Row], interval: int, expected: int) -> Payload:
     }
 
 
+_MAX_INSTANT = datetime.max.replace(tzinfo=timezone.utc)
+
+
 def _bucket_bounds(moment: datetime, bucket: str) -> tuple[datetime, datetime, str]:
+    # The final bucket's exclusive end (next midnight / next month)
+    # is unrepresentable at the calendar maximum; capping it there
+    # is exact because the caller clips to the window end, which
+    # cannot exceed it, and the cursor then reaches the window end.
     if bucket == "daily":
         start = moment.replace(hour=0, minute=0, second=0, microsecond=0)
-        return start, start + timedelta(days=1), start.date().isoformat()
+        end = _MAX_INSTANT if start.date() == date.max else start + timedelta(days=1)
+        return start, end, start.date().isoformat()
     start = moment.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    if (start.year, start.month) == (9999, 12):
+        return start, _MAX_INSTANT, format_month(start.date())
     end = (start + timedelta(days=32)).replace(day=1)
-    return start, end, start.strftime("%Y-%m")
+    return start, end, format_month(start.date())
 
 
 def aggregates(

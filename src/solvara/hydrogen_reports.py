@@ -17,7 +17,7 @@ from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.sites import check_site_filter, require_site_filter
 from solvara.store import Store
-from solvara.timeutil import add_months, day_window, parse_day, parse_month
+from solvara.timeutil import add_months, day_window, format_month, parse_day, parse_month
 from solvara.units import format_cents, format_milliunits, ratio_bp, require_threshold_bp
 
 COUNTED_STATUSES = ("confirmed", "locked")
@@ -316,7 +316,7 @@ def fulfilment_history(store: Store, *, contract_code: str, through: str | None 
     months: list[Payload] = []
     cursor = start
     while cursor <= last:
-        period = cursor.strftime("%Y-%m")
+        period = format_month(cursor)
         figures = offtake.period_fulfilment(store, contract, period)
         months.append(
             {
