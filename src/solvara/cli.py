@@ -45,6 +45,7 @@ from solvara import (
     cli_dlr,
     cli_documents,
     cli_dra,
+    cli_dri,
     cli_efuels,
     cli_egs,
     cli_ev,
@@ -245,6 +246,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_egs.register,
     cli_ofs.register,
     cli_giga.register,
+    cli_dri.register,
 )
 
 

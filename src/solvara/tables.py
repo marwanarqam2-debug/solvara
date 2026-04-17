@@ -515,6 +515,10 @@ TABLE_ORDER = (
     "giga_racks",
     "giga_grades",
     "giga_safety_checks",
+    "dri_shafts",
+    "dri_supplies",
+    "dri_lots",
+    "dri_safety_checks",
     "users",
     "audit_log",
 )
