@@ -2965,6 +2965,8 @@ def test_derive_grade_grid(met, carbon, gangue, fines, expected):
 @pytest.mark.parametrize("met,carbon,gangue,fines,expected", GRADE_FINES_GRID)
 def test_derive_grade_fines_grid(met, carbon, gangue, fines, expected):
     assert dri_lots.derive_grade(met, carbon, gangue, fines) == expected
+
+
 SAFETY_GRID = [
     ("h2_leak", -125, 250, "pass", 15000),
     ("h2_leak", -113, 250, "pass", 14520),
@@ -4255,6 +4257,8 @@ def test_safety_result_and_margin_grid(kind, measured, limit, result, margin):
     assert dri_safety.derive_result(kind, measured, limit) == result
     assert dri_safety.margin_bp(kind, measured, limit) == margin
     assert dri_safety.is_minimum_kind(kind) is (kind in dri_safety.MINIMUM_KINDS)
+
+
 PURITY_CLASS_GRID = [
     (5000, "low"),
     (5010, "low"),
@@ -5537,6 +5541,7 @@ def test_reserve_and_hourly_grid(capacity, hours, reserve, hourly):
 def test_purity_floor_grid(source, purity, within):
     floor = dri_supplies.purity_floor_bp(source)
     assert (purity >= floor) is within
+
 
 TEMP_CEILING_GRID = [
     ("pellet", 700000, True),
@@ -7641,6 +7646,7 @@ def test_h2_window_grid(low, high, width):
 def test_capacity_tonnes_grid(capacity, tonnes):
     assert dri_shafts.capacity_tonnes_day(capacity) == tonnes
 
+
 SPECIFIC_H2_GRID = [
     (3000, 10000, 300),
     (3250, 10000, 325),
@@ -8864,6 +8870,8 @@ def test_iron_units_grid(met, gangue, expected):
 
 def test_specific_h2_zero_output():
     assert dri_lots.specific_h2_milli(600000, 0) is None
+
+
 SHAFT_RANGE_CASES = [
     ("capacity_kg_day", 999, "dri_capacity_kg_day_out_of_range"),
     ("capacity_kg_day", -498951, "dri_capacity_kg_day_out_of_range"),
@@ -9556,6 +9564,7 @@ CHECK_RANGE_CASES = [
     ("limit_milli", 194999982, "dri_limit_milli_out_of_range"),
 ]
 
+
 @pytest.mark.parametrize("field,value,code", SHAFT_RANGE_CASES)
 def test_shaft_range_cases(field, value, code):
     with pytest.raises(errors.ValidationError) as caught:
@@ -9601,119 +9610,227 @@ def test_check_range_cases(field, value, code):
 
 
 METALLIZATION_GATE_CASES = [
-    (7000,)
-    (7025,)
-    (7050,)
-    (7075,)
-    (7100,)
-    (7125,)
-    (7150,)
-    (7175,)
-    (7200,)
-    (7225,)
-    (7250,)
-    (7275,)
-    (7300,)
-    (7325,)
-    (7350,)
-    (7375,)
-    (7400,)
-    (7425,)
-    (7450,)
-    (7475,)
-    (7500,)
-    (7525,)
-    (7550,)
-    (7575,)
-    (7600,)
-    (7625,)
-    (7650,)
-    (7675,)
-    (7700,)
-    (7725,)
-    (7750,)
-    (7775,)
-    (7800,)
-    (7825,)
-    (7850,)
-    (7875,)
-    (7900,)
-    (7925,)
-    (7950,)
-    (7975,)
-    (9901,)
-    (9906,)
-    (9911,)
-    (9916,)
-    (9921,)
-    (9926,)
-    (9931,)
-    (9936,)
-    (9941,)
-    (9946,)
-    (9951,)
-    (9956,)
-    (9961,)
-    (9966,)
-    (9971,)
-    (9976,)
-    (9981,)
-    (9986,)
-    (9991,)
-    (9996,)
+    (7000,)(
+        7025,
+    )(
+        7050,
+    )(
+        7075,
+    )(
+        7100,
+    )(
+        7125,
+    )(
+        7150,
+    )(
+        7175,
+    )(
+        7200,
+    )(
+        7225,
+    )(
+        7250,
+    )(
+        7275,
+    )(
+        7300,
+    )(
+        7325,
+    )(
+        7350,
+    )(
+        7375,
+    )(
+        7400,
+    )(
+        7425,
+    )(
+        7450,
+    )(
+        7475,
+    )(
+        7500,
+    )(
+        7525,
+    )(
+        7550,
+    )(
+        7575,
+    )(
+        7600,
+    )(
+        7625,
+    )(
+        7650,
+    )(
+        7675,
+    )(
+        7700,
+    )(
+        7725,
+    )(
+        7750,
+    )(
+        7775,
+    )(
+        7800,
+    )(
+        7825,
+    )(
+        7850,
+    )(
+        7875,
+    )(
+        7900,
+    )(
+        7925,
+    )(
+        7950,
+    )(
+        7975,
+    )(
+        9901,
+    )(
+        9906,
+    )(
+        9911,
+    )(
+        9916,
+    )(
+        9921,
+    )(
+        9926,
+    )(
+        9931,
+    )(
+        9936,
+    )(
+        9941,
+    )(
+        9946,
+    )(
+        9951,
+    )(
+        9956,
+    )(
+        9961,
+    )(
+        9966,
+    )(
+        9971,
+    )(
+        9976,
+    )(
+        9981,
+    )(
+        9986,
+    )(
+        9991,
+    )(
+        9996,
+    )
 ]
 
 SPECIFIC_GATE_CASES = [
-    (100000,)
-    (110000,)
-    (120000,)
-    (130000,)
-    (140000,)
-    (150000,)
-    (160000,)
-    (170000,)
-    (180000,)
-    (190000,)
-    (200000,)
-    (210000,)
-    (220000,)
-    (230000,)
-    (240000,)
-    (250000,)
-    (260000,)
-    (270000,)
-    (280000,)
-    (290000,)
-    (300000,)
-    (310000,)
-    (320000,)
-    (330000,)
-    (340000,)
-    (951000,)
-    (961000,)
-    (971000,)
-    (981000,)
-    (991000,)
-    (1001000,)
-    (1011000,)
-    (1021000,)
-    (1031000,)
-    (1041000,)
-    (1051000,)
-    (1061000,)
-    (1071000,)
-    (1081000,)
-    (1091000,)
-    (1101000,)
-    (1111000,)
-    (1121000,)
-    (1131000,)
-    (1141000,)
-    (1151000,)
-    (1161000,)
-    (1171000,)
-    (1181000,)
-    (1191000,)
+    (100000,)(
+        110000,
+    )(
+        120000,
+    )(
+        130000,
+    )(
+        140000,
+    )(
+        150000,
+    )(
+        160000,
+    )(
+        170000,
+    )(
+        180000,
+    )(
+        190000,
+    )(
+        200000,
+    )(
+        210000,
+    )(
+        220000,
+    )(
+        230000,
+    )(
+        240000,
+    )(
+        250000,
+    )(
+        260000,
+    )(
+        270000,
+    )(
+        280000,
+    )(
+        290000,
+    )(
+        300000,
+    )(
+        310000,
+    )(
+        320000,
+    )(
+        330000,
+    )(
+        340000,
+    )(
+        951000,
+    )(
+        961000,
+    )(
+        971000,
+    )(
+        981000,
+    )(
+        991000,
+    )(
+        1001000,
+    )(
+        1011000,
+    )(
+        1021000,
+    )(
+        1031000,
+    )(
+        1041000,
+    )(
+        1051000,
+    )(
+        1061000,
+    )(
+        1071000,
+    )(
+        1081000,
+    )(
+        1091000,
+    )(
+        1101000,
+    )(
+        1111000,
+    )(
+        1121000,
+    )(
+        1131000,
+    )(
+        1141000,
+    )(
+        1151000,
+    )(
+        1161000,
+    )(
+        1171000,
+    )(
+        1181000,
+    )(
+        1191000,
+    )
 ]
 
 
@@ -9763,6 +9880,7 @@ def test_invalid_choices_raise():
     ]:
         with pytest.raises(errors.ValidationError):
             fn(bad)  # type: ignore[operator]
+
 
 PRIME_SHARE_GRID = [
     (0, 0, 0, None),
@@ -10647,8 +10765,11 @@ ACTIVE_SHARE_GRID = [
 
 @pytest.mark.parametrize("prime,standard,other,expected", PRIME_SHARE_GRID)
 def test_prime_share_grid(prime, standard, other, expected):
-    rows = ([{"grade": "prime"}] * prime + [{"grade": "standard"}] * standard
-            + [{"grade": "reject"}] * other)
+    rows = (
+        [{"grade": "prime"}] * prime
+        + [{"grade": "standard"}] * standard
+        + [{"grade": "reject"}] * other
+    )
     assert dri_lots.prime_share_bp(rows) == expected  # type: ignore[arg-type]
 
 
