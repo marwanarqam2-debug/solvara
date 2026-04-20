@@ -515,6 +515,10 @@ TABLE_ORDER = (
     "giga_racks",
     "giga_grades",
     "giga_safety_checks",
+    "dac_contactors",
+    "dac_regenerations",
+    "dac_purity_assays",
+    "dac_ageing_assays",
     "users",
     "audit_log",
 )
