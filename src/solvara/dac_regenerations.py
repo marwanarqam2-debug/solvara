@@ -261,7 +261,7 @@ def add_regeneration(
                 code="dac_temp_above_contactor",
             )
         working = half_up_div(adsorbed_co2_kg_milli, int(contactor["sorbent_mass_kg"]))
-        if working > MAX_WORKING_MILLI_KG_PER_KG:
+        if adsorbed_co2_kg_milli > MAX_WORKING_MILLI_KG_PER_KG * int(contactor["sorbent_mass_kg"]):
             raise errors.ValidationError(
                 f"adsorbed mass is {working} milli-kg per kg sorbent,"
                 f" above the {MAX_WORKING_MILLI_KG_PER_KG} working cap",

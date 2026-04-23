@@ -290,14 +290,14 @@ def add_contactor(
             code="dac_temp_above_sorbent",
         )
     velocity = face_velocity_milli_m_s(air_flow_milli_m3_s, frontal_area_milli_m2)
-    if velocity > MAX_FACE_VELOCITY_MILLI_M_S:
+    if air_flow_milli_m3_s * 1_000 > MAX_FACE_VELOCITY_MILLI_M_S * frontal_area_milli_m2:
         raise errors.ValidationError(
             f"face velocity {velocity} milli-m/s is above the"
             f" {MAX_FACE_VELOCITY_MILLI_M_S} milli-m/s cap",
             code="dac_face_velocity_high",
         )
     promised = nominal_bp(nominal_co2_kg_day, sorbent_mass_kg)
-    if promised is not None and promised > MAX_NOMINAL_BP:
+    if nominal_co2_kg_day * 10_000 > MAX_NOMINAL_BP * sorbent_mass_kg:
         raise errors.ValidationError(
             f"nominal capture is {promised} bp of sorbent mass,"
             f" above the {MAX_NOMINAL_BP} bp cap",
