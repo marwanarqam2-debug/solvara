@@ -1429,3 +1429,23 @@ second-person. Cable protections guard the cable approach
 with kind/burial agreement. The foundation report batches
 survey, rock and cable aggregates in grouped queries and
 exits 1 on the concern set.
+
+Direct air capture sorbent plant (`dac_contactors.py`,
+`dac_regenerations.py`, `dac_purity.py`, `dac_ageing.py`,
+`dac_reports.py`, schema v94; v93 reserved by the parallel
+round) is the ambient-air capture register -- distinct from CCUS
+(`ccus_*`, point-source capture on a concentrated stream with
+solvent stocks, transport, injection and storage monitoring).
+A contactor fixes one solid-sorbent bed with its regeneration
+mode, mass, frontal area and air flow (face velocity derived),
+nominal capture capped against sorbent mass, a temperature
+ceiling agreeing with the sorbent kind and a purity floor;
+approval and retirement are second-person. Regeneration cycles
+must agree with the bed's mode and with the pressure, steam and
+temperature envelope that mode implies, and derive recovery,
+specific energy and pass/fail. Purity assays derive the
+composition remainder, grade and floor result; ageing assays
+derive retention and health, with samples past design cycle
+life grading replace. The contactor report batches cycle,
+purity and ageing scans grouped by contactor and exits 1 on
+the concern set.
