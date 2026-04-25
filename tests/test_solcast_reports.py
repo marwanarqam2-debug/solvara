@@ -337,7 +337,7 @@ def test_export_carries_solcast_tables(seeded: Runner, tmp_path: Path) -> None:
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 92
+    assert document["schema_version"] == 94
     tables = document["tables"]
     expected = {
         "solcast_stations": ["SOL-01"],
@@ -351,18 +351,18 @@ def test_export_carries_solcast_tables(seeded: Runner, tmp_path: Path) -> None:
 
 
 def test_schema_and_mutating_surface(run: Runner) -> None:
-    assert SCHEMA_VERSION == 92
+    assert SCHEMA_VERSION == 94
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 92  # type: ignore[index]
-    assert SCHEMA_VERSION == 92
+    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
+    assert SCHEMA_VERSION == 94
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 92  # type: ignore[index]
-    assert SCHEMA_VERSION == 92
+    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
+    assert SCHEMA_VERSION == 94
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 92  # type: ignore[index]
-    assert SCHEMA_VERSION == 92
+    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
+    assert SCHEMA_VERSION == 94
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 92  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
     from solvara.cli import MUTATING, build_parser, leaf_commands
 
     groups = ("solstation", "solcalib", "solrun", "solscore", "solalert")
