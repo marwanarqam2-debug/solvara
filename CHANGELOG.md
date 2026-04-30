@@ -3,6 +3,26 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.19.0] - 2023-12-25
+
+### Added
+
+- Direct air capture sorbent plant operations (schema v94;
+  v93 reserved by the parallel round): amine-silica, zeolite,
+  MOF and carbonate contactors with sorbent temperature
+  ceilings, derived face velocity and nominal-capture caps;
+  TVSA/TSA/VSA/steam regeneration cycles with mode, pressure,
+  steam and temperature agreement and derived recovery,
+  specific energy and result; product purity assays with
+  derived composition remainder, storage/industrial/reject
+  grade and contactor-floor result; sorbent ageing assays with
+  derived retention and healthy/watch/replace health; and a
+  contactor report exiting 1 on failed or stale cycle, purity
+  or ageing evidence, unverified records, low mean recovery or
+  sorbent watch/replace. Distinct from CCUS point-source
+  capture, transport and storage. Approval, retirement and
+  verification are second-person.
+
 ## [1.17.0] - 2023-12-25
 
 ### Fixed
