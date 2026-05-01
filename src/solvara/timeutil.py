@@ -79,6 +79,21 @@ def parse_day(text: str, field: str = "date") -> date:
         raise ValidationError(f"{field} is not an ISO date: {text!r}", code="bad_date") from None
 
 
+def shifted_day(day: date, days: int, field: str = "date") -> date:
+    """``day + days`` exactly, for a derived date that gets stored.
+
+    A stored due/expiry date may not be capped the way a report
+    horizon is (``validity.horizon_day``): capping would silently
+    move the obligation. When the true date falls outside the
+    representable calendar the caller gets the same clean
+    ``out_of_range`` validation error ``add_months`` raises,
+    instead of a raw ``OverflowError`` from ``timedelta``.
+    """
+    if days > (date.max - day).days or days < (date.min - day).days:
+        raise ValidationError(f"{field} is out of range: {day} + {days} days", code="out_of_range")
+    return day + timedelta(days=days)
+
+
 def day_start(day: date) -> datetime:
     """Midnight UTC at the start of ``day``; exact even at date.max.
 

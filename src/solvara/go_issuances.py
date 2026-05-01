@@ -19,15 +19,12 @@ megawatt-hour to two beneficiaries.
 
 from __future__ import annotations
 
-import calendar
-from datetime import date
-
 from solvara import entity, errors, sites, validate
 from solvara import go_accounts as accounts
 from solvara.entity_decisions import dated_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import parse_day
+from solvara.timeutil import add_months, parse_day
 from solvara.units import ratio_bp, require_positive
 
 TECHNOLOGIES = ("solar", "wind", "hydro", "geothermal", "biomass", "marine")
@@ -71,15 +68,6 @@ _SPEC: entity.Spec = (
     *entity.SPEC_TAIL,
 )
 issuance_row = entity.row_lookup(_SELECT, "go_issuances", "GO issuance", "go_issuance_not_found")
-
-
-def add_months(day: date, months: int) -> date:
-    """Calendar month addition, clamped to the target month end."""
-    index = day.year * 12 + (day.month - 1) + months
-    year, month = divmod(index, 12)
-    month += 1
-    last = calendar.monthrange(year, month)[1]
-    return date(year, month, min(day.day, last))
 
 
 def movement_totals(store: Store, issuance_id: object) -> Row:

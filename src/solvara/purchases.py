@@ -12,7 +12,7 @@ added, so a later catalogue reprice never rewrites an agreed order.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 
 from solvara import entity, suppliers, validate
 from solvara.entity_present import present_all
@@ -21,7 +21,7 @@ from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.stock import part_row
 from solvara.store import Row, Store
-from solvara.timeutil import now_stamp, parse_day
+from solvara.timeutil import now_stamp, parse_day, shifted_day
 from solvara.units import format_cents, require_non_negative, require_positive
 
 PO_STATUSES = (
@@ -91,10 +91,7 @@ def expected_on(row: Row, lines: list[Row]) -> date:
         (int(line["lead_time_days"]) for line in lines),
         default=int(row["supplier_lead_days"]),
     )
-    try:
-        return parse_day(str(row["ordered_on"])) + timedelta(days=lead)
-    except OverflowError:
-        raise ValidationError("expected date is out of range", code="out_of_range") from None
+    return shifted_day(parse_day(str(row["ordered_on"])), lead, "expected_on")
 
 
 def present_purchase(store: Store, row: Row, *, with_lines: bool = True) -> Payload:
