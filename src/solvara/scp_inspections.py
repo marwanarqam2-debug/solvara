@@ -14,8 +14,6 @@ person; only verified inspections clear the report.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import entity, errors, validate
 from solvara import scp_canopies as canopies
 from solvara.entity_decisions import dated_status_setter
@@ -152,7 +150,7 @@ def add_inspection(
             "next_due_on must fall after inspected_on", code="scp_next_due_not_after"
         )
     limit_days = NEXT_DUE_LIMIT_DAYS.get(result)
-    if limit_days is not None and next_due > inspected + timedelta(days=limit_days):
+    if limit_days is not None and (next_due - inspected).days > limit_days:
         raise errors.ValidationError(
             f"a {result} result brings the next inspection inside {limit_days} days",
             code="scp_next_due_too_far",

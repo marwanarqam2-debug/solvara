@@ -11,14 +11,13 @@ remain, so the register cannot claim a fix the fleet does not have.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import entity, validate
 from solvara.cyber import DEVICE_KINDS, compare_versions, device_rows, parse_version
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_stamp, parse_day
+from solvara.validity import horizon_day
 
 VULN_STATUSES = ("open", "patched", "mitigated", "accepted")
 SEVERITIES = ("none", "low", "medium", "high", "critical")
@@ -233,7 +232,8 @@ def _exposures(store: Store, as_of: str) -> list[Payload]:
     )
     for vuln in vulns:
         disclosed = parse_day(str(vuln["disclosed_on"]))
-        due = disclosed + timedelta(days=SLA_DAYS[str(vuln["severity"])])
+        sla_days = SLA_DAYS[str(vuln["severity"])]
+        age_days = (day - disclosed).days
         for device in affected_devices(store, vuln):
             items.append(
                 {
@@ -250,10 +250,10 @@ def _exposures(store: Store, as_of: str) -> list[Payload]:
                     "cvss_bp": vuln["cvss_bp"],
                     "vuln_status": vuln["status"],
                     "disclosed_on": vuln["disclosed_on"],
-                    "sla_due_on": due.isoformat(),
-                    "age_days": (day - disclosed).days,
-                    "days_overdue": max(0, (day - due).days),
-                    "overdue": day > due,
+                    "sla_due_on": horizon_day(disclosed, sla_days).isoformat(),
+                    "age_days": age_days,
+                    "days_overdue": max(0, age_days - sla_days),
+                    "overdue": age_days > sla_days,
                 }
             )
     items.sort(key=lambda item: (-int(item["cvss_bp"]), str(item["device"])))

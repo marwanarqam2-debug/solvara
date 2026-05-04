@@ -7,8 +7,6 @@ negative flag the CLI exits 1 on.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
-
 from solvara import ccus_capture as capture
 from solvara import ccus_credits as credits
 from solvara import ccus_storage as storage
@@ -16,7 +14,8 @@ from solvara import ccus_transport as transport
 from solvara import entity, sites
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import day_or_today, now_utc
+from solvara.timeutil import day_or_today, now_utc, parse_day
+from solvara.validity import horizon_day
 
 
 def capture_report(
@@ -88,7 +87,7 @@ def storage_report(
         due = (
             None
             if m["read_on"] is None
-            else date.fromisoformat(str(m["read_on"])) + timedelta(days=int(m["interval_days"]))
+            else horizon_day(parse_day(str(m["read_on"])), int(m["interval_days"]))
         )
         if m["well_status"] == "active" and (due is None or due < today):
             counts["overdue_monitors"] += 1

@@ -15,13 +15,12 @@ on someone remembering the arithmetic.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import ef_plants, entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day, today_iso
 from solvara.units import ratio_bp, require_bp, require_positive
+from solvara.validity import horizon_day
 
 CATALYST_KINDS = ("iron", "ruthenium", "copper_zinc", "nickel", "cobalt", "zeolite")
 CATALYST_STATUSES = ("installed", "active", "degraded", "spent", "removed")
@@ -63,16 +62,14 @@ catalyst_row = entity.row_lookup(_CATALYST_SELECT, "ef_catalysts", "catalyst")
 def present_catalyst(_store: Store, row: Row) -> Payload:
     presented = entity.present(row, _CATALYST_SPEC)
     installed = parse_day(str(row["installed_on"]), "installed_on")
-    due = installed + timedelta(days=int(row["design_life_days"]))
-    today = parse_day(today_iso(), "today")
-    presented["replacement_due_on"] = due.isoformat()
-    presented["age_days"] = (today - installed).days
-    presented["remaining_life_days"] = (due - today).days
-    presented["life_used_bp"] = ratio_bp(
-        max(0, (today - installed).days), int(row["design_life_days"])
-    )
+    design_life_days = int(row["design_life_days"])
+    age_days = (parse_day(today_iso(), "today") - installed).days
+    presented["replacement_due_on"] = horizon_day(installed, design_life_days).isoformat()
+    presented["age_days"] = age_days
+    presented["remaining_life_days"] = design_life_days - age_days
+    presented["life_used_bp"] = ratio_bp(max(0, age_days), design_life_days)
     presented["replacement_due"] = bool(
-        row["status"] in ("installed", "active", "degraded") and today > due
+        row["status"] in ("installed", "active", "degraded") and age_days > design_life_days
     )
     return presented
 
