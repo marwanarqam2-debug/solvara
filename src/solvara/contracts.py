@@ -20,8 +20,9 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import require_open_site
 from solvara.store import Row, Store
-from solvara.timeutil import add_months, now_stamp, parse_day, shifted_day
+from solvara.timeutil import now_stamp, parse_day, shifted_day
 from solvara.units import escalated_cents, escalation_bp, require_non_negative
+from solvara.validity import horizon_months
 
 CONTRACT_KINDS = ("ppa", "offtake", "lease", "service")
 CONTRACT_STATUSES = entity.DRAFT_STATUSES
@@ -174,10 +175,10 @@ def period_windows(start: date, end: date, cycle: str) -> list[tuple[date, date]
     windows: list[tuple[date, date]] = []
     index = 0
     while True:
-        window_start = add_months(start, index * months)
+        window_start = horizon_months(start, index * months)
         if window_start >= end:
             return windows
-        windows.append((window_start, min(add_months(start, (index + 1) * months), end)))
+        windows.append((window_start, min(horizon_months(start, (index + 1) * months), end)))
         index += 1
 
 

@@ -13,7 +13,8 @@ from __future__ import annotations
 from solvara import entity, sites
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import add_months, day_or_today, parse_day
+from solvara.timeutil import day_or_today, parse_day
+from solvara.validity import horizon_months
 from solvara.windrec_blades import list_blades
 from solvara.windrec_campaigns import list_campaigns
 from solvara.windrec_damage import list_damage
@@ -125,7 +126,7 @@ def life_report(store: Store, *, site_code: str | None = None, as_of: str | None
     """Design-life horizon: blades ending within five years of as_of."""
     sites.require_site_filter(store, site_code)
     day = day_or_today(as_of, "as_of")
-    horizon = add_months(parse_day(day, "as_of"), 60).isoformat()
+    horizon = horizon_months(parse_day(day, "as_of"), 60).isoformat()
     rows: list[Payload] = []
     for blade in list_blades(store, site_code=site_code):
         if blade["status"] == "retired":
@@ -165,7 +166,7 @@ def life_report(store: Store, *, site_code: str | None = None, as_of: str | None
 
 def warranty_report(store: Store, *, as_of: str | None = None) -> Payload:
     day = day_or_today(as_of, "as_of")
-    horizon = add_months(parse_day(day, "as_of"), 12).isoformat()
+    horizon = horizon_months(parse_day(day, "as_of"), 12).isoformat()
     rows: list[Payload] = []
     for warranty in list_warranties(store):
         expiring = warranty["status"] == "active" and str(warranty["ends_on"]) <= horizon

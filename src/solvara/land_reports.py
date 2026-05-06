@@ -21,9 +21,10 @@ from solvara.errors import ValidationError
 from solvara.render import Payload
 from solvara.sites import check_site_filter, require_site_filter
 from solvara.store import Store
-from solvara.timeutil import add_months, optional_day, parse_day, whole_months_between
+from solvara.timeutil import optional_day, parse_day, whole_months_between
 from solvara.units import format_cents, format_milliunits, ratio_bp
 from solvara.validate import require_choice
+from solvara.validity import horizon_months
 
 
 def _gain_row(site: str, habitats: list[Payload], required_bp: int, parcels: int) -> Payload:
@@ -184,7 +185,7 @@ def survey_recency(
             continue
         latest = parcel["latest_survey_on"]
         anchor = parse_day(str(latest or parcel["acquired_on"]))
-        due = add_months(anchor, months)
+        due = horizon_months(anchor, months)
         rows.append(
             {
                 "parcel": parcel["code"],

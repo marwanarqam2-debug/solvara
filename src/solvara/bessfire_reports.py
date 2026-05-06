@@ -16,7 +16,8 @@ from solvara.bessfire_enclosures import list_enclosures, list_suppression
 from solvara.bessfire_response import list_incidents
 from solvara.render import Payload
 from solvara.store import Store
-from solvara.timeutil import add_months, day_or_today, parse_day
+from solvara.timeutil import day_or_today, parse_day
+from solvara.validity import horizon_months
 
 DRILL_INTERVAL_MONTHS = 12
 INCIDENT_OPEN_DAYS = 90
@@ -33,7 +34,7 @@ def enclosure_report(
         for s in suppression
         if s["status"] == "active" and str(s["next_test_on"]) < day
     }
-    drill_horizon = add_months(parse_day(day, "as_of"), -DRILL_INTERVAL_MONTHS).isoformat()
+    drill_horizon = horizon_months(parse_day(day, "as_of"), -DRILL_INTERVAL_MONTHS).isoformat()
     rows: list[Payload] = []
     for enclosure in list_enclosures(store, site_code=site_code):
         active = enclosure["status"] == "active"

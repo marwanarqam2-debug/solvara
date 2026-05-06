@@ -190,6 +190,29 @@ def add_months(day: date, months: int) -> date:
     return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
 
 
+def _extended_ordinal(year: int, month: int, day: int) -> int:
+    """Proleptic Gregorian ordinal for any year >= 1, past date.max."""
+    before_year = year - 1
+    days = 365 * before_year + before_year // 4 - before_year // 100 + before_year // 400
+    leap = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+    month_starts = (0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334)
+    return days + month_starts[month - 1] + (1 if leap and month > 2 else 0) + day
+
+
+def add_months_days(day: date, months: int) -> int:
+    """Days from ``day`` to ``add_months(day, months)``, exact past date.max.
+
+    A pro-rata denominator needs the true length of a period whose
+    full end falls in year 10000, where the end date itself cannot
+    be represented; the span still can, as an integer.
+    """
+    index = day.year * 12 + (day.month - 1) + months
+    year, month = divmod(index, 12)
+    month += 1
+    target_day = min(day.day, calendar.monthrange(year, month)[1])
+    return _extended_ordinal(year, month, target_day) - day.toordinal()
+
+
 _MONTH_RE = re.compile(r"^(\d{4})-(\d{2})$")
 
 
