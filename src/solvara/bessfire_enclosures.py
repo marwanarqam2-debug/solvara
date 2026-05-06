@@ -19,8 +19,9 @@ from collections.abc import Callable
 from solvara import assets, entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import add_months, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import require_non_negative, require_positive
+from solvara.validity import horizon_months
 
 CHEMISTRIES = ("lfp", "nmc", "nca", "lto", "sodium_ion")
 ENCLOSURE_STATUSES = entity.PLANNED_STATUSES
@@ -115,7 +116,7 @@ def present_enclosure(store: Store, row: Row) -> Payload:
     presented["insurance_due_on"] = (
         None
         if latest is None
-        else add_months(parse_day(str(latest["inspected_on"])), 12).isoformat()
+        else horizon_months(parse_day(str(latest["inspected_on"])), 12).isoformat()
     )
     drill = store.fetch_one(
         "SELECT completed_on, outcome FROM bf_drills WHERE enclosure_id = ?"
@@ -290,7 +291,7 @@ suppression_row = entity.row_lookup(_SUPPRESSION_SELECT, "bf_suppression", "supp
 
 def present_suppression(_store: Store, row: Row) -> Payload:
     presented = entity.present(row, _SUPPRESSION_SPEC)
-    presented["next_test_on"] = add_months(
+    presented["next_test_on"] = horizon_months(
         parse_day(str(row["last_test_on"])), TEST_INTERVAL_MONTHS
     ).isoformat()
     presented["agent_grams_per_coverage_bp"] = int(row["agent_grams"]) // int(row["coverage_bp"])

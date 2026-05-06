@@ -12,8 +12,9 @@ from __future__ import annotations
 from solvara import assets, entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import add_months, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import require_positive
+from solvara.validity import horizon_months
 
 BLADE_STATUSES = entity.PLANNED_STATUSES
 BLADE_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
@@ -60,7 +61,7 @@ require_active_blade = entity.status_guard(
 def design_end_on(row: Row) -> str:
     """Install date plus design life: the date extension argues from."""
     installed = parse_day(str(row["installed_on"]), "installed_on")
-    return add_months(installed, int(row["design_life_years"]) * 12).isoformat()
+    return horizon_months(installed, int(row["design_life_years"]) * 12).isoformat()
 
 
 def present_blade(store: Store, row: Row) -> Payload:
@@ -122,9 +123,8 @@ def present_blade(store: Store, row: Row) -> Payload:
     else:
         presented["lep_code"] = lep["code"]
         presented["lep_product"] = lep["product"]
-        presented["lep_warranty_ends_on"] = add_months(
-            parse_day(str(lep["applied_on"]), "applied_on"),
-            int(lep["warranty_months"]),
+        presented["lep_warranty_ends_on"] = horizon_months(
+            parse_day(str(lep["applied_on"]), "applied_on"), int(lep["warranty_months"])
         ).isoformat()
     assessment = store.fetch_one(
         "SELECT code, recommendation, extension_tenths_years"
@@ -140,9 +140,9 @@ def present_blade(store: Store, row: Row) -> Payload:
     presented["extension_tenths_years"] = (
         0 if assessment is None else int(assessment["extension_tenths_years"])
     )
-    presented["extended_end_on"] = add_months(
+    presented["extended_end_on"] = horizon_months(
         parse_day(design_end_on(row), "design_end_on"),
-        presented["extension_tenths_years"] * 12 // 10,
+        int(presented["extension_tenths_years"]) * 12 // 10,
     ).isoformat()
     return presented
 
