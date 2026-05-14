@@ -3,6 +3,24 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.18.0] - 2023-12-25
+
+### Added
+
+- Green-steel hydrogen DRI plant operations (schema v93):
+  reduction shafts (`drishaft`) with feed temperature ceilings
+  and a hydrogen-fraction window, hydrogen supply trains
+  (`drisupply`) with source purity floors and reserve cover,
+  product-quality lots (`drilot`) whose prime/standard/offspec/
+  reject grade is derived from metallization, carbon, gangue
+  and fines with plausible specific hydrogen consumption, and
+  safety checks (`drisafe`) judged in each kind's direction.
+  The shaft report exits `1` on failed or stale checks,
+  unverified records, reject share, prime share, specific
+  hydrogen or missing supply cover. Distinct from hydrogen
+  production/storage, the hydrogen network and e-fuels:
+  hydrogen is the reductant and iron is the product.
+
 ## [1.17.0] - 2023-12-25
 
 ### Fixed

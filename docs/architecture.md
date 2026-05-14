@@ -1429,3 +1429,29 @@ second-person. Cable protections guard the cable approach
 with kind/burial agreement. The foundation report batches
 survey, rock and cable aggregates in grouped queries and
 exits 1 on the concern set.
+
+Green-steel hydrogen DRI (`dri_shafts.py`, `dri_supplies.py`,
+`dri_lots.py`, `dri_safety.py`, `dri_reports.py`, schema v93)
+is the direct-reduced-iron register -- distinct from hydrogen
+production and storage (`hydrogen_*`, hydrogen made and sold
+as a product), the hydrogen network (`h2net_*`, pipelines and
+caverns moving hydrogen between sites) and e-fuels
+(`efuels_*`, liquid fuels synthesised from hydrogen and
+captured carbon): here hydrogen is consumed inside the shaft
+as the reductant and the product is iron. A shaft fixes one
+reduction shaft with its feed kind, daily capacity, the
+temperature ceiling that feed tolerates and the
+hydrogen-fraction window of the reducing gas; approval and
+retirement are second-person. A supply train fixes one
+electrolyser, pipeline, storage or blend header with its
+delivery capacity, source purity floor, delivery-pressure
+floor and reserve hours. A quality lot assays one lot of
+reduced iron from one shaft fed by one supply train of the
+same site, with the prime/standard/offspec/reject grade
+derived from metallization, carbon, gangue and fines and
+specific hydrogen consumption checked for plausibility;
+verification is second-person. Safety checks measure leak,
+ingress, refractory, relief, purge and e-stop readings
+against limits in each kind's direction. The shaft report
+batches lot, safety and supply-cover aggregates in grouped
+queries and exits 1 on the concern set.

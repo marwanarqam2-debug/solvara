@@ -6513,3 +6513,69 @@ lifts).
   `ofscable show CODE`.
 - `ofscable status CODE planned|installed|verified|removed|void
   [--on DATE]` — verification is second-person.
+
+### Green-steel hydrogen DRI plant
+
+Reduction shafts reduce iron-ore feed with hydrogen-rich gas;
+supply trains feed them, quality lots assay the reduced iron
+and safety checks proof the shaft and its gas train. Distinct
+from hydrogen production/storage (`hydrogen*`, hydrogen as a
+product), the hydrogen network (`h2net*`, moving hydrogen
+between sites) and e-fuels (`efuels*`, synthesising liquid
+fuels): here hydrogen is consumed as the reductant and the
+product is iron.
+
+- `drishaft add CODE --site SITE --line-ref REF
+  --shaft-ref REF --feed-kind pellet|lump|fines|blend
+  --commissioned-on DATE --capacity-kg-day N
+  --max-temp-milli-c N --max-pressure-milli-bar N
+  --min-h2-fraction-bp N --max-h2-fraction-bp N` — temperature
+  ceiling agrees with the feed kind, hydrogen window floor at
+  least 5000 bp and below its ceiling; one live shaft
+  reference per line per site; starts draft.
+- `drishaft list [--site SITE] [--feed-kind KIND]
+  [--status STATUS] [--line-ref REF]`, `drishaft show CODE`.
+- `drishaft status CODE draft|active|suspended|retired
+  [--on DATE]` — approval and retiring are second-person;
+  retiring needs no unverified lot or safety check.
+- `drishaft report [--feed-kind KIND] [--as-of DATE]` — lots,
+  verified/prime/reject output, specific hydrogen, failed and
+  stale checks and active supply cover per shaft; exits `1`
+  when an active shaft has a failed check, unverified records,
+  no or stale safety check, high reject share, low prime
+  share, high specific hydrogen or no active supply.
+- `drisupply add CODE --site SITE --supply-ref REF
+  --source-kind electrolyser|pipeline|storage|blend
+  --commissioned-on DATE --capacity-nm3-day N --purity-bp N
+  --min-delivery-pressure-milli-bar N --min-reserve-hours N`
+  — purity meets the source kind's floor; one live supply
+  reference per site; starts draft.
+- `drisupply list [--site SITE] [--source-kind KIND]
+  [--status STATUS]`, `drisupply show CODE`.
+- `drisupply status CODE draft|active|suspended|retired
+  [--on DATE]` — approval and retiring are second-person;
+  retiring needs no unverified lot or safety check.
+- `drilot add CODE --shaft SHAFT --supply SUPPLY
+  --lot-ref REF --produced-on DATE --assayed-on DATE
+  --output-kg N --h2-consumed-nm3 N --metallization-bp N
+  --carbon-bp N --gangue-bp N --fines-bp N` — active shaft
+  and supply of one site; output and hydrogen fit daily
+  capacities; metallization and specific hydrogen plausible;
+  prime/standard/offspec/reject grade derived from the assay;
+  one live lot reference per shaft; starts recorded.
+- `drilot list [--shaft SHAFT] [--supply SUPPLY]
+  [--site SITE] [--grade GRADE] [--status STATUS]`,
+  `drilot show CODE`.
+- `drilot status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `drisafe add CODE --shaft SHAFT [--supply SUPPLY]
+  --kind h2_leak|co_leak|oxygen_ingress|refractory_temp|
+  pressure_relief|inert_purge|e_stop --checked-on DATE
+  --measured-milli N --limit-milli N` — pass/fail and margin
+  derived in the kind's direction; one live check per shaft,
+  kind and day; starts recorded.
+- `drisafe list [--shaft SHAFT] [--supply SUPPLY]
+  [--site SITE] [--kind KIND] [--result RESULT]
+  [--status STATUS]`, `drisafe show CODE`.
+- `drisafe status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.

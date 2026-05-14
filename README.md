@@ -352,6 +352,21 @@ trail in the same transaction as the change.
   stale or missing surveys, unverified records, stale placements
   or no verified cable guard. Distinct from floating mooring
   integrity and offshore logistics.
+- Green-steel hydrogen DRI plant: reduction shafts fix a feed
+  kind, daily capacity, temperature ceiling and hydrogen-fraction
+  window; electrolyser, pipeline, storage and blend supply
+  trains fix delivery capacity, purity floor and reserve hours;
+  quality lots assay metallization, carbon, gangue and fines
+  with the prime/standard/offspec/reject grade and specific
+  hydrogen consumption derived, verified second-person; safety
+  checks cover hydrogen and CO leaks, oxygen ingress, refractory
+  temperature, pressure relief, inert purge and e-stop, pass/fail
+  derived in each kind's direction; shaft reporting exits `1`
+  on failed or stale checks, unverified records, reject or
+  prime share, specific hydrogen or no active supply cover.
+  Distinct from hydrogen production/storage, the hydrogen
+  network and e-fuels: hydrogen is the reductant, iron the
+  product.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /
