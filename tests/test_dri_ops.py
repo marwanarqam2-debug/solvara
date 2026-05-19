@@ -321,7 +321,7 @@ def test_shaft_and_supply_listing_filters(seeded: Runner) -> None:
     assert [row["code"] for row in shafts] == ["SH-01"]
     shafts = ok(seeded, "drishaft list --status draft")["dri_shafts"]
     assert [row["code"] for row in shafts] == ["SH-02"]
-    supplies = ok(seeded, "drisupply list --source-kind blend")["dri_supplies"]
+    supplies = ok(seeded, "drisupply list --source-kind blend")["dri_supplys"]
     assert [row["code"] for row in supplies] == ["HS-02"]
     shown = ok(seeded, "drishaft show SH-01")["dri_shaft"]
     assert shown["status"] == "active"
