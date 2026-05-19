@@ -1,0 +1,58 @@
+"""Latest mutating command groups, split from cli_mutating.py.
+
+The classification grows one domain per round; the newest
+groups live here so no registry module exceeds the layout cap.
+"""
+
+from __future__ import annotations
+
+LATEST_MUTATING_BY_GROUP: dict[str, tuple[str, ...]] = {
+    "gtesunit": ("add", "status"),
+    "gtescycle": ("add", "status"),
+    "gtesaudit": ("add", "status"),
+    "gtescheck": ("add", "status"),
+    "gtescap": ("add", "status"),
+    "goaccount": ("add", "status"),
+    "goissue": ("add", "status"),
+    "gotransfer": ("add", "status"),
+    "gocancel": ("add", "status"),
+    "gostmt": ("add", "status"),
+    "wecdevice": ("add", "status"),
+    "wecmooring": ("add", "status"),
+    "wecpto": ("add", "status"),
+    "wecptest": ("add", "status"),
+    "wecsurvival": ("add", "status"),
+    "solstation": ("add", "status"),
+    "solcalib": ("add", "status"),
+    "solrun": ("add", "status"),
+    "solscore": ("add", "status"),
+    "solalert": ("add", "status"),
+    "csptower": ("add", "status"),
+    "csptcalib": ("add", "status"),
+    "csptstress": ("add", "status"),
+    "csptflux": ("add", "status"),
+    "egswell": ("add", "status"),
+    "egsstage": ("add", "status"),
+    "egsmonitor": ("add", "status"),
+    "egsseis": ("add", "status"),
+    "egsflow": ("add", "status"),
+    "ofsfdn": ("add", "status"),
+    "ofssurvey": ("add", "status"),
+    "ofsrock": ("add", "status"),
+    "ofscable": ("add", "status"),
+    "gigachan": ("add", "status"),
+    "gigarack": ("add", "status"),
+    "gigagrade": ("add", "status"),
+    "gigasafe": ("add", "status"),
+    "drishaft": ("add", "status"),
+    "drisupply": ("add", "status"),
+    "drilot": ("add", "status"),
+    "drisafe": ("add", "status"),
+    "daccontactor": ("add", "status"),
+    "dacregen": ("add", "status"),
+    "dacpurity": ("add", "status"),
+    "dacageing": ("add", "status"),
+    "user": ("add", "status"),
+    "import": ("",),
+    "restore": ("",),
+}

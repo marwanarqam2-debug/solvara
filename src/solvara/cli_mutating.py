@@ -7,6 +7,8 @@ CLI declaration modules instead of inside the entry point.
 
 from __future__ import annotations
 
+from solvara.cli_mutating_latest import LATEST_MUTATING_BY_GROUP
+
 # Leaf commands that mutate state; everything else is a read. User
 # management additionally requires an admin once users exist.
 # Declared by command group so a new leaf is added beside its kin.
@@ -480,55 +482,7 @@ _MUTATING_BY_GROUP: dict[str, tuple[str, ...]] = {
     "pvrebatch": ("add", "status"),
     "pvrerun": ("add", "status"),
     "pvrecert": ("add", "status"),
-    "gtesunit": ("add", "status"),
-    "gtescycle": ("add", "status"),
-    "gtesaudit": ("add", "status"),
-    "gtescheck": ("add", "status"),
-    "gtescap": ("add", "status"),
-    "goaccount": ("add", "status"),
-    "goissue": ("add", "status"),
-    "gotransfer": ("add", "status"),
-    "gocancel": ("add", "status"),
-    "gostmt": ("add", "status"),
-    "wecdevice": ("add", "status"),
-    "wecmooring": ("add", "status"),
-    "wecpto": ("add", "status"),
-    "wecptest": ("add", "status"),
-    "wecsurvival": ("add", "status"),
-    "solstation": ("add", "status"),
-    "solcalib": ("add", "status"),
-    "solrun": ("add", "status"),
-    "solscore": ("add", "status"),
-    "solalert": ("add", "status"),
-    "csptower": ("add", "status"),
-    "csptcalib": ("add", "status"),
-    "csptstress": ("add", "status"),
-    "csptflux": ("add", "status"),
-    "egswell": ("add", "status"),
-    "egsstage": ("add", "status"),
-    "egsmonitor": ("add", "status"),
-    "egsseis": ("add", "status"),
-    "egsflow": ("add", "status"),
-    "ofsfdn": ("add", "status"),
-    "ofssurvey": ("add", "status"),
-    "ofsrock": ("add", "status"),
-    "ofscable": ("add", "status"),
-    "gigachan": ("add", "status"),
-    "gigarack": ("add", "status"),
-    "gigagrade": ("add", "status"),
-    "gigasafe": ("add", "status"),
-    "drishaft": ("add", "status"),
-    "drisupply": ("add", "status"),
-    "drilot": ("add", "status"),
-    "drisafe": ("add", "status"),
-    "daccontactor": ("add", "status"),
-    "dacregen": ("add", "status"),
-    "dacpurity": ("add", "status"),
-    "dacageing": ("add", "status"),
-    "user": ("add", "status"),
-    "import": ("",),
-    "restore": ("",),
-}
+} | LATEST_MUTATING_BY_GROUP
 MUTATING = frozenset(
     f"{group} {action}" if action else group
     for group, actions in _MUTATING_BY_GROUP.items()

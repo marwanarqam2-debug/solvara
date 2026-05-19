@@ -6,6 +6,7 @@ allowlist, so a new table is registered exactly once.
 
 from __future__ import annotations
 
+from solvara.tables_latest import LATEST_TABLE_ORDER
 from solvara.tables_uncoded import UNCODED_TABLES as UNCODED_TABLES
 
 # Foreign-key-safe insertion order for the tables this version knows.
@@ -478,53 +479,7 @@ TABLE_ORDER = (
     "pvre_batches",
     "pvre_runs",
     "pvre_certs",
-    "gtes_units",
-    "gtes_cycles",
-    "gtes_audits",
-    "gtes_checks",
-    "gtes_tests",
-    "go_accounts",
-    "go_issuances",
-    "go_transfers",
-    "go_cancellations",
-    "go_statements",
-    "wec_devices",
-    "wec_moorings",
-    "wec_pto_systems",
-    "wec_pto_tests",
-    "wec_survival_events",
-    "solcast_stations",
-    "solcast_calibrations",
-    "solcast_runs",
-    "solcast_scores",
-    "solcast_alerts",
-    "cspt_towers",
-    "cspt_calibrations",
-    "cspt_stress_checks",
-    "cspt_flux_maps",
-    "egs_wells",
-    "egs_stages",
-    "egs_monitors",
-    "egs_seismic_events",
-    "egs_flow_tests",
-    "ofs_foundations",
-    "ofs_surveys",
-    "ofs_rock_placements",
-    "ofs_cable_protections",
-    "giga_channels",
-    "giga_racks",
-    "giga_grades",
-    "giga_safety_checks",
-    "dri_shafts",
-    "dri_supplies",
-    "dri_lots",
-    "dri_safety_checks",
-    "dac_contactors",
-    "dac_regenerations",
-    "dac_purity_assays",
-    "dac_ageing_assays",
-    "users",
-    "audit_log",
+    *LATEST_TABLE_ORDER,
 )
 
 CODED_TABLES = frozenset(TABLE_ORDER) - UNCODED_TABLES
