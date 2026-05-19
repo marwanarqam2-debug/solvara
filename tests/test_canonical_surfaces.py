@@ -48,6 +48,12 @@ consolidation cannot silently fork again:
   DRI groups, on a base already carrying 105/500/2,315:
   106 registrars, 504 groups, 2,332 leaves. A future round
   that adds commands updates the snapshot deliberately.
+  leaves). A future round that adds commands updates the
+  snapshot deliberately.
+  Recaptured at v1.19.0 after the direct air capture sorbent
+  groups (the v1.17.0 base already carried 105/500/2,315
+  against the stale 104/496/2,298 snapshot): 106 registrars,
+  504 groups, 2,332 leaves.
 """
 
 from __future__ import annotations
@@ -189,14 +195,14 @@ def test_every_command_group_registers_exactly_once() -> None:
     groups = _command_groups()
     # argparse would silently shadow a duplicate registration, so
     # compare against the registrar count and the known snapshot.
-    assert len(REGISTRARS) == 106
-    assert len(groups) == 504
+    assert len(REGISTRARS) == 107
+    assert len(groups) == 508
     leaves = 0
     for group in groups.values():
         for action in group._actions:
             if isinstance(action, argparse._SubParsersAction):
                 leaves += len(action.choices)
-    assert leaves == 2332
+    assert leaves == 2349
 
 
 @pytest.mark.parametrize(

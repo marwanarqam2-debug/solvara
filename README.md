@@ -367,6 +367,21 @@ trail in the same transaction as the change.
   Distinct from hydrogen production/storage, the hydrogen
   network and e-fuels: hydrogen is the reductant, iron the
   product.
+- Direct air capture sorbent plant: solid-sorbent contactors fix
+  sorbent kind, regeneration mode, bed mass, frontal area and air
+  flow (face velocity derived and capped), nominal daily capture
+  capped against sorbent mass, a sorbent temperature ceiling and
+  a product purity floor; regeneration cycles agree mode,
+  pressure, steam and peak temperature with the bed and derive
+  recovery, specific energy and pass/fail; product purity assays
+  derive the composition remainder, a storage/industrial/reject
+  grade and a result against the contactor floor; sorbent ageing
+  assays derive capacity retention and a healthy/watch/replace
+  health grade; contactor reporting exits `1` on failed or stale
+  cycles, purity or ageing evidence, unverified records, low
+  mean recovery or sorbent watch/replace. Distinct from CCUS
+  point-source capture, transport and storage: the feed is
+  ambient air and the sorbent is cycled in place.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

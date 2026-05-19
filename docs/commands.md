@@ -6578,4 +6578,69 @@ product is iron.
   [--site SITE] [--kind KIND] [--result RESULT]
   [--status STATUS]`, `drisafe show CODE`.
 - `drisafe status CODE recorded|verified|void [--on DATE]` —
+## Direct air capture sorbent plant operations
+
+Solid-sorbent direct air capture: contactors breathing ambient
+air, the regeneration cycles that release the captured carbon
+dioxide, product purity assays and sorbent ageing assays.
+Distinct from CCUS point-source capture, transport and storage
+(`ccus*`).
+
+- `daccontactor add CODE --site SITE --train-ref REF
+  --contactor-ref REF
+  --sorbent-kind amine_silica|zeolite|mof|carbonate
+  --regen-mode tvsa|tsa|vsa|steam --commissioned-on DATE
+  --sorbent-mass-kg N --frontal-area-milli-m2 N
+  --air-flow-milli-m3-s N --nominal-co2-kg-day N
+  --max-regen-temp-milli-c N --min-purity-bp N
+  --design-cycles N` — temperature ceiling agrees with the
+  sorbent kind, face velocity and nominal capture capped, one
+  live contactor reference per train per site; starts draft.
+- `daccontactor list [--site SITE] [--sorbent-kind KIND]
+  [--regen-mode MODE] [--status STATUS] [--train-ref REF]`,
+  `daccontactor show CODE`.
+- `daccontactor status CODE draft|active|suspended|retired
+  [--on DATE]` — approval and retiring are second-person;
+  retiring needs no unverified cycle, purity or ageing record.
+- `daccontactor report [--sorbent-kind KIND] [--as-of DATE]` —
+  cycles, verified CO2 released, mean recovery and specific
+  energy, latest purity grade and sorbent health per contactor;
+  exits `1` when an active contactor has failed or stale
+  regeneration, purity or ageing evidence, unverified records,
+  low mean recovery or sorbent watch/replace.
+- `dacregen add CODE --contactor CONTACTOR --cycle-ref REF
+  --regenerated-on DATE --mode tvsa|tsa|vsa|steam
+  --duration-minutes N --peak-temp-milli-c N
+  --pressure-milli-bar N --steam-kg-milli N --energy-kwh-milli N
+  --adsorbed-co2-kg-milli N --released-co2-kg-milli N` — active
+  contactor only; mode agrees with the bed, vacuum/thermal
+  pressure, steam and temperature-band agreement, adsorbed mass
+  inside working capacity; recovery, specific energy and result
+  derived; starts recorded.
+- `dacregen list [--contactor CONTACTOR] [--site SITE]
+  [--mode MODE] [--result RESULT] [--status STATUS]`,
+  `dacregen show CODE`.
+- `dacregen status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `dacpurity add CODE --contactor CONTACTOR
+  [--regeneration CYCLE] --sampled-on DATE --co2-bp N
+  --oxygen-bp N --nitrogen-bp N --moisture-bp N` — composition
+  remainder, storage/industrial/reject grade and result against
+  the contactor purity floor derived; one live assay per cycle,
+  or per contactor per day standalone; starts recorded.
+- `dacpurity list [--contactor CONTACTOR]
+  [--regeneration CYCLE] [--site SITE] [--grade GRADE]
+  [--result RESULT] [--status STATUS]`, `dacpurity show CODE`.
+- `dacpurity status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `dacageing add CODE --contactor CONTACTOR --sampled-on DATE
+  --cycles-completed N --fresh-capacity-milli-mmol-g N
+  --capacity-milli-mmol-g N --attrition-bp N --oxidation-bp N
+  --pressure-drop-milli-bar N` — capacity never above fresh,
+  retention and healthy/watch/replace health derived, past
+  design cycle life grades replace; one live assay per
+  contactor per day; starts recorded.
+- `dacageing list [--contactor CONTACTOR] [--site SITE]
+  [--health HEALTH] [--status STATUS]`, `dacageing show CODE`.
+- `dacageing status CODE recorded|verified|void [--on DATE]` —
   verification is second-person.

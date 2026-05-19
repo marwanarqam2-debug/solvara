@@ -519,6 +519,10 @@ TABLE_ORDER = (
     "dri_supplies",
     "dri_lots",
     "dri_safety_checks",
+    "dac_contactors",
+    "dac_regenerations",
+    "dac_purity_assays",
+    "dac_ageing_assays",
     "users",
     "audit_log",
 )
