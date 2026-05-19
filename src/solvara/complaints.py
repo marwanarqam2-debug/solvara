@@ -17,12 +17,10 @@ talked away by one person end to end.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import entity, errors, noise, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import day_or_today, parse_day, shifted_day
 
 CHANNELS = ("phone", "email", "letter", "portal", "in_person")
 CATEGORIES = ("noise", "flicker", "both", "other")
@@ -156,8 +154,8 @@ def add_complaint(
     complainant = validate.require_name(complainant, "complainant", max_len=120)
     description = validate.require_name(description, "description", max_len=500)
     received = parse_day(received_on, "received_on")
-    ack_due = received + timedelta(days=ACK_SLA_DAYS)
-    resolve_due = received + timedelta(days=RESOLVE_SLA_DAYS[severity])
+    ack_due = shifted_day(received, ACK_SLA_DAYS, "ack_due_on")
+    resolve_due = shifted_day(received, RESOLVE_SLA_DAYS[severity], "resolve_due_on")
     note = validate.optional_text(note, "note")
     with store.transaction():
         receptor = noise.require_live_receptor(store, receptor_code)

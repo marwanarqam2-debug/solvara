@@ -18,7 +18,7 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import require_open_site
 from solvara.store import Row, Store
-from solvara.timeutil import add_months, now_stamp, parse_day
+from solvara.timeutil import add_months_days, now_stamp, parse_day
 from solvara.units import (
     format_cents,
     half_up_div,
@@ -294,13 +294,15 @@ def rent_schedule(row: Row) -> list[Payload]:
             int(row["rent_escalation_bp"]),
             validity.completed_years(start, window_start),
         )
-        full_end = add_months(start, (index + 1) * months)
-        if window_end == full_end:
+        full_days = add_months_days(start, (index + 1) * months) - add_months_days(
+            start, index * months
+        )
+        if (window_end - window_start).days == full_days:
             amount = half_up_div(annual * months, 12)
         else:
             amount = half_up_div(
                 annual * months * (window_end - window_start).days,
-                12 * (full_end - window_start).days,
+                12 * full_days,
             )
         schedule.append(
             {

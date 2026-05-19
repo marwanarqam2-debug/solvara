@@ -79,6 +79,21 @@ def parse_day(text: str, field: str = "date") -> date:
         raise ValidationError(f"{field} is not an ISO date: {text!r}", code="bad_date") from None
 
 
+def shifted_day(day: date, days: int, field: str = "date") -> date:
+    """``day + days`` exactly, for a derived date that gets stored.
+
+    A stored due/expiry date may not be capped the way a report
+    horizon is (``validity.horizon_day``): capping would silently
+    move the obligation. When the true date falls outside the
+    representable calendar the caller gets the same clean
+    ``out_of_range`` validation error ``add_months`` raises,
+    instead of a raw ``OverflowError`` from ``timedelta``.
+    """
+    if days > (date.max - day).days or days < (date.min - day).days:
+        raise ValidationError(f"{field} is out of range: {day} + {days} days", code="out_of_range")
+    return day + timedelta(days=days)
+
+
 def day_start(day: date) -> datetime:
     """Midnight UTC at the start of ``day``; exact even at date.max.
 
@@ -173,6 +188,29 @@ def add_months(day: date, months: int) -> date:
             f"adding {months} months to {day} is out of range", code="out_of_range"
         )
     return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
+
+
+def _extended_ordinal(year: int, month: int, day: int) -> int:
+    """Proleptic Gregorian ordinal for any year >= 1, past date.max."""
+    before_year = year - 1
+    days = 365 * before_year + before_year // 4 - before_year // 100 + before_year // 400
+    leap = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+    month_starts = (0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334)
+    return days + month_starts[month - 1] + (1 if leap and month > 2 else 0) + day
+
+
+def add_months_days(day: date, months: int) -> int:
+    """Days from ``day`` to ``add_months(day, months)``, exact past date.max.
+
+    A pro-rata denominator needs the true length of a period whose
+    full end falls in year 10000, where the end date itself cannot
+    be represented; the span still can, as an integer.
+    """
+    index = day.year * 12 + (day.month - 1) + months
+    year, month = divmod(index, 12)
+    month += 1
+    target_day = min(day.day, calendar.monthrange(year, month)[1])
+    return _extended_ordinal(year, month, target_day) - day.toordinal()
 
 
 _MONTH_RE = re.compile(r"^(\d{4})-(\d{2})$")

@@ -9,7 +9,7 @@ the skip stays visible in compliance as a cancellation.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 
 from solvara import planning
 from solvara.errors import ConflictError, ValidationError
@@ -17,7 +17,7 @@ from solvara.maintenance import add_work_order, set_work_status
 from solvara.planning_reports import _OCCURRENCE_SELECT
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import add_months, now_stamp, parse_day
+from solvara.timeutil import add_months, now_stamp, parse_day, shifted_day
 
 _MAX_OCCURRENCES = 366
 
@@ -36,9 +36,15 @@ def due_dates(plan: Row, horizon_end: date) -> list[date]:
     step = 0
     while len(dates) <= _MAX_OCCURRENCES:
         if plan["interval_months"] is not None:
-            due = add_months(start, step * int(plan["interval_months"]))
+            offset_months = step * int(plan["interval_months"])
+            if start.year * 12 + (start.month - 1) + offset_months > 9999 * 12 + 11:
+                break
+            due = add_months(start, offset_months)
         else:
-            due = start + timedelta(days=step * int(plan["interval_days"]))
+            offset_days = step * int(plan["interval_days"])
+            if offset_days > (limit - start).days:
+                break
+            due = shifted_day(start, offset_days, "due_on")
         if due > limit:
             break
         dates.append(due)
@@ -84,7 +90,7 @@ def generate_occurrences(store: Store, actor: str, code: str, *, horizon_end: st
                     f"work order {work_code} already exists outside plan {code}",
                     code="code_clash",
                 )
-            scheduled_start = due - timedelta(days=int(plan["lead_days"]))
+            scheduled_start = shifted_day(due, -int(plan["lead_days"]), "scheduled_start")
             add_work_order(
                 store,
                 actor,

@@ -17,8 +17,9 @@ from solvara import entity, errors, validate
 from solvara.entity_decisions import DatedDecision, dated_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import add_months, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import ratio_bp, require_non_negative, require_positive
+from solvara.validity import horizon_months
 from solvara.windrec_blades import blade_row, design_end_on, require_live_blade
 
 LEP_PRODUCTS = ("tape", "coating", "shell", "paint", "film")
@@ -71,9 +72,8 @@ def present_lep(store: Store, row: Row) -> Payload:
     presented["coverage_bp"] = ratio_bp(
         int(row["coverage_milli_m"]), int(row["blade_length_milli_m"])
     )
-    presented["warranty_ends_on"] = add_months(
-        parse_day(str(row["applied_on"]), "applied_on"),
-        int(row["warranty_months"]),
+    presented["warranty_ends_on"] = horizon_months(
+        parse_day(str(row["applied_on"]), "applied_on"), int(row["warranty_months"])
     ).isoformat()
     return presented
 
@@ -228,11 +228,10 @@ def present_assessment(store: Store, row: Row) -> Payload:
     blade = blade_row(store, str(row["blade_code"]))
     design_end = design_end_on(blade)
     presented["design_end_on"] = design_end
-    presented["extended_end_on"] = add_months(
-        parse_day(design_end, "design_end_on"),
-        int(row["extension_tenths_years"]) * 12 // 10,
+    presented["extended_end_on"] = horizon_months(
+        parse_day(design_end, "design_end_on"), int(row["extension_tenths_years"]) * 12 // 10
     ).isoformat()
-    presented["assessed_end_on"] = add_months(
+    presented["assessed_end_on"] = horizon_months(
         parse_day(str(row["assessed_on"]), "assessed_on"),
         int(row["remaining_tenths_years"]) * 12 // 10,
     ).isoformat()

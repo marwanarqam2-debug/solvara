@@ -8,8 +8,6 @@ from ccus_storage so existing imports are unchanged.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
-
 from solvara import ccus_storage, entity, errors, validate
 from solvara.entity_decisions import dated_status_setter, retirement_guard
 from solvara.entity_lifecycle import PLANNED_TRANSITIONS
@@ -17,6 +15,7 @@ from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_utc, parse_day
 from solvara.units import require_non_negative, require_positive
+from solvara.validity import horizon_day
 
 MONITORING_KINDS = ("pressure", "groundwater", "soil_gas", "temperature")
 READING_STATUSES = entity.RECORDED_VERIFIED_STATUSES
@@ -64,12 +63,13 @@ def present_monitor(store: Store, row: Row) -> Payload:
     presented["pressure_exceedance"] = bool(
         latest and int(latest["pressure_milli_bar"]) > int(row["storage_max_pressure"])
     )
-    due = None
-    if latest:
-        due = (
-            date.fromisoformat(str(latest["read_on"]))
-            + timedelta(days=int(row["sampling_interval_days"]))
+    due = (
+        horizon_day(
+            parse_day(str(latest["read_on"])), int(row["sampling_interval_days"])
         ).isoformat()
+        if latest
+        else None
+    )
     presented["next_due_on"] = due
     presented["overdue"] = bool(
         row["status"] == "active" and (due is None or due < now_utc().date().isoformat())

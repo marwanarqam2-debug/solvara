@@ -11,7 +11,6 @@ from solvara.render import Payload
 from solvara.repowering import present_project, project_row
 from solvara.store import Row, Store
 from solvara.timeutil import (
-    add_months,
     date_or_today,
     day_start,
     format_instant,
@@ -19,7 +18,7 @@ from solvara.timeutil import (
     parse_day,
 )
 from solvara.units import ceil_div, format_cents, half_up_div
-from solvara.validity import horizon_day
+from solvara.validity import horizon_day, horizon_months
 
 
 def _project_in(store: Store, code: str, allowed: tuple[str, ...], verb: str) -> Row:
@@ -168,8 +167,12 @@ def project_payback(store: Store, code: str, *, as_of: str) -> Payload:
     """
     day = parse_day(as_of, "as_of")
     row = project_row(store, code)
-    window_start = add_months(day, -12)
-    start_stamp = format_instant(day_start(horizon_day(window_start, 1)))
+    window_start = horizon_months(day, -12)
+    # In year 1 the true window start precedes the calendar, so the
+    # exclusive bound includes every settlement from 0001-01-01
+    # instead of starting the day after the capped window start.
+    start_day = horizon_day(window_start, 1) if day.year > 1 else window_start
+    start_stamp = format_instant(day_start(start_day))
     # The exclusive end is the midnight after as_of, which is
     # unrepresentable at 9999-12-31. A T24 bound is lexicographically
     # exact for stored stamps: every stamp on as_of sorts below it

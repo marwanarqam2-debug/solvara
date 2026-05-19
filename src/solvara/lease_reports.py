@@ -64,7 +64,7 @@ def expiry_report(store: Store, *, as_of: str, within_days: int = 180) -> Payloa
     """
     validity.require_within_days(within_days)
     notice_day = parse_day(as_of, "as_of")
-    horizon = notice_day.fromordinal(notice_day.toordinal() + within_days)
+    horizon = validity.horizon_day(notice_day, within_days)
     items: list[Payload] = []
     rows = store.fetch_all(
         "SELECT land_leases.*, sites.code AS site_code FROM land_leases"

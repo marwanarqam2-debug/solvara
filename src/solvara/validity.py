@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from solvara.errors import ValidationError
-from solvara.timeutil import whole_months_between
+from solvara.timeutil import add_months, whole_months_between
 from solvara.units import half_up_div
 
 
@@ -43,6 +43,25 @@ def horizon_day(day: date, within_days: int) -> date:
     if within_days <= (date.min - day).days:
         return date.min
     return day + timedelta(days=within_days)
+
+
+def horizon_months(day: date, months: int) -> date:
+    """``add_months(day, months)`` capped at the calendar ends.
+
+    The month-granularity mirror of ``horizon_day`` for report
+    horizons: a five-year life horizon from an as-of day in 9996,
+    or a trailing drill horizon from year 1, must classify by the
+    capped bound instead of raising ``add_months``' out-of-range
+    error. Capping is exact for the compares horizons feed --
+    every stored day is inside a ceiling-capped horizon and no
+    stored day precedes a floor-capped trailing bound.
+    """
+    index = day.year * 12 + (day.month - 1) + months
+    if index < 12:
+        return date.min
+    if index > 9999 * 12 + 11:
+        return date.max
+    return add_months(day, months)
 
 
 def trailing_bound(day: date, days: int) -> str:

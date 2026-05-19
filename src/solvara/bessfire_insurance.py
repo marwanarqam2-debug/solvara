@@ -14,8 +14,9 @@ from solvara.bessfire_detection import RECORD_STATUSES, RECORD_TRANSITIONS
 from solvara.bessfire_enclosures import require_live_enclosure
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import add_months, day_or_today, parse_day
+from solvara.timeutil import day_or_today, parse_day
 from solvara.units import require_non_negative
+from solvara.validity import horizon_months
 
 # Below this score an insurer will not renew without remediation.
 INSURABLE_FLOOR_BP = 6000
@@ -53,7 +54,7 @@ insurance_row = entity.row_lookup(
 
 def present_insurance(_store: Store, row: Row) -> Payload:
     presented = entity.present(row, _INSURANCE_SPEC)
-    presented["next_due_on"] = add_months(parse_day(str(row["inspected_on"])), 12).isoformat()
+    presented["next_due_on"] = horizon_months(parse_day(str(row["inspected_on"])), 12).isoformat()
     presented["below_insurable_floor"] = int(row["score_bp"]) < INSURABLE_FLOOR_BP
     return presented
 

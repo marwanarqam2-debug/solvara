@@ -19,13 +19,11 @@ misaligned, which the tower report then surfaces as lost cover.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import cspt_towers as towers
 from solvara import entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import day_or_today, parse_day, shifted_day
 
 METHODS = ("beam_target", "camera", "encoder", "inclinometer")
 RESULTS = ("pass", "conditional", "fail")
@@ -178,7 +176,7 @@ def add_calibration(
                 f" calibration {clash['code']} on {calibrated}",
                 code="cspt_calibration_duplicate_day",
             )
-        expires = calibrated + timedelta(days=int(tower["calibration_interval_days"]))
+        expires = shifted_day(calibrated, int(tower["calibration_interval_days"]), "expires_on")
         return entity.create_row(
             store,
             actor,

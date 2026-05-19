@@ -3,6 +3,43 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.20.0] - 2023-12-25
+
+### Fixed
+
+- Stored derived due dates are exact or a clean validation error:
+  complaint SLA dues, contract payment dues and CSPT/solcast
+  calibration expiries used raw ``timedelta`` arithmetic, so a
+  base day near 9999-12-31 raised ``OverflowError`` mid-create.
+  They now share ``timeutil.shifted_day`` (``out_of_range``, never
+  a capped obligation); purchases' local copy folds into it, and
+  the guarantee-of-origin private ``add_months`` duplicate is gone.
+- Presented next-due dates cap at the calendar ceiling: CCUS
+  monitor, SMR safety, e-fuel catalyst, BESS insurance/suppression
+  and wind-recycling design/warranty/extended end dates, plus the
+  CCUS storage and cyber SLA reports, overflowed on read near
+  9999-12-31 or with very large intervals. They now cap via
+  ``validity.horizon_day``/``horizon_months``; cyber days-overdue
+  and catalyst remaining life are elapsed arithmetic, so counts
+  stay exact when the due date is unrepresentable. The PHC/SCP
+  next-due limits are elapsed compares, and the lease expiry
+  horizon drops its ``fromordinal`` bound past ``date.max``.
+- Month horizons and period windows are exact at both calendar
+  ends: BESS drill, wind-recycling life/warranty and land
+  survey-recency horizons classify by a capped bound, the
+  repowering payback trailing year includes 0001-01-01
+  settlements, contract billing windows truncate at ``date.max``,
+  lease rent pro-rates a final period ending at ``date.max`` by
+  its true span into year 10000, and planning generation
+  terminates at the ceiling with no spurious capped occurrence.
+
+### Changed
+
+- Three quality suites pin stored-due exactness, presented-due
+  capping with exact elapsed counts, and month-horizon/period
+  windows at both calendar ends. No schema or domain change
+  (schema stays v92).
+
 ## [1.19.0] - 2023-12-25
 
 ### Added
@@ -40,7 +77,6 @@ Keep a Changelog; versions follow semantic versioning.
   hydrogen or missing supply cover. Distinct from hydrogen
   production/storage, the hydrogen network and e-fuels:
   hydrogen is the reductant and iron is the product.
-
 ## [1.17.0] - 2023-12-25
 
 ### Fixed

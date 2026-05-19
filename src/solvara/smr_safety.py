@@ -11,8 +11,6 @@ monitor per day keeps the ledger unambiguous.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from solvara import entity, errors, validate
 from solvara.entity_decisions import retirement_guard
 from solvara.render import Payload
@@ -20,6 +18,7 @@ from solvara.smr_modules import require_live_module
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day, today_iso
 from solvara.units import require_positive
+from solvara.validity import horizon_day
 
 SAFETY_SYSTEMS = (
     "reactor_trip",
@@ -69,9 +68,7 @@ def present_test(_store: Store, row: Row) -> Payload:
         (parse_day(today_iso()) - parse_day(str(row["due_on"]))).days if overdue else 0
     )
     presented["next_due_on"] = (
-        (
-            parse_day(str(row["performed_on"])) + timedelta(days=int(row["interval_days"]))
-        ).isoformat()
+        horizon_day(parse_day(str(row["performed_on"])), int(row["interval_days"])).isoformat()
         if row["performed_on"]
         else None
     )
@@ -230,7 +227,7 @@ def present_monitor(store: Store, row: Row) -> Payload:
     presented["exceedance_count"] = int(totals["exceedances"])
     presented["max_dose_rate_micro_sv_per_hour"] = totals["max_dose"]
     next_due = (
-        (parse_day(str(last)) + timedelta(days=int(row["sampling_interval_days"]))).isoformat()
+        horizon_day(parse_day(str(last)), int(row["sampling_interval_days"])).isoformat()
         if last
         else None
     )

@@ -11,7 +11,7 @@ Invoicing and payment live in ``billing.py``.
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import date, timedelta
+from datetime import date
 
 from solvara import entity, validate
 from solvara.entity_decisions import activation_guard
@@ -20,8 +20,9 @@ from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import require_open_site
 from solvara.store import Row, Store
-from solvara.timeutil import add_months, now_stamp, parse_day
+from solvara.timeutil import now_stamp, parse_day, shifted_day
 from solvara.units import escalated_cents, escalation_bp, require_non_negative
+from solvara.validity import horizon_months
 
 CONTRACT_KINDS = ("ppa", "offtake", "lease", "service")
 CONTRACT_STATUSES = entity.DRAFT_STATUSES
@@ -174,10 +175,10 @@ def period_windows(start: date, end: date, cycle: str) -> list[tuple[date, date]
     windows: list[tuple[date, date]] = []
     index = 0
     while True:
-        window_start = add_months(start, index * months)
+        window_start = horizon_months(start, index * months)
         if window_start >= end:
             return windows
-        windows.append((window_start, min(add_months(start, (index + 1) * months), end)))
+        windows.append((window_start, min(horizon_months(start, (index + 1) * months), end)))
         index += 1
 
 
@@ -282,7 +283,7 @@ def generate_periods(
                     code="bad_code",
                 )
             entity.require_unique_code(store, "billing_periods", period_code, "billing period")
-            due = window_end + timedelta(days=int(contract["payment_terms_days"]))
+            due = shifted_day(window_end, int(contract["payment_terms_days"]), "due_on")
             store.execute(
                 "INSERT INTO billing_periods(code, contract_id, period_start,"
                 " period_end, due_on, status, fixed_fee_cents, created_at, updated_at)"

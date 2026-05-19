@@ -21,13 +21,12 @@ measurement being filed twice under two codes.
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import timedelta
 
 from solvara import cspt_towers as towers
 from solvara import entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import day_or_today, parse_day, shifted_day
 from solvara.units import ratio_bp
 
 STRESS_METHODS = ("thermography", "strain_gauge", "ultrasonic", "visual")
@@ -230,7 +229,7 @@ def add_stress(
                 f"panel {panel_ref} already has live stress check" f" {clash['code']} on {checked}",
                 code="cspt_stress_duplicate_day",
             )
-        next_due = checked + timedelta(days=int(tower["stress_interval_days"]))
+        next_due = shifted_day(checked, int(tower["stress_interval_days"]), "next_due_on")
         return entity.create_row(
             store,
             actor,
@@ -332,7 +331,7 @@ def add_flux(
                 f"tower {tower_code} already has live flux map" f" {clash['code']} on {mapped}",
                 code="cspt_flux_duplicate_day",
             )
-        expires = mapped + timedelta(days=int(tower["calibration_interval_days"]))
+        expires = shifted_day(mapped, int(tower["calibration_interval_days"]), "expires_on")
         return entity.create_row(
             store,
             actor,
