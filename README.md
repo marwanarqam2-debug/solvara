@@ -382,6 +382,19 @@ trail in the same transaction as the change.
   mean recovery or sorbent watch/replace. Distinct from CCUS
   point-source capture, transport and storage: the feed is
   ambient air and the sorbent is cycled in place.
+- Industrial heat-pump fleet: units fix source kind, refrigerant
+  and compressor with rated heat and power (rated COP derived), a
+  source/sink temperature envelope whose sink ceiling agrees with
+  the refrigerant and a promised minimum COP; source and sink
+  loops agree medium with side and derive delta-T, capacity and
+  velocity; performance runs derive COP, lift, efficiency grade
+  and pass/fail against the promise, with seasonal COP
+  energy-weighted over verified runs; refrigerant checks derive
+  leak share and tight/watch/repair health; unit reporting exits
+  `1` on failed or stale runs or refrigerant evidence, missing
+  loops, unverified records, low seasonal COP or refrigerant
+  watch/repair. Distinct from district heating, geoheat,
+  long-duration thermal storage and building retrofit.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

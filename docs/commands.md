@@ -6644,3 +6644,73 @@ Distinct from CCUS point-source capture, transport and storage
   [--health HEALTH] [--status STATUS]`, `dacageing show CODE`.
 - `dacageing status CODE recorded|verified|void [--on DATE]` —
   verification is second-person.
+
+## Industrial heat-pump fleet operations
+
+Industrial heat pumps lifting low-grade heat to a process or
+building sink: units with COP envelopes, source and sink
+loops, performance runs and refrigerant checks. Distinct from
+district heating (`dh*`), geoheat, long-duration thermal
+storage and building retrofit.
+
+- `ihpunit add CODE --site SITE --plant-ref REF --unit-ref REF
+  --source-kind waste_heat|river|seawater|ground|air|sewage
+  --refrigerant r717_ammonia|r744_co2|r1234ze|r290_propane
+  --compressor-kind screw|centrifugal|reciprocating|scroll
+  --commissioned-on DATE --rated-heat-kw N --rated-power-kw N
+  --source-temp-min-milli-c N --source-temp-max-milli-c N
+  --sink-temp-min-milli-c N --sink-temp-max-milli-c N
+  --min-cop-milli N --design-life-years N` — sink ceiling
+  agrees with the refrigerant, envelope lift and rated COP
+  capped, minimum COP never above rated, one live unit
+  reference per plant per site; starts draft.
+- `ihpunit list [--site SITE] [--source-kind KIND]
+  [--refrigerant KIND] [--status STATUS] [--plant-ref REF]`,
+  `ihpunit show CODE`.
+- `ihpunit status CODE draft|active|suspended|retired
+  [--on DATE]` — approval and retiring are second-person;
+  retiring needs no active loop and no unverified run or
+  refrigerant check.
+- `ihpunit report [--source-kind KIND] [--as-of DATE]` —
+  loops, runs, verified heat, seasonal COP and grade, latest
+  refrigerant health per unit; exits `1` when an active unit
+  has a failed or stale run, a missing loop, failed or stale
+  refrigerant evidence, unverified records, seasonal COP
+  below its promised minimum or refrigerant watch/repair.
+- `ihploop add CODE --unit UNIT --loop-kind source|sink
+  --medium water|glycol|brine|steam|oil --commissioned-on DATE
+  --design-flow-milli-l-s N --supply-temp-milli-c N
+  --return-temp-milli-c N --max-pressure-milli-bar N
+  --pipe-dn-mm N` — medium agrees with the side, supply inside
+  the unit envelope, capacity against rated heat and velocity
+  capped; delta-T, capacity and velocity derived; one live
+  loop per side per unit; starts draft.
+- `ihploop list [--unit UNIT] [--site SITE]
+  [--loop-kind KIND] [--medium MEDIUM] [--status STATUS]`,
+  `ihploop show CODE`.
+- `ihploop status CODE draft|active|retired [--on DATE]` —
+  approval and retiring are second-person.
+- `ihprun add CODE --unit UNIT --run-ref REF --run-on DATE
+  --duration-minutes N --source-temp-milli-c N
+  --sink-temp-milli-c N --heat-kwh-milli N
+  --electricity-kwh-milli N --aux-kwh-milli N` — active unit
+  only; temperatures inside the envelope, heat and input
+  capped against nameplate; COP, lift, efficiency grade and
+  result against the promised minimum derived; starts
+  recorded.
+- `ihprun list [--unit UNIT] [--site SITE] [--grade GRADE]
+  [--result RESULT] [--status STATUS]`, `ihprun show CODE`.
+- `ihprun status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `ihprefrigerant add CODE --unit UNIT --checked-on DATE
+  --charge-kg-milli N --leaked-kg-milli N --topup-kg-milli N
+  --suction-pressure-milli-bar N
+  --discharge-pressure-milli-bar N --superheat-milli-c N
+  --subcooling-milli-c N --moisture-ppm N` — leak share and
+  tight/watch/repair health derived, repair fails; one live
+  check per unit per day; starts recorded.
+- `ihprefrigerant list [--unit UNIT] [--site SITE]
+  [--health HEALTH] [--result RESULT] [--status STATUS]`,
+  `ihprefrigerant show CODE`.
+- `ihprefrigerant status CODE recorded|verified|void
+  [--on DATE]` — verification is second-person.
