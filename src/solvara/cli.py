@@ -99,6 +99,7 @@ from solvara import (
     cli_resilience,
     cli_restoration,
     cli_retrofit,
+    cli_saf,
     cli_safety_access,
     cli_scp,
     cli_sdt,
@@ -249,6 +250,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_giga.register,
     cli_dri.register,
     cli_dac.register,
+    cli_saf.register,
 )
 
 

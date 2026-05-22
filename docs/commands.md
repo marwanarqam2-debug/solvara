@@ -6644,3 +6644,64 @@ Distinct from CCUS point-source capture, transport and storage
   [--health HEALTH] [--status STATUS]`, `dacageing show CODE`.
 - `dacageing status CODE recorded|verified|void [--on DATE]` —
   verification is second-person.
+
+## Sustainable aviation fuel e-kerosene plant operations
+
+SAF e-kerosene synthesis: feedstock lots, synthesis trains,
+fuel batches with derived grade and blend eligibility, and
+quality assays. Distinct from e-fuels (`ef*`), green hydrogen
+and direct air capture (`dac*`).
+
+- `saftrain add CODE --site SITE --train-ref REF
+  --route fischer_tropsch|methanol_to_jet|alcohol_to_jet
+  --catalyst-kind cobalt|iron|zeolite --commissioned-on DATE
+  --capacity-kg-day N --max-temp-milli-c N
+  --pressure-milli-bar N --min-yield-bp N` — catalyst agrees
+  with the route, temperature ceiling agrees with the route,
+  one live train reference per site; starts draft.
+- `saftrain list [--site SITE] [--route ROUTE]
+  [--catalyst-kind KIND] [--status STATUS] [--train-ref REF]`,
+  `saftrain show CODE`.
+- `saftrain status CODE draft|active|suspended|retired
+  [--on DATE]` — approval and retiring are second-person;
+  retiring needs no unverified batch or assay record.
+- `saftrain report [--route ROUTE] [--as-of DATE]` — batches,
+  verified e-kerosene output, mean yield and specific energy,
+  latest assay grade and blend eligibility per train; exits
+  `1` when an active train has failed or stale batch or assay
+  evidence, unverified records, low mean yield or an off-spec
+  latest assay.
+- `saflot add CODE --site SITE --lot-ref REF
+  --kind electrolytic_hydrogen|captured_co2|biogenic_co2|recycled_carbon
+  --received-on DATE --quantity-kg-milli N --purity-bp N
+  --carbon-intensity-milli-g-mj N` — purity floor and carbon
+  cap agree with the kind, usable quantity and fossil saving
+  derived, one live lot reference per site; starts received.
+- `saflot list [--site SITE] [--kind KIND] [--status STATUS]
+  [--lot-ref REF]`, `saflot show CODE`.
+- `saflot status CODE received|approved|consumed|rejected
+  [--on DATE]` — every move is second-person.
+- `safbatch add CODE --train TRAIN --lot LOT --batch-ref REF
+  --produced-on DATE --input-kg-milli N --output-kg-milli N
+  --energy-kwh-milli N --aromatics-bp N --sulphur-milli-ppm N
+  --freeze-milli-c N --flash-milli-c N --density-milli-kg-m3 N
+  --water-bp N --carbon-intensity-milli-g-mj N` — active train
+  and approved lot at the same site only; yield, specific
+  energy, certified/blend-only/off-spec grade, blend
+  eligibility and result derived; starts recorded.
+- `safbatch list [--train TRAIN] [--lot LOT] [--site SITE]
+  [--grade GRADE] [--result RESULT] [--status STATUS]`,
+  `safbatch show CODE`.
+- `safbatch status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `safassay add CODE --batch BATCH --sampled-on DATE
+  --aromatics-bp N --sulphur-milli-ppm N --freeze-milli-c N
+  --flash-milli-c N --density-milli-kg-m3 N --water-bp N
+  --carbon-intensity-milli-g-mj N` — grade, blend eligibility,
+  grade drift and result re-derived from stored-fuel evidence;
+  one live assay per batch; starts recorded.
+- `safassay list [--batch BATCH] [--train TRAIN] [--site SITE]
+  [--grade GRADE] [--result RESULT] [--status STATUS]`,
+  `safassay show CODE`.
+- `safassay status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.

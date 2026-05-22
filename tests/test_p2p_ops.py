@@ -244,7 +244,7 @@ def test_delivery_settlement_and_dispute(seeded: Runner) -> None:
 
 
 def test_reports_flag_overdue_and_disputes(seeded: Runner) -> None:
-    assert SCHEMA_VERSION == 94
+    assert SCHEMA_VERSION == 95
     _matched(seeded)
     ok(seeded, "p2ptrade status TRD-001 delivered --on 2026-02-01 --delivered-kwh 6")
     ok(seeded, "p2psettlement add SET-01 --trade TRD-001 --due-on 2026-02-10")

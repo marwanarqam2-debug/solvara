@@ -382,6 +382,23 @@ trail in the same transaction as the change.
   mean recovery or sorbent watch/replace. Distinct from CCUS
   point-source capture, transport and storage: the feed is
   ambient air and the sorbent is cycled in place.
+- Sustainable aviation fuel (SAF) e-kerosene plant: synthesis
+  trains fix route (Fischer-Tropsch, methanol-to-jet,
+  alcohol-to-jet), catalyst pairing, temperature ceiling and
+  yield floor; feedstock lots of electrolytic hydrogen and
+  captured or biogenic CO2 fix purity floors and carbon caps
+  per kind, with usable quantity and fossil saving derived;
+  fuel batches derive yield, specific energy, a
+  certified/blend-only/off-spec SAF grade from aromatics,
+  sulphur, freeze and flash points, density, water and carbon
+  intensity, blend eligibility as the lesser of grade and route
+  caps, and result against the train yield floor; quality
+  assays re-derive grade and blend from stored-fuel evidence;
+  train reporting exits `1` on failed or stale batches or
+  assays, unverified records, low mean yield or an off-spec
+  latest assay. Distinct from e-fuels ammonia/methanol, green
+  hydrogen and direct air capture: the product is a jet-range
+  liquid judged on fuel specification.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

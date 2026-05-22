@@ -1474,3 +1474,21 @@ derive retention and health, with samples past design cycle
 life grading replace. The contactor report batches cycle,
 purity and ageing scans grouped by contactor and exits 1 on
 the concern set.
+
+Sustainable aviation fuel e-kerosene plant (`saf_trains.py`,
+`saf_feedstock.py`, `saf_batches.py`, `saf_assays.py`,
+`saf_reports.py`, schema v95) is the jet-fuel synthesis
+register -- distinct from e-fuels ammonia/methanol, green
+hydrogen production and direct air capture. A train fixes one
+synthesis route with its catalyst pairing, temperature ceiling
+and yield floor, and the route caps blend share; approval and
+retirement are second-person. Feedstock lots carry per-kind
+purity floors and carbon caps with usable quantity and fossil
+saving derived. Batches must draw on an active train and an
+approved lot at the same site, and derive yield, specific
+energy, the certified/blend-only/off-spec grade from the
+measured fuel specification, blend eligibility as the lesser
+of grade and route caps, and result against the train floor.
+Assays re-derive grade and blend from stored-fuel evidence,
+one live assay per batch. The train report batches batch and
+assay scans grouped by train and exits 1 on the concern set.

@@ -53,6 +53,10 @@ LATEST_TABLE_ORDER = (
     "dac_regenerations",
     "dac_purity_assays",
     "dac_ageing_assays",
+    "saf_trains",
+    "saf_feedstock_lots",
+    "saf_batches",
+    "saf_assays",
     "users",
     "audit_log",
 )
