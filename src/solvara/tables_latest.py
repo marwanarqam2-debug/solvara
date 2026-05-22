@@ -53,6 +53,10 @@ LATEST_TABLE_ORDER = (
     "dac_regenerations",
     "dac_purity_assays",
     "dac_ageing_assays",
+    "ihp_units",
+    "ihp_loops",
+    "ihp_runs",
+    "ihp_refrigerant_checks",
     "users",
     "audit_log",
 )
