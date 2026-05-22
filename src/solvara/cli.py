@@ -69,6 +69,7 @@ from solvara import (
     cli_hxt,
     cli_hybrid,
     cli_hydrogen,
+    cli_ihp,
     cli_indexation,
     cli_insurance,
     cli_interconnect,
@@ -249,6 +250,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_giga.register,
     cli_dri.register,
     cli_dac.register,
+    cli_ihp.register,
 )
 
 
