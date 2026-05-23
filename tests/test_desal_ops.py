@@ -276,198 +276,198 @@ def test_schema_and_cli_surface(seeded: Runner) -> None:
     status, payload, _ = seeded("status")
     status, payload, _ = seeded("status")
     status, payload, _ = seeded("status")
-    assert SCHEMA_VERSION == 94
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
-    assert SCHEMA_VERSION == 94
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 94  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]
     for group in (
         "desplant",
         "destrain",

@@ -24,7 +24,7 @@ from solvara.tables_uncoded import UNCODED_TABLES
 
 def _migrated(tmp_path: Path) -> Store:
     store = Store(tmp_path / "registry.db")
-    assert store.migrate() == SCHEMA_VERSION == 94
+    assert store.migrate() == SCHEMA_VERSION == 96
     return store
 
 
