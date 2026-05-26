@@ -3,6 +3,29 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.22.0] - 2023-12-25
+
+### Added
+
+- Industrial heat-pump fleet operations (schema v96; v95
+  reserved by the parallel round): units fix source kind,
+  refrigerant and compressor with rated heat and power (rated
+  COP derived), a source/sink temperature envelope whose sink
+  ceiling agrees with the refrigerant, envelope lift and rated
+  COP capped and a promised minimum COP; source and sink loops
+  agree medium with side, supply inside the envelope, and
+  derive delta-T, thermal capacity and velocity; performance
+  runs derive COP, lift, efficiency grade and pass/fail
+  against the promise compared exactly, with seasonal COP
+  energy-weighted over verified runs; refrigerant checks
+  derive leak share and tight/watch/repair health. Approval,
+  retirement and verification are second-person, and the unit
+  report exits 1 on failed or stale run or refrigerant
+  evidence, missing loops, unverified records, seasonal COP
+  below the promise or refrigerant watch/repair. Distinct
+  from district heating, geoheat, long-duration thermal
+  storage and building retrofit.
+
 ## [1.20.0] - 2023-12-25
 
 ### Fixed
