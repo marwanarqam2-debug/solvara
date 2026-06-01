@@ -228,6 +228,7 @@ def test_empty_report(run: Runner) -> None:
 
 def test_schema_and_mutating_surface(run: Runner) -> None:
     status, payload, _ = run("status")
-    assert SCHEMA_VERSION == 95
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 95  # type: ignore[index]
+    assert SCHEMA_VERSION == 96
+    status, payload, _ = run("status")
+    assert status == 0 and payload["schema_version"] == 96  # type: ignore[index]

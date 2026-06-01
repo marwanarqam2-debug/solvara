@@ -1492,3 +1492,23 @@ of grade and route caps, and result against the train floor.
 Assays re-derive grade and blend from stored-fuel evidence,
 one live assay per batch. The train report batches batch and
 assay scans grouped by train and exits 1 on the concern set.
+Industrial heat-pump fleet (`ihp_units.py`, `ihp_loops.py`,
+`ihp_runs.py`, `ihp_refrigerant.py`, `ihp_reports.py`, schema
+v96; v95 reserved by the parallel round) is the machine
+register -- distinct from district heating (network delivery),
+geoheat (borehole fields), long-duration thermal storage and
+building retrofit. A unit fixes source kind, refrigerant and
+compressor with rated heat and power (rated COP derived), a
+source/sink temperature envelope whose sink ceiling agrees
+with the refrigerant, and a promised minimum COP; approval
+and retirement are second-person. Loops are the one live
+source and sink circuit per unit, medium agreeing with the
+side, supply inside the envelope, capacity and velocity
+derived and gated. Performance runs measure heat against
+electricity plus auxiliaries inside the envelope and under
+nameplate caps, deriving COP, lift, efficiency grade and an
+exact pass/fail against the promise; seasonal COP is
+energy-weighted over verified runs. Refrigerant checks
+derive leak share and tight/watch/repair health. The unit
+report batches loop, run and check scans grouped by unit and
+exits 1 on the concern set.

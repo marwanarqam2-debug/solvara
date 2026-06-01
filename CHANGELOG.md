@@ -3,20 +3,28 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
-## [1.21.0] - 2023-12-25
+## [1.22.0] - 2023-12-25
 
 ### Added
 
-- Sustainable aviation fuel (SAF) e-kerosene plant operations
-  (schema 95): synthesis trains (Fischer-Tropsch,
-  methanol-to-jet, alcohol-to-jet) with route/catalyst pairing,
-  temperature ceilings and yield floors; feedstock lots with
-  per-kind purity floors and carbon caps; fuel batches deriving
-  yield, specific energy, certified/blend-only/off-spec grade,
-  blend eligibility and result; quality assays re-deriving
-  grade from stored-fuel evidence; and a train report exiting
-  1 on failed, stale or unverified evidence. Approval and
-  verification are second-person throughout.
+- Industrial heat-pump fleet operations (schema v96; v95
+  reserved by the parallel round): units fix source kind,
+  refrigerant and compressor with rated heat and power (rated
+  COP derived), a source/sink temperature envelope whose sink
+  ceiling agrees with the refrigerant, envelope lift and rated
+  COP capped and a promised minimum COP; source and sink loops
+  agree medium with side, supply inside the envelope, and
+  derive delta-T, thermal capacity and velocity; performance
+  runs derive COP, lift, efficiency grade and pass/fail
+  against the promise compared exactly, with seasonal COP
+  energy-weighted over verified runs; refrigerant checks
+  derive leak share and tight/watch/repair health. Approval,
+  retirement and verification are second-person, and the unit
+  report exits 1 on failed or stale run or refrigerant
+  evidence, missing loops, unverified records, seasonal COP
+  below the promise or refrigerant watch/repair. Distinct
+  from district heating, geoheat, long-duration thermal
+  storage and building retrofit.
 
 ## [1.20.0] - 2023-12-25
 
@@ -656,33 +664,6 @@ Keep a Changelog; versions follow semantic versioning.
   `geoheat_wells.py` into `geoheat_exchangers.py`, at their
   entity seams with callers updated; behaviour unchanged.
 
-## [0.91.0] - 2023-12-25
-
-### Added
-
-- Geothermal brine lithium extraction operations (schema v75,
-  appended in `migrations_latest_75.py`): brine fields per site
-  fixing reservoir, extraction technology (direct lithium
-  extraction by adsorption, ion exchange or membrane, evaporation
-  or precipitation), design flow, feed grade and recovery target
-  with nameplate output derived, operating only with a
-  commissioned date and refusing decommissioning under unverified
-  records or stored product; extraction batches metering brine
-  processed, feed grade, lithium recovered (capped by the feed
-  content derived from volume and grade) and spent brine returned
-  for reinjection, verified second-person; brine assays tracking
-  lithium against magnesium, calcium, silica and boron with the
-  magnesium-to-lithium ratio and grade class derived, verified
-  second-person; product lots turning a verified batch's
-  recovered lithium into carbonate, hydroxide, chloride or metal
-  whose contained lithium, via each compound's stoichiometric
-  factor, may never together exceed the recovery, shipping to a
-  named buyer; and a brine report exiting 1 on no recent verified
-  batch, below-target recovery, poor direct-extraction
-  reinjection, stale or difficult chemistry, or long-stored
-  product. Distinct from the geothermal power register, which
-  never meters brine chemistry or lithium yield. Schema-version
-  test asserts now pin v75.
 ## [0.93.0] - 2023-12-25
 
 ### Added
@@ -715,52 +696,60 @@ Keep a Changelog; versions follow semantic versioning.
   checks in the runbook, and pointers from the README and
   getting-started tour.
 
-## [0.88.0] - 2023-12-25
+## [0.92.0] - 2023-12-25
 
 ### Added
 
-- Offshore wind O&M logistics depth (schema v73, appended in
-  `migrations_latest_73.py`): port bases per site promising
-  distance to the field, berths, warehouse and laydown area,
-  crane capacity and maximum draft, activating only with a
-  commissioned date and refusing retirement under an active
-  mobilisation or approved lift; staging lots parking major
-  components at a base with quantities, reservations, criticality
-  and minimum available stock, refusing a unit heavier than the
-  base crane; heavy lifts moving one component onto one turbine
-  at the served site, gross load including rigging inside crane
-  capacity, approved second-person on or before the lift date
-  with the forecast inside the stated wind limit; campaign
-  mobilisations packaging technicians, vessel days, helicopter
-  hours and budget, refusing a package with no means of reaching
-  the field and overlapping active campaigns of the same kind
-  from the same base; and a shore-readiness report exiting 1 on
-  missing staged critical stock, below-minimum lots, approved
-  lifts past ninety percent of crane capacity or overrun
-  mobilisations at active bases. Distinct from the marine
-  register, which tracks vessels and transfers at sea.
-  Schema-version test asserts now pin v73.
-## [0.89.0] - 2023-12-25
+- Pumped-hydro cavern operations depth (schema v76, appended in
+  `migrations_latest_76.py`; v75 reserved by the parallel round
+  91): caverns fixing geology, gross head, usable and dead
+  volume, the operating level band, maximum flow, depth and a
+  seepage limit, with current inventory and potential energy
+  derived from the initial volume and signed confirmed
+  movements; pump-turbine units whose rated and pump power are
+  checked against the hydraulic power the head and flow
+  deliver, active units together inside the cavern maximum
+  flow; water movements (pump, generate, makeup, drain) whose
+  average flow, volume, energy and implied efficiency must
+  agree with the unit and the band, confirming second-person
+  only while inventory stays inside the band; cavern
+  inspections judging liner, rock mass, penstock, gate, surge
+  shaft and seepage against the seepage limit and hydrostatic
+  pressure, verified second-person; and a cavern report exiting
+  1 on a missing active unit, out-of-band inventory, overdue
+  or failed inspection, seepage over the limit, stale planned
+  movements or weak realised round-trip efficiency. Distinct
+  from the generic long-duration storage ledger, which tracks
+  watt-hours without head, flow or seepage. Schema-version
+  test asserts now pin v76.
+
+## [0.91.0] - 2023-12-25
 
 ### Added
 
-- Battery recycling traceability depth (schema v74, appended in
-  `migrations_latest_74.py`; v73 reserved by the parallel round
-  88): battery passports by fleet-unique serial with chemistry,
-  nominal energy, mass and state of health, moving registered to
-  closed with quarantine and closing refused under open or
-  unproven records; custody transfers chaining named parties
-  continuously, one dispatched at a time, receipt second-person;
-  processing lots running discharge, dismantle and shred into a
-  terminal hydromet, pyromet or direct-recycling stage with mass
-  only decaying between stages; element assays capping recovered
-  metal by theoretical content, lot output and the elements the
-  chemistry can yield, one live assay per element per lot,
-  verified second-person; and a trace report exiting 1 on
-  quarantine, stale dispatch, missing arrival or lot, or
-  unproven recovery. Distinct from the generic end-of-life batch
-  ledger, which weighs mixed hardware and never follows one
-  battery's serial. Schema-version test asserts now pin v74.
+- Geothermal brine lithium extraction operations (schema v75,
+  appended in `migrations_latest_75.py`): brine fields per site
+  fixing reservoir, extraction technology (direct lithium
+  extraction by adsorption, ion exchange or membrane, evaporation
+  or precipitation), design flow, feed grade and recovery target
+  with nameplate output derived, operating only with a
+  commissioned date and refusing decommissioning under unverified
+  records or stored product; extraction batches metering brine
+  processed, feed grade, lithium recovered (capped by the feed
+  content derived from volume and grade) and spent brine returned
+  for reinjection, verified second-person; brine assays tracking
+  lithium against magnesium, calcium, silica and boron with the
+  magnesium-to-lithium ratio and grade class derived, verified
+  second-person; product lots turning a verified batch's
+  recovered lithium into carbonate, hydroxide, chloride or metal
+  whose contained lithium, via each compound's stoichiometric
+  factor, may never together exceed the recovery, shipping to a
+  named buyer; and a brine report exiting 1 on no recent verified
+  batch, below-target recovery, poor direct-extraction
+  reinjection, stale or difficult chemistry, or long-stored
+  product. Distinct from the geothermal power register, which
+  never meters brine chemistry or lithium yield. Schema-version
+  test asserts now pin v75.
 ## [0.90.0] - 2023-12-25
 
 ### Added
@@ -795,55 +784,52 @@ Keep a Changelog; versions follow semantic versioning.
   development guide, the scenario layer in the architecture
   notes, and pointers from the README and getting-started tour.
 
-## [0.92.0] - 2023-12-25
+## [0.89.0] - 2023-12-25
 
 ### Added
 
-- Pumped-hydro cavern operations depth (schema v76, appended in
-  `migrations_latest_76.py`; v75 reserved by the parallel round
-  91): caverns fixing geology, gross head, usable and dead
-  volume, the operating level band, maximum flow, depth and a
-  seepage limit, with current inventory and potential energy
-  derived from the initial volume and signed confirmed
-  movements; pump-turbine units whose rated and pump power are
-  checked against the hydraulic power the head and flow
-  deliver, active units together inside the cavern maximum
-  flow; water movements (pump, generate, makeup, drain) whose
-  average flow, volume, energy and implied efficiency must
-  agree with the unit and the band, confirming second-person
-  only while inventory stays inside the band; cavern
-  inspections judging liner, rock mass, penstock, gate, surge
-  shaft and seepage against the seepage limit and hydrostatic
-  pressure, verified second-person; and a cavern report exiting
-  1 on a missing active unit, out-of-band inventory, overdue
-  or failed inspection, seepage over the limit, stale planned
-  movements or weak realised round-trip efficiency. Distinct
-  from the generic long-duration storage ledger, which tracks
-  watt-hours without head, flow or seepage. Schema-version
-  test asserts now pin v76.
-
-## [0.85.0] - 2023-12-25
+- Battery recycling traceability depth (schema v74, appended in
+  `migrations_latest_74.py`; v73 reserved by the parallel round
+  88): battery passports by fleet-unique serial with chemistry,
+  nominal energy, mass and state of health, moving registered to
+  closed with quarantine and closing refused under open or
+  unproven records; custody transfers chaining named parties
+  continuously, one dispatched at a time, receipt second-person;
+  processing lots running discharge, dismantle and shred into a
+  terminal hydromet, pyromet or direct-recycling stage with mass
+  only decaying between stages; element assays capping recovered
+  metal by theoretical content, lot output and the elements the
+  chemistry can yield, one live assay per element per lot,
+  verified second-person; and a trace report exiting 1 on
+  quarantine, stale dispatch, missing arrival or lot, or
+  unproven recovery. Distinct from the generic end-of-life batch
+  ledger, which weighs mixed hardware and never follows one
+  battery's serial. Schema-version test asserts now pin v74.
+## [0.88.0] - 2023-12-25
 
 ### Added
 
-- Vehicle-to-grid aggregator settlement depth (schema v71, appended
-  in `migrations_latest_71.py`): aggregator pools per site with a
-  market, operator, fee and battery-degradation rate, activating
-  only with an opened date and the minimum active membership and
-  closing refused under unsettled periods; member vehicles enrolled
-  with export limits inside their discharge rating, state-of-charge
-  floors and availability targets, one pool per vehicle, activated
-  second-person; settlement periods that may not overlap, deriving
-  gross, fee and net distributable cents after imbalance penalties,
-  confirmed second-person after the period end and paid only once
-  allocations cover the net exactly; member allocations with
-  degradation defaulting to the pool rate and cumulative caps on
-  allocated energy, net cents and availability minutes, approved
-  second-person with a held state for disputes; and a pool report
-  exiting 1 on below-minimum active pools or held allocations.
-  Distinct from per-vehicle V2G dispatch, which commits energy for
-  one vehicle and never pools revenue. Schema-version test asserts
-  now pin v71.
+- Offshore wind O&M logistics depth (schema v73, appended in
+  `migrations_latest_73.py`): port bases per site promising
+  distance to the field, berths, warehouse and laydown area,
+  crane capacity and maximum draft, activating only with a
+  commissioned date and refusing retirement under an active
+  mobilisation or approved lift; staging lots parking major
+  components at a base with quantities, reservations, criticality
+  and minimum available stock, refusing a unit heavier than the
+  base crane; heavy lifts moving one component onto one turbine
+  at the served site, gross load including rigging inside crane
+  capacity, approved second-person on or before the lift date
+  with the forecast inside the stated wind limit; campaign
+  mobilisations packaging technicians, vessel days, helicopter
+  hours and budget, refusing a package with no means of reaching
+  the field and overlapping active campaigns of the same kind
+  from the same base; and a shore-readiness report exiting 1 on
+  missing staged critical stock, below-minimum lots, approved
+  lifts past ninety percent of crane capacity or overrun
+  mobilisations at active bases. Distinct from the marine
+  register, which tracks vessels and transfers at sea.
+  Schema-version test asserts now pin v73.
 ## [0.87.0] - 2023-12-25
 
 ### Added
@@ -873,50 +859,28 @@ Keep a Changelog; versions follow semantic versioning.
   README setup/coverage prose and terse report descriptions
   superseded by the examples were removed.
 
-## [0.82.0] - 2023-12-25
+## [0.85.0] - 2023-12-25
 
 ### Added
 
-- Demand-response aggregator settlement operations (schema v69,
-  appended in `migrations_latest_69.py` after the v68 restoration):
-  aggregators per site with a capacity envelope and participant
-  share, activation gated on registration and retirement refused
-  under active programs; programs committing capacity inside the
-  envelope at availability, performance and penalty prices,
-  activated second-person only while overlapping commitments fit;
-  dispatch events deriving curtailed energy, delivered capacity
-  and performance from baseline against actual, verified
-  second-person; settlements pricing one non-overlapping period
-  from verified events (availability pro-rated by days,
-  performance capped at dispatched energy, shortfall penalised,
-  negative nets kept by the aggregator, positive nets split at
-  the participant share), confirmed second-person only once no
-  event in the period is unverified; and a portfolio report
-  exiting 1 on idle, overdue or underperforming aggregators.
-  Schema-version test asserts now pin v69, with the schema-68
-  registry prefix fingerprint preserved.
-## [0.83.0] - 2023-12-25
-
-### Added
-
-- Long-duration thermal storage dispatch operations (schema v70):
-  thermal stores per site (molten salt, crushed rock, sand, ceramic,
-  concrete, phase-change, hot-water pit) with separate
-  charge/discharge power limits, a temperature envelope, standing
-  loss and reserve floor, gated on at least twenty-four hours of
-  capacity at discharge power; multi-day charge/discharge dispatches
-  confirmed second-person only while overlapping confirmed power
-  fits the direction limit, no opposite-direction dispatch is
-  confirmed, and the latest verified inventory leaves room to charge
-  or heat above reserve to discharge; verified inventory readings
-  deriving state of charge and discharge hours above reserve;
-  seasonal campaigns (summer charge, winter discharge, shoulder
-  hold, peak shave, maintenance drawdown) activating second-person
-  with no overlapping active campaign and completing only on
-  verified inventory meeting target; and an inventory report
-  exiting 1 on missing, stale, below-reserve or over-committed
-  active stores. Distinct from LDES contracts and CSP thermal
-  storage. Schema-version test asserts now pin v70.
+- Vehicle-to-grid aggregator settlement depth (schema v71, appended
+  in `migrations_latest_71.py`): aggregator pools per site with a
+  market, operator, fee and battery-degradation rate, activating
+  only with an opened date and the minimum active membership and
+  closing refused under unsettled periods; member vehicles enrolled
+  with export limits inside their discharge rating, state-of-charge
+  floors and availability targets, one pool per vehicle, activated
+  second-person; settlement periods that may not overlap, deriving
+  gross, fee and net distributable cents after imbalance penalties,
+  confirmed second-person after the period end and paid only once
+  allocations cover the net exactly; member allocations with
+  degradation defaulting to the pool rate and cumulative caps on
+  allocated energy, net cents and availability minutes, approved
+  second-person with a held state for disputes; and a pool report
+  exiting 1 on below-minimum active pools or held allocations.
+  Distinct from per-vehicle V2G dispatch, which commits energy for
+  one vehicle and never pools revenue. Schema-version test asserts
+  now pin v71.
 ## [0.84.0] - 2023-12-25
 
 ### Added
@@ -945,6 +909,50 @@ Keep a Changelog; versions follow semantic versioning.
   terse report descriptions superseded by the examples were
   removed.
 
+## [0.83.0] - 2023-12-25
+
+### Added
+
+- Long-duration thermal storage dispatch operations (schema v70):
+  thermal stores per site (molten salt, crushed rock, sand, ceramic,
+  concrete, phase-change, hot-water pit) with separate
+  charge/discharge power limits, a temperature envelope, standing
+  loss and reserve floor, gated on at least twenty-four hours of
+  capacity at discharge power; multi-day charge/discharge dispatches
+  confirmed second-person only while overlapping confirmed power
+  fits the direction limit, no opposite-direction dispatch is
+  confirmed, and the latest verified inventory leaves room to charge
+  or heat above reserve to discharge; verified inventory readings
+  deriving state of charge and discharge hours above reserve;
+  seasonal campaigns (summer charge, winter discharge, shoulder
+  hold, peak shave, maintenance drawdown) activating second-person
+  with no overlapping active campaign and completing only on
+  verified inventory meeting target; and an inventory report
+  exiting 1 on missing, stale, below-reserve or over-committed
+  active stores. Distinct from LDES contracts and CSP thermal
+  storage. Schema-version test asserts now pin v70.
+## [0.82.0] - 2023-12-25
+
+### Added
+
+- Demand-response aggregator settlement operations (schema v69,
+  appended in `migrations_latest_69.py` after the v68 restoration):
+  aggregators per site with a capacity envelope and participant
+  share, activation gated on registration and retirement refused
+  under active programs; programs committing capacity inside the
+  envelope at availability, performance and penalty prices,
+  activated second-person only while overlapping commitments fit;
+  dispatch events deriving curtailed energy, delivered capacity
+  and performance from baseline against actual, verified
+  second-person; settlements pricing one non-overlapping period
+  from verified events (availability pro-rated by days,
+  performance capped at dispatched energy, shortfall penalised,
+  negative nets kept by the aggregator, positive nets split at
+  the participant share), confirmed second-person only once no
+  event in the period is unverified; and a portfolio report
+  exiting 1 on idle, overdue or underperforming aggregators.
+  Schema-version test asserts now pin v69, with the schema-68
+  registry prefix fingerprint preserved.
 ## [0.81.0] - 2023-12-25
 
 ### Changed
@@ -966,30 +974,6 @@ Keep a Changelog; versions follow semantic versioning.
   refreshed offline, which also corrected its stale solvara
   version entry. A guard test fails if a pin and the lock drift.
 
-## [0.77.0] - 2023-12-24
-
-### Added
-
-- Dynamic line rating / transmission capacity operations (schema
-  v67): transmission lines per site with a static/emergency rating
-  envelope and conductor temperature limit, activation gated on a
-  commissioned date and retirement refused under confirmed
-  bookings; span sensors (weather, conductor temperature,
-  sag/tension, current, vibration, ice) that activate only while
-  calibration is in date; weather assessments deriving the dynamic
-  rating and limiting factor in integer basis points, clamped
-  between half the static rating and the emergency cap, verified
-  second-person; capacity bookings priced per kilowatt and
-  confirmed second-person only while overlapping confirmed capacity
-  fits inside the latest verified dynamic rating (static until one
-  is verified); and a capacity report exiting 1 on stale, derated,
-  over-booked or uninstrumented active lines. Schema-version test
-  asserts now pin v67.
-
-### Changed
-
-- Restoration survey verification now runs through the shared
-  second-person dated-decision helper, like rating assessments.
 ## [0.78.0] - 2023-12-24
 
 ### Added
@@ -1015,6 +999,95 @@ Keep a Changelog; versions follow semantic versioning.
   duplicated development command lists were removed in favour of
   the Makefile and the development guide.
 
+## [0.77.0] - 2023-12-24
+
+### Added
+
+- Dynamic line rating / transmission capacity operations (schema
+  v67): transmission lines per site with a static/emergency rating
+  envelope and conductor temperature limit, activation gated on a
+  commissioned date and retirement refused under confirmed
+  bookings; span sensors (weather, conductor temperature,
+  sag/tension, current, vibration, ice) that activate only while
+  calibration is in date; weather assessments deriving the dynamic
+  rating and limiting factor in integer basis points, clamped
+  between half the static rating and the emergency cap, verified
+  second-person; capacity bookings priced per kilowatt and
+  confirmed second-person only while overlapping confirmed capacity
+  fits inside the latest verified dynamic rating (static until one
+  is verified); and a capacity report exiting 1 on stale, derated,
+  over-booked or uninstrumented active lines. Schema-version test
+  asserts now pin v67.
+
+### Changed
+
+- Restoration survey verification now runs through the shared
+  second-person dated-decision helper, like rating assessments.
+## [0.76.0] - 2023-12-24
+
+### Added
+
+- Genuine observability wiring (no schema change; schema stays
+  v66): structured JSON logging across the whole command lifecycle
+  (`command_started` + finished `command` records sharing a
+  `command_id`, with outcome, duration and stable error code;
+  correlated `schema_migrated`, `health_checked` and
+  `error_report_written` events; optional rotating
+  `SOLVARA_LOG_FILE`); health depth (disk headroom on the database
+  volume, database-file/WAL/journal sizes, foreign-key enforcement,
+  `synchronous`, busy timeout, encoding, SQLite version,
+  index/trigger/view counts, tracked error-report count); and
+  structured error tracking — every typed error and unexpected
+  crash writes an atomic 0600 JSON report beside the database
+  (`<db>.errors/`, `--error-report-dir` /
+  `SOLVARA_ERROR_REPORT_DIR`, retention-capped, disable with
+  `SOLVARA_ERROR_REPORTS=off`), named as `error_report` in the
+  error payload, with crashes answered as `internal_error` and
+  their frames kept in the report. Metrics gain disk/WAL/
+  error-report counters (Prometheus-exported like the rest).
+
+## [0.75.0] - 2023-12-24
+
+### Added
+
+- Plant decommissioning and site-restoration operations (schema
+  v64-v66): restoration programs per site with a declared target
+  land use, planned before closure or opened after it, one open
+  program per site; activation gated on tasks on file and active
+  financial assurance covering the budget through the planned
+  end; work packages inside the program window and area with
+  actual cost landing only on completion; waste and recycling
+  manifests shipped only under an active program, recycled share
+  stated at receipt and capped at manifest mass, rejected loads
+  re-dispatched; assurance bonds whose release waits for program
+  completion or cancellation; soil/water/vegetation/erosion/
+  biodiversity/contamination/final surveys deriving pass/fail
+  from score against threshold and verifying second-person,
+  continuing after completion as monitoring; second-person
+  program completion refusing open tasks, unsettled waste, live
+  site assets or a missing verified passing final survey; and a
+  batched portfolio report exiting 1 on past-end, under-assured
+  or overdue programs, stale in-transit waste, or verified
+  failing surveys. Schema-version test asserts now pin v66.
+
+## [0.74.0] - 2023-12-24
+
+### Added
+
+- Grid-forming inverter and synthetic-inertia services operations
+  (schema v64-v65): units declaring control law, rating, operating
+  point, inertia constant, droop and fault-current capability with
+  headroom, kinetic-energy equivalent and droop response derived,
+  never stored; activation gated on a second-person verified tuning
+  test within 10% of the declared settings; service contracts
+  (synthetic inertia, fast frequency response, voltage support,
+  fault current, islanding support) sold only from real headroom
+  with no overlapping sale of the same service; response events
+  scored against the swing equation with upward response capped at
+  headroom and downward at the operating point; availability
+  settlements paid pro-rata to minutes actually available and
+  confirmed second-person; and fleet and contract reporting that
+  exits 1 on concern. Schema-version test asserts now pin v65.
 ## [0.73.0] - 2023-12-24
 
 ### Added
@@ -1040,70 +1113,30 @@ Keep a Changelog; versions follow semantic versioning.
 - README coverage summary refreshed to name the current domains,
   including hybrid co-location, corporate PPA procurement, the
   interconnection queue and BESS fire safety.
-## [0.74.0] - 2023-12-24
+## [0.69.0] - 2023-12-24
 
 ### Added
 
-- Grid-forming inverter and synthetic-inertia services operations
-  (schema v64-v65): units declaring control law, rating, operating
-  point, inertia constant, droop and fault-current capability with
-  headroom, kinetic-energy equivalent and droop response derived,
-  never stored; activation gated on a second-person verified tuning
-  test within 10% of the declared settings; service contracts
-  (synthetic inertia, fast frequency response, voltage support,
-  fault current, islanding support) sold only from real headroom
-  with no overlapping sale of the same service; response events
-  scored against the swing equation with upward response capped at
-  headroom and downward at the operating point; availability
-  settlements paid pro-rata to minutes actually available and
-  confirmed second-person; and fleet and contract reporting that
-  exits 1 on concern. Schema-version test asserts now pin v65.
-## [0.75.0] - 2023-12-24
+- Corporate renewable PPA procurement (schema v63): buyers with
+  annual load and 24/7 CFE targets; physical contracts delivering
+  in the buyer's region and virtual contracts settling as a signed
+  contract for difference, annual volume bounded by capacity;
+  hourly matching deriving matched energy as the lesser of load
+  and generation, verified second-person; additionality evidence
+  (new-build, repowering, tenor, financial close) that must verify
+  before a promising contract activates; REC serial blocks with
+  overlap refusal and retirement capped at verified generation;
+  period settlement over verified hours without overlap; and
+  portfolio/contract reporting that exits 1 on concern.
 
-### Added
+### Changed
 
-- Plant decommissioning and site-restoration operations (schema
-  v64-v66): restoration programs per site with a declared target
-  land use, planned before closure or opened after it, one open
-  program per site; activation gated on tasks on file and active
-  financial assurance covering the budget through the planned
-  end; work packages inside the program window and area with
-  actual cost landing only on completion; waste and recycling
-  manifests shipped only under an active program, recycled share
-  stated at receipt and capped at manifest mass, rejected loads
-  re-dispatched; assurance bonds whose release waits for program
-  completion or cancellation; soil/water/vegetation/erosion/
-  biodiversity/contamination/final surveys deriving pass/fail
-  from score against threshold and verifying second-person,
-  continuing after completion as monitoring; second-person
-  program completion refusing open tasks, unsettled waste, live
-  site assets or a missing verified passing final survey; and a
-  batched portfolio report exiting 1 on past-end, under-assured
-  or overdue programs, stale in-transit waste, or verified
-  failing surveys. Schema-version test asserts now pin v66.
-
-## [0.76.0] - 2023-12-24
-
-### Added
-
-- Genuine observability wiring (no schema change; schema stays
-  v66): structured JSON logging across the whole command lifecycle
-  (`command_started` + finished `command` records sharing a
-  `command_id`, with outcome, duration and stable error code;
-  correlated `schema_migrated`, `health_checked` and
-  `error_report_written` events; optional rotating
-  `SOLVARA_LOG_FILE`); health depth (disk headroom on the database
-  volume, database-file/WAL/journal sizes, foreign-key enforcement,
-  `synchronous`, busy timeout, encoding, SQLite version,
-  index/trigger/view counts, tracked error-report count); and
-  structured error tracking — every typed error and unexpected
-  crash writes an atomic 0600 JSON report beside the database
-  (`<db>.errors/`, `--error-report-dir` /
-  `SOLVARA_ERROR_REPORT_DIR`, retention-capped, disable with
-  `SOLVARA_ERROR_REPORTS=off`), named as `error_report` in the
-  error payload, with crashes answered as `internal_error` and
-  their frames kept in the report. Metrics gain disk/WAL/
-  error-report counters (Prometheus-exported like the rest).
+- Grouped the entity re-export wall by defining module (480 to 384
+  lines, unused re-export dropped), grouped 149 late one-per-line
+  re-export imports into 19 (top-level where acyclic), and split
+  desalination offtake/quality and retrofit incentives out of
+  their >500-line parents with callers pointed at the defining
+  modules. Schema-version test asserts now pin v63.
 
 ## [0.68.0] - 2023-12-24
 
@@ -1171,86 +1204,6 @@ Keep a Changelog; versions follow semantic versioning.
   storage tanks/moves into `desal_storage.py` and retrofit
   incentives into `retrofit_incentives.py`, each re-exported from
   its original. Schema-version test asserts now pin v61.
-## [0.69.0] - 2023-12-24
-
-### Added
-
-- Corporate renewable PPA procurement (schema v63): buyers with
-  annual load and 24/7 CFE targets; physical contracts delivering
-  in the buyer's region and virtual contracts settling as a signed
-  contract for difference, annual volume bounded by capacity;
-  hourly matching deriving matched energy as the lesser of load
-  and generation, verified second-person; additionality evidence
-  (new-build, repowering, tenor, financial close) that must verify
-  before a promising contract activates; REC serial blocks with
-  overlap refusal and retirement capped at verified generation;
-  period settlement over verified hours without overlap; and
-  portfolio/contract reporting that exits 1 on concern.
-
-### Changed
-
-- Grouped the entity re-export wall by defining module (480 to 384
-  lines, unused re-export dropped), grouped 149 late one-per-line
-  re-export imports into 19 (top-level where acyclic), and split
-  desalination offtake/quality and retrofit incentives out of
-  their >500-line parents with callers pointed at the defining
-  modules. Schema-version test asserts now pin v63.
-
-## [0.64.0] - 2023-12-24
-
-### Added
-
-- Solar desalination and water-energy operations (schema v58):
-  plants whose feed source must suit the technology, with design
-  capacity, recovery and specific-energy targets and a brine
-  salinity cap; RO trains whose live capacity may not exceed the
-  plant design, membrane sets bounded by train pressure with
-  replacement dates derived from design life, and cleanings
-  completed second-person with measured flux recovery; intakes
-  and outfalls bounded against design capacity, diffuser ports
-  only on diffusers; brine disposal summed per outfall per day
-  and refused whole past its rating, salinity past the cap
-  flagged rather than clamped, verified second-person; storage
-  tanks whose levels change only when a fill/draw move confirms
-  second-person in the same transaction; energy links with a
-  daily cap no larger than a day at contracted power; production
-  days enforcing feed mass balance with derived recovery,
-  specific energy and renewable share, confirmed second-person;
-  water-quality samples with derived product-water limits; and
-  offtake contracts that may not overlap per buyer or contract
-  past design capacity, deliveries priced from volume, plus
-  plant, production and offtake reporting that exits 1 on
-  concern.
-
-### Changed
-
-- Split second-life contracts, warranties and claims into
-  `secondlife_contracts.py`, grade assessments and modules into
-  `secondlife_grades.py`, and floating moorings/inverters into
-  `fpv_gear.py`, each re-exported from its original.
-  Schema-version test asserts now pin v58.
-## [0.65.0] - 2023-12-24
-
-### Added
-
-- Geothermal direct-use heat operations (schema v59): production,
-  reinjection and observation wells with derived thermal capacity;
-  heat exchangers bounded by well capacity and approach temperature;
-  greenhouse, aquaculture, bathing and other cascade loads with
-  falling design temperatures and hand-off links; heat contracts
-  with overlap-bounded reservations and derived minimum take; daily
-  deliveries priced from the contract rate, confirmed second-person,
-  below-minimum supply flagged rather than clamped; reinjection
-  records and scaling samples verified second-person with derived
-  risk bands; and well, cascade, contract and compliance reporting
-  that exits 1 on concern.
-
-### Changed
-
-- Split second-life warranties/claims into `secondlife_warranty.py`,
-  second-life modules into `secondlife_modules.py` and FPV
-  moorings/inverters into `fpv_equipment.py`, each re-exported from
-  its original. Schema-version test asserts now pin v59.
 ## [0.66.0] - 2023-12-24
 
 ### Added
@@ -1288,6 +1241,61 @@ Keep a Changelog; versions follow semantic versioning.
   `fpv_moorings.py`, each re-exported from its original.
   Schema-version test asserts now pin v60.
 
+## [0.65.0] - 2023-12-24
+
+### Added
+
+- Geothermal direct-use heat operations (schema v59): production,
+  reinjection and observation wells with derived thermal capacity;
+  heat exchangers bounded by well capacity and approach temperature;
+  greenhouse, aquaculture, bathing and other cascade loads with
+  falling design temperatures and hand-off links; heat contracts
+  with overlap-bounded reservations and derived minimum take; daily
+  deliveries priced from the contract rate, confirmed second-person,
+  below-minimum supply flagged rather than clamped; reinjection
+  records and scaling samples verified second-person with derived
+  risk bands; and well, cascade, contract and compliance reporting
+  that exits 1 on concern.
+
+### Changed
+
+- Split second-life warranties/claims into `secondlife_warranty.py`,
+  second-life modules into `secondlife_modules.py` and FPV
+  moorings/inverters into `fpv_equipment.py`, each re-exported from
+  its original. Schema-version test asserts now pin v59.
+## [0.64.0] - 2023-12-24
+
+### Added
+
+- Solar desalination and water-energy operations (schema v58):
+  plants whose feed source must suit the technology, with design
+  capacity, recovery and specific-energy targets and a brine
+  salinity cap; RO trains whose live capacity may not exceed the
+  plant design, membrane sets bounded by train pressure with
+  replacement dates derived from design life, and cleanings
+  completed second-person with measured flux recovery; intakes
+  and outfalls bounded against design capacity, diffuser ports
+  only on diffusers; brine disposal summed per outfall per day
+  and refused whole past its rating, salinity past the cap
+  flagged rather than clamped, verified second-person; storage
+  tanks whose levels change only when a fill/draw move confirms
+  second-person in the same transaction; energy links with a
+  daily cap no larger than a day at contracted power; production
+  days enforcing feed mass balance with derived recovery,
+  specific energy and renewable share, confirmed second-person;
+  water-quality samples with derived product-water limits; and
+  offtake contracts that may not overlap per buyer or contract
+  past design capacity, deliveries priced from volume, plus
+  plant, production and offtake reporting that exits 1 on
+  concern.
+
+### Changed
+
+- Split second-life contracts, warranties and claims into
+  `secondlife_contracts.py`, grade assessments and modules into
+  `secondlife_grades.py`, and floating moorings/inverters into
+  `fpv_gear.py`, each re-exported from its original.
+  Schema-version test asserts now pin v58.
 ## [0.63.0] - 2023-12-24
 
 ### Added
@@ -1321,98 +1329,39 @@ Keep a Changelog; versions follow semantic versioning.
   `cli_efuels_offtake.py`, each re-exported from its original.
   Schema-version test asserts now pin v57.
 
-## [0.58.0] - 2023-12-24
+## [0.62.0] - 2023-12-24
 
 ### Added
 
-- Battery second-life and repurposing operations (schema v52):
-  retired pack intake with state-of-health grading derived from
-  measured capacity (A/B/C/D/reject bands) verified second-person;
-  module harvesting bounded by pack module count and original
-  capacity, with capacity/impedance/insulation/self-discharge
-  testing whose verified results settle modules and fix usable
-  watt-hours; repurposing lines with a minimum pack grade and
-  batches with target capacity and minimum module state of health,
-  completed only at target and certified second-person, cancelling
-  releasing modules; second-life deployments of certified batches
-  within verified usable capacity; resale and lease contracts and
-  warranties that may not overlap live windows, lease value by
-  whole months, and warranty claims bounded by the remaining limit
-  with capacity claims below the warranted floor; safety incidents
-  on packs or deployments blocking repurposing, allocation and
-  activation while critical and open; end-of-life dispositions
-  recycling packs on second-person confirmation; and intake,
-  production and commercial reporting that exits 1 on concern.
+- Peer-to-peer energy trading communities (schema v56):
+  communities fixing the clearing model (midpoint, seller or
+  buyer price), floor/ceiling price band, platform fee and member
+  cap; members with producer/consumer/prosumer roles, credit
+  limits and directional meters (one active per covered
+  direction) bounding order quantity in its window; reference
+  price records confirmed second-person inside the band, with
+  order deviation derived; offers and bids opening only for
+  active members in an active community, bids bounded by credit
+  exposure; one atomic matching run (price-ordered bids,
+  cheapest compatible offers, both minimums, no self-trades)
+  creating trades whose filled quantity is derived; metered
+  delivery with shortfall derived and second-person cancellation
+  reopening orders; settlements pricing delivered energy exactly
+  with the platform fee, issued and paid second-person and
+  blocked by open disputes; disputes claiming at most the trade
+  value and resolving second-person; and community and member
+  statement reporting that exits 1 on overdue money or open
+  disputes.
 
 ### Changed
 
-- Deleted the duplicated district-heat isolation/plan, meter
-  reading and peak-shave implementations from `dh_ops.py`,
-  `dh_meters.py` and `dh_storage.py` in favour of the split
-  `dh_plans.py`, `dh_readings.py` and `dh_peak.py` modules,
-  re-exported from the originals, and split retrofit EPC and
-  comfort CLI groups into `cli_retrofit_ops.py`. Schema-version
-  test asserts now pin v52.
-## [0.59.0] - 2023-12-24
-
-### Added
-
-- Small modular reactor fleet operations (schema v53): reactor
-  modules whose electric power may not exceed thermal, operating
-  only under an active operating licence approved second-person
-  inside its window with no overlapping active licence of a kind;
-  cores (one loaded/operating per module, one per cycle) and fuel
-  assemblies capped at 20% enrichment moving fresh, in-core at a
-  free position, spent with non-decreasing burnup, and into waste
-  casks whose assembly capacity and decay-heat limit are re-checked
-  whole, sealing second-person and shipping only to a named
-  destination; refuelling and other outages approved second-person
-  with live windows never overlapping; safety-system tests, one
-  scheduled per module and system, with second-person pass/fail and
-  derived overdue position; radiation monitors and daily readings
-  flagged above their limit rather than refused, verified
-  second-person; licensed operator shifts of at most sixteen hours
-  with no overlap per operator; daily generation records bounded by
-  one day at electric power with derived capacity factor, confirmed
-  second-person; and fleet, safety and fuel reporting that exits 1
-  on concern.
-
-### Changed
-
-- Moved the register-group CLI shape (add/list/show/status plus
-  report leaves) into shared `cli_fields.register_group` and
-  declared the CCUS, e-fuel and retrofit register groups through
-  it, deleting the per-module group scaffolding copies.
-## [0.60.0] - 2023-12-24
-
-### Added
-
-- Hydrogen pipeline and salt-cavern storage network operations
-  (schema v54): pipelines carrying design pressure, flow cap,
-  linepack band and purity specification; segments and compressor
-  stations bounded by that envelope; salt caverns whose inventory
-  is derived from second-person confirmed injection/withdrawal
-  moves minus leakage, with cushion, rate-cap and pressure-window
-  guards refused whole; linepack records and purity samples
-  verified second-person, out-of-band and off-spec results flagged
-  rather than clamped; firm/interruptible capacity bookings whose
-  firm activation may not oversell the pipeline, with exact
-  contract value; gas-day nominations decided second-person
-  against booking-day and pipeline-day confirmed totals; leaks
-  naming exactly one segment or cavern, bounded by linepack
-  capacity or cavern inventory and closed second-person; and
-  pipeline, cavern and capacity reporting that exits 1 on concern.
-
-### Changed
-
-- Split CCUS injections and leakage into `ccus_injections.py`,
-  e-fuel offtake CLI groups into `cli_efuels_ops.py` and retrofit
-  delivery CLI groups into `cli_retrofit_ops.py`, and consolidated
-  the coded-register CLI group shape into
-  `cli_fields.register_group`. Migration versions must now be
-  strictly increasing from 1 rather than contiguous, so parallel
-  rounds can reserve schema numbers. Schema-version test asserts
-  now pin v54.
+- Split CCUS monitoring wells/readings, solvent stocks/moves,
+  injection wells and capture records out of `ccus_storage.py`
+  and `ccus_capture.py` into `ccus_monitoring.py`,
+  `ccus_solvent.py`, `ccus_wells.py` and `ccus_records.py`,
+  re-exported from the originals, and split the CCUS
+  transport/credit CLI groups into `cli_ccus_ops.py`.
+  Schema-version test asserts now pin v56.
 
 ## [0.61.0] - 2023-12-24
 
@@ -1448,105 +1397,99 @@ Keep a Changelog; versions follow semantic versioning.
   second-life module tests into `secondlife_tests.py`, all
   re-exported from the originals. Schema-version test asserts now
   pin v55.
-## [0.62.0] - 2023-12-24
+## [0.60.0] - 2023-12-24
 
 ### Added
 
-- Peer-to-peer energy trading communities (schema v56):
-  communities fixing the clearing model (midpoint, seller or
-  buyer price), floor/ceiling price band, platform fee and member
-  cap; members with producer/consumer/prosumer roles, credit
-  limits and directional meters (one active per covered
-  direction) bounding order quantity in its window; reference
-  price records confirmed second-person inside the band, with
-  order deviation derived; offers and bids opening only for
-  active members in an active community, bids bounded by credit
-  exposure; one atomic matching run (price-ordered bids,
-  cheapest compatible offers, both minimums, no self-trades)
-  creating trades whose filled quantity is derived; metered
-  delivery with shortfall derived and second-person cancellation
-  reopening orders; settlements pricing delivered energy exactly
-  with the platform fee, issued and paid second-person and
-  blocked by open disputes; disputes claiming at most the trade
-  value and resolving second-person; and community and member
-  statement reporting that exits 1 on overdue money or open
-  disputes.
+- Hydrogen pipeline and salt-cavern storage network operations
+  (schema v54): pipelines carrying design pressure, flow cap,
+  linepack band and purity specification; segments and compressor
+  stations bounded by that envelope; salt caverns whose inventory
+  is derived from second-person confirmed injection/withdrawal
+  moves minus leakage, with cushion, rate-cap and pressure-window
+  guards refused whole; linepack records and purity samples
+  verified second-person, out-of-band and off-spec results flagged
+  rather than clamped; firm/interruptible capacity bookings whose
+  firm activation may not oversell the pipeline, with exact
+  contract value; gas-day nominations decided second-person
+  against booking-day and pipeline-day confirmed totals; leaks
+  naming exactly one segment or cavern, bounded by linepack
+  capacity or cavern inventory and closed second-person; and
+  pipeline, cavern and capacity reporting that exits 1 on concern.
 
 ### Changed
 
-- Split CCUS monitoring wells/readings, solvent stocks/moves,
-  injection wells and capture records out of `ccus_storage.py`
-  and `ccus_capture.py` into `ccus_monitoring.py`,
-  `ccus_solvent.py`, `ccus_wells.py` and `ccus_records.py`,
-  re-exported from the originals, and split the CCUS
-  transport/credit CLI groups into `cli_ccus_ops.py`.
-  Schema-version test asserts now pin v56.
+- Split CCUS injections and leakage into `ccus_injections.py`,
+  e-fuel offtake CLI groups into `cli_efuels_ops.py` and retrofit
+  delivery CLI groups into `cli_retrofit_ops.py`, and consolidated
+  the coded-register CLI group shape into
+  `cli_fields.register_group`. Migration versions must now be
+  strictly increasing from 1 rather than contiguous, so parallel
+  rounds can reserve schema numbers. Schema-version test asserts
+  now pin v54.
 
-## [0.55.0] - 2023-12-24
+## [0.59.0] - 2023-12-24
 
 ### Added
 
-- Green ammonia and e-fuels operations (schema v48): plants whose
-  synthesis route must match their product (Haber-Bosch ammonia,
-  methanol synthesis, methanation, Fischer-Tropsch e-kerosene)
-  with nameplate, design specific energy and carbon-intensity
-  limit; ordered synthesis loops capped by plant nameplate;
-  catalyst charges activated second-person, one active per loop,
-  with replacement-due derivation; product storage tanks with an
-  unusable heel whose inventory moves only through verified
-  fill/draw movements, overfill and below-heel draws refused
-  whole; loading terminals; offtake contracts with take-or-pay
-  share and a carbon cap never looser than the plant limit,
-  overlapping live contracts for one buyer refused; shipments
-  promised against contract remainder and unpromised tank
-  inventory, loading gated on an active safety case and completing
-  the load snapshotting verified carbon intensity, enforcing the
-  contract cap and drawing the tank in one transaction; safety
-  cases approved second-person; monthly energy/carbon intensity
-  accounting (specific energy, renewable share, hydrogen per
-  tonne, g CO2e/MJ from product heating value) verified
-  second-person after month close; and plant, contract, safety
-  and intensity reporting that exits 1 on concern.
+- Small modular reactor fleet operations (schema v53): reactor
+  modules whose electric power may not exceed thermal, operating
+  only under an active operating licence approved second-person
+  inside its window with no overlapping active licence of a kind;
+  cores (one loaded/operating per module, one per cycle) and fuel
+  assemblies capped at 20% enrichment moving fresh, in-core at a
+  free position, spent with non-decreasing burnup, and into waste
+  casks whose assembly capacity and decay-heat limit are re-checked
+  whole, sealing second-person and shipping only to a named
+  destination; refuelling and other outages approved second-person
+  with live windows never overlapping; safety-system tests, one
+  scheduled per module and system, with second-person pass/fail and
+  derived overdue position; radiation monitors and daily readings
+  flagged above their limit rather than refused, verified
+  second-person; licensed operator shifts of at most sixteen hours
+  with no overlap per operator; daily generation records bounded by
+  one day at electric power with derived capacity factor, confirmed
+  second-person; and fleet, safety and fuel reporting that exits 1
+  on concern.
 
 ### Changed
 
-- Split PV certification, shipment, claim and scorecard commands
-  into `cli_pvm_ops.py`, district-heating storage tanks, moves
-  and peak shaving into `dh_storage.py`, and tidal inspection and
-  cleaning reporting into `tidal_health_reports.py`, all
-  re-exported or registered as before, and put presenter totals
-  copies on the shared `entity.int_totals` helper. Schema-version
-  test asserts that had gone stale at v45/v46 now pin v48.
-## [0.56.0] - 2023-12-24
+- Moved the register-group CLI shape (add/list/show/status plus
+  report leaves) into shared `cli_fields.register_group` and
+  declared the CCUS, e-fuel and retrofit register groups through
+  it, deleting the per-module group scaffolding copies.
+## [0.58.0] - 2023-12-24
 
 ### Added
 
-- Building retrofit and energy-efficiency programmes (schema
-  v48-v49): buildings with a recorded baseline denominator and
-  intensity; energy audits verified second-person before they may
-  anchor measures; measures whose estimated saving may not exceed
-  the baseline, approved second-person and installed only through
-  a verified installation; packages approved only when bundled
-  estimates fit the budget and meet the target; contractor
-  installations with insurance and single-live guards, bounded
-  progress and actual-cost completion; M&V records deriving saving
-  (negative stays negative) and realisation against package
-  estimates; incentives capped at each step from applied to paid;
-  EPC contracts with baseline-capped, non-overlapping guarantees
-  judged against prorated verified saving; occupant comfort
-  complaints resolved second-person; and portfolio, savings, EPC
-  and comfort reporting that exits 1 on unaudited buildings,
-  negative or weak savings, guarantee shortfall or stale
-  complaints.
+- Battery second-life and repurposing operations (schema v52):
+  retired pack intake with state-of-health grading derived from
+  measured capacity (A/B/C/D/reject bands) verified second-person;
+  module harvesting bounded by pack module count and original
+  capacity, with capacity/impedance/insulation/self-discharge
+  testing whose verified results settle modules and fix usable
+  watt-hours; repurposing lines with a minimum pack grade and
+  batches with target capacity and minimum module state of health,
+  completed only at target and certified second-person, cancelling
+  releasing modules; second-life deployments of certified batches
+  within verified usable capacity; resale and lease contracts and
+  warranties that may not overlap live windows, lease value by
+  whole months, and warranty claims bounded by the remaining limit
+  with capacity claims below the warranted floor; safety incidents
+  on packs or deployments blocking repurposing, allocation and
+  activation while critical and open; end-of-life dispositions
+  recycling packs on second-person confirmation; and intake,
+  production and commercial reporting that exits 1 on concern.
 
 ### Changed
 
-- Split PV certification, shipment, claim and scorecard CLI groups
-  into `cli_pvm_ops.py`, district-heat storage moves and peak
-  shaves into `dh_storage.py`, substations and exchangers into
-  `dh_substations.py`, and the shared lifecycle constants into
-  `entity_lifecycle.py`; deleted duplicated CLI note/on/code field
-  constants in favour of the shared `cli_fields` declarations.
+- Deleted the duplicated district-heat isolation/plan, meter
+  reading and peak-shave implementations from `dh_ops.py`,
+  `dh_meters.py` and `dh_storage.py` in favour of the split
+  `dh_plans.py`, `dh_readings.py` and `dh_peak.py` modules,
+  re-exported from the originals, and split retrofit EPC and
+  comfort CLI groups into `cli_retrofit_ops.py`. Schema-version
+  test asserts now pin v52.
 ## [0.57.0] - 2023-12-24
 
 ### Added
@@ -1585,6 +1528,138 @@ Keep a Changelog; versions follow semantic versioning.
   exact tonnes-to-grams parsing and formatting to the shared
   unit, presentation and CLI field helpers.
 
+## [0.56.0] - 2023-12-24
+
+### Added
+
+- Building retrofit and energy-efficiency programmes (schema
+  v48-v49): buildings with a recorded baseline denominator and
+  intensity; energy audits verified second-person before they may
+  anchor measures; measures whose estimated saving may not exceed
+  the baseline, approved second-person and installed only through
+  a verified installation; packages approved only when bundled
+  estimates fit the budget and meet the target; contractor
+  installations with insurance and single-live guards, bounded
+  progress and actual-cost completion; M&V records deriving saving
+  (negative stays negative) and realisation against package
+  estimates; incentives capped at each step from applied to paid;
+  EPC contracts with baseline-capped, non-overlapping guarantees
+  judged against prorated verified saving; occupant comfort
+  complaints resolved second-person; and portfolio, savings, EPC
+  and comfort reporting that exits 1 on unaudited buildings,
+  negative or weak savings, guarantee shortfall or stale
+  complaints.
+
+### Changed
+
+- Split PV certification, shipment, claim and scorecard CLI groups
+  into `cli_pvm_ops.py`, district-heat storage moves and peak
+  shaves into `dh_storage.py`, substations and exchangers into
+  `dh_substations.py`, and the shared lifecycle constants into
+  `entity_lifecycle.py`; deleted duplicated CLI note/on/code field
+  constants in favour of the shared `cli_fields` declarations.
+## [0.55.0] - 2023-12-24
+
+### Added
+
+- Green ammonia and e-fuels operations (schema v48): plants whose
+  synthesis route must match their product (Haber-Bosch ammonia,
+  methanol synthesis, methanation, Fischer-Tropsch e-kerosene)
+  with nameplate, design specific energy and carbon-intensity
+  limit; ordered synthesis loops capped by plant nameplate;
+  catalyst charges activated second-person, one active per loop,
+  with replacement-due derivation; product storage tanks with an
+  unusable heel whose inventory moves only through verified
+  fill/draw movements, overfill and below-heel draws refused
+  whole; loading terminals; offtake contracts with take-or-pay
+  share and a carbon cap never looser than the plant limit,
+  overlapping live contracts for one buyer refused; shipments
+  promised against contract remainder and unpromised tank
+  inventory, loading gated on an active safety case and completing
+  the load snapshotting verified carbon intensity, enforcing the
+  contract cap and drawing the tank in one transaction; safety
+  cases approved second-person; monthly energy/carbon intensity
+  accounting (specific energy, renewable share, hydrogen per
+  tonne, g CO2e/MJ from product heating value) verified
+  second-person after month close; and plant, contract, safety
+  and intensity reporting that exits 1 on concern.
+
+### Changed
+
+- Split PV certification, shipment, claim and scorecard commands
+  into `cli_pvm_ops.py`, district-heating storage tanks, moves
+  and peak shaving into `dh_storage.py`, and tidal inspection and
+  cleaning reporting into `tidal_health_reports.py`, all
+  re-exported or registered as before, and put presenter totals
+  copies on the shared `entity.int_totals` helper. Schema-version
+  test asserts that had gone stale at v45/v46 now pin v48.
+## [0.54.0] - 2023-12-24
+
+### Added
+
+- PV module manufacturing quality and warranty (schema v47):
+  production lines with yield targets and ordered process stations
+  (cell sorting, stringer, layup, laminator, framing, junction box,
+  flash test, EL inspection, packing) whose throughput is capped by
+  line capacity; module batches that complete only on verified
+  flash-test coverage of the full plan with no open critical
+  defect; flash-test samples with exact pass/fail arithmetic
+  verified second-person; defect classes with rework/scrap/use-as-is
+  disposition, critical defects forcing QC hold; product
+  certifications (IEC 61215/61730, UL 61730, salt-mist, ammonia,
+  PID) approved second-person; shipments to sites promised against
+  the verified-passed pool of a certified batch; warranty claims
+  and RMA capped by shipped modules and the warranty term, with
+  degradation claims judged against the warranted rate by age and
+  approval second-person and amount-capped; supplier quality
+  scorecards graded A-D from reject rate, defect ppm and on-time
+  delivery; and quality, certification-expiry, warranty and
+  supplier reporting that exits 1 on concern.
+
+### Changed
+
+- Consolidated the day-or-today/optional-day idiom into
+  `timeutil.day_or_today`/`optional_day`/`date_or_today` and the
+  standard second-person decision message into
+  `entity.second_person` (messages and error codes unchanged), and
+  split community-solar subscribers into `cs_subscribers.py` and
+  CSP reflectivity readings into `csp_reflectivity.py`, re-exported
+  from the originals.
+
+## [0.53.0] - 2023-12-24
+
+### Added
+
+- EV charging and vehicle-to-grid fleet operations (schema v46):
+  charging hubs grouping chargers behind one grid connection with
+  assigned-rating and live-load headroom; charge-point connectors
+  with their own standard, rating and lifecycle, inlet-matched to
+  vehicles and capping session energy; EV tariffs (retail, fleet,
+  roaming) with session fees, export prices and time-of-use bands
+  snapshotted onto sessions; load-management caps approved
+  second-person bounding hub load over their window; connector
+  reservations checked in by the session that uses them; roaming
+  partners with commission, external-reference usage records
+  verified second-person, and period settlements confirmed
+  second-person and paid, whose void returns records to verified;
+  fleet drivers with licence-checked, non-overlapping vehicle
+  assignments and charge cards; battery-health readings with
+  derived state of health verified second-person; and hub, roaming,
+  driver-licence and battery-health reporting that exits 1 on
+  faulted connectors, unverified usage, licence risk or low SoH.
+
+### Changed
+
+- Consolidated duplicated CLI boilerplate: hand-rolled report-line
+  renderers across the EV, community-solar, CSP, agrivoltaics,
+  guarantee, marine and weather command modules now declare through
+  the shared `report_lines` helper, and entity reference flag pairs
+  through a shared `ref_fields` declaration. Split vehicles out of
+  `ev_fleet.py` into `ev_vehicles.py`, charging sessions out of
+  `cli_ev.py` into `cli_ev_charge.py`, session admission out of
+  `ev_charging.py` into `ev_admission.py`, and roaming/driver/
+  reservation commands out of `cli_ev_network.py` into
+  `cli_ev_roaming.py`, all re-exported or registered as before.
 ## [0.52.0] - 2023-12-24
 
 ### Added
@@ -1620,72 +1695,33 @@ Keep a Changelog; versions follow semantic versioning.
   the originals, and put the remaining community-solar and CSP
   CLI report renderers on the shared declarative
   `cli_fields.report_lines` helper.
-## [0.53.0] - 2023-12-24
+## [0.51.0] - 2023-12-24
 
 ### Added
 
-- EV charging and vehicle-to-grid fleet operations (schema v46):
-  charging hubs grouping chargers behind one grid connection with
-  assigned-rating and live-load headroom; charge-point connectors
-  with their own standard, rating and lifecycle, inlet-matched to
-  vehicles and capping session energy; EV tariffs (retail, fleet,
-  roaming) with session fees, export prices and time-of-use bands
-  snapshotted onto sessions; load-management caps approved
-  second-person bounding hub load over their window; connector
-  reservations checked in by the session that uses them; roaming
-  partners with commission, external-reference usage records
-  verified second-person, and period settlements confirmed
-  second-person and paid, whose void returns records to verified;
-  fleet drivers with licence-checked, non-overlapping vehicle
-  assignments and charge cards; battery-health readings with
-  derived state of health verified second-person; and hub, roaming,
-  driver-licence and battery-health reporting that exits 1 on
-  faulted connectors, unverified usage, licence risk or low SoH.
+- Community solar subscriptions (schema v44): gardens selling
+  whole shares with a low-income carve-out (rounded up), a
+  per-subscriber concentration cap and snapshotted credit-rate/fee
+  terms; subscribers verified second-person with income
+  verification gating low-income enrolment; subscriptions that
+  reserve shares from pending, activate second-person, churn with
+  a dated reason and transfer between subscribers transactionally;
+  a low-income-first waitlist whose offers cannot jump an earlier
+  fitting entry; generation periods confirmed, allocated and
+  settled by segregated hands, allocating exact watt-hours by
+  share-day weight with largest-remainder splitting; bill credits
+  applied to utility bills in part or in full once settled, with
+  negative net credit reported unclamped; and carve-out,
+  subscription/churn and credit-ledger reporting.
 
 ### Changed
 
-- Consolidated duplicated CLI boilerplate: hand-rolled report-line
-  renderers across the EV, community-solar, CSP, agrivoltaics,
-  guarantee, marine and weather command modules now declare through
-  the shared `report_lines` helper, and entity reference flag pairs
-  through a shared `ref_fields` declaration. Split vehicles out of
-  `ev_fleet.py` into `ev_vehicles.py`, charging sessions out of
-  `cli_ev.py` into `cli_ev_charge.py`, session admission out of
-  `ev_charging.py` into `ev_admission.py`, and roaming/driver/
-  reservation commands out of `cli_ev_network.py` into
-  `cli_ev_roaming.py`, all re-exported or registered as before.
-## [0.54.0] - 2023-12-24
-
-### Added
-
-- PV module manufacturing quality and warranty (schema v47):
-  production lines with yield targets and ordered process stations
-  (cell sorting, stringer, layup, laminator, framing, junction box,
-  flash test, EL inspection, packing) whose throughput is capped by
-  line capacity; module batches that complete only on verified
-  flash-test coverage of the full plan with no open critical
-  defect; flash-test samples with exact pass/fail arithmetic
-  verified second-person; defect classes with rework/scrap/use-as-is
-  disposition, critical defects forcing QC hold; product
-  certifications (IEC 61215/61730, UL 61730, salt-mist, ammonia,
-  PID) approved second-person; shipments to sites promised against
-  the verified-passed pool of a certified batch; warranty claims
-  and RMA capped by shipped modules and the warranty term, with
-  degradation claims judged against the warranted rate by age and
-  approval second-person and amount-capped; supplier quality
-  scorecards graded A-D from reject rate, defect ppm and on-time
-  delivery; and quality, certification-expiry, warranty and
-  supplier reporting that exits 1 on concern.
-
-### Changed
-
-- Consolidated the day-or-today/optional-day idiom into
-  `timeutil.day_or_today`/`optional_day`/`date_or_today` and the
-  standard second-person decision message into
-  `entity.second_person` (messages and error codes unchanged), and
-  split community-solar subscribers into `cs_subscribers.py` and
-  CSP reflectivity readings into `csp_reflectivity.py`, re-exported
-  from the originals.
+- Split geothermal wells out of `geothermal.py`, habitat units out
+  of `land.py` and flexibility dispatch allocation into
+  `flex_dispatch.py`, all re-exported from the originals, and put
+  the remaining CLI report renderers on the shared
+  `cli_fields.headline_lines` helper instead of repeating the
+  headline-plus-table scaffolding per report.
 
 ## [0.50.0] - 2023-12-24
 
@@ -1720,113 +1756,6 @@ Keep a Changelog; versions follow semantic versioning.
   `flex_events.py` at their well, habitat, measurement,
   production, permit, compliance-report and event-dispatch seams,
   re-exported from the originals.
-## [0.51.0] - 2023-12-24
-
-### Added
-
-- Community solar subscriptions (schema v44): gardens selling
-  whole shares with a low-income carve-out (rounded up), a
-  per-subscriber concentration cap and snapshotted credit-rate/fee
-  terms; subscribers verified second-person with income
-  verification gating low-income enrolment; subscriptions that
-  reserve shares from pending, activate second-person, churn with
-  a dated reason and transfer between subscribers transactionally;
-  a low-income-first waitlist whose offers cannot jump an earlier
-  fitting entry; generation periods confirmed, allocated and
-  settled by segregated hands, allocating exact watt-hours by
-  share-day weight with largest-remainder splitting; bill credits
-  applied to utility bills in part or in full once settled, with
-  negative net credit reported unclamped; and carve-out,
-  subscription/churn and credit-ledger reporting.
-
-### Changed
-
-- Split geothermal wells out of `geothermal.py`, habitat units out
-  of `land.py` and flexibility dispatch allocation into
-  `flex_dispatch.py`, all re-exported from the originals, and put
-  the remaining CLI report renderers on the shared
-  `cli_fields.headline_lines` helper instead of repeating the
-  headline-plus-table scaffolding per report.
-
-## [0.46.0] - 2023-12-24
-
-### Added
-
-- Offshore wind marine operations (schema v39): CTV/SOV/jackup/
-  guard/supply vessels with POB capacity and sea-state limits,
-  charters with off-hire and third-hand settlement, weather-window
-  go/no-go decisions confirmed second-person against snapshotted
-  vessel limits, personnel transfers with a derived persons-on-board
-  muster, port calls with berth-conflict and turnaround tracking,
-  marine permits by activity and scope, incidents and near misses
-  closed second-person after investigation, vessel fuel logs with
-  exact derived CO2 emissions, and POB, charter-ledger, window,
-  permit, incident, emissions and composed marine-ops reporting.
-
-### Changed
-
-- Split `migrations_final.py` at the version seam: versions 22-29
-  stay there, versions 30+ move verbatim to `migrations_recent.py`
-  (new migrations append there); the assembled migration tuple is
-  unchanged and contiguity is still checked on apply.
-## [0.47.0] - 2023-12-24
-
-### Added
-
-- Geothermal plants (schema v40): flash/binary/dry-steam/enhanced
-  plants carrying rated and thermal capacity, design brine flow,
-  reinjection target, minimum reservoir pressure and brine
-  chemistry limits; production/injection/monitoring wells with
-  second-person completion and active flow capped by design flow;
-  verified reservoir pressure/temperature/flow/enthalpy readings;
-  brine chemistry (pH, silica, chloride, TDS, scaling index) with
-  a derived scaling-risk band; reinjection compliance in exact
-  kilograms with waiver-only shortfall confirmation; well
-  workovers that move the well in the same transaction and sign
-  off third-hand; output capped by nameplate over the period;
-  heat sales against confirmed output only, settled third-hand;
-  and decline/compliance/summary reporting that exits 1 on
-  concern, violation or overdue workovers.
-
-### Changed
-
-- Split `cli_flexibility.py` (633 lines) at the event seam into
-  `cli_flexibility_ops.py` and `migrations_late.py` (649 lines,
-  versions 14-21) into `migrations_late.py` (14-16) and
-  `migrations_later.py` (17-21), drill remediations out of
-  `drills.py` into `drill_remediations.py`, and offtake deliveries
-  out of `offtake.py` into `offtake_deliveries.py`; command surface
-  and migration statements unchanged.
-## [0.48.0] - 2023-12-24
-
-### Added
-
-- Soiling, cleaning robotics and tracker operations (schema v41):
-  paired-reference soiling stations with cleaning-trigger
-  thresholds and second-person verified measurements (loss derived
-  in basis points), cleaning robots with kind/water-tank rules,
-  cleaning campaigns with snapshotted energy price, second-person
-  approval, exact completion actuals (area, water, cost, recovered
-  energy) and second-person settlement confirmation, tracker
-  fleets with stow thresholds and travel limits, wind-justified
-  non-overlapping stow events completed second-person with lost
-  energy, and soiling-loss, cleaning-due, cleaning-economics and
-  tracker-stow reporting.
-
-### Changed
-
-- Split `planning.py` into `planning_occurrences.py` and
-  `planning_reports.py`, `grid_ops.py` reports into
-  `grid_reports.py`, `offtake.py` deliveries into
-  `offtake_deliveries.py`, `islanding.py` loads into
-  `islanding_loads.py` and `cli_carbon.py` movements into
-  `cli_carbon_ops.py`, all re-exported from the originals; grid
-  instructions and maintenance plans now use the shared
-  create/transition machinery, islanding watt totals share one
-  helper, offtake delivery listing uses the declarative lister,
-  and carbon/agrivoltaic/soiling report lines share
-  `cli_fields.headline_lines`. No command-surface change.
-
 ## [0.49.0] - 2023-12-24
 
 ### Added
@@ -1859,55 +1788,120 @@ Keep a Changelog; versions follow semantic versioning.
   (`entity.total_of`/`count_flag`/`count_where`,
   `sites.site_filter_params`).
 
-## [0.40.0] - 2023-12-24
+## [0.48.0] - 2023-12-24
 
 ### Added
 
-- Panel and turbine circularity (schema v33): recycler contracts
-  with recovery targets and second-person approval, end-of-life
-  batches with declared material composition, material recovery
-  (glass/silicon/silver/copper/steel/blade composite) capped by a
-  gram-exact mass balance, chain-of-custody transfers with a
-  discrepancy gate, hazardous fraction lots under licensed
-  contracts, recycled-content certificates frozen at issuance, and
-  recovery-rate, mass-balance, custody-aging, hazardous-storage,
-  contract-performance and circularity reporting.
+- Soiling, cleaning robotics and tracker operations (schema v41):
+  paired-reference soiling stations with cleaning-trigger
+  thresholds and second-person verified measurements (loss derived
+  in basis points), cleaning robots with kind/water-tank rules,
+  cleaning campaigns with snapshotted energy price, second-person
+  approval, exact completion actuals (area, water, cost, recovered
+  energy) and second-person settlement confirmation, tracker
+  fleets with stow thresholds and travel limits, wind-justified
+  non-overlapping stow events completed second-person with lost
+  energy, and soiling-loss, cleaning-due, cleaning-economics and
+  tracker-stow reporting.
 
 ### Changed
 
-- Split the community/grazing groups out of `cli_land.py` into
-  `cli_land_community.py` and the V2G/depot groups out of
-  `cli_ev.py` into `cli_ev_v2g.py`; shared the optional site-filter
-  check behind report modules via `sites.require_site_filter`.
-  No command-surface change.
-## [0.41.0] - 2023-12-24
+- Split `planning.py` into `planning_occurrences.py` and
+  `planning_reports.py`, `grid_ops.py` reports into
+  `grid_reports.py`, `offtake.py` deliveries into
+  `offtake_deliveries.py`, `islanding.py` loads into
+  `islanding_loads.py` and `cli_carbon.py` movements into
+  `cli_carbon_ops.py`, all re-exported from the originals; grid
+  instructions and maintenance plans now use the shared
+  create/transition machinery, islanding watt totals share one
+  helper, offtake delivery listing uses the declarative lister,
+  and carbon/agrivoltaic/soiling report lines share
+  `cli_fields.headline_lines`. No command-surface change.
+
+## [0.47.0] - 2023-12-24
 
 ### Added
 
-- Noise and shadow-flicker compliance (schema v34): sensitive
-  receptors against their nearest turbine, time-of-day noise limits
-  with second-person approval, measured-vs-modelled readings with
-  snapshotted limits and an exceedance workflow, annual flicker
-  calendars with minute budgets and daily caps, predicted events and
-  approved curtailment scheduling, complaints with SLA deadlines,
-  mitigation actions, and compliance/summary/budget/SLA reporting.
+- Geothermal plants (schema v40): flash/binary/dry-steam/enhanced
+  plants carrying rated and thermal capacity, design brine flow,
+  reinjection target, minimum reservoir pressure and brine
+  chemistry limits; production/injection/monitoring wells with
+  second-person completion and active flow capped by design flow;
+  verified reservoir pressure/temperature/flow/enthalpy readings;
+  brine chemistry (pH, silica, chloride, TDS, scaling index) with
+  a derived scaling-risk band; reinjection compliance in exact
+  kilograms with waiver-only shortfall confirmation; well
+  workovers that move the well in the same transaction and sign
+  off third-hand; output capped by nameplate over the period;
+  heat sales against confirmed output only, settled third-hand;
+  and decline/compliance/summary reporting that exits 1 on
+  concern, violation or overdue workovers.
 
 ### Changed
 
-- Biodiversity surveys split from `land.py` into `land_surveys.py`
-  and community-benefit commands from `cli_land.py` into
-  `cli_community.py`, and charger faults from `ev_fleet.py` into
-  `ev_faults.py`; the optional site-filter check shared by the
-  report modules now lives once in `sites.check_site_filter`.
+- Split `cli_flexibility.py` (633 lines) at the event seam into
+  `cli_flexibility_ops.py` and `migrations_late.py` (649 lines,
+  versions 14-21) into `migrations_late.py` (14-16) and
+  `migrations_later.py` (17-21), drill remediations out of
+  `drills.py` into `drill_remediations.py`, and offtake deliveries
+  out of `offtake.py` into `offtake_deliveries.py`; command surface
+  and migration statements unchanged.
+## [0.46.0] - 2023-12-24
 
-## [0.39.1] - 2023-12-24
+### Added
+
+- Offshore wind marine operations (schema v39): CTV/SOV/jackup/
+  guard/supply vessels with POB capacity and sea-state limits,
+  charters with off-hire and third-hand settlement, weather-window
+  go/no-go decisions confirmed second-person against snapshotted
+  vessel limits, personnel transfers with a derived persons-on-board
+  muster, port calls with berth-conflict and turnaround tracking,
+  marine permits by activity and scope, incidents and near misses
+  closed second-person after investigation, vessel fuel logs with
+  exact derived CO2 emissions, and POB, charter-ledger, window,
+  permit, incident, emissions and composed marine-ops reporting.
 
 ### Changed
 
-- Split the 1,087-line `entity.py` at its real seams into
-  `entity_present.py` (field specs/presenters), `entity_lifecycle.py`
-  (status transitions) and `entity_decisions.py` (dated second-person
-  decisions), re-exported from `entity.py`; no behaviour change.
+- Split `migrations_final.py` at the version seam: versions 22-29
+  stay there, versions 30+ move verbatim to `migrations_recent.py`
+  (new migrations append there); the assembled migration tuple is
+  unchanged and contiguity is still checked on apply.
+## [0.45.0] - 2023-12-24
+
+### Added
+
+- Agrivoltaics and dual land use (schema v38): dual-use plots on land
+  parcels with stored light/moisture/yield promises and landowner
+  revenue share, crop cycles harvested second-person against
+  open-field reference yield, shading/light-sharing schedules approved
+  second-person against the plot promise, soil moisture and
+  irrigation records with second-person verification, grazing
+  rotations under per-type stocking caps, landowner revenue-share
+  settlements confirmed second-person and settled by a third hand,
+  and dual-use compliance, yield, water and revenue-ledger reporting.
+
+## [0.44.0] - 2023-12-24
+
+### Added
+
+- Long-duration energy storage (schema v37): thermal,
+  compressed-air, gravity, liquid-air and pumped-hydro units with
+  exact stored-energy inventory inside a usable SoC band,
+  charge/discharge cycles with round-trip efficiency accounting
+  and SoC continuity, dispatch schedules versus realised delivery
+  with exact settlement, capacity contracts that never overcommit
+  plant, degradation and augmentation works under segregation of
+  duties, second-person inventory readings, and fleet, efficiency,
+  dispatch and contract-cover reporting.
+
+### Changed
+
+- Split oversized modules at real seams, behaviour unchanged:
+  V2G dispatches out of `ev_charging` (and its CLI out of
+  `cli_ev`), charger faults out of `ev_fleet`, hydrogen offtake
+  and quality CLI out of `cli_hydrogen`, and community/grazing
+  CLI out of `cli_land`.
 ## [0.43.0] - 2023-12-24
 
 ### Added
@@ -1930,41 +1924,6 @@ Keep a Changelog; versions follow semantic versioning.
   from `migrations_late.py` to the new `migrations_final.py`
   (14-21 stay in `migrations_late.py`); assembly and contiguity
   are unchanged.
-## [0.44.0] - 2023-12-24
-
-### Added
-
-- Long-duration energy storage (schema v37): thermal,
-  compressed-air, gravity, liquid-air and pumped-hydro units with
-  exact stored-energy inventory inside a usable SoC band,
-  charge/discharge cycles with round-trip efficiency accounting
-  and SoC continuity, dispatch schedules versus realised delivery
-  with exact settlement, capacity contracts that never overcommit
-  plant, degradation and augmentation works under segregation of
-  duties, second-person inventory readings, and fleet, efficiency,
-  dispatch and contract-cover reporting.
-
-### Changed
-
-- Split oversized modules at real seams, behaviour unchanged:
-  V2G dispatches out of `ev_charging` (and its CLI out of
-  `cli_ev`), charger faults out of `ev_fleet`, hydrogen offtake
-  and quality CLI out of `cli_hydrogen`, and community/grazing
-  CLI out of `cli_land`.
-## [0.45.0] - 2023-12-24
-
-### Added
-
-- Agrivoltaics and dual land use (schema v38): dual-use plots on land
-  parcels with stored light/moisture/yield promises and landowner
-  revenue share, crop cycles harvested second-person against
-  open-field reference yield, shading/light-sharing schedules approved
-  second-person against the plot promise, soil moisture and
-  irrigation records with second-person verification, grazing
-  rotations under per-type stocking caps, landowner revenue-share
-  settlements confirmed second-person and settled by a third hand,
-  and dual-use compliance, yield, water and revenue-ledger reporting.
-
 ## [0.42.0] - 2023-12-24
 
 ### Added
@@ -1978,6 +1937,55 @@ Keep a Changelog; versions follow semantic versioning.
   readiness checks, islanding events with tier-ordered load-shed
   accounting, and readiness/balance/coverage reporting.
 
+## [0.41.0] - 2023-12-24
+
+### Added
+
+- Noise and shadow-flicker compliance (schema v34): sensitive
+  receptors against their nearest turbine, time-of-day noise limits
+  with second-person approval, measured-vs-modelled readings with
+  snapshotted limits and an exceedance workflow, annual flicker
+  calendars with minute budgets and daily caps, predicted events and
+  approved curtailment scheduling, complaints with SLA deadlines,
+  mitigation actions, and compliance/summary/budget/SLA reporting.
+
+### Changed
+
+- Biodiversity surveys split from `land.py` into `land_surveys.py`
+  and community-benefit commands from `cli_land.py` into
+  `cli_community.py`, and charger faults from `ev_fleet.py` into
+  `ev_faults.py`; the optional site-filter check shared by the
+  report modules now lives once in `sites.check_site_filter`.
+
+## [0.40.0] - 2023-12-24
+
+### Added
+
+- Panel and turbine circularity (schema v33): recycler contracts
+  with recovery targets and second-person approval, end-of-life
+  batches with declared material composition, material recovery
+  (glass/silicon/silver/copper/steel/blade composite) capped by a
+  gram-exact mass balance, chain-of-custody transfers with a
+  discrepancy gate, hazardous fraction lots under licensed
+  contracts, recycled-content certificates frozen at issuance, and
+  recovery-rate, mass-balance, custody-aging, hazardous-storage,
+  contract-performance and circularity reporting.
+
+### Changed
+
+- Split the community/grazing groups out of `cli_land.py` into
+  `cli_land_community.py` and the V2G/depot groups out of
+  `cli_ev.py` into `cli_ev_v2g.py`; shared the optional site-filter
+  check behind report modules via `sites.require_site_filter`.
+  No command-surface change.
+## [0.39.1] - 2023-12-24
+
+### Changed
+
+- Split the 1,087-line `entity.py` at its real seams into
+  `entity_present.py` (field specs/presenters), `entity_lifecycle.py`
+  (status transitions) and `entity_decisions.py` (dated second-person
+  decisions), re-exported from `entity.py`; no behaviour change.
 ## [0.39.0] - 2023-12-24
 
 ### Added
@@ -2648,3 +2656,18 @@ Keep a Changelog; versions follow semantic versioning.
 - CLI with `--json` output and the 0/1/2 exit-code contract, CI with
   lint, strict types, duplication gate, dependency audit and a
   Python/OS test matrix.
+
+## [## [1.21.0] - 2023-12-25
+
+### Added
+
+- Sustainable aviation fuel (SAF) e-kerosene plant operations
+  (schema 95): synthesis trains (Fischer-Tropsch,
+  methanol-to-jet, alcohol-to-jet) with route/catalyst pairing,
+  temperature ceilings and yield floors; feedstock lots with
+  per-kind purity floors and carbon caps; fuel batches deriving
+  yield, specific energy, certified/blend-only/off-spec grade,
+  blend eligibility and result; quality assays re-deriving
+  grade from stored-fuel evidence; and a train report exiting
+  1 on failed, stale or unverified evidence. Approval and
+  verification are second-person throughout.

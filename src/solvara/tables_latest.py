@@ -57,6 +57,10 @@ LATEST_TABLE_ORDER = (
     "saf_feedstock_lots",
     "saf_batches",
     "saf_assays",
+    "ihp_units",
+    "ihp_loops",
+    "ihp_runs",
+    "ihp_refrigerant_checks",
     "users",
     "audit_log",
 )
