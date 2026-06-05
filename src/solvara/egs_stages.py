@@ -136,14 +136,6 @@ def require_stage_for_event(store: Store, code: str, well_id: object) -> Row:
     return row
 
 
-def _require_range(label: str, value: int, low: int, high: int) -> None:
-    if not low <= value <= high:
-        raise errors.ValidationError(
-            f"{label} must be between {low} and {high}",
-            code=f"egs_{label}_out_of_range",
-        )
-
-
 def add_stage(
     store: Store,
     actor: str,
@@ -160,11 +152,15 @@ def add_stage(
 ) -> Payload:
     code = validate.require_code(code)
     scheduled = parse_day(scheduled_on, "scheduled_on").isoformat()
-    _require_range("stage_no", stage_no, 1, 200)
-    _require_range("planned_fluid_milli_m3", planned_fluid_milli_m3, 1_000, 100_000_000)
-    _require_range("planned_proppant_kg", planned_proppant_kg, 0, 10_000_000)
-    _require_range("design_pressure_milli_bar", design_pressure_milli_bar, 1_000, 700_000)
-    _require_range("design_rate_milli_l_s", design_rate_milli_l_s, 100, 500_000)
+    validate.require_range("egs", "stage_no", stage_no, 1, 200)
+    validate.require_range(
+        "egs", "planned_fluid_milli_m3", planned_fluid_milli_m3, 1_000, 100_000_000
+    )
+    validate.require_range("egs", "planned_proppant_kg", planned_proppant_kg, 0, 10_000_000)
+    validate.require_range(
+        "egs", "design_pressure_milli_bar", design_pressure_milli_bar, 1_000, 700_000
+    )
+    validate.require_range("egs", "design_rate_milli_l_s", design_rate_milli_l_s, 100, 500_000)
     concentration = planned_proppant_kg * 1_000_000 // planned_fluid_milli_m3
     if concentration > MAX_PROPPANT_MILLI_KG_M3:
         raise errors.ValidationError(

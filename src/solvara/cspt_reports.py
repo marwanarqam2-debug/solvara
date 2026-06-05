@@ -21,18 +21,14 @@ from datetime import date
 
 from solvara import cspt_towers as towers
 from solvara import errors, validate
+from solvara.batchfetch import rows_by_id
 from solvara.render import Payload
-from solvara.store import Row, Store
+from solvara.store import Store
 from solvara.timeutil import date_or_today, parse_day
 from solvara.units import ratio_bp
 
 WARNING_DAYS = 30
 CALIBRATED_CONCERN_BP = 5000
-
-
-def _grouped(store: Store, sql: str, params: tuple[object, ...] = ()) -> dict[int, Row]:
-    rows = store.fetch_all(sql, params)
-    return {int(row["tower_id"]): row for row in rows}
 
 
 def _days_left(until: object, day: date) -> int | None:
@@ -63,8 +59,9 @@ def tower_report(
         " ORDER BY cspt_towers.code",
         (wanted, wanted),
     )
-    calibrations = _grouped(
+    calibrations = rows_by_id(
         store,
+        "tower_id",
         "SELECT tower_id, SUM(status = 'recorded') AS unverified,"
         " COUNT(DISTINCT CASE WHEN status = 'verified'"
         "   AND result IN ('pass','conditional')"
@@ -76,8 +73,9 @@ def tower_report(
         " FROM cspt_calibrations GROUP BY tower_id",
         (day_iso, day_iso),
     )
-    stress = _grouped(
+    stress = rows_by_id(
         store,
+        "tower_id",
         "SELECT tower_id, SUM(status = 'recorded') AS unverified,"
         " SUM(status = 'verified' AND result = 'fail') AS failed,"
         " MAX(CASE WHEN status = 'verified'"
@@ -90,8 +88,9 @@ def tower_report(
         " FROM cspt_stress_checks GROUP BY tower_id",
         (day_iso, day_iso),
     )
-    flux = _grouped(
+    flux = rows_by_id(
         store,
+        "tower_id",
         "SELECT tower_id, SUM(status = 'recorded') AS unverified,"
         " SUM(status = 'verified' AND result = 'fail') AS failed,"
         " MAX(CASE WHEN status = 'verified' AND result = 'pass'"

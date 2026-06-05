@@ -116,14 +116,6 @@ list_events = entity.presenting_lister(
 )
 
 
-def _require_range(label: str, value: int, low: int, high: int) -> None:
-    if not low <= value <= high:
-        raise errors.ValidationError(
-            f"{label} must be between {low} and {high}",
-            code=f"egs_{label}_out_of_range",
-        )
-
-
 def add_event(
     store: Store,
     actor: str,
@@ -144,10 +136,10 @@ def add_event(
     quality = validate.require_choice(quality, EVENT_QUALITIES, "quality")
     stage_code = validate.optional_code(stage_code, "stage")
     detected = parse_instant(detected_at, "detected_at")
-    _require_range("magnitude_milli", magnitude_milli, -3_000, 7_000)
-    _require_range("depth_milli_m", depth_milli_m, 0, 12_000_000)
-    _require_range("distance_milli_m", distance_milli_m, 0, 50_000_000)
-    _require_range("uncertainty_milli_m", uncertainty_milli_m, 0, 10_000_000)
+    validate.require_range("egs", "magnitude_milli", magnitude_milli, -3_000, 7_000)
+    validate.require_range("egs", "depth_milli_m", depth_milli_m, 0, 12_000_000)
+    validate.require_range("egs", "distance_milli_m", distance_milli_m, 0, 50_000_000)
+    validate.require_range("egs", "uncertainty_milli_m", uncertainty_milli_m, 0, 10_000_000)
     if quality == "good" and uncertainty_milli_m > 500_000:
         raise errors.ValidationError(
             "a good location is uncertain by at most 500 m;"

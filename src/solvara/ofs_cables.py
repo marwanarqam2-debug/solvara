@@ -132,14 +132,6 @@ list_cables = entity.presenting_lister(
 )
 
 
-def _require_range(label: str, value: int, low: int, high: int) -> None:
-    if not low <= value <= high:
-        raise errors.ValidationError(
-            f"{label} must be between {low} and {high}",
-            code=f"ofs_{label}_out_of_range",
-        )
-
-
 def add_cable(
     store: Store,
     actor: str,
@@ -155,8 +147,8 @@ def add_cable(
     code = validate.require_code(code)
     cable_ref = validate.require_code(cable_ref, "cable_ref")
     kind = validate.require_choice(kind, CABLE_KINDS, "kind")
-    _require_range("length_milli_m", length_milli_m, 1_000, 200_000)
-    _require_range("burial_milli_m", burial_milli_m, 0, 4_000)
+    validate.require_range("ofs", "length_milli_m", length_milli_m, 1_000, 200_000)
+    validate.require_range("ofs", "burial_milli_m", burial_milli_m, 0, 4_000)
     if kind == "split_pipe" and burial_milli_m != 0:
         raise errors.ValidationError(
             "a split pipe rides on the seabed surface;" " burial_milli_m must be 0",

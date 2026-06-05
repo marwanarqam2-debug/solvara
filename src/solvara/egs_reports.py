@@ -22,18 +22,14 @@ from __future__ import annotations
 
 from solvara import egs_wells as wells
 from solvara import errors, validate
+from solvara.batchfetch import rows_by_id
 from solvara.render import Payload
-from solvara.store import Row, Store
+from solvara.store import Store
 from solvara.timeutil import date_or_today, parse_day
 from solvara.units import ratio_bp
 
 STALE_PUMPING_DAYS = 14
 RED_MAGNITUDE_MILLI = 2_000
-
-
-def _grouped(store: Store, sql: str, params: tuple[object, ...] = ()) -> dict[int, Row]:
-    rows = store.fetch_all(sql, params)
-    return {int(row["well_id"]): row for row in rows}
 
 
 def well_report(
@@ -53,8 +49,9 @@ def well_report(
         " ORDER BY egs_wells.code",
         (chosen, chosen),
     )
-    stages = _grouped(
+    stages = rows_by_id(
         store,
+        "well_id",
         "SELECT well_id,"
         " SUM(status <> 'void') AS stages,"
         " SUM(status = 'completed') AS completed,"
@@ -68,8 +65,9 @@ def well_report(
         "   THEN planned_proppant_kg END), 0) AS proppant_total"
         " FROM egs_stages GROUP BY well_id",
     )
-    events = _grouped(
+    events = rows_by_id(
         store,
+        "well_id",
         "SELECT well_id,"
         " SUM(status <> 'void') AS events,"
         " SUM(status = 'recorded') AS unverified,"
@@ -83,16 +81,18 @@ def well_report(
         "   THEN magnitude_milli END) AS max_magnitude"
         " FROM egs_seismic_events GROUP BY well_id",
     )
-    tests = _grouped(
+    tests = rows_by_id(
         store,
+        "well_id",
         "SELECT well_id,"
         " SUM(status <> 'void') AS tests,"
         " SUM(status = 'recorded') AS unverified,"
         " SUM(status = 'verified') AS verified"
         " FROM egs_flow_tests GROUP BY well_id",
     )
-    latest = _grouped(
+    latest = rows_by_id(
         store,
+        "well_id",
         "SELECT well_id, rate_milli_l_s AS latest_rate"
         " FROM egs_flow_tests WHERE status = 'verified'"
         " ORDER BY tested_on DESC, id DESC",

@@ -22,6 +22,7 @@ from __future__ import annotations
 from solvara import errors, validate
 from solvara import ofs_foundations as foundations
 from solvara import ofs_surveys as surveys
+from solvara.batchfetch import rows_by_id
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import date_or_today, parse_day
@@ -29,11 +30,6 @@ from solvara.units import ratio_bp
 
 STALE_PLACING_DAYS = 21
 SURVEY_CURRENT_DAYS = 365
-
-
-def _grouped(store: Store, sql: str, params: tuple[object, ...] = ()) -> dict[int, Row]:
-    rows = store.fetch_all(sql, params)
-    return {int(row["foundation_id"]): row for row in rows}
 
 
 def foundation_report(
@@ -53,8 +49,9 @@ def foundation_report(
         " ORDER BY ofs_foundations.code",
         (chosen, chosen),
     )
-    survey = _grouped(
+    survey = rows_by_id(
         store,
+        "foundation_id",
         "SELECT foundation_id,"
         " SUM(status <> 'void') AS surveys,"
         " SUM(status = 'verified') AS verified,"
@@ -71,8 +68,9 @@ def foundation_report(
         " ORDER BY surveyed_on DESC, id DESC"
     ):
         latest.setdefault(int(row["foundation_id"]), row)
-    rock = _grouped(
+    rock = rows_by_id(
         store,
+        "foundation_id",
         "SELECT foundation_id,"
         " SUM(status <> 'void') AS placements,"
         " SUM(status = 'completed') AS completed,"
@@ -83,8 +81,9 @@ def foundation_report(
         "   THEN mass_kg END), 0) AS rock_kg_total"
         " FROM ofs_rock_placements GROUP BY foundation_id",
     )
-    cables = _grouped(
+    cables = rows_by_id(
         store,
+        "foundation_id",
         "SELECT foundation_id,"
         " SUM(status NOT IN ('removed','void')) AS guards,"
         " SUM(status = 'verified') AS verified,"

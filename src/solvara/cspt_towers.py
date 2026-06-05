@@ -168,14 +168,6 @@ def require_open_tower(store: Store, code: str) -> Row:
     return row
 
 
-def _require_range(label: str, value: int, low: int, high: int) -> None:
-    if not low <= value <= high:
-        raise errors.ValidationError(
-            f"{label} must be between {low} and {high}",
-            code=f"cspt_{label}_out_of_range",
-        )
-
-
 def add_tower(
     store: Store,
     actor: str,
@@ -196,13 +188,13 @@ def add_tower(
 ) -> Payload:
     code = validate.require_code(code)
     commissioned = parse_day(commissioned_on, "commissioned_on").isoformat()
-    _require_range("height_m", height_m, 20, 400)
-    _require_range("receiver_elevation_m", receiver_elevation_m, 10, 400)
-    _require_range("aim_point_count", aim_point_count, 1, 500)
-    _require_range("design_flux_kw_m2", design_flux_kw_m2, 50, 2000)
-    _require_range("max_flux_kw_m2", max_flux_kw_m2, 50, 2500)
-    _require_range("calibration_interval_days", calibration_interval_days, 7, 730)
-    _require_range("stress_interval_days", stress_interval_days, 7, 730)
+    validate.require_range("cspt", "height_m", height_m, 20, 400)
+    validate.require_range("cspt", "receiver_elevation_m", receiver_elevation_m, 10, 400)
+    validate.require_range("cspt", "aim_point_count", aim_point_count, 1, 500)
+    validate.require_range("cspt", "design_flux_kw_m2", design_flux_kw_m2, 50, 2000)
+    validate.require_range("cspt", "max_flux_kw_m2", max_flux_kw_m2, 50, 2500)
+    validate.require_range("cspt", "calibration_interval_days", calibration_interval_days, 7, 730)
+    validate.require_range("cspt", "stress_interval_days", stress_interval_days, 7, 730)
     if receiver_elevation_m > height_m:
         raise errors.ValidationError(
             "receiver_elevation_m cannot exceed height_m: the receiver"

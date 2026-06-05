@@ -191,14 +191,6 @@ def require_active_station(store: Store, code: str) -> Row:
     return row
 
 
-def _require_range(label: str, value: int, low: int, high: int) -> None:
-    if not low <= value <= high:
-        raise errors.ValidationError(
-            f"{label} must be between {low} and {high}",
-            code=f"solcast_{label}_out_of_range",
-        )
-
-
 def add_station(
     store: Store,
     actor: str,
@@ -220,12 +212,14 @@ def add_station(
     sensor_kind = validate.require_choice(sensor_kind, SENSOR_KINDS, "sensor_kind")
     accuracy_class = validate.require_choice(accuracy_class, ACCURACY_CLASSES, "accuracy_class")
     installed = parse_day(installed_on, "installed_on").isoformat()
-    _require_range("calibration_interval_days", calibration_interval_days, 30, 730)
-    _require_range("latitude_mdeg", latitude_mdeg, -90000, 90000)
-    _require_range("longitude_mdeg", longitude_mdeg, -180000, 180000)
-    _require_range("tilt_deg", tilt_deg, 0, 90)
-    _require_range("azimuth_deg", azimuth_deg, 0, 359)
-    _require_range("sample_interval_s", sample_interval_s, 1, 3600)
+    validate.require_range(
+        "solcast", "calibration_interval_days", calibration_interval_days, 30, 730
+    )
+    validate.require_range("solcast", "latitude_mdeg", latitude_mdeg, -90000, 90000)
+    validate.require_range("solcast", "longitude_mdeg", longitude_mdeg, -180000, 180000)
+    validate.require_range("solcast", "tilt_deg", tilt_deg, 0, 90)
+    validate.require_range("solcast", "azimuth_deg", azimuth_deg, 0, 359)
+    validate.require_range("solcast", "sample_interval_s", sample_interval_s, 1, 3600)
     if sensor_kind == "pyrheliometer" and tilt_deg == 0:
         raise errors.ValidationError(
             "a pyrheliometer tracks the sun; tilt_deg 0 is a fixed"

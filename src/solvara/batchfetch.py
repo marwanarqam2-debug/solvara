@@ -96,3 +96,21 @@ def totals(
     per-row COUNT/SUM query would have returned.
     """
     return latest(store, select, column, ids, key=key, tail=tail, params=params)
+
+
+def rows_by_id(store: Store, key: str, sql: str, params: tuple[object, ...] = ()) -> dict[int, Row]:
+    """One aggregate/latest row per parent id, keyed by that id.
+
+    Six report modules each carried a private ``_grouped`` doing
+    exactly this over a GROUP BY (or latest-per-parent) SELECT,
+    differing only in the id column name; the keying lives here
+    once. The first row per id wins: aggregates yield one row per
+    parent anyway, and a latest-per-parent query orders newest
+    first. (The private copies keyed by dict comprehension, so
+    the EGS well report's ``latest_rate`` silently kept the
+    oldest verified flow test instead of the newest.)
+    """
+    keyed: dict[int, Row] = {}
+    for row in store.fetch_all(sql, params):
+        keyed.setdefault(int(row[key]), row)
+    return keyed

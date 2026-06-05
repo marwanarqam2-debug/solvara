@@ -198,14 +198,6 @@ def require_active_well(store: Store, code: str) -> Row:
     return row
 
 
-def _require_range(label: str, value: int, low: int, high: int) -> None:
-    if not low <= value <= high:
-        raise errors.ValidationError(
-            f"{label} must be between {low} and {high}",
-            code=f"egs_{label}_out_of_range",
-        )
-
-
 def add_well(
     store: Store,
     actor: str,
@@ -229,17 +221,20 @@ def add_well(
     pad_ref = validate.require_code(pad_ref, "pad_ref")
     wellbore_ref = validate.require_code(wellbore_ref, "wellbore_ref")
     drilled = parse_day(drilled_on, "drilled_on").isoformat()
-    _require_range("depth_milli_m", depth_milli_m, 500_000, 8_000_000)
-    _require_range("reservoir_top_milli_m", reservoir_top_milli_m, 100_000, 7_900_000)
-    _require_range(
+    validate.require_range("egs", "depth_milli_m", depth_milli_m, 500_000, 8_000_000)
+    validate.require_range(
+        "egs", "reservoir_top_milli_m", reservoir_top_milli_m, 100_000, 7_900_000
+    )
+    validate.require_range(
+        "egs",
         "reservoir_bottom_milli_m",
         reservoir_bottom_milli_m,
         100_000,
         8_000_000,
     )
-    _require_range("target_temp_milli_c", target_temp_milli_c, 80_000, 400_000)
-    _require_range("max_pressure_milli_bar", max_pressure_milli_bar, 10_000, 700_000)
-    _require_range("max_rate_milli_l_s", max_rate_milli_l_s, 0, 500_000)
+    validate.require_range("egs", "target_temp_milli_c", target_temp_milli_c, 80_000, 400_000)
+    validate.require_range("egs", "max_pressure_milli_bar", max_pressure_milli_bar, 10_000, 700_000)
+    validate.require_range("egs", "max_rate_milli_l_s", max_rate_milli_l_s, 0, 500_000)
     if reservoir_top_milli_m >= reservoir_bottom_milli_m:
         raise errors.ValidationError(
             "reservoir_top_milli_m must be above" " reservoir_bottom_milli_m",

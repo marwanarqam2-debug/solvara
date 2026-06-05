@@ -123,14 +123,6 @@ def require_active_monitor(store: Store, code: str) -> Row:
     return row
 
 
-def _require_range(label: str, value: int, low: int, high: int) -> None:
-    if not low <= value <= high:
-        raise errors.ValidationError(
-            f"{label} must be between {low} and {high}",
-            code=f"egs_{label}_out_of_range",
-        )
-
-
 def add_monitor(
     store: Store,
     actor: str,
@@ -150,10 +142,11 @@ def add_monitor(
     array_ref = validate.require_code(array_ref, "array_ref")
     kind = validate.require_choice(kind, MONITOR_KINDS, "kind")
     installed = parse_day(installed_on, "installed_on").isoformat()
-    _require_range("sensor_count", sensor_count, 1, 500)
-    _require_range("depth_milli_m", depth_milli_m, 0, 8_000_000)
-    _require_range("sample_rate_hz", sample_rate_hz, 10, 10_000)
-    _require_range(
+    validate.require_range("egs", "sensor_count", sensor_count, 1, 500)
+    validate.require_range("egs", "depth_milli_m", depth_milli_m, 0, 8_000_000)
+    validate.require_range("egs", "sample_rate_hz", sample_rate_hz, 10, 10_000)
+    validate.require_range(
+        "egs",
         "detection_threshold_milli_mag",
         detection_threshold_milli_mag,
         -3_000,

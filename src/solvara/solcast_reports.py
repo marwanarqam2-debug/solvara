@@ -20,18 +20,14 @@ from __future__ import annotations
 
 from solvara import errors, validate
 from solvara import solcast_stations as stations
+from solvara.batchfetch import rows_by_id
 from solvara.render import Payload
-from solvara.store import Row, Store
+from solvara.store import Store
 from solvara.timeutil import date_or_today, parse_day
 from solvara.units import ratio_bp
 
 CALIBRATION_WARNING_DAYS = 30
 MAPE_CONCERN_BP = 2500
-
-
-def _grouped(store: Store, sql: str, params: tuple[object, ...] = ()) -> dict[int, Row]:
-    rows = store.fetch_all(sql, params)
-    return {int(row["station_id"]): row for row in rows}
 
 
 def station_report(
@@ -51,8 +47,9 @@ def station_report(
         " ORDER BY solcast_stations.code",
         (kind, kind),
     )
-    calibrations = _grouped(
+    calibrations = rows_by_id(
         store,
+        "station_id",
         "SELECT station_id,"
         " SUM(status = 'recorded') AS unverified,"
         " MAX(CASE WHEN status = 'verified'"
@@ -65,8 +62,9 @@ def station_report(
         " FROM solcast_calibrations GROUP BY station_id",
         (day_iso, day_iso),
     )
-    runs = _grouped(
+    runs = rows_by_id(
         store,
+        "station_id",
         "SELECT r.station_id,"
         " SUM(r.status = 'published') AS published,"
         " SUM(r.status = 'published' AND date(r.valid_to) < ?"
@@ -76,8 +74,9 @@ def station_report(
         " FROM solcast_runs r GROUP BY r.station_id",
         (day_iso,),
     )
-    alerts = _grouped(
+    alerts = rows_by_id(
         store,
+        "station_id",
         "SELECT station_id,"
         " SUM(status IN ('raised','acknowledged')) AS open_alerts,"
         " SUM(severity = 'critical'"
@@ -85,8 +84,9 @@ def station_report(
         "   AS critical_open"
         " FROM solcast_alerts GROUP BY station_id",
     )
-    scores = _grouped(
+    scores = rows_by_id(
         store,
+        "station_id",
         "SELECT r.station_id, COUNT(*) AS verified,"
         " COALESCE(SUM(s.mape_bp), 0) AS mape_total,"
         " COALESCE(SUM(s.skill_bp), 0) AS skill_total"

@@ -158,14 +158,6 @@ list_placements = entity.presenting_lister(
 )
 
 
-def _require_range(label: str, value: int, low: int, high: int) -> None:
-    if not low <= value <= high:
-        raise errors.ValidationError(
-            f"{label} must be between {low} and {high}",
-            code=f"ofs_{label}_out_of_range",
-        )
-
-
 def add_placement(
     store: Store,
     actor: str,
@@ -184,11 +176,11 @@ def add_placement(
     code = validate.require_code(code)
     vessel_ref = validate.require_code(vessel_ref, "vessel_ref")
     scheduled = parse_day(scheduled_on, "scheduled_on").isoformat()
-    _require_range("d50_milli_m", d50_milli_m, 50, 1_000)
-    _require_range("mass_kg", mass_kg, 1_000, 20_000_000)
-    _require_range("area_milli_m2", area_milli_m2, 10_000, 20_000_000)
-    _require_range("layer_milli_m", layer_milli_m, 100, 3_000)
-    _require_range("current_milli_m_s", current_milli_m_s, 0, 4_000)
+    validate.require_range("ofs", "d50_milli_m", d50_milli_m, 50, 1_000)
+    validate.require_range("ofs", "mass_kg", mass_kg, 1_000, 20_000_000)
+    validate.require_range("ofs", "area_milli_m2", area_milli_m2, 10_000, 20_000_000)
+    validate.require_range("ofs", "layer_milli_m", layer_milli_m, 100, 3_000)
+    validate.require_range("ofs", "current_milli_m_s", current_milli_m_s, 0, 4_000)
     density = placed_density_kg_m3(mass_kg, area_milli_m2, layer_milli_m)
     if not MIN_DENSITY_KG_M3 <= density <= MAX_DENSITY_KG_M3:
         raise errors.ValidationError(

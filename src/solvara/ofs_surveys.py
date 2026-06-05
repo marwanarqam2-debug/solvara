@@ -179,14 +179,6 @@ list_surveys = entity.presenting_lister(
 )
 
 
-def _require_range(label: str, value: int, low: int, high: int) -> None:
-    if not low <= value <= high:
-        raise errors.ValidationError(
-            f"{label} must be between {low} and {high}",
-            code=f"ofs_{label}_out_of_range",
-        )
-
-
 def add_survey(
     store: Store,
     actor: str,
@@ -204,10 +196,10 @@ def add_survey(
     code = validate.require_code(code)
     kind = validate.require_choice(kind, SURVEY_KINDS, "kind")
     surveyed = parse_day(surveyed_on, "surveyed_on").isoformat()
-    _require_range("max_scour_milli_m", max_scour_milli_m, 0, 12_000)
-    _require_range("scour_extent_milli_m", scour_extent_milli_m, 0, 80_000)
-    _require_range("exposed_milli_m", exposed_milli_m, 0, 12_000)
-    _require_range("coverage_bp", coverage_bp, 0, 10_000)
+    validate.require_range("ofs", "max_scour_milli_m", max_scour_milli_m, 0, 12_000)
+    validate.require_range("ofs", "scour_extent_milli_m", scour_extent_milli_m, 0, 80_000)
+    validate.require_range("ofs", "exposed_milli_m", exposed_milli_m, 0, 12_000)
+    validate.require_range("ofs", "coverage_bp", coverage_bp, 0, 10_000)
     if exposed_milli_m > max_scour_milli_m:
         raise errors.ValidationError(
             "exposed_milli_m cannot exceed max_scour_milli_m;"
