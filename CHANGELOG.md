@@ -26,6 +26,21 @@ Keep a Changelog; versions follow semantic versioning.
   from district heating, geoheat, long-duration thermal
   storage and building retrofit.
 
+## [1.21.0] - 2023-12-25
+
+### Added
+
+- Sustainable aviation fuel (SAF) e-kerosene plant operations
+  (schema 95): synthesis trains (Fischer-Tropsch,
+  methanol-to-jet, alcohol-to-jet) with route/catalyst pairing,
+  temperature ceilings and yield floors; feedstock lots with
+  per-kind purity floors and carbon caps; fuel batches deriving
+  yield, specific energy, certified/blend-only/off-spec grade,
+  blend eligibility and result; quality assays re-deriving
+  grade from stored-fuel evidence; and a train report exiting
+  1 on failed, stale or unverified evidence. Approval and
+  verification are second-person throughout.
+
 ## [1.20.0] - 2023-12-25
 
 ### Fixed
@@ -2656,18 +2671,3 @@ Keep a Changelog; versions follow semantic versioning.
 - CLI with `--json` output and the 0/1/2 exit-code contract, CI with
   lint, strict types, duplication gate, dependency audit and a
   Python/OS test matrix.
-
-## [## [1.21.0] - 2023-12-25
-
-### Added
-
-- Sustainable aviation fuel (SAF) e-kerosene plant operations
-  (schema 95): synthesis trains (Fischer-Tropsch,
-  methanol-to-jet, alcohol-to-jet) with route/catalyst pairing,
-  temperature ceilings and yield floors; feedstock lots with
-  per-kind purity floors and carbon caps; fuel batches deriving
-  yield, specific energy, certified/blend-only/off-spec grade,
-  blend eligibility and result; quality assays re-deriving
-  grade from stored-fuel evidence; and a train report exiting
-  1 on failed, stale or unverified evidence. Approval and
-  verification are second-person throughout.

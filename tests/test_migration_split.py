@@ -81,7 +81,6 @@ from solvara.store import Store
 ROOT = Path(__file__).resolve().parent.parent
 
 
-
 # recaptured at v1.22.0 / schema 96.
 REGISTRY_FINGERPRINT = "9fb43fab26e4317d9670a34b9d103625535402350655f244f0d917dbb9add0c3"
 SCHEMA_FINGERPRINT = "0bd7d5ae02e29d507576521bf4978d9a9120ca1edd6aa8fed2f2219c82f5c276"
@@ -216,7 +215,7 @@ def test_no_migration_module_exceeds_500_lines() -> None:
 
 def test_fresh_database_schema_matches_fingerprint(tmp_path: Path) -> None:
     with Store(tmp_path / "fleet.db") as store:
-                assert store.migrate() == 96
+        assert store.migrate() == 96
         assert store.schema_version() == 96
         dump = _schema_dump(store)
     assert len(dump) == 1777
@@ -241,7 +240,7 @@ def test_upgrade_from_pre_split_schema_version(tmp_path: Path) -> None:
     conn.close()
     with Store(path) as store:
         assert store.schema_version() == 50
-                assert store.migrate() == 96
+        assert store.migrate() == 96
         assert store.schema_version() == 96
         dump = _schema_dump(store)
     assert hashlib.sha256(repr(dump).encode()).hexdigest() == SCHEMA_FINGERPRINT
