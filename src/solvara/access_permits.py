@@ -12,6 +12,7 @@ never used stay visible instead of expiring silently.
 from __future__ import annotations
 
 from solvara import entity, validate
+from solvara.entity_lifecycle import transition_binder
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
@@ -50,7 +51,7 @@ _ACCESS_SPEC: entity.Spec = (
     "checked_out_at",
 )
 access_row = entity.row_lookup(_ACCESS_SELECT, "access_permits", "access permit")
-_move = entity.transition_binder(
+_move = transition_binder(
     access_row,
     spec=_ACCESS_SPEC,
     table="access_permits",

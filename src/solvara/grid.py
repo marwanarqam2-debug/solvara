@@ -16,6 +16,10 @@ from collections.abc import Callable
 
 from solvara import entity, validate
 from solvara.entity_decisions import activation_guard
+from solvara.entity_lifecycle import (
+    DRAFT_LIFECYCLE,
+    DRAFT_STATUSES,
+)
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import require_open_site
@@ -23,7 +27,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_stamp, parse_day, parse_instant, require_period
 from solvara.units import require_non_negative
 
-AGREEMENT_STATUSES = entity.DRAFT_STATUSES
+AGREEMENT_STATUSES = DRAFT_STATUSES
 INSTRUCTION_KINDS = ("curtailment", "limit_change", "disconnect", "reconnect")
 INSTRUCTION_STATUSES = (
     "issued",
@@ -149,7 +153,7 @@ set_agreement_status = entity.status_setter(
     table="grid_agreements",
     label="grid agreement",
     lookup=agreement_row,
-    transitions=entity.DRAFT_LIFECYCLE,
+    transitions=DRAFT_LIFECYCLE,
     audit_action="grid.agreement_status",
     entity="grid_agreement",
     spec=_AGREEMENT_SPEC,

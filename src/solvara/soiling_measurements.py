@@ -9,6 +9,7 @@ second-person decision dated no earlier than the measurement.
 from __future__ import annotations
 
 from solvara import entity, errors, soiling, validate
+from solvara.entity_decisions import second_person_dated_status
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -187,7 +188,7 @@ def set_measurement_status(
 ) -> Payload:
     """recorded -> verified (second person, dated) or void."""
     target = validate.require_choice(status, MEASUREMENT_STATUSES, "status")
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=measurement_row,

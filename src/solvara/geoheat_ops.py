@@ -11,6 +11,7 @@ not refused or clamped, because the sample is what the lab found.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_decisions import second_person_dated_status
 from solvara.geoheat_exchangers import exchanger_row
 from solvara.geoheat_wells import require_live_well
 from solvara.render import Payload
@@ -174,7 +175,7 @@ def set_reinjection_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, REINJECTION_STATUSES, "status")
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=reinjection_row,
@@ -368,7 +369,7 @@ def set_scaling_status(
     store: Store, actor: str, code: str, status: str, *, on: str | None = None
 ) -> Payload:
     target = validate.require_choice(status, SCALING_STATUSES, "status")
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=scaling_row,

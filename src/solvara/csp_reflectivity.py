@@ -8,6 +8,7 @@ csp_mirrors so existing imports are unchanged.
 from __future__ import annotations
 
 from solvara import csp_fields, entity, errors, validate
+from solvara.entity_decisions import second_person_dated_status
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -169,7 +170,7 @@ def set_reading_status(
 ) -> Payload:
     """recorded -> verified (second person, dated) or void."""
     target = validate.require_choice(status, READING_STATUSES, "status")
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=reading_row,

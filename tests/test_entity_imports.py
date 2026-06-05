@@ -15,6 +15,12 @@ modules migrate, never raise it. The wall had in fact regrown to
 ``present_all``, ``CONFIRMED_VOID_STATUSES`` and
 ``CONFIRMED_LOCKED_LIFECYCLE``, 6-11 uses each) to direct imports
 from their defining modules and re-pinned the bound at 40.
+Round 123 migrated the next eight lowest-use names
+(``CONFIRMED_LOCKED_STATUSES``, ``transition_binder``,
+``DRAFT_LIFECYCLE``, ``DRAFT_STATUSES``, ``DRAFT_ACTIVE_LIFECYCLE``,
+``second_person_dated_status``, ``PLANNED_ACTIVE_LIFECYCLE`` and
+``update_row``, 12-21 uses each) across 104 caller modules and
+re-pinned the bound at 32.
 """
 
 from __future__ import annotations
@@ -55,6 +61,14 @@ _TRIMMED = {
     "present_all",
     "CONFIRMED_VOID_STATUSES",
     "CONFIRMED_LOCKED_LIFECYCLE",
+    "CONFIRMED_LOCKED_STATUSES",
+    "transition_binder",
+    "DRAFT_LIFECYCLE",
+    "DRAFT_STATUSES",
+    "DRAFT_ACTIVE_LIFECYCLE",
+    "second_person_dated_status",
+    "PLANNED_ACTIVE_LIFECYCLE",
+    "update_row",
 }
 
 # Ops modules written after round 72 that still reach helpers
@@ -128,6 +142,6 @@ def test_direct_importers_bypass_the_wall() -> None:
 def test_wall_only_shrinks() -> None:
     # 62 re-exports before round 105; 46 by round 111 (the guard
     # bound said 45), then 40 after migrating the six lowest-use
-    # names. Lower this bound as more modules migrate, never
-    # raise it.
-    assert len(_REEXPORTED) <= 40
+    # names, then 32 in round 123 after migrating the next eight.
+    # Lower this bound as more modules migrate, never raise it.
+    assert len(_REEXPORTED) <= 32

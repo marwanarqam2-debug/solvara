@@ -15,6 +15,7 @@ custody is a chain, never a fork.
 from __future__ import annotations
 
 from solvara import entity, errors, recycling, validate
+from solvara.entity_lifecycle import update_row
 from solvara.recycling import batch_input_grams
 from solvara.recycling_batches import batch_row, get_batch
 from solvara.render import Payload
@@ -205,7 +206,7 @@ def add_custody(
 
 
 def _move_batch(store: Store, actor: str, batch: Row, target: str, detail: str) -> None:
-    entity.update_row(store, "eol_batches", batch["id"], {"status": target})
+    update_row(store, "eol_batches", batch["id"], {"status": target})
     store.audit(actor, "eolbatch.status", "eol_batch", str(batch["code"]), detail)
 
 

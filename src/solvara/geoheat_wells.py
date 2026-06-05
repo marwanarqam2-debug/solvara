@@ -14,13 +14,14 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_lifecycle import PLANNED_ACTIVE_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.units import ratio_bp, require_positive
 
 WELL_KINDS = ("production", "reinjection", "observation")
 WELL_STATUSES = entity.PLANNED_STATUSES
-WELL_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
+WELL_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
 # Specific heat of water, J/(kg*K); capacity W = kg/s * cp * delta K.
 _CP_J_PER_KG_K = 4186
 

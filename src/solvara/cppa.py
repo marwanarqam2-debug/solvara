@@ -16,6 +16,11 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, validate
+from solvara.entity_lifecycle import (
+    DRAFT_ACTIVE_LIFECYCLE,
+    DRAFT_LIFECYCLE,
+    DRAFT_STATUSES,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -23,11 +28,11 @@ from solvara.units import ratio_bp, require_positive
 
 SECTORS = ("technology", "manufacturing", "retail", "finance", "healthcare", "public", "other")
 BUYER_STATUSES = entity.DRAFT_ACTIVE_STATUSES
-BUYER_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
+BUYER_TRANSITIONS = DRAFT_ACTIVE_LIFECYCLE
 CONTRACT_KINDS = ("physical", "virtual")
 TECHNOLOGIES = ("solar", "wind", "hydro", "geothermal", "storage_hybrid")
-CONTRACT_STATUSES = entity.DRAFT_STATUSES
-CONTRACT_TRANSITIONS = entity.DRAFT_LIFECYCLE
+CONTRACT_STATUSES = DRAFT_STATUSES
+CONTRACT_TRANSITIONS = DRAFT_LIFECYCLE
 MIN_TERM_DAYS = 365
 
 

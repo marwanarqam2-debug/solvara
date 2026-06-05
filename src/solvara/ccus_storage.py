@@ -46,6 +46,7 @@ from solvara.ccus_wells import (
     set_well_status as set_well_status,
     well_row as well_row,
 )
+from solvara.entity_lifecycle import DRAFT_ACTIVE_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -53,7 +54,7 @@ from solvara.units import format_tonnes, ratio_bp, require_positive
 
 GEOLOGIES = ("saline_aquifer", "depleted_gas", "depleted_oil", "basalt", "coal_seam")
 STORAGE_STATUSES = entity.DRAFT_ACTIVE_STATUSES
-STORAGE_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
+STORAGE_TRANSITIONS = DRAFT_ACTIVE_LIFECYCLE
 
 
 def stored_grams(store: Store, storage_id: object) -> int:

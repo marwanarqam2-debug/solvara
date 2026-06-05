@@ -23,6 +23,7 @@ resource and energy so forecast error always passes two hands.
 from __future__ import annotations
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_lifecycle import PLANNED_ACTIVE_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.units import (
@@ -39,7 +40,7 @@ DEVICE_KINDS = (
     "wave_attenuator",
 )
 DEVICE_STATUSES = entity.PLANNED_STATUSES
-DEVICE_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
+DEVICE_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
 CABLE_KINDS = ("export_cable", "array_cable", "mooring_line", "umbilical")
 CABLE_STATUSES = ("planned", "active", "faulted", "retired")
 CABLE_TRANSITIONS: dict[str, tuple[str, ...]] = {

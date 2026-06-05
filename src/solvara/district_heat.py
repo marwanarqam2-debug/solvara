@@ -25,6 +25,7 @@ and basis points, never floats and never clamped.
 from __future__ import annotations
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_lifecycle import PLANNED_ACTIVE_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_utc, parse_day
@@ -40,7 +41,7 @@ NETWORK_TRANSITIONS: dict[str, tuple[str, ...]] = {
 }
 # Planned equipment lifecycle shared with exchangers, sources, tanks.
 PLANNED_STATUSES = entity.PLANNED_STATUSES
-PLANNED_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
+PLANNED_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
 SEASONS = ("heating", "shoulder", "summer")
 
 

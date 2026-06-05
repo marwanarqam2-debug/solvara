@@ -9,6 +9,7 @@ draft -> confirmed (second person) -> locked.
 from __future__ import annotations
 
 from solvara import entity, hydrogen
+from solvara.entity_lifecycle import CONFIRMED_LOCKED_STATUSES
 from solvara.entity_setters import ConfirmedDecision, confirmed_status_setter
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -22,7 +23,7 @@ from solvara.validate import (
     require_code,
 )
 
-PRODUCTION_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
+PRODUCTION_STATUSES = CONFIRMED_LOCKED_STATUSES
 
 PRODUCTION_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "draft": ("confirmed",),

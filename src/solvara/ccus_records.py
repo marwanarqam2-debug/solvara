@@ -10,14 +10,14 @@ so existing imports are unchanged.
 from __future__ import annotations
 
 from solvara import ccus_capture, entity, errors, validate
-from solvara.entity_lifecycle import CONFIRMED_LOCKED_LIFECYCLE
+from solvara.entity_lifecycle import CONFIRMED_LOCKED_LIFECYCLE, CONFIRMED_LOCKED_STATUSES
 from solvara.entity_setters import ConfirmedDecision, confirmed_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.units import half_up_div, ratio_bp, require_non_negative, require_positive
 
-RECORD_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
+RECORD_STATUSES = CONFIRMED_LOCKED_STATUSES
 RECORD_TRANSITIONS = CONFIRMED_LOCKED_LIFECYCLE
 
 

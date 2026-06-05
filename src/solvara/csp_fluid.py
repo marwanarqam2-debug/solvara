@@ -24,6 +24,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import csp, entity, errors, validate
+from solvara.entity_lifecycle import update_row
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import optional_day, parse_day
@@ -387,9 +388,7 @@ def set_movement_status(
                     f" {new_inventory} > {stock['capacity_kg']} kg",
                     code="fluid_over_capacity",
                 )
-            entity.update_row(
-                store, "csp_fluid_stocks", int(stock["id"]), {"inventory_kg": new_inventory}
-            )
+            update_row(store, "csp_fluid_stocks", int(stock["id"]), {"inventory_kg": new_inventory})
             extra = {"verified_by": actor, "verified_on": verified_on}
         entity.apply_status_change(
             store,

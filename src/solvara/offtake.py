@@ -18,6 +18,10 @@ from __future__ import annotations
 
 from solvara import entity, validate
 from solvara.entity_decisions import activation_guard
+from solvara.entity_lifecycle import (
+    DRAFT_LIFECYCLE,
+    DRAFT_STATUSES,
+)
 from solvara.errors import ConflictError, ValidationError
 from solvara.offtake_deliveries import DELIVERY_STATUSES as DELIVERY_STATUSES
 from solvara.offtake_deliveries import add_delivery as add_delivery
@@ -34,7 +38,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import parse_day, parse_month
 from solvara.units import format_cents, format_milliunits, half_up_div, ratio_bp, require_positive
 
-CONTRACT_STATUSES = entity.DRAFT_STATUSES
+CONTRACT_STATUSES = DRAFT_STATUSES
 # Deliveries that count toward a month's offtake fulfilment.
 FULFILLED_STATUSES = ("delivered", "invoiced")
 
@@ -258,7 +262,7 @@ def set_contract_status(store: Store, actor: str, code: str, status: str) -> Pay
         lookup=contract_row,
         code=code,
         target=target,
-        transitions=entity.DRAFT_LIFECYCLE,
+        transitions=DRAFT_LIFECYCLE,
         audit_action="offtake.contract_status",
         entity="offtake_contract",
         present_row=lambda s, c, _row: get_contract(s, c),

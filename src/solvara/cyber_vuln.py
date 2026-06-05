@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from solvara import entity, validate
 from solvara.cyber import DEVICE_KINDS, compare_versions, device_rows, parse_version
+from solvara.entity_lifecycle import transition_binder
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -152,7 +153,7 @@ def affected_devices(store: Store, vuln: Row) -> list[Row]:
     ]
 
 
-_move = entity.transition_binder(
+_move = transition_binder(
     vuln_row,
     spec=_SPEC,
     table="vulnerabilities",

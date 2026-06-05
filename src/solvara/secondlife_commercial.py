@@ -18,6 +18,10 @@ from __future__ import annotations  # noqa: I001
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, sqlident, validate
+from solvara.entity_lifecycle import (
+    DRAFT_LIFECYCLE,
+    DRAFT_STATUSES,
+)
 from solvara.render import Payload
 from solvara.secondlife_ops import batch_row, batch_totals
 from solvara.secondlife_outcomes import (
@@ -72,8 +76,8 @@ DEPLOYMENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "returned": (),
 }
 CONTRACT_KINDS = ("sale", "lease")
-CONTRACT_STATUSES = entity.DRAFT_STATUSES
-CONTRACT_TRANSITIONS = entity.DRAFT_LIFECYCLE
+CONTRACT_STATUSES = DRAFT_STATUSES
+CONTRACT_TRANSITIONS = DRAFT_LIFECYCLE
 _DEPLOYMENT_SELECT = (
     "SELECT sl_deployments.*, sl_batches.code AS batch_code,"
     " sl_batches.application AS application,"

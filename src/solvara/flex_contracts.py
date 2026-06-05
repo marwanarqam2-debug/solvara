@@ -21,6 +21,10 @@ date has passed.
 from __future__ import annotations
 
 from solvara import entity, validate
+from solvara.entity_lifecycle import (
+    DRAFT_LIFECYCLE,
+    DRAFT_STATUSES,
+)
 from solvara.errors import ConflictError, ValidationError
 from solvara.flexibility import active_capacity_w, portfolio_row
 from solvara.render import Payload
@@ -29,8 +33,8 @@ from solvara.timeutil import day_or_today, parse_day
 from solvara.units import format_cents, format_kw, ratio_bp, require_bp, require_positive
 
 MARKETS = ("capacity", "balancing", "wholesale", "distribution", "ancillary")
-CONTRACT_STATUSES = entity.DRAFT_STATUSES
-CONTRACT_TRANSITIONS = entity.DRAFT_LIFECYCLE
+CONTRACT_STATUSES = DRAFT_STATUSES
+CONTRACT_TRANSITIONS = DRAFT_LIFECYCLE
 
 _SELECT = (
     "SELECT flex_contracts.*, flex_portfolios.code AS portfolio_code,"

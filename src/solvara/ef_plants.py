@@ -24,6 +24,10 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_lifecycle import (
+    DRAFT_ACTIVE_LIFECYCLE,
+    PLANNED_ACTIVE_LIFECYCLE,
+)
 from solvara.entity_setters import OpenedDecision, opened_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -45,7 +49,7 @@ ENERGY_CONTENT_TENTHS_MJ_PER_KG = {
     "e_kerosene": 430,
 }
 PLANT_STATUSES = entity.DRAFT_ACTIVE_STATUSES
-PLANT_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
+PLANT_TRANSITIONS = DRAFT_ACTIVE_LIFECYCLE
 LOOP_KINDS = (
     "synthesis",
     "air_separation",
@@ -55,7 +59,7 @@ LOOP_KINDS = (
     "cracking",
 )
 LOOP_STATUSES = entity.PLANNED_STATUSES
-LOOP_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
+LOOP_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
 
 _PLANT_SELECT = (
     "SELECT ef_plants.*, sites.code AS site_code FROM ef_plants"

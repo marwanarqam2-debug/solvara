@@ -14,6 +14,7 @@ utilisation revenue or incur penalties; see ``ancillary_reports``.
 from __future__ import annotations
 
 from solvara import entity, market, validate
+from solvara.entity_lifecycle import transition_binder
 from solvara.errors import ConflictError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -44,7 +45,7 @@ _PRODUCT_SPEC: entity.Spec = (
     "note",
 )
 product_row = entity.row_lookup(_PRODUCT_SELECT, "ancillary_products", "ancillary product")
-_move = entity.transition_binder(
+_move = transition_binder(
     product_row,
     spec=_PRODUCT_SPEC,
     table="ancillary_products",

@@ -29,6 +29,7 @@ recycler cannot report recovering more silver than the batch held.
 from __future__ import annotations
 
 from solvara import assets, entity, errors, validate
+from solvara.entity_lifecycle import DRAFT_STATUSES
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -41,7 +42,7 @@ from solvara.units import (
 )
 
 CONTRACT_SCOPES = ("panel", "turbine", "both")
-CONTRACT_STATUSES = entity.DRAFT_STATUSES
+CONTRACT_STATUSES = DRAFT_STATUSES
 SOURCE_KINDS = (
     "panel",
     "turbine_blade",

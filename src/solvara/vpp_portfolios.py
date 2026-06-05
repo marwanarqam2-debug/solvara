@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_lifecycle import DRAFT_ACTIVE_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today
@@ -22,7 +23,7 @@ from solvara.units import format_kw, ratio_bp, require_bp, require_positive
 
 PORTFOLIO_KINDS = ("residential", "commercial", "industrial", "mixed")
 PORTFOLIO_STATUSES = entity.DRAFT_ACTIVE_STATUSES
-PORTFOLIO_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
+PORTFOLIO_TRANSITIONS = DRAFT_ACTIVE_LIFECYCLE
 
 _SELECT = (
     "SELECT vpp_portfolios.*, sites.code AS site_code,"

@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from solvara import entity, validate
-from solvara.entity_lifecycle import TransitionSpec, transitioner
+from solvara.entity_lifecycle import TransitionSpec, transition_binder, transitioner
 from solvara.entity_present import present_all
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -58,7 +58,7 @@ _CREW_SELECT = (
 
 
 _crew_row = entity.row_lookup(_CREW_SELECT, "crew_members", "crew member", "crew_not_found")
-_move = entity.transition_binder(
+_move = transition_binder(
     _crew_row,
     spec=_CREW_SPEC,
     table="crew_members",

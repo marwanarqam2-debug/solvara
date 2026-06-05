@@ -22,6 +22,10 @@ from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
 from solvara.entity_decisions import retirement_guard
+from solvara.entity_lifecycle import (
+    DRAFT_ACTIVE_LIFECYCLE,
+    PLANNED_ACTIVE_LIFECYCLE,
+)
 from solvara.entity_setters import OpenedDecision, opened_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -29,7 +33,7 @@ from solvara.units import ratio_bp, require_bp, require_positive
 
 TECHNOLOGIES = ("mono_perc", "topcon", "hjt", "backcontact", "thin_film")
 LINE_STATUSES = entity.DRAFT_ACTIVE_STATUSES
-LINE_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
+LINE_TRANSITIONS = DRAFT_ACTIVE_LIFECYCLE
 STATION_KINDS = (
     "cell_sorting",
     "stringer",
@@ -42,7 +46,7 @@ STATION_KINDS = (
     "packing",
 )
 STATION_STATUSES = entity.PLANNED_STATUSES
-STATION_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
+STATION_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
 
 _LINE_SELECT = (
     "SELECT pvm_lines.*, sites.code AS site_code FROM pvm_lines"

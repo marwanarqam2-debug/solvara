@@ -15,6 +15,10 @@ from datetime import date
 
 from solvara import entity, validate
 from solvara.entity_decisions import activation_guard
+from solvara.entity_lifecycle import (
+    DRAFT_LIFECYCLE,
+    DRAFT_STATUSES,
+)
 from solvara.entity_present import row_presenter
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -25,7 +29,7 @@ from solvara.units import escalated_cents, escalation_bp, require_non_negative
 from solvara.validity import horizon_months
 
 CONTRACT_KINDS = ("ppa", "offtake", "lease", "service")
-CONTRACT_STATUSES = entity.DRAFT_STATUSES
+CONTRACT_STATUSES = DRAFT_STATUSES
 BILLING_CYCLES = ("monthly", "quarterly", "annual")
 CYCLE_MONTHS = {"monthly": 1, "quarterly": 3, "annual": 12}
 
@@ -144,7 +148,7 @@ set_contract_status = entity.status_setter(
     table="contracts",
     label="contract",
     lookup=contract_row,
-    transitions=entity.DRAFT_LIFECYCLE,
+    transitions=DRAFT_LIFECYCLE,
     audit_action="contract.status",
     entity="contract",
     spec=_SPEC,

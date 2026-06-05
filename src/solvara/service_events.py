@@ -15,6 +15,7 @@ from datetime import datetime, time, timezone
 
 from solvara import entity, validate
 from solvara.enrollments import enrollment_row
+from solvara.entity_lifecycle import transition_binder
 from solvara.entity_present import present_all
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
@@ -63,7 +64,7 @@ _SPEC: entity.Spec = (
 )
 event_row = entity.row_lookup(_SELECT, "service_events", "service event")
 get_event = entity.presenter(event_row, _SPEC)
-_move = entity.transition_binder(
+_move = transition_binder(
     event_row,
     spec=_SPEC,
     table="service_events",

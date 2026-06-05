@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara import v2gagg_pools as pools
+from solvara.entity_decisions import second_person_dated_status
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -257,7 +258,7 @@ def set_settlement_status(
                 f" {unpaid} allocations unpaid",
                 code="v2gagg_settlement_not_fully_allocated",
             )
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=settlement_row,

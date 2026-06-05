@@ -17,6 +17,10 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import assets, entity, errors, validate
+from solvara.entity_lifecycle import (
+    DRAFT_ACTIVE_LIFECYCLE,
+    PLANNED_ACTIVE_LIFECYCLE,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -25,10 +29,10 @@ from solvara.validity import horizon_months
 
 CHEMISTRIES = ("lfp", "nmc", "nca", "lto", "sodium_ion")
 ENCLOSURE_STATUSES = entity.PLANNED_STATUSES
-ENCLOSURE_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
+ENCLOSURE_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
 SUPPRESSION_KINDS = ("clean_agent", "aerosol", "water_mist", "co2", "dry_chemical")
 SUPPRESSION_STATUSES = entity.DRAFT_ACTIVE_STATUSES
-SUPPRESSION_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
+SUPPRESSION_TRANSITIONS = DRAFT_ACTIVE_LIFECYCLE
 # Suppression proof-test interval; next_test_on derives from it.
 TEST_INTERVAL_MONTHS = 12
 

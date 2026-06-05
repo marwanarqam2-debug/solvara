@@ -11,6 +11,7 @@ from collections.abc import Callable
 
 from solvara import desal_plants as plants
 from solvara import entity, errors, validate
+from solvara.entity_lifecycle import PLANNED_ACTIVE_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.units import require_non_negative, require_positive
@@ -24,7 +25,7 @@ OUTFALL_KINDS = (
     "deep_well",
 )
 GEAR_STATUSES = entity.PLANNED_STATUSES
-GEAR_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
+GEAR_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
 
 
 def _gear_guard(label: str) -> Callable[[Store, str, str], Callable[[Row], None]]:

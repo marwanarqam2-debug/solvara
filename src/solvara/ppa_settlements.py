@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import datetime, time
 
 from solvara import entity, market, metering, validate
+from solvara.entity_lifecycle import transition_binder
 from solvara.errors import ConflictError, ValidationError
 from solvara.ppa import terms_row
 from solvara.render import Payload
@@ -63,7 +64,7 @@ _SETTLEMENT_SPEC: entity.Spec = (
 )
 settlement_row = entity.row_lookup(_SETTLEMENT_SELECT, "ppa_settlements", "ppa settlement")
 get_settlement = entity.presenter(settlement_row, _SETTLEMENT_SPEC)
-_move = entity.transition_binder(
+_move = transition_binder(
     settlement_row,
     spec=_SETTLEMENT_SPEC,
     table="ppa_settlements",

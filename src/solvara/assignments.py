@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from solvara import entity, validate
 from solvara.contractors import ASSIGNMENT_ROLES, ASSIGNMENT_STATUSES, contractor_row
+from solvara.entity_lifecycle import transition_binder
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Store
@@ -34,7 +35,7 @@ _SPEC: entity.Spec = (
     "assigned_by",
 )
 assignment_row = entity.row_lookup(_SELECT, "work_assignments", "assignment")
-_move = entity.transition_binder(
+_move = transition_binder(
     assignment_row,
     spec=_SPEC,
     table="work_assignments",

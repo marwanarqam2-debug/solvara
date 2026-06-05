@@ -18,6 +18,7 @@ from datetime import date
 
 from solvara import entity, validate
 from solvara.contracts import contract_row
+from solvara.entity_lifecycle import transition_binder
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -183,7 +184,7 @@ _CLAUSE_SPEC: entity.Spec = (
     "status",
 )
 clause_row = entity.row_lookup(_CLAUSE_SELECT, "escalation_clauses", "escalation clause")
-_move = entity.transition_binder(
+_move = transition_binder(
     clause_row,
     spec=_CLAUSE_SPEC,
     table="escalation_clauses",

@@ -16,7 +16,7 @@ or overdraw the vessel is refused rather than forced.
 from collections.abc import Callable
 
 from solvara import entity, sites, validate
-from solvara.entity_lifecycle import set_status
+from solvara.entity_lifecycle import set_status, update_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -191,7 +191,7 @@ def adjust_inventory(store: Store, storage: Row, delta_kg_milli: int, verb: str)
             f" cannot {verb} {format_milliunits(delta_kg_milli)} kg",
             code="storage_capacity_exceeded",
         )
-    entity.update_row(store, "hydrogen_storage", storage["id"], {"inventory_kg_milli": updated})
+    update_row(store, "hydrogen_storage", storage["id"], {"inventory_kg_milli": updated})
     return updated
 
 

@@ -14,6 +14,10 @@ refused whole, never clamped to fit.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_lifecycle import (
+    DRAFT_LIFECYCLE,
+    DRAFT_STATUSES,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -22,8 +26,8 @@ from solvara.windrec_blades import require_live_blade
 from solvara.windrec_damage import damage_row
 
 WARRANTY_KINDS = ("blade", "leading_edge", "repair", "full_service")
-WARRANTY_STATUSES = entity.DRAFT_STATUSES
-WARRANTY_TRANSITIONS = entity.DRAFT_LIFECYCLE
+WARRANTY_STATUSES = DRAFT_STATUSES
+WARRANTY_TRANSITIONS = DRAFT_LIFECYCLE
 CLAIM_STATUSES = ("reported", "submitted", "approved", "rejected", "settled", "withdrawn")
 CLAIM_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "reported": ("submitted", "withdrawn"),

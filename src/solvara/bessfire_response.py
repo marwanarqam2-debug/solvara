@@ -26,6 +26,7 @@ from solvara.bessfire_insurance import (
     present_insurance as present_insurance,
     set_insurance_status as set_insurance_status,
 )
+from solvara.entity_decisions import second_person_dated_status
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import day_or_today, parse_day
@@ -190,7 +191,7 @@ def set_drill_status(
 ) -> Payload:
     target = validate.require_choice(status, DRILL_STATUSES, "status")
     day_or_today(on, "on")
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=drill_row,
@@ -338,7 +339,7 @@ def set_incident_status(
 ) -> Payload:
     target = validate.require_choice(status, INCIDENT_STATUSES, "status")
     day_or_today(on, "on")
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=incident_row,

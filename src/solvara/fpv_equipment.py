@@ -13,12 +13,13 @@ from collections.abc import Callable
 
 from solvara import entity, errors, validate
 from solvara.entity_decisions import retirement_guard
+from solvara.entity_lifecycle import PLANNED_ACTIVE_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.units import ratio_bp, require_positive
 
 EQUIPMENT_STATUSES = entity.PLANNED_STATUSES
-EQUIPMENT_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
+EQUIPMENT_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
 MOORING_KINDS = ("anchor_line", "elastic_line", "pile", "shore_line")
 ANCHOR_TYPES = ("deadweight", "screw", "drag_embedment", "pile", "shore")
 INVERTER_PLATFORMS = ("central_float", "string_float", "shore")

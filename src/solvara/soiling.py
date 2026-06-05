@@ -22,6 +22,7 @@ from __future__ import annotations  # noqa: I001
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_lifecycle import DRAFT_ACTIVE_LIFECYCLE
 from solvara.render import Payload
 from solvara.soiling_measurements import (
     MEASUREMENT_METHODS as MEASUREMENT_METHODS,
@@ -44,7 +45,7 @@ from solvara.units import (
 STATION_KINDS = ("reference_cell", "paired_module", "dust_sensor", "optical")
 STATION_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 
-STATION_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
+STATION_TRANSITIONS = DRAFT_ACTIVE_LIFECYCLE
 
 _STATION_SELECT = (
     "SELECT soiling_stations.*, sites.code AS site_code,"

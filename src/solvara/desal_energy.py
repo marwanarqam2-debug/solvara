@@ -21,7 +21,7 @@ from solvara.desal_plants import (
     require_live_plant,
 )
 from solvara.desal_trains import require_active_train
-from solvara.entity_lifecycle import CONFIRMED_LOCKED_LIFECYCLE
+from solvara.entity_lifecycle import CONFIRMED_LOCKED_LIFECYCLE, CONFIRMED_LOCKED_STATUSES
 from solvara.entity_setters import ConfirmedDecision, confirmed_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -29,7 +29,7 @@ from solvara.timeutil import parse_day
 from solvara.units import half_up_div, ratio_bp, require_non_negative, require_positive
 
 LINK_SOURCES = ("solar_pv", "wind", "csp", "battery", "grid", "hybrid")
-PRODUCTION_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
+PRODUCTION_STATUSES = CONFIRMED_LOCKED_STATUSES
 PRODUCTION_TRANSITIONS = CONFIRMED_LOCKED_LIFECYCLE
 
 _LINK_SELECT = (

@@ -12,6 +12,7 @@ surface.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_decisions import second_person_dated_status
 from solvara.render import Payload
 from solvara.store import Store
 from solvara.timeutil import day_or_today, parse_day
@@ -176,7 +177,7 @@ def set_inspection_status(
     target = validate.require_choice(status, INSPECTION_STATUSES, "status")
     # Validate the date shape even for void, like other dated decisions.
     day_or_today(on, "on")
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=inspection_row,

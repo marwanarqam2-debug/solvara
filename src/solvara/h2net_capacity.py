@@ -17,6 +17,10 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, validate
+from solvara.entity_lifecycle import (
+    DRAFT_LIFECYCLE,
+    DRAFT_STATUSES,
+)
 from solvara.h2net_pipeline import require_active_pipeline, require_live_pipeline
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -24,8 +28,8 @@ from solvara.timeutil import day_or_today, parse_day
 from solvara.units import mass_value_cents, ratio_bp, require_non_negative, require_positive
 
 BOOKING_KINDS = ("firm", "interruptible")
-BOOKING_STATUSES = entity.DRAFT_STATUSES
-BOOKING_TRANSITIONS = entity.DRAFT_LIFECYCLE
+BOOKING_STATUSES = DRAFT_STATUSES
+BOOKING_TRANSITIONS = DRAFT_LIFECYCLE
 NOMINATION_STATUSES = ("draft", "submitted", "confirmed", "rejected", "cancelled")
 NOMINATION_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "draft": ("submitted", "cancelled"),

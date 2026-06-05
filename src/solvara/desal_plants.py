@@ -30,6 +30,7 @@ from solvara.desal_gear import (
     set_intake_status as set_intake_status,
     set_outfall_status as set_outfall_status,
 )
+from solvara.entity_lifecycle import DRAFT_ACTIVE_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today
@@ -44,7 +45,7 @@ PLANT_KINDS = (
 )
 FEED_SOURCES = ("sea", "estuary", "borehole", "river", "wastewater")
 PLANT_STATUSES = entity.DRAFT_ACTIVE_STATUSES
-PLANT_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
+PLANT_TRANSITIONS = DRAFT_ACTIVE_LIFECYCLE
 
 _FEED_BY_KIND = {
     "seawater_ro": ("sea", "estuary"),
