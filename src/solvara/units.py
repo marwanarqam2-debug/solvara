@@ -10,6 +10,7 @@ arithmetic and explicit half-up rounding where a ratio is reported.
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation, localcontext
+from decimal import Overflow as DecimalOverflow
 
 from solvara.errors import ValidationError
 
@@ -42,7 +43,16 @@ def _scaled_int(text: str, field: str, scale: int, unit: str) -> int:
     # plus the scale factor, so the fractional check stays exact.
     with localcontext() as context:
         context.prec = max(28, len(value.as_tuple().digits) + 10)
-        scaled = value * scale
+        try:
+            scaled = value * scale
+        except DecimalOverflow:
+            # Exponent past the decimal context ceiling (1e999999):
+            # the magnitude check below never runs, so refuse here
+            # with the same out_of_range every oversize input gets
+            # instead of leaking a raw decimal.Overflow traceback.
+            raise ValidationError(
+                f"{field} is out of range: {text!r}", code="out_of_range"
+            ) from None
     if scaled.copy_abs() > MAX_STORED_INT:
         raise ValidationError(f"{field} is out of range: {text!r}", code="out_of_range")
     if scaled != scaled.to_integral_value():
@@ -99,8 +109,12 @@ def half_up_div(numerator: int, denominator: int) -> int:
     """Integer division rounding half away from zero; denominator > 0.
 
     The one rounding rule for reported ratios and projections, so no
-    module invents its own variant.
+    module invents its own variant. A non-positive denominator is
+    refused like ``ceil_div``/``exact_cents`` refuse theirs, instead
+    of a raw ZeroDivisionError or a silently sign-flipped quotient.
     """
+    if denominator <= 0:
+        raise ValidationError("half-up denominator must be positive", code="bad_denominator")
     quotient, remainder = divmod(abs(numerator), denominator)
     if remainder * 2 >= denominator:
         quotient += 1
