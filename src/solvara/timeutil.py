@@ -31,6 +31,27 @@ def parse_instant(text: str, field: str = "timestamp") -> datetime:
         raise ValidationError(f"{field} is out of range: {text!r}", code="out_of_range") from None
 
 
+def _as_utc(moment: datetime) -> datetime:
+    """``moment`` in UTC, typed errors at both calendar ends.
+
+    A naive instant is refused (``astimezone`` would silently read
+    it as local time; every instant here is timezone-aware), and
+    an offset conversion past year 9999 or before year 1 is the
+    same ``out_of_range`` ``parse_instant`` raises, not a raw
+    ``OverflowError``.
+    """
+    if moment.tzinfo is None:
+        raise ValidationError(
+            f"timestamp must carry a timezone offset: {moment!r}", code="naive_timestamp"
+        )
+    try:
+        return moment.astimezone(UTC)
+    except OverflowError:
+        raise ValidationError(
+            f"timestamp is out of range: {moment!r}", code="out_of_range"
+        ) from None
+
+
 def format_instant(moment: datetime) -> str:
     """Stored ISO-Z stamp, year zero-padded to four digits.
 
@@ -40,14 +61,7 @@ def format_instant(moment: datetime) -> str:
     ``1000-...``); formatting the fields directly keeps stamps
     sortable across the whole calendar.
     """
-    if moment.tzinfo is None:
-        # astimezone() would silently read a naive instant as local
-        # time; every instant here is timezone-aware UTC, and
-        # parse_instant refuses naive input for the same reason.
-        raise ValidationError(
-            f"timestamp must carry a timezone offset: {moment!r}", code="naive_timestamp"
-        )
-    utc = moment.astimezone(UTC)
+    utc = _as_utc(moment)
     return (
         f"{utc.year:04d}-{utc.month:02d}-{utc.day:02d}"
         f"T{utc.hour:02d}:{utc.minute:02d}:{utc.second:02d}Z"
@@ -78,14 +92,14 @@ def trailing_instant_bound(moment: datetime, seconds: int) -> str:
         # representable stamp it caps there, which stays exact for
         # stored-stamp compares (no stored stamp sorts after it)
         # instead of overflowing timedelta arithmetic.
-        remaining = _MAX_INSTANT - moment.astimezone(UTC)
+        remaining = _MAX_INSTANT - _as_utc(moment)
         remaining_us = (
             remaining.days * 86_400 + remaining.seconds
         ) * 1_000_000 + remaining.microseconds
         if -seconds * 1_000_000 > remaining_us:
             return format_instant(_MAX_INSTANT)
         return format_instant(moment - timedelta(seconds=seconds))
-    elapsed = moment.astimezone(UTC) - _MIN_INSTANT
+    elapsed = _as_utc(moment) - _MIN_INSTANT
     elapsed_us = (elapsed.days * 86_400 + elapsed.seconds) * 1_000_000 + elapsed.microseconds
     if seconds * 1_000_000 > elapsed_us:
         return ""
