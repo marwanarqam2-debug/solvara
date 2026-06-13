@@ -61,6 +61,10 @@ LATEST_TABLE_ORDER = (
     "ihp_loops",
     "ihp_runs",
     "ihp_refrigerant_checks",
+    "gck_kiln_lines",
+    "gck_fuel_lots",
+    "gck_clinker_batches",
+    "gck_emissions_checks",
     "users",
     "audit_log",
 )
