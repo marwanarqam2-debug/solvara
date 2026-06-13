@@ -12,7 +12,7 @@ register never exceeds SQLite's bound-variable limit.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from solvara import sqlident
 from solvara.store import Row, Store
@@ -114,3 +114,21 @@ def rows_by_id(store: Store, key: str, sql: str, params: tuple[object, ...] = ()
     for row in store.fetch_all(sql, params):
         keyed.setdefault(int(row[key]), row)
     return keyed
+
+
+def grouped_by_id(rows: list[Row], key: str) -> dict[int, list[Row]]:
+    """In-memory child rows grouped by their parent-id column.
+
+    The DAC, SAF and heat-pump reports each carried a private
+    ``_by_<parent>`` loop over a whole-table scan; the grouping
+    lives here once, row order inside each group preserved.
+    """
+    grouped: dict[int, list[Row]] = {}
+    for row in rows:
+        grouped.setdefault(int(row[key]), []).append(row)
+    return grouped
+
+
+def grouper(key: str) -> Callable[[list[Row]], dict[int, list[Row]]]:
+    """Bind ``grouped_by_id`` to one parent-id column, as a declaration."""
+    return lambda rows: grouped_by_id(rows, key)

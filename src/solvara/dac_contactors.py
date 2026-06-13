@@ -95,13 +95,7 @@ contactor_row = entity.row_lookup(
 )
 
 
-def require_range(label: str, value: int, low: int, high: int) -> None:
-    """Shared numeric bound for the DAC registers."""
-    if not low <= value <= high:
-        raise errors.ValidationError(
-            f"{label} must be between {low} and {high}",
-            code=f"dac_{label}_out_of_range",
-        )
+require_range = validate.range_checker("dac")
 
 
 def face_velocity_milli_m_s(air_flow_milli_m3_s: int, frontal_area_milli_m2: int) -> int:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import calendar
 import re
+from collections.abc import Callable
 from datetime import date, datetime, timedelta, timezone
 
 from solvara.errors import ValidationError
@@ -284,3 +285,20 @@ def day_window(from_on: str | None, to_on: str | None) -> tuple[str | None, str 
     if start and end and end < start:
         raise ValidationError("to must not precede from", code="bad_period")
     return start, end
+
+
+def age_days(day: date, latest: object, field: str = "checked_on") -> int | None:
+    """Whole days from ``latest`` (an ISO day or None) to ``day``.
+
+    Report cadence checks in the DAC, SAF and heat-pump registers
+    each restated this None-or-difference; ``field`` names the
+    anchor column for the typed parse error.
+    """
+    if not latest:
+        return None
+    return (day - parse_day(str(latest), field)).days
+
+
+def age_checker(field: str) -> Callable[[date, object], int | None]:
+    """Bind ``age_days`` to one anchor column, as a declaration."""
+    return lambda day, latest: age_days(day, latest, field)

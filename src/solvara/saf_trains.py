@@ -87,13 +87,7 @@ _SPEC: entity.Spec = (
 train_row = entity.row_lookup(_SELECT, "saf_trains", "SAF train", "saf_train_not_found")
 
 
-def require_range(label: str, value: int, low: int, high: int) -> None:
-    """Shared numeric bound for the SAF registers."""
-    if not low <= value <= high:
-        raise errors.ValidationError(
-            f"{label} must be between {low} and {high}",
-            code=f"saf_{label}_out_of_range",
-        )
+require_range = validate.range_checker("saf")
 
 
 def route_blend_cap_bp(route: str) -> int:

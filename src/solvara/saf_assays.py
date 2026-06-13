@@ -18,10 +18,11 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara import saf_batches as batches
+from solvara.entity_setters import verified_status_setter
 from solvara.render import Payload
 from solvara.saf_trains import require_range
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import ratio_bp
 
 ASSAY_STATUSES = ("recorded", "verified", "void")
@@ -204,38 +205,18 @@ def add_assay(
         )
 
 
-def set_assay_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, ASSAY_STATUSES, "status")
-    day = day_or_today(on, "on")
-    with store.transaction():
-        row = assay_row(store, code)
-        entity.check_transition("SAF assay", code, str(row["status"]), target, ASSAY_TRANSITIONS)
-        extra: dict[str, object] = {}
-        if target == "verified":
-            entity.second_person(
-                row, "created_by", actor, "SAF assay", code, "recorded", "verify it"
-            )
-            if day < str(row["sampled_on"]):
-                raise errors.ValidationError(
-                    f"verified_on {day} precedes sampled_on {row['sampled_on']}",
-                    code="saf_assay_verified_before_sampled",
-                )
-            extra = {"verified_by": actor, "verified_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="saf_assays",
-            label="SAF assay",
-            row=row,
-            target=target,
-            transitions=ASSAY_TRANSITIONS,
-            audit_action="safassay.status",
-            entity="saf_assay",
-            extra=extra,
-        )
-        return get_assay(store, code)
+set_assay_status = verified_status_setter(
+    ASSAY_STATUSES,
+    lookup=assay_row,
+    get_one=get_assay,
+    transitions=ASSAY_TRANSITIONS,
+    table="saf_assays",
+    label="SAF assay",
+    entity="saf_assay",
+    audit_action="safassay.status",
+    anchor_column="sampled_on",
+    before_code="saf_assay_verified_before_sampled",
+)
 
 
 def pass_share_bp(assays: list[Payload]) -> int | None:

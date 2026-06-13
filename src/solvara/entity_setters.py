@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from solvara.entity_decisions import confirmed_lifecycle
+from solvara.entity_decisions import DatedDecision, confirmed_lifecycle, dated_status_setter
 from solvara.entity_lifecycle import apply_status_change, check_transition
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -162,3 +162,48 @@ def opened_status_setter(
             return get_one(store, code)
 
     return setter
+
+
+def verified_status_setter(
+    statuses: tuple[str, ...],
+    *,
+    lookup: Callable[[Store, str], Row],
+    get_one: Callable[[Store, str], Payload],
+    transitions: dict[str, tuple[str, ...]],
+    table: str,
+    label: str,
+    entity: str,
+    audit_action: str,
+    anchor_column: str,
+    before_code: str,
+) -> Callable[[Store, str, str, str, str | None], Payload]:
+    """Declare a recorded/verified/void register's setter as data.
+
+    Eleven child registers (DAC, DRI, gigafactory, SAF and
+    heat-pump assays, batches, lots and checks) restated the same
+    body: second-person verification, a verified date that may
+    not precede the record's anchor date, and the shared dated
+    transition. Only the table, label, audit shape, anchor and
+    stable before-code differ, so they are the declaration; the
+    segregation message and error codes are unchanged.
+    """
+    return dated_status_setter(
+        statuses,
+        lookup=lookup,
+        get_one=get_one,
+        decision=DatedDecision(
+            anchor_column=anchor_column,
+            audit_action=audit_action,
+            before_code=before_code,
+            by_column="verified_by",
+            date_label="verified_on",
+            decisive="verified",
+            entity=entity,
+            label=label,
+            message=f"{label} {{code}} was recorded by {{actor}};"
+            " a second person must verify it",
+            on_column="verified_on",
+            table=table,
+            transitions=transitions,
+        ),
+    )

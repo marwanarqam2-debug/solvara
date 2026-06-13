@@ -94,13 +94,7 @@ _SPEC: entity.Spec = (
 unit_row = entity.row_lookup(_SELECT, "ihp_units", "heat-pump unit", "ihp_unit_not_found")
 
 
-def require_range(label: str, value: int, low: int, high: int) -> None:
-    """Shared numeric bound for the heat-pump registers."""
-    if not low <= value <= high:
-        raise errors.ValidationError(
-            f"{label} must be between {low} and {high}",
-            code=f"ihp_{label}_out_of_range",
-        )
+require_range = validate.range_checker("ihp")
 
 
 def rated_cop_milli(rated_heat_kw: int, rated_power_kw: int) -> int:

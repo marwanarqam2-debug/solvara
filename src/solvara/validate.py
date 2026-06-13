@@ -114,3 +114,18 @@ def require_range(prefix: str, label: str, value: int, low: int, high: int) -> N
             f"{label} must be between {low} and {high}",
             code=f"{prefix}_{label}_out_of_range",
         )
+
+
+RangeChecker = Callable[[str, int, int, int], None]
+
+
+def range_checker(prefix: str) -> RangeChecker:
+    """Bind ``require_range`` to one register's error-code prefix.
+
+    The newest registers each restated the same eight-line
+    ``require_range(label, value, low, high)`` wrapper differing
+    only in the prefix baked into the error code; they now declare
+    ``require_range = validate.range_checker("ihp")`` and keep
+    every call site and stable code unchanged.
+    """
+    return lambda label, value, low, high: require_range(prefix, label, value, low, high)

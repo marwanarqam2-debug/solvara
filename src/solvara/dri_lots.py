@@ -29,9 +29,10 @@ from solvara import dri_shafts as shafts
 from solvara import dri_supplies as supplies
 from solvara import entity, errors, validate
 from solvara.dri_shafts import require_range
+from solvara.entity_setters import verified_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import ratio_bp
 
 LOT_STATUSES = ("recorded", "verified", "void")
@@ -295,50 +296,18 @@ def add_lot(
         )
 
 
-def set_lot_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, LOT_STATUSES, "status")
-    day = day_or_today(on, "on")
-    with store.transaction():
-        row = lot_row(store, code)
-        entity.check_transition(
-            "quality lot",
-            code,
-            str(row["status"]),
-            target,
-            LOT_TRANSITIONS,
-        )
-        extra: dict[str, object] = {}
-        if target == "verified":
-            entity.second_person(
-                row,
-                "created_by",
-                actor,
-                "quality lot",
-                code,
-                "recorded",
-                "verify it",
-            )
-            if day < str(row["assayed_on"]):
-                raise errors.ValidationError(
-                    f"verified_on {day} precedes assayed_on" f" {row['assayed_on']}",
-                    code="dri_lot_verified_before_assayed",
-                )
-            extra = {"verified_by": actor, "verified_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="dri_lots",
-            label="quality lot",
-            row=row,
-            target=target,
-            transitions=LOT_TRANSITIONS,
-            audit_action="drilot.status",
-            entity="dri_lot",
-            extra=extra,
-        )
-        return get_lot(store, code)
+set_lot_status = verified_status_setter(
+    LOT_STATUSES,
+    lookup=lot_row,
+    get_one=get_lot,
+    transitions=LOT_TRANSITIONS,
+    table="dri_lots",
+    label="quality lot",
+    entity="dri_lot",
+    audit_action="drilot.status",
+    anchor_column="assayed_on",
+    before_code="dri_lot_verified_before_assayed",
+)
 
 
 def prime_share_bp(lots: list[Payload]) -> int | None:

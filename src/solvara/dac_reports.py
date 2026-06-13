@@ -20,14 +20,13 @@ a query per contactor.
 
 from __future__ import annotations
 
-from datetime import date
-
 from solvara import dac_contactors as contactors
 from solvara import errors, validate
+from solvara.batchfetch import grouper
 from solvara.dac_regenerations import specific_energy_milli_kwh_kg
 from solvara.render import Payload
-from solvara.store import Row, Store
-from solvara.timeutil import date_or_today, parse_day
+from solvara.store import Store
+from solvara.timeutil import age_checker, date_or_today
 from solvara.units import half_up_div, ratio_bp
 
 REGEN_CADENCE_DAYS = 7
@@ -37,17 +36,10 @@ MIN_MEAN_RECOVERY_BP = 8_500
 MIN_CYCLES_TO_JUDGE = 3
 
 
-def _by_contactor(rows: list[Row]) -> dict[int, list[Row]]:
-    grouped: dict[int, list[Row]] = {}
-    for row in rows:
-        grouped.setdefault(int(row["contactor_id"]), []).append(row)
-    return grouped
+_by_contactor = grouper("contactor_id")
 
 
-def _age_days(day: date, latest: object) -> int | None:
-    if not latest:
-        return None
-    return (day - parse_day(str(latest), "sampled_on")).days
+_age_days = age_checker("sampled_on")
 
 
 def contactor_report(

@@ -20,14 +20,13 @@ grouped scans keyed by unit, not a query per unit.
 
 from __future__ import annotations
 
-from datetime import date
-
 from solvara import errors, validate
 from solvara import ihp_units as units
+from solvara.batchfetch import grouper
 from solvara.ihp_runs import efficiency_grade, seasonal_cop_milli
 from solvara.render import Payload
-from solvara.store import Row, Store
-from solvara.timeutil import date_or_today, parse_day
+from solvara.store import Store
+from solvara.timeutil import age_checker, date_or_today
 from solvara.units import ratio_bp
 
 RUN_CADENCE_DAYS = 30
@@ -35,17 +34,10 @@ CHECK_CADENCE_DAYS = 90
 MIN_RUNS_TO_JUDGE = 3
 
 
-def _by_unit(rows: list[Row]) -> dict[int, list[Row]]:
-    grouped: dict[int, list[Row]] = {}
-    for row in rows:
-        grouped.setdefault(int(row["unit_id"]), []).append(row)
-    return grouped
+_by_unit = grouper("unit_id")
 
 
-def _age_days(day: date, latest: object) -> int | None:
-    if not latest:
-        return None
-    return (day - parse_day(str(latest), "checked_on")).days
+_age_days = age_checker("checked_on")
 
 
 def unit_report(

@@ -29,9 +29,10 @@ from solvara import dac_contactors as contactors
 from solvara import dac_regenerations as regenerations
 from solvara import entity, errors, validate
 from solvara.dac_contactors import require_range
+from solvara.entity_setters import verified_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import ratio_bp
 
 PURITY_STATUSES = ("recorded", "verified", "void")
@@ -270,50 +271,18 @@ def add_purity(
         )
 
 
-def set_purity_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, PURITY_STATUSES, "status")
-    day = day_or_today(on, "on")
-    with store.transaction():
-        row = purity_row(store, code)
-        entity.check_transition(
-            "purity assay",
-            code,
-            str(row["status"]),
-            target,
-            PURITY_TRANSITIONS,
-        )
-        extra: dict[str, object] = {}
-        if target == "verified":
-            entity.second_person(
-                row,
-                "created_by",
-                actor,
-                "purity assay",
-                code,
-                "recorded",
-                "verify it",
-            )
-            if day < str(row["sampled_on"]):
-                raise errors.ValidationError(
-                    f"verified_on {day} precedes sampled_on {row['sampled_on']}",
-                    code="dac_purity_verified_before_sampled",
-                )
-            extra = {"verified_by": actor, "verified_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="dac_purity_assays",
-            label="purity assay",
-            row=row,
-            target=target,
-            transitions=PURITY_TRANSITIONS,
-            audit_action="dacpurity.status",
-            entity="dac_purity_assay",
-            extra=extra,
-        )
-        return get_purity(store, code)
+set_purity_status = verified_status_setter(
+    PURITY_STATUSES,
+    lookup=purity_row,
+    get_one=get_purity,
+    transitions=PURITY_TRANSITIONS,
+    table="dac_purity_assays",
+    label="purity assay",
+    entity="dac_purity_assay",
+    audit_action="dacpurity.status",
+    anchor_column="sampled_on",
+    before_code="dac_purity_verified_before_sampled",
+)
 
 
 def pass_share_bp(assays: list[Payload]) -> int | None:

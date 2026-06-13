@@ -80,13 +80,7 @@ channel_row = entity.row_lookup(
 )
 
 
-def require_range(label: str, value: int, low: int, high: int) -> None:
-    """Shared numeric bound for the gigafactory registers."""
-    if not low <= value <= high:
-        raise errors.ValidationError(
-            f"{label} must be between {low} and {high}",
-            code=f"giga_{label}_out_of_range",
-        )
+require_range = validate.range_checker("giga")
 
 
 def c_rate_bp(max_current_milli_a: int, nominal_capacity_milli_ah: int) -> int | None:

@@ -83,13 +83,7 @@ _SPEC: entity.Spec = (
 shaft_row = entity.row_lookup(_SELECT, "dri_shafts", "reduction shaft", "dri_shaft_not_found")
 
 
-def require_range(label: str, value: int, low: int, high: int) -> None:
-    """Shared numeric bound for the DRI registers."""
-    if not low <= value <= high:
-        raise errors.ValidationError(
-            f"{label} must be between {low} and {high}",
-            code=f"dri_{label}_out_of_range",
-        )
+require_range = validate.range_checker("dri")
 
 
 def temp_ceiling_milli_c(feed_kind: str) -> int:

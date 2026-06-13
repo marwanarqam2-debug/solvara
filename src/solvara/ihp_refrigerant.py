@@ -20,10 +20,11 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara import ihp_units as units
+from solvara.entity_setters import verified_status_setter
 from solvara.ihp_units import require_range
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import ratio_bp
 
 CHECK_STATUSES = ("recorded", "verified", "void")
@@ -255,40 +256,18 @@ def add_check(
         )
 
 
-def set_check_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, CHECK_STATUSES, "status")
-    day = day_or_today(on, "on")
-    with store.transaction():
-        row = check_row(store, code)
-        entity.check_transition(
-            "refrigerant check", code, str(row["status"]), target, CHECK_TRANSITIONS
-        )
-        extra: dict[str, object] = {}
-        if target == "verified":
-            entity.second_person(
-                row, "created_by", actor, "refrigerant check", code, "recorded", "verify it"
-            )
-            if day < str(row["checked_on"]):
-                raise errors.ValidationError(
-                    f"verified_on {day} precedes checked_on {row['checked_on']}",
-                    code="ihp_check_verified_before_checked",
-                )
-            extra = {"verified_by": actor, "verified_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="ihp_refrigerant_checks",
-            label="refrigerant check",
-            row=row,
-            target=target,
-            transitions=CHECK_TRANSITIONS,
-            audit_action="ihprefrigerant.status",
-            entity="ihp_refrigerant_check",
-            extra=extra,
-        )
-        return get_check(store, code)
+set_check_status = verified_status_setter(
+    CHECK_STATUSES,
+    lookup=check_row,
+    get_one=get_check,
+    transitions=CHECK_TRANSITIONS,
+    table="ihp_refrigerant_checks",
+    label="refrigerant check",
+    entity="ihp_refrigerant_check",
+    audit_action="ihprefrigerant.status",
+    anchor_column="checked_on",
+    before_code="ihp_check_verified_before_checked",
+)
 
 
 def pass_share_bp(checks: list[Payload]) -> int | None:

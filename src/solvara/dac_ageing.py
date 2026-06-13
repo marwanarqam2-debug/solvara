@@ -26,9 +26,10 @@ from __future__ import annotations
 from solvara import dac_contactors as contactors
 from solvara import entity, errors, validate
 from solvara.dac_contactors import require_range
+from solvara.entity_setters import verified_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import ratio_bp
 
 AGEING_STATUSES = ("recorded", "verified", "void")
@@ -240,50 +241,18 @@ def add_ageing(
         )
 
 
-def set_ageing_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, AGEING_STATUSES, "status")
-    day = day_or_today(on, "on")
-    with store.transaction():
-        row = ageing_row(store, code)
-        entity.check_transition(
-            "ageing assay",
-            code,
-            str(row["status"]),
-            target,
-            AGEING_TRANSITIONS,
-        )
-        extra: dict[str, object] = {}
-        if target == "verified":
-            entity.second_person(
-                row,
-                "created_by",
-                actor,
-                "ageing assay",
-                code,
-                "recorded",
-                "verify it",
-            )
-            if day < str(row["sampled_on"]):
-                raise errors.ValidationError(
-                    f"verified_on {day} precedes sampled_on {row['sampled_on']}",
-                    code="dac_ageing_verified_before_sampled",
-                )
-            extra = {"verified_by": actor, "verified_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="dac_ageing_assays",
-            label="ageing assay",
-            row=row,
-            target=target,
-            transitions=AGEING_TRANSITIONS,
-            audit_action="dacageing.status",
-            entity="dac_ageing_assay",
-            extra=extra,
-        )
-        return get_ageing(store, code)
+set_ageing_status = verified_status_setter(
+    AGEING_STATUSES,
+    lookup=ageing_row,
+    get_one=get_ageing,
+    transitions=AGEING_TRANSITIONS,
+    table="dac_ageing_assays",
+    label="ageing assay",
+    entity="dac_ageing_assay",
+    audit_action="dacageing.status",
+    anchor_column="sampled_on",
+    before_code="dac_ageing_verified_before_sampled",
+)
 
 
 def healthy_share_bp(assays: list[Payload]) -> int | None:
