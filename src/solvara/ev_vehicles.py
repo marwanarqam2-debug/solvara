@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, ev_fleet
+from solvara.entity_lifecycle import update_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -220,7 +221,7 @@ def record_odometer(store: Store, actor: str, code: str, *, odometer_milli_km: i
                 f" recorded {format_milliunits(int(row['odometer_milli_km']))} km",
                 code="odometer_backwards",
             )
-        entity.update_row(store, "ev_vehicles", row["id"], {"odometer_milli_km": odometer_milli_km})
+        update_row(store, "ev_vehicles", row["id"], {"odometer_milli_km": odometer_milli_km})
         store.audit(
             actor,
             "evvehicle.odometer",

@@ -17,6 +17,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import ef_plants, entity, errors, validate
+from solvara.entity_lifecycle import PLANNED_ACTIVE_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -24,7 +25,7 @@ from solvara.units import ratio_bp, require_non_negative, require_positive
 
 TANK_KINDS = ("refrigerated", "pressurised", "cryogenic", "ambient")
 TANK_STATUSES = entity.PLANNED_STATUSES
-TANK_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
+TANK_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
 MOVE_KINDS = ("fill", "draw")
 MOVE_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 MOVE_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE

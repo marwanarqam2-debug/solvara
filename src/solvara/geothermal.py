@@ -18,6 +18,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_lifecycle import DRAFT_ACTIVE_LIFECYCLE
 from solvara.geo_wells import READY_WELL_STATUSES as READY_WELL_STATUSES
 from solvara.geo_wells import WELL_KINDS as WELL_KINDS
 from solvara.geo_wells import WELL_STATUSES as WELL_STATUSES
@@ -34,7 +35,7 @@ from solvara.units import ratio_bp, require_bp, require_positive
 
 PLANT_KINDS = ("flash", "binary", "dry_steam", "enhanced")
 PLANT_STATUSES = entity.DRAFT_ACTIVE_STATUSES
-PLANT_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
+PLANT_TRANSITIONS = DRAFT_ACTIVE_LIFECYCLE
 
 _PLANT_SELECT = (
     "SELECT geo_plants.*, sites.code AS site_code,"

@@ -16,6 +16,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from solvara import entity, market, validate
+from solvara.entity_lifecycle import transition_binder
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import require_open_site, site_capacity
@@ -71,7 +72,7 @@ _SPEC: entity.Spec = (
 )
 position_row = entity.row_lookup(_SELECT, "trade_positions", "trade position")
 get_position = entity.presenter(position_row, _SPEC)
-_move = entity.transition_binder(
+_move = transition_binder(
     position_row,
     spec=_SPEC,
     table="trade_positions",

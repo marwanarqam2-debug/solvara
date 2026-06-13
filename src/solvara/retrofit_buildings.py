@@ -20,6 +20,8 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_decisions import second_person_dated_status
+from solvara.entity_lifecycle import DRAFT_ACTIVE_LIFECYCLE
 from solvara.entity_setters import OpenedDecision, opened_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -47,7 +49,7 @@ HEATING_FUELS = (
     "other",
 )
 BUILDING_STATUSES = entity.DRAFT_ACTIVE_STATUSES
-BUILDING_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
+BUILDING_TRANSITIONS = DRAFT_ACTIVE_LIFECYCLE
 AUDIT_LEVELS = ("walkthrough", "detailed", "investment_grade")
 AUDIT_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 AUDIT_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
@@ -402,7 +404,7 @@ def set_audit_status(
 ) -> Payload:
     """recorded -> verified (second person, dated) / void."""
     target = validate.require_choice(status, AUDIT_STATUSES, "status")
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=audit_row,

@@ -14,6 +14,10 @@ from collections.abc import Callable
 from solvara import entity, market, validate, validity
 from solvara.ancillary import product_row
 from solvara.entity_decisions import activation_guard
+from solvara.entity_lifecycle import (
+    DRAFT_LIFECYCLE,
+    DRAFT_STATUSES,
+)
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import require_open_site
@@ -21,7 +25,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.units import format_bp, format_kw, ratio_bp, require_bp, require_positive
 
-ENROLLMENT_STATUSES = entity.DRAFT_STATUSES
+ENROLLMENT_STATUSES = DRAFT_STATUSES
 _LIVE = ("draft", "active", "suspended")
 
 _ENROLLMENT_SELECT = (
@@ -232,7 +236,7 @@ set_enrollment_status = entity.status_setter(
     table="service_enrollments",
     label="service enrollment",
     lookup=enrollment_row,
-    transitions=entity.DRAFT_LIFECYCLE,
+    transitions=DRAFT_LIFECYCLE,
     audit_action="enrollment.status",
     entity="service_enrollment",
     spec=_ENROLLMENT_SPEC,

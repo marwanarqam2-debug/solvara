@@ -20,6 +20,7 @@ defects, never stored.
 from __future__ import annotations
 
 from solvara import entity, errors, pvm_batches, pvm_lines, validate
+from solvara.entity_decisions import second_person_dated_status
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -250,7 +251,7 @@ def set_flash_status(
 ) -> Payload:
     """recorded -> verified (second person, dated) / void."""
     target = validate.require_choice(status, FLASH_STATUSES, "status")
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=flash_row,

@@ -21,6 +21,7 @@ from solvara.entity_lifecycle import (
     CONFIRMED_VOID_STATUSES,
     PLANNED_WORK_LIFECYCLE,
     PLANNED_WORK_STATUSES,
+    update_row,
 )
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -345,7 +346,7 @@ def add_workover(
 
 def _move_well(store: Store, actor: str, well_code: str, target: str, workover: str) -> None:
     well = geothermal.well_row(store, well_code)
-    entity.update_row(store, "geo_wells", int(well["id"]), {"status": target})
+    update_row(store, "geo_wells", int(well["id"]), {"status": target})
     store.audit(
         actor, "geowell.status", "geo_well", well_code, f"{well['status']}->{target} ({workover})"
     )

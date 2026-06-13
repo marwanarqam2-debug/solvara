@@ -14,6 +14,7 @@ from __future__ import annotations
 from datetime import date
 
 from solvara import assets, entity, validate, validity
+from solvara.entity_lifecycle import transition_binder
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import get_site_row
@@ -49,7 +50,7 @@ _SPEC: entity.Spec = (
     "created_by",
 )
 policy_row = entity.row_lookup(_SELECT, "insurance_policies", "insurance policy")
-_move = entity.transition_binder(
+_move = transition_binder(
     policy_row,
     spec=None,
     table="insurance_policies",

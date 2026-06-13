@@ -130,14 +130,6 @@ list_tests = entity.presenting_lister(
 )
 
 
-def _require_range(label: str, value: int, low: int, high: int) -> None:
-    if not low <= value <= high:
-        raise errors.ValidationError(
-            f"{label} must be between {low} and {high}",
-            code=f"egs_{label}_out_of_range",
-        )
-
-
 def add_test(
     store: Store,
     actor: str,
@@ -156,16 +148,17 @@ def add_test(
     code = validate.require_code(code)
     kind = validate.require_choice(kind, TEST_KINDS, "kind")
     tested = parse_day(tested_on, "tested_on").isoformat()
-    _require_range("duration_minutes", duration_minutes, 10, 43_200)
-    _require_range("rate_milli_l_s", rate_milli_l_s, 0, 500_000)
-    _require_range(
+    validate.require_range("egs", "duration_minutes", duration_minutes, 10, 43_200)
+    validate.require_range("egs", "rate_milli_l_s", rate_milli_l_s, 0, 500_000)
+    validate.require_range(
+        "egs",
         "wellhead_pressure_milli_bar",
         wellhead_pressure_milli_bar,
         0,
         700_000,
     )
-    _require_range("bottomhole_temp_milli_c", bottomhole_temp_milli_c, 0, 450_000)
-    _require_range("recovery_bp", recovery_bp, 0, 10_000)
+    validate.require_range("egs", "bottomhole_temp_milli_c", bottomhole_temp_milli_c, 0, 450_000)
+    validate.require_range("egs", "recovery_bp", recovery_bp, 0, 10_000)
     if kind != "falloff" and rate_milli_l_s == 0:
         raise errors.ValidationError(
             f"a {kind} test flows; rate_milli_l_s must be positive",

@@ -28,6 +28,7 @@ settlement is final.
 from __future__ import annotations
 
 from solvara import entity, validate
+from solvara.entity_lifecycle import update_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.flex_events import duration_minutes, event_row
 from solvara.render import Payload
@@ -239,7 +240,7 @@ def add_settlement(
 
 def _move_event(store: Store, actor: str, event_code: str, target: str) -> None:
     event = event_row(store, event_code)
-    entity.update_row(store, "flex_events", event["id"], {"status": target})
+    update_row(store, "flex_events", event["id"], {"status": target})
     store.audit(
         actor,
         "flexevent.status",

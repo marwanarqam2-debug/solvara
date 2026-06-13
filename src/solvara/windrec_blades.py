@@ -10,6 +10,7 @@ Blade inspections live in windrec_inspections.
 from __future__ import annotations
 
 from solvara import assets, entity, errors, validate
+from solvara.entity_lifecycle import PLANNED_ACTIVE_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -17,7 +18,7 @@ from solvara.units import require_positive
 from solvara.validity import horizon_months
 
 BLADE_STATUSES = entity.PLANNED_STATUSES
-BLADE_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
+BLADE_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
 
 _BLADE_SELECT = (
     "SELECT wr_blades.*, assets.code AS asset_code,"

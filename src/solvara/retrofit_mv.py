@@ -23,6 +23,11 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import contractors, entity, errors, validate
+from solvara.entity_decisions import second_person_dated_status
+from solvara.entity_lifecycle import (
+    DRAFT_LIFECYCLE,
+    DRAFT_STATUSES,
+)
 from solvara.render import Payload
 from solvara.retrofit_buildings import require_live_building
 from solvara.retrofit_packages import package_row, package_totals
@@ -46,8 +51,8 @@ MV_METHODS = (
 )
 MV_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 MV_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
-EPC_STATUSES = entity.DRAFT_STATUSES
-EPC_TRANSITIONS = entity.DRAFT_LIFECYCLE
+EPC_STATUSES = DRAFT_STATUSES
+EPC_TRANSITIONS = DRAFT_LIFECYCLE
 
 _MV_SELECT = (
     "SELECT retrofit_mv_records.*, retrofit_buildings.code AS building_code,"
@@ -223,7 +228,7 @@ def set_mv_status(
 ) -> Payload:
     """recorded -> verified (second person, dated) / void."""
     target = validate.require_choice(status, MV_STATUSES, "status")
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=mv_row,

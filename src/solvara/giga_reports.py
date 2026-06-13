@@ -21,8 +21,9 @@ from __future__ import annotations
 
 from solvara import errors, validate
 from solvara import giga_channels as channels
+from solvara.batchfetch import rows_by_id
 from solvara.render import Payload
-from solvara.store import Row, Store
+from solvara.store import Store
 from solvara.timeutil import date_or_today, parse_day
 from solvara.units import ratio_bp
 
@@ -30,11 +31,6 @@ CHECK_CADENCE_DAYS = 30
 MAX_REJECT_BP = 1_000
 MIN_PRIME_YIELD_BP = 8_000
 MIN_CELLS_TO_JUDGE = 100
-
-
-def _grouped(store: Store, sql: str, params: tuple[object, ...] = ()) -> dict[int, Row]:
-    rows = store.fetch_all(sql, params)
-    return {int(row["channel_id"]): row for row in rows}
 
 
 def channel_report(
@@ -54,8 +50,9 @@ def channel_report(
         " ORDER BY giga_channels.code",
         (chosen, chosen),
     )
-    grades = _grouped(
+    grades = rows_by_id(
         store,
+        "channel_id",
         "SELECT channel_id,"
         " SUM(status <> 'void') AS batches,"
         " SUM(status = 'verified') AS verified,"
@@ -75,8 +72,9 @@ def channel_report(
         "   AS grade_reject"
         " FROM giga_grades GROUP BY channel_id",
     )
-    checks = _grouped(
+    checks = rows_by_id(
         store,
+        "channel_id",
         "SELECT channel_id,"
         " SUM(status <> 'void') AS checks,"
         " SUM(status = 'recorded') AS unverified,"

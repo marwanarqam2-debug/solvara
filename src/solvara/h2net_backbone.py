@@ -12,6 +12,7 @@ while segments, compressors, caverns or bookings are live.
 from __future__ import annotations
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_lifecycle import DRAFT_ACTIVE_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today
@@ -23,7 +24,7 @@ from solvara.units import (
 )
 
 PIPELINE_STATUSES = entity.DRAFT_ACTIVE_STATUSES
-PIPELINE_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
+PIPELINE_TRANSITIONS = DRAFT_ACTIVE_LIFECYCLE
 
 _PIPELINE_SELECT = (
     "SELECT h2n_pipelines.*, sites.code AS site_code,"

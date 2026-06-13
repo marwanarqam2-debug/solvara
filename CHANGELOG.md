@@ -3,6 +3,42 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.23.0] - 2023-12-25
+
+### Fixed
+
+- The EGS well report's latest verified flow rate is the newest
+  verified test, not the oldest: the report keyed its
+  newest-first query by dict comprehension, so the last (oldest)
+  row per well won. Report row keying now lives once in
+  ``batchfetch.rows_by_id`` with first-row-wins semantics.
+- Scaled decimal parsers refuse context-overflow exponents
+  (``1e999999``) with the typed ``out_of_range`` error instead of
+  leaking raw ``decimal.Overflow``; ``half_up_div`` refuses the
+  zero/negative denominators its sibling dividers refuse.
+- Calendar-bound instants are typed or capped, never raw
+  ``OverflowError``: a negative-age trailing bound caps at the
+  last representable stamp, offset conversion past either
+  calendar end is ``out_of_range``, and ``format_instant``
+  refuses naive instants instead of reading them as local time.
+
+### Changed
+
+- The ``entity.py`` re-export wall shrinks from 40 to 32 names:
+  ``CONFIRMED_LOCKED_STATUSES``, ``transition_binder``,
+  ``DRAFT_LIFECYCLE``, ``DRAFT_STATUSES``,
+  ``DRAFT_ACTIVE_LIFECYCLE``, ``second_person_dated_status``,
+  ``PLANNED_ACTIVE_LIFECYCLE`` and ``update_row`` import directly
+  from their defining modules in 104 caller modules, and the
+  import guard bound is re-pinned at 32.
+- Eleven private ``_require_range`` copies consolidate into
+  ``validate.require_range`` and six private report ``_grouped``
+  copies into ``batchfetch.rows_by_id``; stable error codes and
+  messages are unchanged. No schema or domain change.
+- Four quality suites pin the consolidated seams, the EGS
+  latest-rate regression, decimal-overflow/divider guards,
+  calendar-bound error paths and the migrated lifecycle names.
+
 ## [1.22.0] - 2023-12-25
 
 ### Added
@@ -40,7 +76,6 @@ Keep a Changelog; versions follow semantic versioning.
   grade from stored-fuel evidence; and a train report exiting
   1 on failed, stale or unverified evidence. Approval and
   verification are second-person throughout.
-
 ## [1.20.0] - 2023-12-25
 
 ### Fixed

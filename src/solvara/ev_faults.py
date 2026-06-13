@@ -9,6 +9,7 @@ callers keep one import surface.
 from __future__ import annotations
 
 from solvara import entity, ev_fleet
+from solvara.entity_lifecycle import update_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -134,7 +135,7 @@ def report_fault(
             present_row=lambda s, c: get_fault(s, c),
         )
         if charger["status"] in ("available", "commissioning"):
-            entity.update_row(store, "ev_chargers", charger["id"], {"status": "faulted"})
+            update_row(store, "ev_chargers", charger["id"], {"status": "faulted"})
             store.audit(
                 actor,
                 "evcharger.status",
@@ -188,7 +189,7 @@ def set_fault_status(
                 (charger["id"],),
             )
             if remaining is None and charger["status"] == "faulted" and charger["installed_on"]:
-                entity.update_row(store, "ev_chargers", charger["id"], {"status": "available"})
+                update_row(store, "ev_chargers", charger["id"], {"status": "available"})
                 store.audit(
                     actor,
                     "evcharger.status",

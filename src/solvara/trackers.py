@@ -24,6 +24,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, soiling, validate
+from solvara.entity_lifecycle import PLANNED_ACTIVE_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, parse_instant
@@ -34,7 +35,7 @@ FLEET_STATUSES = entity.PLANNED_STATUSES
 STOW_REASONS = ("wind", "hail", "snow", "maintenance", "grid")
 STOW_STATUSES = ("active", "completed", "cancelled")
 
-FLEET_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
+FLEET_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
 STOW_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "active": ("completed", "cancelled"),
     "completed": (),

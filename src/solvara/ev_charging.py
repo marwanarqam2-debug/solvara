@@ -27,6 +27,10 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity
+from solvara.entity_lifecycle import (
+    transition_binder,
+    update_row,
+)
 from solvara.errors import ConflictError, ValidationError
 from solvara.ev_admission import (
     energy_value_milli_cents,
@@ -144,7 +148,7 @@ list_sessions = entity.lister(
 )
 
 
-_session_move = entity.transition_binder(
+_session_move = transition_binder(
     session_row,
     spec=_SESSION_SPEC,
     table="charging_sessions",
@@ -255,7 +259,7 @@ def start_session(
             present_row=lambda s, c: get_session(s, c),
         )
         if reservation is not None and reservation["status"] == "reserved":
-            entity.update_row(store, "ev_reservations", reservation["id"], {"status": "checked_in"})
+            update_row(store, "ev_reservations", reservation["id"], {"status": "checked_in"})
             store.audit(
                 actor,
                 "evreservation.status",

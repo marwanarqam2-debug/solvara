@@ -24,8 +24,9 @@ from __future__ import annotations
 
 from solvara import dri_shafts as shafts
 from solvara import errors, validate
+from solvara.batchfetch import rows_by_id
 from solvara.render import Payload
-from solvara.store import Row, Store
+from solvara.store import Store
 from solvara.timeutil import date_or_today, parse_day
 from solvara.units import ratio_bp
 
@@ -34,11 +35,6 @@ MAX_REJECT_BP = 1_000
 MIN_PRIME_SHARE_BP = 8_000
 MIN_OUTPUT_KG_TO_JUDGE = 10_000
 MAX_SPECIFIC_H2_MILLI = 800
-
-
-def _grouped(store: Store, sql: str, params: tuple[object, ...] = ()) -> dict[int, Row]:
-    rows = store.fetch_all(sql, params)
-    return {int(row["shaft_id"]): row for row in rows}
 
 
 def shaft_report(
@@ -57,8 +53,9 @@ def shaft_report(
         " ORDER BY dri_shafts.code",
         (chosen, chosen),
     )
-    lots = _grouped(
+    lots = rows_by_id(
         store,
+        "shaft_id",
         "SELECT shaft_id,"
         " SUM(status <> 'void') AS lots,"
         " SUM(status = 'verified') AS verified,"
@@ -83,8 +80,9 @@ def shaft_report(
         "   AS grade_reject"
         " FROM dri_lots GROUP BY shaft_id",
     )
-    checks = _grouped(
+    checks = rows_by_id(
         store,
+        "shaft_id",
         "SELECT shaft_id,"
         " SUM(status <> 'void') AS checks,"
         " SUM(status = 'recorded') AS unverified,"

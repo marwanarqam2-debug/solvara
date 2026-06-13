@@ -27,6 +27,7 @@ from solvara.cleaning_campaigns import list_campaigns as list_campaigns
 from solvara.cleaning_campaigns import present_campaign as present_campaign
 from solvara.cleaning_campaigns import recovered_value_cents as recovered_value_cents
 from solvara.cleaning_campaigns import set_campaign_status as set_campaign_status
+from solvara.entity_lifecycle import PLANNED_ACTIVE_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.units import (
@@ -37,7 +38,7 @@ from solvara.units import (
 
 ROBOT_KINDS = ("dry_brush", "wet_wash", "hybrid", "tractor_mounted")
 ROBOT_STATUSES = entity.PLANNED_STATUSES
-ROBOT_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
+ROBOT_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
 _ROBOT_SELECT = (
     "SELECT cleaning_robots.*, sites.code AS site_code FROM cleaning_robots"
     " JOIN sites ON sites.id = cleaning_robots.site_id"

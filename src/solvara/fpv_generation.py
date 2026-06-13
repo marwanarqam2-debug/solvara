@@ -11,7 +11,7 @@ declared into existence.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
-from solvara.entity_lifecycle import CONFIRMED_LOCKED_LIFECYCLE
+from solvara.entity_lifecycle import CONFIRMED_LOCKED_LIFECYCLE, CONFIRMED_LOCKED_STATUSES
 from solvara.entity_setters import ConfirmedDecision, confirmed_status_setter
 from solvara.fpv_arrays import array_rated_w, require_active_array
 from solvara.render import Payload
@@ -19,7 +19,7 @@ from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.units import half_up_div, ratio_bp, require_non_negative
 
-GENERATION_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
+GENERATION_STATUSES = CONFIRMED_LOCKED_STATUSES
 GENERATION_TRANSITIONS = CONFIRMED_LOCKED_LIFECYCLE
 
 _GENERATION_SELECT = (

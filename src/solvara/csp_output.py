@@ -9,6 +9,7 @@ second-person and only confirmed/locked records feed reporting.
 from __future__ import annotations
 
 from solvara import csp, entity, errors, validate
+from solvara.entity_decisions import second_person_dated_status
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -197,7 +198,7 @@ def set_output_status(
 ) -> Payload:
     """draft -> confirmed (second person, dated) -> locked, or void."""
     target = validate.require_choice(status, OUTPUT_STATUSES, "status")
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=output_row,

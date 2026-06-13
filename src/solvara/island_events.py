@@ -18,6 +18,7 @@ and never stored.
 from __future__ import annotations
 
 from solvara import entity, islanding, validate
+from solvara.entity_lifecycle import update_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -233,7 +234,7 @@ def add_event(
             ),
             present_row=lambda s, c: get_event(s, c),
         )
-        entity.update_row(store, "island_zones", zone["id"], {"status": "islanded"})
+        update_row(store, "island_zones", zone["id"], {"status": "islanded"})
         store.audit(actor, "islandzone.status", "island_zone", zone_code, "->islanded")
         return created
 
@@ -305,7 +306,7 @@ def set_event_status(
                 f" {format_kwh(unserved_energy_wh)} kWh"
             ),
         )
-        entity.update_row(store, "island_zones", zone["id"], {"status": "grid_connected"})
+        update_row(store, "island_zones", zone["id"], {"status": "grid_connected"})
         store.audit(
             actor,
             "islandzone.status",

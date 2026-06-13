@@ -20,7 +20,13 @@ a degradation assessment must not invent it.
 from __future__ import annotations
 
 from solvara import entity, validate
-from solvara.entity_lifecycle import PLANNED_WORK_LIFECYCLE, PLANNED_WORK_STATUSES
+from solvara.entity_lifecycle import (
+    DRAFT_LIFECYCLE,
+    DRAFT_STATUSES,
+    PLANNED_WORK_LIFECYCLE,
+    PLANNED_WORK_STATUSES,
+    update_row,
+)
 from solvara.errors import ConflictError, ValidationError
 from solvara.ldes import check_inventory_bounds, require_live_unit, unit_row
 from solvara.render import Payload
@@ -28,8 +34,8 @@ from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
 from solvara.units import require_bp, require_non_negative, require_positive
 
-CONTRACT_STATUSES = entity.DRAFT_STATUSES
-CONTRACT_TRANSITIONS = entity.DRAFT_LIFECYCLE
+CONTRACT_STATUSES = DRAFT_STATUSES
+CONTRACT_TRANSITIONS = DRAFT_LIFECYCLE
 AUGMENTATION_KINDS = ("augmentation", "refurbishment", "capacity_test", "degradation_assessment")
 AUGMENTATION_STATUSES = PLANNED_WORK_STATUSES
 AUGMENTATION_TRANSITIONS = PLANNED_WORK_LIFECYCLE
@@ -394,9 +400,7 @@ def set_augmentation_status(
                     code="capacity_above_nameplate",
                 )
             check_inventory_bounds(unit, int(unit["stored_wh"]), capacity_wh=capacity_after_wh)
-            entity.update_row(
-                store, "ldes_units", unit["id"], {"current_capacity_wh": capacity_after_wh}
-            )
+            update_row(store, "ldes_units", unit["id"], {"current_capacity_wh": capacity_after_wh})
             extra = {
                 "completed_by": actor,
                 "completed_on": day,

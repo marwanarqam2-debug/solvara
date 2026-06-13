@@ -15,15 +15,20 @@ from solvara.desal_plants import (
     require_live_plant,
 )
 from solvara.entity_decisions import dated_status_setter
-from solvara.entity_lifecycle import CONFIRMED_VOID_LIFECYCLE, CONFIRMED_VOID_STATUSES
+from solvara.entity_lifecycle import (
+    CONFIRMED_VOID_LIFECYCLE,
+    CONFIRMED_VOID_STATUSES,
+    DRAFT_LIFECYCLE,
+    DRAFT_STATUSES,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.units import half_up_div, ratio_bp, require_non_negative, require_positive
 
 OFFTAKE_KINDS = ("municipal", "industrial", "agricultural", "mining", "utility")
-OFFTAKE_STATUSES = entity.DRAFT_STATUSES
-OFFTAKE_TRANSITIONS = entity.DRAFT_LIFECYCLE
+OFFTAKE_STATUSES = DRAFT_STATUSES
+OFFTAKE_TRANSITIONS = DRAFT_LIFECYCLE
 DELIVERY_STATUSES = CONFIRMED_VOID_STATUSES
 DELIVERY_TRANSITIONS = CONFIRMED_VOID_LIFECYCLE
 

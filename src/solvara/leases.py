@@ -14,6 +14,10 @@ from __future__ import annotations
 from datetime import date
 
 from solvara import contracts, entity, validate, validity
+from solvara.entity_lifecycle import (
+    DRAFT_LIFECYCLE,
+    DRAFT_STATUSES,
+)
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import require_open_site
@@ -27,7 +31,7 @@ from solvara.units import (
     require_positive,
 )
 
-LEASE_STATUSES = entity.DRAFT_STATUSES
+LEASE_STATUSES = DRAFT_STATUSES
 PAYMENT_FREQUENCIES = ("monthly", "quarterly", "annual")
 PAYMENT_STATUSES = ("scheduled", "paid", "waived", "overdue")
 
@@ -235,7 +239,7 @@ def set_lease_status(
         table="land_leases",
         label="land lease",
         target=status,
-        transitions=entity.DRAFT_LIFECYCLE,
+        transitions=DRAFT_LIFECYCLE,
         audit_action="lease.status",
         entity="land_lease",
         guard=guard,

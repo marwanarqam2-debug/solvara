@@ -14,6 +14,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, validate
+from solvara.entity_lifecycle import PLANNED_ACTIVE_LIFECYCLE
 from solvara.h2net_backbone import PIPELINE_STATUSES as PIPELINE_STATUSES
 from solvara.h2net_backbone import PIPELINE_TRANSITIONS as PIPELINE_TRANSITIONS
 from solvara.h2net_backbone import add_pipeline as add_pipeline
@@ -29,7 +30,7 @@ from solvara.store import Row, Store
 from solvara.units import ratio_bp, require_positive
 
 PLANNED_STATUSES = entity.PLANNED_STATUSES
-PLANNED_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
+PLANNED_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
 SEGMENT_MATERIALS = ("carbon_steel", "stainless_steel", "composite", "lined")
 
 _SEGMENT_SELECT = (

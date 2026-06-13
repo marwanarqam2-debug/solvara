@@ -26,6 +26,7 @@ is final, and only confirmed/locked records feed output reporting.
 from __future__ import annotations
 
 from solvara import csp, csp_storage_units, csp_thermal, entity, errors, validate
+from solvara.entity_lifecycle import update_row
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, optional_day, parse_instant, period_seconds
@@ -294,7 +295,7 @@ def set_dispatch_status(
                     f" {format_kwh(int(storage['capacity_thermal_wh']))} kWh",
                     code="storage_over_capacity",
                 )
-            entity.update_row(
+            update_row(
                 store,
                 "thermal_storage_units",
                 int(storage["id"]),

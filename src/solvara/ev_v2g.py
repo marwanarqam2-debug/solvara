@@ -10,6 +10,7 @@ energy valuation is shared from there.
 from __future__ import annotations
 
 from solvara import entity
+from solvara.entity_lifecycle import transition_binder
 from solvara.errors import ConflictError, ValidationError
 from solvara.ev_charging import energy_value_milli_cents
 from solvara.ev_fleet import charger_row, vehicle_row
@@ -186,7 +187,7 @@ def add_dispatch(
         )
 
 
-_dispatch_move = entity.transition_binder(
+_dispatch_move = transition_binder(
     dispatch_row,
     spec=_DISPATCH_SPEC,
     table="v2g_dispatches",

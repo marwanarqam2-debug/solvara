@@ -24,6 +24,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, sites, validate
+from solvara.entity_lifecycle import DRAFT_ACTIVE_LIFECYCLE
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -33,7 +34,7 @@ BASELINE_METHODS = ("rolling_average", "x_of_y", "meter_before_after")
 PORTFOLIO_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 DIRECTIONS = ("reduce", "increase", "shift")
 
-PORTFOLIO_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
+PORTFOLIO_TRANSITIONS = DRAFT_ACTIVE_LIFECYCLE
 
 _PORTFOLIO_SELECT = (
     "SELECT flex_portfolios.*, sites.code AS site_code"

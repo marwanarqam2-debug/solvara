@@ -14,7 +14,7 @@ from __future__ import annotations
 from datetime import date
 
 from solvara import assets, entity, validate
-from solvara.entity_lifecycle import TransitionSpec, transitioner
+from solvara.entity_lifecycle import TransitionSpec, transition_binder, transitioner
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -191,7 +191,7 @@ _CLAIM_SPEC: entity.Spec = (
     "decision_note",
 )
 claim_row = entity.row_lookup(_CLAIM_SELECT, "warranty_claims", "warranty claim")
-_move = entity.transition_binder(
+_move = transition_binder(
     claim_row,
     spec=_CLAIM_SPEC,
     table="warranty_claims",

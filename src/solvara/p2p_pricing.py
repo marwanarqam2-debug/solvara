@@ -14,14 +14,14 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara.entity_decisions import confirmed_lifecycle
-from solvara.entity_lifecycle import CONFIRMED_LOCKED_LIFECYCLE
+from solvara.entity_lifecycle import CONFIRMED_LOCKED_LIFECYCLE, CONFIRMED_LOCKED_STATUSES
 from solvara.p2p_communities import community_row, require_live_community
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.units import ratio_bp, require_positive
 
-PRICE_STATUSES = entity.CONFIRMED_LOCKED_STATUSES
+PRICE_STATUSES = CONFIRMED_LOCKED_STATUSES
 PRICE_TRANSITIONS = CONFIRMED_LOCKED_LIFECYCLE
 
 _PRICE_SELECT = (

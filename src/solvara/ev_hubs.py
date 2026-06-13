@@ -23,6 +23,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity
+from solvara.entity_lifecycle import update_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.ev_fleet import charger_row
 from solvara.render import Payload
@@ -336,7 +337,7 @@ def assign_charger(store: Store, actor: str, code: str, *, hub_code: str | None 
                 )
             hub_id = hub["id"]
             detail = f"assigned to hub {hub_code}"
-        entity.update_row(store, "ev_chargers", charger["id"], {"hub_id": hub_id})
+        update_row(store, "ev_chargers", charger["id"], {"hub_id": hub_id})
         store.audit(actor, "evcharger.hub", "ev_charger", code, detail)
         from solvara.ev_fleet import get_charger
 

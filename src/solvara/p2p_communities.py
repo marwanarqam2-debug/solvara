@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_lifecycle import DRAFT_ACTIVE_LIFECYCLE
 from solvara.entity_setters import OpenedDecision, opened_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -23,7 +24,7 @@ from solvara.units import require_positive
 
 PRICING_MODELS = ("midpoint", "seller", "buyer")
 COMMUNITY_STATUSES = entity.DRAFT_ACTIVE_STATUSES
-COMMUNITY_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
+COMMUNITY_TRANSITIONS = DRAFT_ACTIVE_LIFECYCLE
 MAX_FEE_BP = 2000
 
 _COMMUNITY_SELECT = (

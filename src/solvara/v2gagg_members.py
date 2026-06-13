@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from solvara import entity, errors, ev_vehicles, validate
 from solvara import v2gagg_pools as pools
+from solvara.entity_decisions import second_person_dated_status
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -215,7 +216,7 @@ def set_member_status(
                 f"pool member {code} still has unpaid allocations",
                 code="v2gagg_member_allocations_open",
             )
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=member_row,

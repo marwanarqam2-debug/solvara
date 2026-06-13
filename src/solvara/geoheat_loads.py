@@ -16,6 +16,10 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, validate
+from solvara.entity_lifecycle import (
+    DRAFT_ACTIVE_LIFECYCLE,
+    PLANNED_ACTIVE_LIFECYCLE,
+)
 from solvara.geoheat_exchangers import require_live_exchanger
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -30,9 +34,9 @@ LOAD_KINDS = (
     "snow_melting",
 )
 LOAD_STATUSES = entity.DRAFT_ACTIVE_STATUSES
-LOAD_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
+LOAD_TRANSITIONS = DRAFT_ACTIVE_LIFECYCLE
 LINK_STATUSES = entity.PLANNED_STATUSES
-LINK_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
+LINK_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
 
 _LOAD_SELECT = (
     "SELECT gh_loads.*, gh_exchangers.code AS exchanger_code,"

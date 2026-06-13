@@ -13,6 +13,7 @@ judged against cannot be rewritten by its declarer afterwards.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_decisions import second_person_dated_status
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -187,7 +188,7 @@ def set_availability_status(
 ) -> Payload:
     target = validate.require_choice(status, AVAILABILITY_STATUSES, "status")
     day_or_today(on, "on")
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=availability_row,

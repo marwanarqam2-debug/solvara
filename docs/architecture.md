@@ -47,14 +47,18 @@ module-constant SELECT fragment, and S608 suppressions live only in
 the chokepoint itself (plus two constant-fragment false positives).
 
 Report child lookups are batched through `batchfetch.py`
-(`grouped`/`latest`/`totals`, identifiers via `sqlident`), so
+(`grouped`/`latest`/`totals`/`rows_by_id`, identifiers via
+`sqlident`), so
 report query counts stay flat as registers grow;
 `tests/test_report_batching.py` counts SELECTs and pins output.
 Entity helpers are imported from their defining modules
 (`entity_present.py`, `entity_lifecycle.py`,
 `entity_decisions.py`), not through `entity.py`, which keeps only
 lookup, uniqueness, insertion, listing and a shrinking set of
-legacy re-exports. New code must not add to that wall.
+legacy re-exports (32 names at 1.23.0, bound pinned by
+`tests/test_entity_imports.py`). New code must not add to
+that wall; range checks likewise live once in
+`validate.require_range`, not as per-register copies.
 
 Thin report and lifecycle modules sit on top of the registers and
 own one derivation each, with a dedicated test file pinning its

@@ -43,6 +43,10 @@ from solvara.ccus_solvent import (
     set_stock_status as set_stock_status,
     stock_row as stock_row,
 )
+from solvara.entity_lifecycle import (
+    DRAFT_ACTIVE_LIFECYCLE,
+    PLANNED_ACTIVE_LIFECYCLE,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today
@@ -62,10 +66,10 @@ TECHNOLOGIES = (
     "solid_sorbent",
 )
 UNIT_STATUSES = entity.DRAFT_ACTIVE_STATUSES
-UNIT_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
+UNIT_TRANSITIONS = DRAFT_ACTIVE_LIFECYCLE
 # Planned equipment lifecycle shared with stocks, wells and routes.
 PLANNED_STATUSES: tuple[str, ...] = entity.PLANNED_STATUSES
-PLANNED_TRANSITIONS: dict[str, tuple[str, ...]] = entity.PLANNED_ACTIVE_LIFECYCLE
+PLANNED_TRANSITIONS: dict[str, tuple[str, ...]] = PLANNED_ACTIVE_LIFECYCLE
 
 _UNIT_SELECT = (
     "SELECT ccus_capture_units.*, sites.code AS site_code,"

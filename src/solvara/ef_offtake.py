@@ -20,6 +20,11 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import ef_plants, entity, errors, sites, validate
+from solvara.entity_lifecycle import (
+    DRAFT_ACTIVE_LIFECYCLE,
+    DRAFT_LIFECYCLE,
+    DRAFT_STATUSES,
+)
 from solvara.entity_setters import OpenedDecision, opened_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -29,9 +34,9 @@ from solvara.validity import require_window
 
 TERMINAL_MODES = ("marine", "rail", "road", "pipeline")
 TERMINAL_STATUSES = entity.DRAFT_ACTIVE_STATUSES
-TERMINAL_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
-CONTRACT_STATUSES = entity.DRAFT_STATUSES
-CONTRACT_TRANSITIONS = entity.DRAFT_LIFECYCLE
+TERMINAL_TRANSITIONS = DRAFT_ACTIVE_LIFECYCLE
+CONTRACT_STATUSES = DRAFT_STATUSES
+CONTRACT_TRANSITIONS = DRAFT_LIFECYCLE
 # Shipment states that promise tonnes against a contract.
 PROMISED_SHIPMENT_STATUSES = ("planned", "loading", "loaded", "in_transit", "delivered")
 

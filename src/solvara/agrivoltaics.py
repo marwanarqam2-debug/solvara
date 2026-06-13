@@ -22,6 +22,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, land, validate
+from solvara.entity_lifecycle import DRAFT_ACTIVE_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.units import format_milliunits, ratio_bp, require_bp, require_positive
@@ -31,7 +32,7 @@ PLOT_STATUSES = entity.DRAFT_ACTIVE_STATUSES
 CYCLE_STATUSES = ("planned", "sown", "growing", "harvested", "failed", "cancelled")
 LIVE_CYCLE_STATUSES = ("planned", "sown", "growing")
 
-PLOT_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
+PLOT_TRANSITIONS = DRAFT_ACTIVE_LIFECYCLE
 CYCLE_TRANSITIONS: dict[str, tuple[str, ...]] = {
     "planned": ("sown", "cancelled"),
     "sown": ("growing", "failed", "cancelled"),

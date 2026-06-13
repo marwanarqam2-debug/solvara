@@ -16,6 +16,7 @@ the estimate, not an instruction.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_decisions import second_person_dated_status
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -191,7 +192,7 @@ def set_baseline_status(
     # Validate the date shape here too, so a bad --on fails before
     # the transaction opens, like every other dated decision.
     day_or_today(on, "on")
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=baseline_row,

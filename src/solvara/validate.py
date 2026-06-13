@@ -98,3 +98,19 @@ def require_actuals(subject: str, actuals: dict[str, int | None]) -> dict[str, i
     if missing:
         raise ValidationError(f"{subject}; missing {', '.join(missing)}", code="actuals_required")
     return {name: value for name, value in actuals.items() if value is not None}
+
+
+def require_range(prefix: str, label: str, value: int, low: int, high: int) -> None:
+    """Refuse an integer outside ``[low, high]`` with a domain code.
+
+    Eleven register modules each carried a private copy of this
+    check differing only in the error-code prefix (``egs_``,
+    ``ofs_``, ``cspt_``, ``solcast_``); the message shape and the
+    ``<prefix>_<label>_out_of_range`` code live here once so the
+    registers cannot drift apart.
+    """
+    if not low <= value <= high:
+        raise ValidationError(
+            f"{label} must be between {low} and {high}",
+            code=f"{prefix}_{label}_out_of_range",
+        )

@@ -15,6 +15,7 @@ recorded by whoever received it.
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_decisions import second_person_dated_status
 from solvara.interconnect_requests import require_live_request
 from solvara.render import Payload
 from solvara.store import Store
@@ -182,7 +183,7 @@ def set_study_status(
 ) -> Payload:
     target = validate.require_choice(status, STUDY_STATUSES, "status")
     day_or_today(on, "on")
-    return entity.second_person_dated_status(
+    return second_person_dated_status(
         store,
         actor,
         lookup=study_row,

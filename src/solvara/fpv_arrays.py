@@ -16,6 +16,7 @@ from __future__ import annotations  # noqa: I001
 from collections.abc import Callable
 
 from solvara import entity, errors, validate
+from solvara.entity_lifecycle import PLANNED_ACTIVE_LIFECYCLE
 from solvara.fpv_equipment import (
     ANCHOR_TYPES as ANCHOR_TYPES,
     INVERTER_PLATFORMS as INVERTER_PLATFORMS,
@@ -40,7 +41,7 @@ from solvara.store import Row, Store
 from solvara.units import format_kw, ratio_bp, require_positive
 
 ARRAY_STATUSES = entity.PLANNED_STATUSES
-ARRAY_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
+ARRAY_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
 _ARRAY_SELECT = (
     "SELECT fpv_arrays.*, fpv_reservoirs.code AS reservoir_code,"
     " fpv_reservoirs.status AS reservoir_status,"

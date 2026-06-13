@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from solvara import entity, validate
 from solvara.cyber import DEVICE_KINDS, canonical_version, compare_versions, device_row
+from solvara.entity_lifecycle import transition_binder
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -221,7 +222,7 @@ def remove_campaign_device(store: Store, actor: str, code: str, *, device_code: 
         return present_campaign(store, campaign_row(store, code))
 
 
-_move = entity.transition_binder(
+_move = transition_binder(
     campaign_row,
     spec=_SPEC,
     table="patch_campaigns",

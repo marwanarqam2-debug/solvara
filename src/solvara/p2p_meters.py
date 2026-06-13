@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, errors, p2p_members, validate
+from solvara.entity_lifecycle import PLANNED_ACTIVE_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today
@@ -19,7 +20,7 @@ from solvara.units import require_positive
 
 METER_DIRECTIONS = ("import", "export", "bidirectional")
 METER_STATUSES = entity.PLANNED_STATUSES
-METER_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
+METER_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
 
 
 _METER_SELECT = (

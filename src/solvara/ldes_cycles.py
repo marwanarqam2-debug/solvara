@@ -20,6 +20,7 @@ beyond five percent of schedule needs a deviation note.
 from __future__ import annotations
 
 from solvara import entity, sqlident, validate
+from solvara.entity_lifecycle import update_row
 from solvara.entity_present import Field
 from solvara.errors import ConflictError, ValidationError
 from solvara.ldes import check_inventory_bounds, require_operating_unit, soc_bp, unit_row
@@ -306,7 +307,7 @@ def set_cycle_status(
             )
             new_stored = int(unit["stored_wh"]) + delta_wh
             check_inventory_bounds(unit, new_stored)
-            entity.update_row(store, "ldes_units", unit["id"], {"stored_wh": new_stored})
+            update_row(store, "ldes_units", unit["id"], {"stored_wh": new_stored})
             extra.update(
                 realised_energy_wh=realised_energy_wh,
                 realised_stored_delta_wh=delta_wh,

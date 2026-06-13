@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from solvara import entity, errors, sites, validate
 from solvara.entity_decisions import dated_status_setter
+from solvara.entity_lifecycle import DRAFT_ACTIVE_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -28,7 +29,7 @@ RESERVOIR_KINDS = (
     "irrigation",
 )
 RESERVOIR_STATUSES = entity.DRAFT_ACTIVE_STATUSES
-RESERVOIR_TRANSITIONS = entity.DRAFT_ACTIVE_LIFECYCLE
+RESERVOIR_TRANSITIONS = DRAFT_ACTIVE_LIFECYCLE
 LEVEL_STATUSES = entity.RECORDED_VERIFIED_STATUSES
 LEVEL_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
 

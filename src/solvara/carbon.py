@@ -22,7 +22,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from solvara import entity, validate
-from solvara.entity_lifecycle import transitioned
+from solvara.entity_lifecycle import transitioned, update_row
 from solvara.errors import ConflictError, NotFoundError, ValidationError
 from solvara.render import Payload
 from solvara.sites import require_open_site
@@ -122,7 +122,7 @@ def refresh_batch_status(store: Store, actor: str, row: Row) -> str:
         return "issued"
     status = derived_batch_status(row, batch_totals(store, int(row["id"])))
     if status != row["status"]:
-        entity.update_row(store, "credit_batches", row["id"], {"status": status})
+        update_row(store, "credit_batches", row["id"], {"status": status})
         store.audit(actor, "credit.status", "credit_batch", str(row["code"]), status)
     return status
 

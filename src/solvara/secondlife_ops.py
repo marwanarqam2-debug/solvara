@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from solvara import entity, errors, sites, validate
 from solvara.entity_decisions import retirement_guard
+from solvara.entity_lifecycle import PLANNED_ACTIVE_LIFECYCLE
 from solvara.render import Payload
 from solvara.secondlife_packs import (
     grade_rank,
@@ -28,7 +29,7 @@ from solvara.units import format_kwh, ratio_bp, require_bp, require_positive
 
 PROCESSES = ("disassembly", "testing", "reassembly", "full")
 LINE_STATUSES = entity.PLANNED_STATUSES
-LINE_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
+LINE_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
 MIN_GRADES = ("A", "B", "C", "D")
 APPLICATIONS = (
     "stationary_storage",

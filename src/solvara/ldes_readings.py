@@ -10,6 +10,7 @@ reconciliation and any measurement outside the usable SoC band.
 from __future__ import annotations
 
 from solvara import entity, validate
+from solvara.entity_lifecycle import update_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.ldes import (
     VARIANCE_TOLERANCE_BP,
@@ -152,7 +153,7 @@ def set_reading_status(store: Store, actor: str, code: str, status: str) -> Payl
                     code="reading_out_of_order",
                 )
             check_inventory_bounds(unit, int(row["measured_stored_wh"]))
-            entity.update_row(
+            update_row(
                 store, "ldes_units", unit["id"], {"stored_wh": int(row["measured_stored_wh"])}
             )
             extra = {"verified_by": actor, "verified_at": now_stamp()}

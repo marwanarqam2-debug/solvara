@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from solvara import entity, flex_events, validate
+from solvara.entity_lifecycle import update_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -191,7 +192,7 @@ def set_event_status(
                 (event["id"],),
             )
             for dispatch in live:
-                entity.update_row(store, "flex_dispatches", dispatch["id"], {"status": "failed"})
+                update_row(store, "flex_dispatches", dispatch["id"], {"status": "failed"})
                 store.audit(
                     actor,
                     "flexdispatch.status",

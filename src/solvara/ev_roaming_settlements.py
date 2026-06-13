@@ -10,6 +10,7 @@ voiding a draft returns its records to verified for a re-run.
 from __future__ import annotations
 
 from solvara import entity
+from solvara.entity_lifecycle import update_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.ev_roaming import partner_row
 from solvara.render import Payload
@@ -140,7 +141,7 @@ def add_settlement(
         )
         settlement = settlement_row(store, code)
         for row in rows:
-            entity.update_row(
+            update_row(
                 store,
                 "ev_roaming_usage",
                 row["id"],

@@ -22,6 +22,7 @@ exceedance action can be taken on them.
 from __future__ import annotations
 
 from solvara import entity, errors, noise, noise_limits, validate
+from solvara.entity_lifecycle import update_row
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, format_instant, parse_instant
@@ -337,7 +338,7 @@ def set_exceedance(
             entity.second_person(
                 row, "created_by", actor, "noise reading", code, "recorded", "waive its exceedance"
             )
-        entity.update_row(
+        update_row(
             store,
             "noise_readings",
             row["id"],

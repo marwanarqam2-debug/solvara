@@ -19,6 +19,7 @@ is refused; verification is a second-person act.
 from __future__ import annotations
 
 from solvara import assets, entity, errors, recycling, sqlident, validate
+from solvara.entity_lifecycle import update_row
 from solvara.recycling import (
     BATCH_STATUSES,
     BATCH_TRANSITIONS,
@@ -247,7 +248,7 @@ def assign_batch(
                 f" contract {contract_code} is not hazardous-licensed",
                 code="contract_not_hazardous_licensed",
             )
-        entity.update_row(
+        update_row(
             store,
             "eol_batches",
             row["id"],

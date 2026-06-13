@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara.entity_decisions import retirement_guard
+from solvara.entity_lifecycle import PLANNED_ACTIVE_LIFECYCLE
 from solvara.render import Payload
 from solvara.smr_modules import require_live_module
 from solvara.store import Row, Store
@@ -37,7 +38,7 @@ TEST_TRANSITIONS: dict[str, tuple[str, ...]] = {
 }
 MONITOR_KINDS = ("area", "stack", "liquid_effluent", "groundwater")
 MONITOR_STATUSES = entity.PLANNED_STATUSES
-MONITOR_TRANSITIONS = entity.PLANNED_ACTIVE_LIFECYCLE
+MONITOR_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
 
 _TEST_SELECT = (
     "SELECT smr_safety_tests.*, smr_modules.code AS module_code"

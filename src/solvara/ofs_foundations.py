@@ -249,14 +249,6 @@ def require_active_foundation(store: Store, code: str) -> Row:
     return row
 
 
-def _require_range(label: str, value: int, low: int, high: int) -> None:
-    if not low <= value <= high:
-        raise errors.ValidationError(
-            f"{label} must be between {low} and {high}",
-            code=f"ofs_{label}_out_of_range",
-        )
-
-
 def add_foundation(
     store: Store,
     actor: str,
@@ -277,11 +269,13 @@ def add_foundation(
     turbine_ref = validate.require_code(turbine_ref, "turbine_ref")
     kind = validate.require_choice(kind, FOUNDATION_KINDS, "kind")
     installed = parse_day(installed_on, "installed_on").isoformat()
-    _require_range("water_depth_milli_m", water_depth_milli_m, 3_000, 120_000)
-    _require_range("pile_diameter_milli_m", pile_diameter_milli_m, 0, 15_000)
-    _require_range("embedment_milli_m", embedment_milli_m, 0, 60_000)
-    _require_range("design_scour_milli_m", design_scour_milli_m, 100, 8_000)
-    _require_range("protection_radius_milli_m", protection_radius_milli_m, 5_000, 60_000)
+    validate.require_range("ofs", "water_depth_milli_m", water_depth_milli_m, 3_000, 120_000)
+    validate.require_range("ofs", "pile_diameter_milli_m", pile_diameter_milli_m, 0, 15_000)
+    validate.require_range("ofs", "embedment_milli_m", embedment_milli_m, 0, 60_000)
+    validate.require_range("ofs", "design_scour_milli_m", design_scour_milli_m, 100, 8_000)
+    validate.require_range(
+        "ofs", "protection_radius_milli_m", protection_radius_milli_m, 5_000, 60_000
+    )
     if kind == "gravity" and pile_diameter_milli_m != 0:
         raise errors.ValidationError(
             "a gravity base has no pile; pile_diameter_milli_m must be 0",
