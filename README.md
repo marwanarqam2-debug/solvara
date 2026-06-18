@@ -412,6 +412,25 @@ trail in the same transaction as the change.
   loops, unverified records, low seasonal COP or refrigerant
   watch/repair. Distinct from district heating, geoheat,
   long-duration thermal storage and building retrofit.
+- Green cement kiln electrification: kiln lines fix kiln and
+  heating kind (plasma, induction, resistive, microwave) with
+  rated clinker output and electric power (specific electric
+  energy derived), a burning-temperature ceiling that agrees
+  with the heating kind, and two promises -- minimum electric
+  share and maximum carbon intensity per tonne of clinker;
+  alternative-fuel lots carry per-kind moisture, chlorine and
+  calorific envelopes with usable quantity, usable energy and
+  fossil share derived; clinker batches count process, fuel and
+  electricity carbon dioxide, deriving total emissions, carbon
+  intensity and a low-carbon/transitional/conventional/off-spec
+  grade (the free-lime/alite quality window overrides) and
+  pass/fail against both promises compared exactly; emissions
+  checks derive clean/watch/breach stack health; line reporting
+  exits `1` on failed or stale batches or emissions evidence,
+  missing fuel lots, unverified records, mean intensity above
+  the promise, electric share below it or latest watch/breach.
+  Distinct from carbon capture, green-steel direct reduction
+  and building retrofit.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

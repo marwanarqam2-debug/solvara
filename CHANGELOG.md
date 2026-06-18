@@ -3,6 +3,43 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.24.0] - 2023-12-25
+
+### Added
+
+- Green cement kiln electrification operations (schema v97):
+  kiln lines fix kiln and heating kind (plasma, induction,
+  resistive, microwave) with rated clinker output and electric
+  power (specific electric energy derived), a burning-
+  temperature ceiling agreeing with the heating kind, and
+  minimum-electric-share and maximum-carbon-intensity
+  promises; alternative-fuel lots carry per-kind moisture,
+  chlorine and calorific envelopes with usable quantity,
+  usable energy and fossil share derived; clinker batches
+  count process, fuel and electricity carbon dioxide, deriving
+  total emissions, carbon intensity and a low-carbon/
+  transitional/conventional/off-spec grade (the free-lime/
+  alite quality window overrides) and pass/fail against both
+  promises compared exactly; emissions checks derive
+  clean/watch/breach stack health. Approval, retirement and
+  verification are second-person, and the line report exits 1
+  on failed or stale batch or emissions evidence, missing fuel
+  lots, unverified records, mean intensity above the promise,
+  electric share below it or latest watch/breach. Distinct
+  from carbon capture, green-steel direct reduction and
+  building retrofit.
+
+### Changed
+
+- Eleven hand-written recorded/verified/void status setters
+  (DAC, DRI, gigafactory, SAF and heat-pump child registers)
+  consolidate onto `entity_setters.verified_status_setter`,
+  five private `require_range` copies onto
+  `validate.range_checker`, and the DAC/SAF/heat-pump report
+  grouping and age helpers onto `batchfetch.grouper` and
+  `timeutil.age_checker`; stable error codes and messages are
+  unchanged.
+
 ## [1.23.0] - 2023-12-25
 
 ### Fixed

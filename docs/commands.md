@@ -6774,3 +6774,76 @@ storage and building retrofit.
   `ihprefrigerant show CODE`.
 - `ihprefrigerant status CODE recorded|verified|void
   [--on DATE]` — verification is second-person.
+
+## Green cement kiln electrification operations
+
+Electrified cement kiln lines (plasma, induction, resistive or
+microwave heating) with alternative-fuel lots, clinker batches
+judged on carbon intensity per tonne, and stack emissions
+checks. Distinct from carbon capture (`ccus*`), green-steel
+direct reduction (`dri*`) and building retrofit.
+
+- `gckline add CODE --site SITE --plant-ref REF --line-ref REF
+  --kiln-kind rotary|shaft|fluidised_bed
+  --heating-kind plasma|induction|resistive|microwave
+  --commissioned-on DATE --rated-clinker-tpd N
+  --rated-power-kw N --max-burning-temp-milli-c N
+  --min-electric-share-bp N --max-carbon-milli-kg-t N
+  --design-life-years N` — burning ceiling agrees with the
+  heating kind, clinkering floor and specific-energy cap
+  enforced, one live line reference per plant per site; starts
+  draft.
+- `gckline list [--site SITE] [--kiln-kind KIND]
+  [--heating-kind KIND] [--status STATUS] [--plant-ref REF]`,
+  `gckline show CODE`.
+- `gckline status CODE draft|active|suspended|retired
+  [--on DATE]` — approval and retiring are second-person;
+  retiring needs no active fuel lot and no unverified batch or
+  emissions check.
+- `gckline report [--heating-kind KIND] [--as-of DATE]` —
+  fuel lots, batches, verified clinker, mean carbon intensity
+  and grade, electric share and latest stack health per line;
+  exits `1` when an active line has a failed or stale batch, a
+  missing fuel lot, failed or stale emissions evidence,
+  unverified records, mean intensity above its promised
+  maximum, electric share below its promised minimum or latest
+  watch/breach.
+- `gckfuel add CODE --line LINE --lot-ref REF
+  --fuel-kind biomass|refuse_derived|waste_oil|sewage_sludge|tyre_chips
+  --received-on DATE --quantity-kg-milli N
+  --calorific-milli-mj-kg N --moisture-bp N --ash-bp N
+  --chlorine-milli-ppm N --biogenic-bp N` — moisture, chlorine
+  and calorific envelopes per fuel kind, biomass must be
+  biogenic; usable quantity, usable energy and fossil share
+  derived; one live lot reference per line; starts draft.
+- `gckfuel list [--line LINE] [--site SITE]
+  [--fuel-kind KIND] [--status STATUS]`, `gckfuel show CODE`.
+- `gckfuel status CODE draft|active|retired [--on DATE]` —
+  approval and retiring are second-person.
+- `gckbatch add CODE --line LINE --fuel-lot LOT
+  --batch-ref REF --produced-on DATE --clinker-kg-milli N
+  --raw-meal-kg-milli N --electricity-kwh-milli N
+  --thermal-kwh-milli N --alt-fuel-kg-milli N
+  --process-co2-kg-milli N --fuel-co2-kg-milli N
+  --electricity-co2-kg-milli N --free-lime-bp N --c3s-bp N
+  --burning-temp-milli-c N` — active line and approved lot of
+  the same line only; yield, nameplate, lot-quantity and
+  temperature caps; total carbon dioxide, intensity, grade,
+  electric share and result against both promises derived;
+  starts recorded.
+- `gckbatch list [--line LINE] [--fuel-lot LOT] [--site SITE]
+  [--grade GRADE] [--result RESULT] [--status STATUS]`,
+  `gckbatch show CODE`.
+- `gckbatch status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `gckcheck add CODE --line LINE --checked-on DATE
+  --stack-temp-milli-c N --oxygen-bp N --flow-milli-m3-s N
+  --nox-milli-mg-m3 N --so2-milli-mg-m3 N --dust-milli-mg-m3 N
+  --co-milli-mg-m3 N --mercury-milli-ug-m3 N` — clean/watch/
+  breach health derived from permit-style limits, breach
+  fails; one live check per line per day; starts recorded.
+- `gckcheck list [--line LINE] [--site SITE]
+  [--health HEALTH] [--result RESULT] [--status STATUS]`,
+  `gckcheck show CODE`.
+- `gckcheck status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
