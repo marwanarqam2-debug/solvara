@@ -169,26 +169,15 @@ list_racks = entity.presenting_lister(
 )
 
 
-def require_open_rack(store: Store, code: str) -> Row:
-    """Rack row for child records; retired racks take none."""
-    row = rack_row(store, code)
-    if row["status"] not in OPEN_STATUSES:
-        raise errors.ConflictError(
-            f"ageing rack {code} is {row['status']}",
-            code="giga_rack_retired",
-        )
-    return row
-
-
-def require_active_rack(store: Store, code: str) -> Row:
-    """Rack row for a graded batch; only active racks age cells."""
-    row = require_open_rack(store, code)
-    if row["status"] != "active":
-        raise errors.ConflictError(
-            f"ageing rack {code} is {row['status']};" " grading needs an active rack",
-            code="giga_rack_not_active",
-        )
-    return row
+require_open_rack = entity.status_guard(
+    rack_row, "ageing rack", forbidden={"retired": ("giga_rack_retired", "is retired")}
+)
+require_active_rack = entity.status_guard(
+    rack_row,
+    "ageing rack",
+    forbidden={"retired": ("giga_rack_retired", "is retired")},
+    required=("active", "giga_rack_not_active", "; grading needs an active rack"),
+)
 
 
 def add_rack(

@@ -190,26 +190,15 @@ list_channels = entity.presenting_lister(
 )
 
 
-def require_open_channel(store: Store, code: str) -> Row:
-    """Channel row for child records; retired channels take none."""
-    row = channel_row(store, code)
-    if row["status"] not in OPEN_STATUSES:
-        raise errors.ConflictError(
-            f"formation channel {code} is {row['status']}",
-            code="giga_channel_retired",
-        )
-    return row
-
-
-def require_active_channel(store: Store, code: str) -> Row:
-    """Channel row for a graded batch; only active channels form."""
-    row = require_open_channel(store, code)
-    if row["status"] != "active":
-        raise errors.ConflictError(
-            f"formation channel {code} is {row['status']};" " grading needs an active channel",
-            code="giga_channel_not_active",
-        )
-    return row
+require_open_channel = entity.status_guard(
+    channel_row, "formation channel", forbidden={"retired": ("giga_channel_retired", "is retired")}
+)
+require_active_channel = entity.status_guard(
+    channel_row,
+    "formation channel",
+    forbidden={"retired": ("giga_channel_retired", "is retired")},
+    required=("active", "giga_channel_not_active", "; grading needs an active channel"),
+)
 
 
 def add_channel(

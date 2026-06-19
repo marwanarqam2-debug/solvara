@@ -35,7 +35,9 @@ Keep a Changelog; versions follow semantic versioning.
   (DAC, DRI, gigafactory, SAF and heat-pump child registers)
   consolidate onto `entity_setters.verified_status_setter`,
   five private `require_range` copies onto
-  `validate.range_checker`, and the DAC/SAF/heat-pump report
+  `validate.range_checker`, eight open/active parent guard
+  pairs onto `entity.status_guard`, and the DAC/SAF/heat-pump
+  report
   grouping and age helpers onto `batchfetch.grouper` and
   `timeutil.age_checker`; stable error codes and messages are
   unchanged.

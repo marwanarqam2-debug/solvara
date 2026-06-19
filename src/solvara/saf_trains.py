@@ -194,26 +194,15 @@ list_trains = entity.presenting_lister(
 )
 
 
-def require_open_train(store: Store, code: str) -> Row:
-    """Train row for child records; retired trains take none."""
-    row = train_row(store, code)
-    if row["status"] not in OPEN_STATUSES:
-        raise errors.ConflictError(
-            f"SAF train {code} is {row['status']}",
-            code="saf_train_retired",
-        )
-    return row
-
-
-def require_active_train(store: Store, code: str) -> Row:
-    """Train row for a batch; only active trains synthesise."""
-    row = require_open_train(store, code)
-    if row["status"] != "active":
-        raise errors.ConflictError(
-            f"SAF train {code} is {row['status']}; a batch needs an active train",
-            code="saf_train_not_active",
-        )
-    return row
+require_open_train = entity.status_guard(
+    train_row, "SAF train", forbidden={"retired": ("saf_train_retired", "is retired")}
+)
+require_active_train = entity.status_guard(
+    train_row,
+    "SAF train",
+    forbidden={"retired": ("saf_train_retired", "is retired")},
+    required=("active", "saf_train_not_active", "; a batch needs an active train"),
+)
 
 
 def add_train(

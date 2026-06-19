@@ -210,26 +210,15 @@ list_lines = entity.presenting_lister(
 )
 
 
-def require_open_line(store: Store, code: str) -> Row:
-    """Line row for child records; retired lines take none."""
-    row = line_row(store, code)
-    if row["status"] not in OPEN_STATUSES:
-        raise errors.ConflictError(
-            f"kiln line {code} is {row['status']}",
-            code="gck_line_retired",
-        )
-    return row
-
-
-def require_active_line(store: Store, code: str) -> Row:
-    """Line row for a batch; only active lines make clinker."""
-    row = require_open_line(store, code)
-    if row["status"] != "active":
-        raise errors.ConflictError(
-            f"kiln line {code} is {row['status']}; a clinker batch needs an active line",
-            code="gck_line_not_active",
-        )
-    return row
+require_open_line = entity.status_guard(
+    line_row, "kiln line", forbidden={"retired": ("gck_line_retired", "is retired")}
+)
+require_active_line = entity.status_guard(
+    line_row,
+    "kiln line",
+    forbidden={"retired": ("gck_line_retired", "is retired")},
+    required=("active", "gck_line_not_active", "; a clinker batch needs an active line"),
+)
 
 
 def add_line(

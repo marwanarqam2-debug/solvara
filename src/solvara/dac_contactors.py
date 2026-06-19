@@ -221,26 +221,15 @@ list_contactors = entity.presenting_lister(
 )
 
 
-def require_open_contactor(store: Store, code: str) -> Row:
-    """Contactor row for child records; retired beds take none."""
-    row = contactor_row(store, code)
-    if row["status"] not in OPEN_STATUSES:
-        raise errors.ConflictError(
-            f"DAC contactor {code} is {row['status']}",
-            code="dac_contactor_retired",
-        )
-    return row
-
-
-def require_active_contactor(store: Store, code: str) -> Row:
-    """Contactor row for a cycle; only active beds capture."""
-    row = require_open_contactor(store, code)
-    if row["status"] != "active":
-        raise errors.ConflictError(
-            f"DAC contactor {code} is {row['status']};" " regeneration needs an active contactor",
-            code="dac_contactor_not_active",
-        )
-    return row
+require_open_contactor = entity.status_guard(
+    contactor_row, "DAC contactor", forbidden={"retired": ("dac_contactor_retired", "is retired")}
+)
+require_active_contactor = entity.status_guard(
+    contactor_row,
+    "DAC contactor",
+    forbidden={"retired": ("dac_contactor_retired", "is retired")},
+    required=("active", "dac_contactor_not_active", "; regeneration needs an active contactor"),
+)
 
 
 def add_contactor(

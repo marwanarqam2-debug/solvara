@@ -219,26 +219,15 @@ list_units = entity.presenting_lister(
 )
 
 
-def require_open_unit(store: Store, code: str) -> Row:
-    """Unit row for child records; retired units take none."""
-    row = unit_row(store, code)
-    if row["status"] not in OPEN_STATUSES:
-        raise errors.ConflictError(
-            f"heat-pump unit {code} is {row['status']}",
-            code="ihp_unit_retired",
-        )
-    return row
-
-
-def require_active_unit(store: Store, code: str) -> Row:
-    """Unit row for a run; only active units deliver heat."""
-    row = require_open_unit(store, code)
-    if row["status"] != "active":
-        raise errors.ConflictError(
-            f"heat-pump unit {code} is {row['status']};" " a performance run needs an active unit",
-            code="ihp_unit_not_active",
-        )
-    return row
+require_open_unit = entity.status_guard(
+    unit_row, "heat-pump unit", forbidden={"retired": ("ihp_unit_retired", "is retired")}
+)
+require_active_unit = entity.status_guard(
+    unit_row,
+    "heat-pump unit",
+    forbidden={"retired": ("ihp_unit_retired", "is retired")},
+    required=("active", "ihp_unit_not_active", "; a performance run needs an active unit"),
+)
 
 
 def add_unit(

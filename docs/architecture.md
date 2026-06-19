@@ -1540,7 +1540,9 @@ line report batches lot, batch and check scans grouped by line
 and exits 1 on the concern set. The same round consolidates
 eleven hand-written recorded/verified/void setters onto
 `entity_setters.verified_status_setter`, five private
-`require_range` copies onto `validate.range_checker`, and the
+`require_range` copies onto `validate.range_checker`, eight
+open/active parent guard pairs onto `entity.status_guard`, and
+the
 DAC/SAF/heat-pump report grouping and age helpers onto
 `batchfetch.grouper` and `timeutil.age_checker`; stable error
 codes and messages are unchanged.
