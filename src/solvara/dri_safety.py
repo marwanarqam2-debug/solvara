@@ -32,7 +32,7 @@ from solvara.entity_setters import verified_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
-from solvara.units import ratio_bp
+from solvara.units import limit_margin_bp, limit_result, ratio_bp
 
 CHECK_KINDS = (
     "h2_leak",
@@ -89,25 +89,13 @@ def is_minimum_kind(kind: str) -> bool:
 
 
 def derive_result(kind: str, measured_milli: int, limit_milli: int) -> str:
-    """Pass/fail from the measured value in the kind's direction.
-
-    Exactly at the limit passes either way: the limit is the
-    boundary of the safe envelope, not beyond it.
-    """
-    if is_minimum_kind(kind):
-        return "pass" if measured_milli >= limit_milli else "fail"
-    return "pass" if measured_milli <= limit_milli else "fail"
+    """Pass/fail from the measured value in the kind's direction."""
+    return limit_result(is_minimum_kind(kind), measured_milli, limit_milli)
 
 
 def margin_bp(kind: str, measured_milli: int, limit_milli: int) -> int | None:
-    """Signed headroom to the limit, bp of the limit.
-
-    Positive is inside the safe envelope, negative beyond it,
-    whichever direction the kind is judged in.
-    """
-    if is_minimum_kind(kind):
-        return ratio_bp(measured_milli - limit_milli, limit_milli)
-    return ratio_bp(limit_milli - measured_milli, limit_milli)
+    """Signed headroom to the limit, bp of the limit."""
+    return limit_margin_bp(is_minimum_kind(kind), measured_milli, limit_milli)
 
 
 def present_check(store: Store, row: Row) -> Payload:
