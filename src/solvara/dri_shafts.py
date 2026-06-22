@@ -83,13 +83,7 @@ _SPEC: entity.Spec = (
 shaft_row = entity.row_lookup(_SELECT, "dri_shafts", "reduction shaft", "dri_shaft_not_found")
 
 
-def require_range(label: str, value: int, low: int, high: int) -> None:
-    """Shared numeric bound for the DRI registers."""
-    if not low <= value <= high:
-        raise errors.ValidationError(
-            f"{label} must be between {low} and {high}",
-            code=f"dri_{label}_out_of_range",
-        )
+require_range = validate.range_checker("dri")
 
 
 def temp_ceiling_milli_c(feed_kind: str) -> int:
@@ -213,26 +207,15 @@ list_shafts = entity.presenting_lister(
 )
 
 
-def require_open_shaft(store: Store, code: str) -> Row:
-    """Shaft row for child records; retired shafts take none."""
-    row = shaft_row(store, code)
-    if row["status"] not in OPEN_STATUSES:
-        raise errors.ConflictError(
-            f"reduction shaft {code} is {row['status']}",
-            code="dri_shaft_retired",
-        )
-    return row
-
-
-def require_active_shaft(store: Store, code: str) -> Row:
-    """Shaft row for a quality lot; only active shafts produce."""
-    row = require_open_shaft(store, code)
-    if row["status"] != "active":
-        raise errors.ConflictError(
-            f"reduction shaft {code} is {row['status']};" " a quality lot needs an active shaft",
-            code="dri_shaft_not_active",
-        )
-    return row
+require_open_shaft = entity.status_guard(
+    shaft_row, "reduction shaft", forbidden={"retired": ("dri_shaft_retired", "is retired")}
+)
+require_active_shaft = entity.status_guard(
+    shaft_row,
+    "reduction shaft",
+    forbidden={"retired": ("dri_shaft_retired", "is retired")},
+    required=("active", "dri_shaft_not_active", "; a quality lot needs an active shaft"),
+)
 
 
 def add_shaft(

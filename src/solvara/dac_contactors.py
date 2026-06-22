@@ -95,13 +95,7 @@ contactor_row = entity.row_lookup(
 )
 
 
-def require_range(label: str, value: int, low: int, high: int) -> None:
-    """Shared numeric bound for the DAC registers."""
-    if not low <= value <= high:
-        raise errors.ValidationError(
-            f"{label} must be between {low} and {high}",
-            code=f"dac_{label}_out_of_range",
-        )
+require_range = validate.range_checker("dac")
 
 
 def face_velocity_milli_m_s(air_flow_milli_m3_s: int, frontal_area_milli_m2: int) -> int:
@@ -227,26 +221,15 @@ list_contactors = entity.presenting_lister(
 )
 
 
-def require_open_contactor(store: Store, code: str) -> Row:
-    """Contactor row for child records; retired beds take none."""
-    row = contactor_row(store, code)
-    if row["status"] not in OPEN_STATUSES:
-        raise errors.ConflictError(
-            f"DAC contactor {code} is {row['status']}",
-            code="dac_contactor_retired",
-        )
-    return row
-
-
-def require_active_contactor(store: Store, code: str) -> Row:
-    """Contactor row for a cycle; only active beds capture."""
-    row = require_open_contactor(store, code)
-    if row["status"] != "active":
-        raise errors.ConflictError(
-            f"DAC contactor {code} is {row['status']};" " regeneration needs an active contactor",
-            code="dac_contactor_not_active",
-        )
-    return row
+require_open_contactor = entity.status_guard(
+    contactor_row, "DAC contactor", forbidden={"retired": ("dac_contactor_retired", "is retired")}
+)
+require_active_contactor = entity.status_guard(
+    contactor_row,
+    "DAC contactor",
+    forbidden={"retired": ("dac_contactor_retired", "is retired")},
+    required=("active", "dac_contactor_not_active", "; regeneration needs an active contactor"),
+)
 
 
 def add_contactor(

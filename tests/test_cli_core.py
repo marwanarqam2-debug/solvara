@@ -20,7 +20,7 @@ from tests.conftest import Runner, ok
 def test_init_reports_database_schema_and_version(run: Runner, db_path: Path) -> None:
     payload = ok(run, "init")
     assert payload["database"] == str(db_path)
-    assert payload["schema_version"] == SCHEMA_VERSION == 96
+    assert payload["schema_version"] == SCHEMA_VERSION == 97
     assert payload["version"] == __version__
     # Init is idempotent: a second run migrates nothing and answers
     # the same, which is what container start scripts rely on.

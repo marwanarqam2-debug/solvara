@@ -196,26 +196,15 @@ list_supplies = entity.presenting_lister(
 )
 
 
-def require_open_supply(store: Store, code: str) -> Row:
-    """Supply row for child records; retired trains take none."""
-    row = supply_row(store, code)
-    if row["status"] not in OPEN_STATUSES:
-        raise errors.ConflictError(
-            f"hydrogen supply {code} is {row['status']}",
-            code="dri_supply_retired",
-        )
-    return row
-
-
-def require_active_supply(store: Store, code: str) -> Row:
-    """Supply row for a quality lot; only active trains feed."""
-    row = require_open_supply(store, code)
-    if row["status"] != "active":
-        raise errors.ConflictError(
-            f"hydrogen supply {code} is {row['status']};" " a quality lot needs an active supply",
-            code="dri_supply_not_active",
-        )
-    return row
+require_open_supply = entity.status_guard(
+    supply_row, "hydrogen supply", forbidden={"retired": ("dri_supply_retired", "is retired")}
+)
+require_active_supply = entity.status_guard(
+    supply_row,
+    "hydrogen supply",
+    forbidden={"retired": ("dri_supply_retired", "is retired")},
+    required=("active", "dri_supply_not_active", "; a quality lot needs an active supply"),
+)
 
 
 def add_supply(

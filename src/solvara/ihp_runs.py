@@ -22,10 +22,11 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara import ihp_units as units
+from solvara.entity_setters import verified_status_setter
 from solvara.ihp_units import require_range
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import half_up_div, ratio_bp
 
 RUN_STATUSES = ("recorded", "verified", "void")
@@ -278,40 +279,18 @@ def add_run(
         )
 
 
-def set_run_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, RUN_STATUSES, "status")
-    day = day_or_today(on, "on")
-    with store.transaction():
-        row = run_row(store, code)
-        entity.check_transition(
-            "performance run", code, str(row["status"]), target, RUN_TRANSITIONS
-        )
-        extra: dict[str, object] = {}
-        if target == "verified":
-            entity.second_person(
-                row, "created_by", actor, "performance run", code, "recorded", "verify it"
-            )
-            if day < str(row["run_on"]):
-                raise errors.ValidationError(
-                    f"verified_on {day} precedes run_on {row['run_on']}",
-                    code="ihp_run_verified_before_run",
-                )
-            extra = {"verified_by": actor, "verified_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="ihp_runs",
-            label="performance run",
-            row=row,
-            target=target,
-            transitions=RUN_TRANSITIONS,
-            audit_action="ihprun.status",
-            entity="ihp_run",
-            extra=extra,
-        )
-        return get_run(store, code)
+set_run_status = verified_status_setter(
+    RUN_STATUSES,
+    lookup=run_row,
+    get_one=get_run,
+    transitions=RUN_TRANSITIONS,
+    table="ihp_runs",
+    label="performance run",
+    entity="ihp_run",
+    audit_action="ihprun.status",
+    anchor_column="run_on",
+    before_code="ihp_run_verified_before_run",
+)
 
 
 def pass_share_bp(runs: list[Payload]) -> int | None:

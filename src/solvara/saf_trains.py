@@ -87,13 +87,7 @@ _SPEC: entity.Spec = (
 train_row = entity.row_lookup(_SELECT, "saf_trains", "SAF train", "saf_train_not_found")
 
 
-def require_range(label: str, value: int, low: int, high: int) -> None:
-    """Shared numeric bound for the SAF registers."""
-    if not low <= value <= high:
-        raise errors.ValidationError(
-            f"{label} must be between {low} and {high}",
-            code=f"saf_{label}_out_of_range",
-        )
+require_range = validate.range_checker("saf")
 
 
 def route_blend_cap_bp(route: str) -> int:
@@ -200,26 +194,15 @@ list_trains = entity.presenting_lister(
 )
 
 
-def require_open_train(store: Store, code: str) -> Row:
-    """Train row for child records; retired trains take none."""
-    row = train_row(store, code)
-    if row["status"] not in OPEN_STATUSES:
-        raise errors.ConflictError(
-            f"SAF train {code} is {row['status']}",
-            code="saf_train_retired",
-        )
-    return row
-
-
-def require_active_train(store: Store, code: str) -> Row:
-    """Train row for a batch; only active trains synthesise."""
-    row = require_open_train(store, code)
-    if row["status"] != "active":
-        raise errors.ConflictError(
-            f"SAF train {code} is {row['status']}; a batch needs an active train",
-            code="saf_train_not_active",
-        )
-    return row
+require_open_train = entity.status_guard(
+    train_row, "SAF train", forbidden={"retired": ("saf_train_retired", "is retired")}
+)
+require_active_train = entity.status_guard(
+    train_row,
+    "SAF train",
+    forbidden={"retired": ("saf_train_retired", "is retired")},
+    required=("active", "saf_train_not_active", "; a batch needs an active train"),
+)
 
 
 def add_train(

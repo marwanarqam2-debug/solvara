@@ -137,6 +137,30 @@ def ratio_bp(numerator: int, denominator: int) -> int | None:
     return half_up_div(numerator * 10_000, denominator)
 
 
+def limit_result(minimum: bool, measured: int, limit: int) -> str:
+    """Pass/fail against a limit in its judged direction.
+
+    Exactly at the limit passes either way: the limit is the
+    boundary of the safe envelope, not beyond it. The DRI and
+    gigafactory safety registers each carried this body verbatim
+    over their own kind direction; only the direction differs.
+    """
+    if minimum:
+        return "pass" if measured >= limit else "fail"
+    return "pass" if measured <= limit else "fail"
+
+
+def limit_margin_bp(minimum: bool, measured: int, limit: int) -> int | None:
+    """Signed headroom to the limit, bp of the limit.
+
+    Positive is inside the safe envelope, negative beyond it,
+    whichever direction the check is judged in.
+    """
+    if minimum:
+        return ratio_bp(measured - limit, limit)
+    return ratio_bp(limit - measured, limit)
+
+
 def format_bp(bp: int | None) -> str:
     if bp is None:
         return "n/a"

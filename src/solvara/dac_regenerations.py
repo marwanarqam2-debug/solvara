@@ -30,9 +30,10 @@ from __future__ import annotations
 from solvara import dac_contactors as contactors
 from solvara import entity, errors, validate
 from solvara.dac_contactors import require_range
+from solvara.entity_setters import verified_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import half_up_div, ratio_bp
 
 REGEN_STATUSES = ("recorded", "verified", "void")
@@ -321,50 +322,18 @@ def add_regeneration(
         )
 
 
-def set_regeneration_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, REGEN_STATUSES, "status")
-    day = day_or_today(on, "on")
-    with store.transaction():
-        row = regeneration_row(store, code)
-        entity.check_transition(
-            "regeneration cycle",
-            code,
-            str(row["status"]),
-            target,
-            REGEN_TRANSITIONS,
-        )
-        extra: dict[str, object] = {}
-        if target == "verified":
-            entity.second_person(
-                row,
-                "created_by",
-                actor,
-                "regeneration cycle",
-                code,
-                "recorded",
-                "verify it",
-            )
-            if day < str(row["regenerated_on"]):
-                raise errors.ValidationError(
-                    f"verified_on {day} precedes regenerated_on" f" {row['regenerated_on']}",
-                    code="dac_regeneration_verified_before_regenerated",
-                )
-            extra = {"verified_by": actor, "verified_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="dac_regenerations",
-            label="regeneration cycle",
-            row=row,
-            target=target,
-            transitions=REGEN_TRANSITIONS,
-            audit_action="dacregen.status",
-            entity="dac_regeneration",
-            extra=extra,
-        )
-        return get_regeneration(store, code)
+set_regeneration_status = verified_status_setter(
+    REGEN_STATUSES,
+    lookup=regeneration_row,
+    get_one=get_regeneration,
+    transitions=REGEN_TRANSITIONS,
+    table="dac_regenerations",
+    label="regeneration cycle",
+    entity="dac_regeneration",
+    audit_action="dacregen.status",
+    anchor_column="regenerated_on",
+    before_code="dac_regeneration_verified_before_regenerated",
+)
 
 
 def pass_share_bp(cycles: list[Payload]) -> int | None:

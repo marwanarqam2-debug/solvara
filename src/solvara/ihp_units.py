@@ -94,13 +94,7 @@ _SPEC: entity.Spec = (
 unit_row = entity.row_lookup(_SELECT, "ihp_units", "heat-pump unit", "ihp_unit_not_found")
 
 
-def require_range(label: str, value: int, low: int, high: int) -> None:
-    """Shared numeric bound for the heat-pump registers."""
-    if not low <= value <= high:
-        raise errors.ValidationError(
-            f"{label} must be between {low} and {high}",
-            code=f"ihp_{label}_out_of_range",
-        )
+require_range = validate.range_checker("ihp")
 
 
 def rated_cop_milli(rated_heat_kw: int, rated_power_kw: int) -> int:
@@ -225,26 +219,15 @@ list_units = entity.presenting_lister(
 )
 
 
-def require_open_unit(store: Store, code: str) -> Row:
-    """Unit row for child records; retired units take none."""
-    row = unit_row(store, code)
-    if row["status"] not in OPEN_STATUSES:
-        raise errors.ConflictError(
-            f"heat-pump unit {code} is {row['status']}",
-            code="ihp_unit_retired",
-        )
-    return row
-
-
-def require_active_unit(store: Store, code: str) -> Row:
-    """Unit row for a run; only active units deliver heat."""
-    row = require_open_unit(store, code)
-    if row["status"] != "active":
-        raise errors.ConflictError(
-            f"heat-pump unit {code} is {row['status']};" " a performance run needs an active unit",
-            code="ihp_unit_not_active",
-        )
-    return row
+require_open_unit = entity.status_guard(
+    unit_row, "heat-pump unit", forbidden={"retired": ("ihp_unit_retired", "is retired")}
+)
+require_active_unit = entity.status_guard(
+    unit_row,
+    "heat-pump unit",
+    forbidden={"retired": ("ihp_unit_retired", "is retired")},
+    required=("active", "ihp_unit_not_active", "; a performance run needs an active unit"),
+)
 
 
 def add_unit(

@@ -18,14 +18,13 @@ grouped scans keyed by train, not a query per train.
 
 from __future__ import annotations
 
-from datetime import date
-
 from solvara import errors, validate
 from solvara import saf_trains as trains
+from solvara.batchfetch import grouper
 from solvara.render import Payload
 from solvara.saf_batches import specific_energy_milli_kwh_kg
-from solvara.store import Row, Store
-from solvara.timeutil import date_or_today, parse_day
+from solvara.store import Store
+from solvara.timeutil import age_checker, date_or_today
 from solvara.units import half_up_div, ratio_bp
 
 BATCH_CADENCE_DAYS = 14
@@ -33,17 +32,10 @@ ASSAY_CADENCE_DAYS = 30
 MIN_BATCHES_TO_JUDGE = 3
 
 
-def _by_train(rows: list[Row]) -> dict[int, list[Row]]:
-    grouped: dict[int, list[Row]] = {}
-    for row in rows:
-        grouped.setdefault(int(row["train_id"]), []).append(row)
-    return grouped
+_by_train = grouper("train_id")
 
 
-def _age_days(day: date, latest: object) -> int | None:
-    if not latest:
-        return None
-    return (day - parse_day(str(latest), "sampled_on")).days
+_age_days = age_checker("sampled_on")
 
 
 def train_report(

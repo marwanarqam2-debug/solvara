@@ -28,10 +28,11 @@ from solvara import dri_shafts as shafts
 from solvara import dri_supplies as supplies
 from solvara import entity, errors, validate
 from solvara.dri_shafts import require_range
+from solvara.entity_setters import verified_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
-from solvara.units import ratio_bp
+from solvara.timeutil import parse_day
+from solvara.units import limit_margin_bp, limit_result, ratio_bp
 
 CHECK_KINDS = (
     "h2_leak",
@@ -88,25 +89,13 @@ def is_minimum_kind(kind: str) -> bool:
 
 
 def derive_result(kind: str, measured_milli: int, limit_milli: int) -> str:
-    """Pass/fail from the measured value in the kind's direction.
-
-    Exactly at the limit passes either way: the limit is the
-    boundary of the safe envelope, not beyond it.
-    """
-    if is_minimum_kind(kind):
-        return "pass" if measured_milli >= limit_milli else "fail"
-    return "pass" if measured_milli <= limit_milli else "fail"
+    """Pass/fail from the measured value in the kind's direction."""
+    return limit_result(is_minimum_kind(kind), measured_milli, limit_milli)
 
 
 def margin_bp(kind: str, measured_milli: int, limit_milli: int) -> int | None:
-    """Signed headroom to the limit, bp of the limit.
-
-    Positive is inside the safe envelope, negative beyond it,
-    whichever direction the kind is judged in.
-    """
-    if is_minimum_kind(kind):
-        return ratio_bp(measured_milli - limit_milli, limit_milli)
-    return ratio_bp(limit_milli - measured_milli, limit_milli)
+    """Signed headroom to the limit, bp of the limit."""
+    return limit_margin_bp(is_minimum_kind(kind), measured_milli, limit_milli)
 
 
 def present_check(store: Store, row: Row) -> Payload:
@@ -225,50 +214,18 @@ def add_check(
         )
 
 
-def set_check_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, CHECK_STATUSES, "status")
-    day = day_or_today(on, "on")
-    with store.transaction():
-        row = check_row(store, code)
-        entity.check_transition(
-            "safety check",
-            code,
-            str(row["status"]),
-            target,
-            CHECK_TRANSITIONS,
-        )
-        extra: dict[str, object] = {}
-        if target == "verified":
-            entity.second_person(
-                row,
-                "created_by",
-                actor,
-                "safety check",
-                code,
-                "recorded",
-                "verify it",
-            )
-            if day < str(row["checked_on"]):
-                raise errors.ValidationError(
-                    f"verified_on {day} precedes checked_on" f" {row['checked_on']}",
-                    code="dri_check_verified_before_checked",
-                )
-            extra = {"verified_by": actor, "verified_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="dri_safety_checks",
-            label="safety check",
-            row=row,
-            target=target,
-            transitions=CHECK_TRANSITIONS,
-            audit_action="drisafe.status",
-            entity="dri_safety_check",
-            extra=extra,
-        )
-        return get_check(store, code)
+set_check_status = verified_status_setter(
+    CHECK_STATUSES,
+    lookup=check_row,
+    get_one=get_check,
+    transitions=CHECK_TRANSITIONS,
+    table="dri_safety_checks",
+    label="safety check",
+    entity="dri_safety_check",
+    audit_action="drisafe.status",
+    anchor_column="checked_on",
+    before_code="dri_check_verified_before_checked",
+)
 
 
 def pass_share_bp(checks: list[Payload]) -> int | None:

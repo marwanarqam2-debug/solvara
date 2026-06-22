@@ -27,10 +27,11 @@ from __future__ import annotations
 from solvara import entity, errors, validate
 from solvara import giga_channels as channels
 from solvara import giga_racks as racks
+from solvara.entity_setters import verified_status_setter
 from solvara.giga_channels import require_range
 from solvara.render import Payload
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import ratio_bp
 
 GRADE_STATUSES = ("recorded", "verified", "void")
@@ -286,50 +287,18 @@ def add_grade(
         )
 
 
-def set_grade_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, GRADE_STATUSES, "status")
-    day = day_or_today(on, "on")
-    with store.transaction():
-        row = grade_row(store, code)
-        entity.check_transition(
-            "batch grade",
-            code,
-            str(row["status"]),
-            target,
-            GRADE_TRANSITIONS,
-        )
-        extra: dict[str, object] = {}
-        if target == "verified":
-            entity.second_person(
-                row,
-                "created_by",
-                actor,
-                "batch grade",
-                code,
-                "recorded",
-                "verify it",
-            )
-            if day < str(row["graded_on"]):
-                raise errors.ValidationError(
-                    f"verified_on {day} precedes graded_on" f" {row['graded_on']}",
-                    code="giga_grade_verified_before_graded",
-                )
-            extra = {"verified_by": actor, "verified_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="giga_grades",
-            label="batch grade",
-            row=row,
-            target=target,
-            transitions=GRADE_TRANSITIONS,
-            audit_action="gigagrade.status",
-            entity="giga_grade",
-            extra=extra,
-        )
-        return get_grade(store, code)
+set_grade_status = verified_status_setter(
+    GRADE_STATUSES,
+    lookup=grade_row,
+    get_one=get_grade,
+    transitions=GRADE_TRANSITIONS,
+    table="giga_grades",
+    label="batch grade",
+    entity="giga_grade",
+    audit_action="gigagrade.status",
+    anchor_column="graded_on",
+    before_code="giga_grade_verified_before_graded",
+)
 
 
 def prime_share_bp(grades: list[Payload]) -> int | None:

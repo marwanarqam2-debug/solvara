@@ -1516,3 +1516,33 @@ energy-weighted over verified runs. Refrigerant checks
 derive leak share and tight/watch/repair health. The unit
 report batches loop, run and check scans grouped by unit and
 exits 1 on the concern set.
+
+Green cement kiln electrification (`gck_lines.py`,
+`gck_fuel.py`, `gck_batches.py`, `gck_checks.py`,
+`gck_reports.py`, schema v97) is the kiln register -- distinct
+from carbon capture (captured carbon dioxide handling),
+green-steel direct reduction (hydrogen shaft furnaces) and
+building retrofit. A line fixes kiln and heating kind, rated
+clinker output and electric power (specific electric energy
+derived), a burning-temperature ceiling agreeing with the
+heating kind, and minimum-electric-share and
+maximum-carbon-intensity promises; approval and retirement are
+second-person. Alternative-fuel lots carry per-kind moisture,
+chlorine and calorific envelopes with usable quantity, usable
+energy and fossil share derived. Clinker batches must draw on
+an active line and an approved lot of the same line, count
+process, fuel and electricity carbon dioxide, and derive total
+emissions, intensity, the low-carbon/transitional/
+conventional/off-spec grade (quality window overriding),
+electric share and an exact pass/fail against both promises.
+Emissions checks derive clean/watch/breach stack health. The
+line report batches lot, batch and check scans grouped by line
+and exits 1 on the concern set. The same round consolidates
+eleven hand-written recorded/verified/void setters onto
+`entity_setters.verified_status_setter`, five private
+`require_range` copies onto `validate.range_checker`, eight
+open/active parent guard pairs onto `entity.status_guard`, and
+the
+DAC/SAF/heat-pump report grouping and age helpers onto
+`batchfetch.grouper` and `timeutil.age_checker`; stable error
+codes and messages are unchanged.
