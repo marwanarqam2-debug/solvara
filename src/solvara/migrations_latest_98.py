@@ -84,8 +84,7 @@ LATEST_98_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX gcb_terminals_idx"
-            " ON gcb_terminals(site_id, fuel_kind, status)",
+            "CREATE INDEX gcb_terminals_idx" " ON gcb_terminals(site_id, fuel_kind, status)",
             "CREATE UNIQUE INDEX gcb_terminals_live_idx"
             " ON gcb_terminals(site_id, port_ref, terminal_ref)"
             " WHERE status <> 'retired'",
@@ -126,8 +125,7 @@ LATEST_98_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR approved_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX gcb_parcels_idx"
-            " ON gcb_parcels(terminal_id, fuel_kind, status)",
+            "CREATE INDEX gcb_parcels_idx" " ON gcb_parcels(terminal_id, fuel_kind, status)",
             "CREATE UNIQUE INDEX gcb_parcels_live_idx"
             " ON gcb_parcels(terminal_id, parcel_ref)"
             " WHERE status <> 'rejected'",
@@ -179,8 +177,7 @@ LATEST_98_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX gcb_calls_idx"
-            " ON gcb_calls(terminal_id, status, called_on)",
+            "CREATE INDEX gcb_calls_idx" " ON gcb_calls(terminal_id, status, called_on)",
             "CREATE UNIQUE INDEX gcb_calls_live_idx"
             " ON gcb_calls(terminal_id, call_ref)"
             " WHERE status <> 'void'",
@@ -218,8 +215,7 @@ LATEST_98_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX gcb_safety_idx"
-            " ON gcb_safety_checks(terminal_id, status, checked_on)",
+            "CREATE INDEX gcb_safety_idx" " ON gcb_safety_checks(terminal_id, status, checked_on)",
             "CREATE UNIQUE INDEX gcb_safety_live_idx"
             " ON gcb_safety_checks(terminal_id, checked_on)"
             " WHERE status <> 'void'",

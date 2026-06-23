@@ -56,6 +56,7 @@ from solvara import (
     cli_forecasting,
     cli_fpv,
     cli_fwm,
+    cli_gcb,
     cli_geoheat,
     cli_geothermal,
     cli_giga,
@@ -253,6 +254,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_dac.register,
     cli_saf.register,
     cli_ihp.register,
+    cli_gcb.register,
 )
 
 
