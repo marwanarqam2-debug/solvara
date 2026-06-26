@@ -6774,3 +6774,70 @@ storage and building retrofit.
   `ihprefrigerant show CODE`.
 - `ihprefrigerant status CODE recorded|verified|void
   [--on DATE]` — verification is second-person.
+
+## Maritime green-corridor bunkering operations
+
+Green methanol and ammonia bunkering for corridor vessels:
+terminals, fuel parcels, vessel calls and safety checks.
+Distinct from offshore marine operations, the hydrogen network
+(`h2net*`) and SAF e-kerosene (`saf*`).
+
+- `gcbterminal add CODE --site SITE --port-ref REF
+  --terminal-ref REF --fuel-kind methanol|ammonia
+  --delivery-mode shore_tank|bunkering_barge|truck_to_ship
+  --commissioned-on DATE --storage-capacity-kg-milli N
+  --max-rate-kg-min-milli N --max-carbon-milli-g-mj N
+  --min-purity-bp N --max-draft-milli-m N` — delivery-mode
+  storage and rate caps, fuel carbon-ceiling and purity
+  floors, one live terminal reference per port per site;
+  starts draft.
+- `gcbterminal list [--site SITE] [--fuel-kind KIND]
+  [--delivery-mode MODE] [--status STATUS] [--port-ref REF]`,
+  `gcbterminal show CODE`.
+- `gcbterminal status CODE draft|active|suspended|retired
+  [--on DATE]` — approval and retiring are second-person;
+  retiring needs no approved parcel and no unverified call or
+  safety check.
+- `gcbterminal report [--fuel-kind KIND] [--as-of DATE]` —
+  approved parcels, calls, verified delivered energy, latest
+  carbon grade and safety health per terminal; exits `1` when
+  an active terminal has a failed or stale call, no approved
+  parcel, failed or stale safety evidence, unverified records
+  or watch/stop latest safety.
+- `gcbparcel add CODE --terminal TERMINAL --parcel-ref REF
+  --fuel-kind methanol|ammonia --received-on DATE
+  --quantity-kg-milli N --purity-bp N --water-bp N
+  --carbon-milli-g-mj N` — fuel agrees with the terminal,
+  quantity fits storage, green/transition/off-spec grade and
+  result against the terminal's promises derived; one live
+  parcel reference per terminal; starts received.
+- `gcbparcel list [--terminal TERMINAL] [--site SITE]
+  [--fuel-kind KIND] [--grade GRADE] [--result RESULT]
+  [--status STATUS]`, `gcbparcel show CODE`.
+- `gcbparcel status CODE received|approved|consumed|rejected
+  [--on DATE]` — approval is second-person and refused for
+  off-spec or failed parcels; consumed needs the parcel fully
+  drawn, rejected needs it undrawn.
+- `gcbcall add CODE --terminal TERMINAL --parcel PARCEL
+  --vessel-ref REF --call-ref REF --called-on DATE
+  --delivered-kg-milli N --vessel-capacity-kg-milli N
+  --duration-minutes N --draft-milli-m N` — active terminal
+  and approved parcel of that terminal only; rate, draft, tank
+  capacity and parcel-remaining gates exact; delivered energy,
+  carbon grade, fill, rate and result derived; starts recorded.
+- `gcbcall list [--terminal TERMINAL] [--parcel PARCEL]
+  [--site SITE] [--carbon-grade GRADE] [--result RESULT]
+  [--status STATUS]`, `gcbcall show CODE`.
+- `gcbcall status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `gcbsafety add CODE --terminal TERMINAL --checked-on DATE
+  --leak-ppm N --detector-coverage-bp N
+  --esd-response-seconds N --hose-pressure-milli-bar N` —
+  sound/watch/stop health derived, stop fails, bands tightened
+  for ammonia; one live check per terminal per day; starts
+  recorded.
+- `gcbsafety list [--terminal TERMINAL] [--site SITE]
+  [--health HEALTH] [--result RESULT] [--status STATUS]`,
+  `gcbsafety show CODE`.
+- `gcbsafety status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
