@@ -3,6 +3,31 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.25.0] - 2023-12-25
+
+### Added
+
+- Maritime green-corridor bunkering operations (schema v98;
+  v97 reserved by the parallel round): bunkering terminals
+  (shore tank, bunkering barge, truck-to-ship) fix one fuel --
+  green methanol or green ammonia -- with delivery-mode storage
+  and rate caps, a carbon-intensity ceiling and purity floor
+  per fuel, and a berth draft limit; fuel parcels derive a
+  green / transition / off-spec grade from purity, water and
+  carbon and pass/fail against the terminal's promises, with
+  remaining quantity derived from vessel calls; vessel calls
+  draw on one approved parcel under exact rate, draft, tank
+  capacity and parcel-remaining gates and derive delivered
+  energy from the fuel's heating value, an A-D carbon grade,
+  tank fill and mean rate; safety checks derive sound / watch /
+  stop health from leak, detector coverage, emergency-shutdown
+  response and hose pressure, with bands tightened for ammonia.
+  Approval, retirement and verification are second-person, and
+  the terminal report exits 1 on failed or stale calls or
+  safety evidence, unverified records, no approved parcel or
+  watch/stop latest safety. Distinct from offshore marine
+  operations, the hydrogen network and SAF e-kerosene.
+
 ## [1.24.0] - 2023-12-25
 
 ### Added
@@ -41,7 +66,6 @@ Keep a Changelog; versions follow semantic versioning.
   grouping and age helpers onto `batchfetch.grouper` and
   `timeutil.age_checker`; stable error codes and messages are
   unchanged.
-
 ## [1.23.0] - 2023-12-25
 
 ### Fixed

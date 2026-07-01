@@ -431,6 +431,19 @@ trail in the same transaction as the change.
   the promise, electric share below it or latest watch/breach.
   Distinct from carbon capture, green-steel direct reduction
   and building retrofit.
+- Maritime green-corridor bunkering: terminals fix one fuel
+  (green methanol or ammonia), delivery mode with storage and
+  rate caps, a carbon ceiling, purity floor and berth draft
+  limit; fuel parcels derive green/transition/off-spec grade
+  and result against the terminal's promises; vessel calls
+  derive delivered energy, A-D carbon grade, tank fill and mean
+  rate under exact rate, draft and parcel-remaining gates;
+  safety checks derive sound/watch/stop health with
+  ammonia-tightened bands; terminal reporting exits `1` on
+  failed or stale calls or safety evidence, unverified
+  records, no approved parcel or watch/stop safety. Distinct
+  from offshore marine operations, the hydrogen network and
+  SAF e-kerosene.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

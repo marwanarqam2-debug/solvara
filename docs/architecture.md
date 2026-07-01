@@ -1546,3 +1546,19 @@ the
 DAC/SAF/heat-pump report grouping and age helpers onto
 `batchfetch.grouper` and `timeutil.age_checker`; stable error
 codes and messages are unchanged.
+Maritime green-corridor bunkering (`gcb_terminals.py`,
+`gcb_parcels.py`, `gcb_calls.py`, `gcb_safety.py`,
+`gcb_reports.py`, schema v98; v97 reserved by the parallel
+round) is the fuel point on the quay -- distinct from offshore
+marine port calls, the hydrogen pipeline network and SAF
+synthesis. A terminal fixes one fuel, its delivery mode with
+storage and rate caps, a carbon ceiling and purity floor per
+fuel, and a berth draft limit; approval and retirement are
+second-person. Parcels derive green/transition/off-spec grade
+and result against the terminal's promises, remaining quantity
+derived from calls. Vessel calls draw on one approved parcel
+under exact rate, draft, capacity and remaining gates, deriving
+delivered energy, carbon grade, fill and rate. Safety checks
+derive sound/watch/stop health with ammonia-tightened bands.
+The terminal report batches parcel, call and check scans
+grouped by terminal and exits 1 on the concern set.

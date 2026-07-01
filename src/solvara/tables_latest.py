@@ -65,6 +65,10 @@ LATEST_TABLE_ORDER = (
     "gck_fuel_lots",
     "gck_clinker_batches",
     "gck_emissions_checks",
+    "gcb_terminals",
+    "gcb_parcels",
+    "gcb_calls",
+    "gcb_safety_checks",
     "users",
     "audit_log",
 )
