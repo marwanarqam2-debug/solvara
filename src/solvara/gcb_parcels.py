@@ -80,7 +80,13 @@ _SPEC: entity.Spec = (
 parcel_row = entity.row_lookup(_SELECT, "gcb_parcels", "fuel parcel", "gcb_parcel_not_found")
 
 
-def _in_band(fuel_kind: str, purity_bp: int, water_bp: int, carbon: int, band: dict) -> bool:  # type: ignore[type-arg]
+def _in_band(
+    fuel_kind: str,
+    purity_bp: int,
+    water_bp: int,
+    carbon: int,
+    band: dict[str, tuple[int, int, int]],
+) -> bool:
     min_purity, max_water, max_carbon = band[fuel_kind]
     return purity_bp >= min_purity and water_bp <= max_water and carbon <= max_carbon
 
