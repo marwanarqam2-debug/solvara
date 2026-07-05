@@ -18,14 +18,10 @@ from collections.abc import Callable, Sequence
 
 from solvara.entity_decisions import (
     DatedDecision as DatedDecision,
-    count_flag as count_flag,
-    count_where as count_where,
-    grouped_rows as grouped_rows,
     lifecycle_status as lifecycle_status,
     require_no_blockers as require_no_blockers,
     status_guard as status_guard,
     status_setter as status_setter,
-    total_of as total_of,
 )
 from solvara.entity_lifecycle import (
     DRAFT_ACTIVE_STATUSES as DRAFT_ACTIVE_STATUSES,
@@ -56,6 +52,12 @@ from solvara.entity_present import (
     tonnes_field as tonnes_field,
 )
 from solvara.errors import ConflictError, NotFoundError, ValidationError
+from solvara.report_rows import (
+    count_flag as count_flag,
+    count_where as count_where,
+    grouped_rows as grouped_rows,
+    total_of as total_of,
+)
 from solvara import sqlident
 from solvara.render import Payload
 from solvara.store import Row, Store

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from solvara import complaints, entity, flicker, mitigations, noise, noise_readings
 from solvara.render import Payload
+from solvara.report_rows import day_in_window
 from solvara.sites import check_site_filter
 from solvara.store import Store
 from solvara.timeutil import day_or_today, day_window, parse_day
@@ -26,10 +27,6 @@ _OPEN_EXCEEDANCE = ("open", "acknowledged", "mitigated")
 def _check_receptor(store: Store, receptor_code: str | None) -> None:
     if receptor_code is not None:
         noise.receptor_row(store, receptor_code)
-
-
-def _in_window(day: str, start: str | None, end: str | None) -> bool:
-    return (start is None or day >= start) and (end is None or day <= end)
 
 
 def compliance_report(
@@ -170,7 +167,7 @@ def noise_summary(
         r
         for r in noise_readings.list_readings(store, site_code=site_code, period=period)
         if (receptor_code is None or r["receptor"] == receptor_code)
-        and _in_window(str(r["measured_at"])[:10], start, end)
+        and day_in_window(str(r["measured_at"])[:10], start, end)
     ]
     overall = _summary_row(site_code or "all", readings)
     by_period = [
@@ -232,7 +229,7 @@ def exceedance_register(
         and r["is_exceedance"]
         and (receptor_code is None or r["receptor"] == receptor_code)
         and (exceedance_status is None or r["exceedance_status"] == exceedance_status)
-        and _in_window(str(r["measured_at"])[:10], start, end)
+        and day_in_window(str(r["measured_at"])[:10], start, end)
     ]
     by_status = {
         status: sum(1 for e in entries if e["exceedance_status"] == status)

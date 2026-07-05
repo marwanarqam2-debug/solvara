@@ -18,32 +18,18 @@ grouped scans keyed by train, not a query per train.
 
 from __future__ import annotations
 
-from datetime import date
-
 from solvara import errors, validate
 from solvara import saf_trains as trains
 from solvara.render import Payload
+from solvara.report_rows import age_days, grouped_by_id
 from solvara.saf_batches import specific_energy_milli_kwh_kg
-from solvara.store import Row, Store
-from solvara.timeutil import date_or_today, parse_day
+from solvara.store import Store
+from solvara.timeutil import date_or_today
 from solvara.units import half_up_div, ratio_bp
 
 BATCH_CADENCE_DAYS = 14
 ASSAY_CADENCE_DAYS = 30
 MIN_BATCHES_TO_JUDGE = 3
-
-
-def _by_train(rows: list[Row]) -> dict[int, list[Row]]:
-    grouped: dict[int, list[Row]] = {}
-    for row in rows:
-        grouped.setdefault(int(row["train_id"]), []).append(row)
-    return grouped
-
-
-def _age_days(day: date, latest: object) -> int | None:
-    if not latest:
-        return None
-    return (day - parse_day(str(latest), "sampled_on")).days
 
 
 def train_report(
@@ -62,19 +48,21 @@ def train_report(
         " ORDER BY saf_trains.code",
         (chosen, chosen),
     )
-    batches = _by_train(
+    batches = grouped_by_id(
         store.fetch_all(
             "SELECT * FROM saf_batches WHERE status <> 'void' ORDER BY produced_on, code"
-        )
+        ),
+        "train_id",
     )
-    assays = _by_train(
+    assays = grouped_by_id(
         store.fetch_all(
             "SELECT saf_assays.*, saf_batches.train_id AS train_id"
             " FROM saf_assays"
             " JOIN saf_batches ON saf_batches.id = saf_assays.batch_id"
             " WHERE saf_assays.status <> 'void'"
             " ORDER BY saf_assays.sampled_on, saf_assays.code"
-        )
+        ),
+        "train_id",
     )
     presented: list[Payload] = []
     for row in rows:
@@ -93,8 +81,8 @@ def train_report(
         failed_assays = sum(1 for a in own_assays if a["result"] == "fail")
         last_batch = own_batches[-1]["produced_on"] if own_batches else None
         last_assay = own_assays[-1] if own_assays else None
-        batch_age = _age_days(day, last_batch)
-        assay_age = _age_days(day, last_assay["sampled_on"] if last_assay else None)
+        batch_age = age_days(day, last_batch, "sampled_on")
+        assay_age = age_days(day, last_assay["sampled_on"] if last_assay else None, "sampled_on")
         reasons: list[str] = []
         if row["status"] == "active":
             if failed_batches:

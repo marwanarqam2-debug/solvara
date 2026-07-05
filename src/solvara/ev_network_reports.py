@@ -18,6 +18,7 @@ from typing import cast
 from solvara import entity, ev_charging, ev_drivers, ev_hubs, ev_roaming, ev_vehicles
 from solvara.ev_roaming_settlements import list_settlements
 from solvara.render import Payload
+from solvara.report_rows import day_in_window
 from solvara.sites import require_site_filter
 from solvara.store import Store
 from solvara.timeutil import day_window, parse_day
@@ -25,10 +26,6 @@ from solvara.units import format_cents, format_kwh, half_up_div
 from solvara.validate import optional_code
 
 COUNTED_SESSIONS = ("completed", "interrupted")
-
-
-def _between(day: str, start: str | None, end: str | None) -> bool:
-    return (start is None or day >= start) and (end is None or day <= end)
 
 
 def hub_report(
@@ -51,7 +48,7 @@ def hub_report(
         sessions = [
             row
             for row in ev_charging.list_sessions(store, hub_code=str(hub["code"]))
-            if _between(str(row["starts_at"])[:10], start, end)
+            if day_in_window(str(row["starts_at"])[:10], start, end)
         ]
         counted = [row for row in sessions if row["status"] in COUNTED_SESSIONS]
         delivered = entity.total_of(counted, "energy_delivered_wh")
@@ -128,12 +125,12 @@ def roaming_report(
     usage = [
         row
         for row in ev_roaming.list_usage(store, partner_code=partner_code)
-        if _between(str(row["starts_at"])[:10], start, end)
+        if day_in_window(str(row["starts_at"])[:10], start, end)
     ]
     settlements = [
         row
         for row in list_settlements(store, partner_code=partner_code)
-        if _between(str(row["period_start"]), start, end)
+        if day_in_window(str(row["period_start"]), start, end)
     ]
     paid = [row for row in settlements if row["status"] == "paid"]
     outstanding = [row for row in settlements if row["status"] in ("draft", "confirmed")]

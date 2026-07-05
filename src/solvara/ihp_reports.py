@@ -20,32 +20,18 @@ grouped scans keyed by unit, not a query per unit.
 
 from __future__ import annotations
 
-from datetime import date
-
 from solvara import errors, validate
 from solvara import ihp_units as units
 from solvara.ihp_runs import efficiency_grade, seasonal_cop_milli
 from solvara.render import Payload
-from solvara.store import Row, Store
-from solvara.timeutil import date_or_today, parse_day
+from solvara.report_rows import age_days, grouped_by_id
+from solvara.store import Store
+from solvara.timeutil import date_or_today
 from solvara.units import ratio_bp
 
 RUN_CADENCE_DAYS = 30
 CHECK_CADENCE_DAYS = 90
 MIN_RUNS_TO_JUDGE = 3
-
-
-def _by_unit(rows: list[Row]) -> dict[int, list[Row]]:
-    grouped: dict[int, list[Row]] = {}
-    for row in rows:
-        grouped.setdefault(int(row["unit_id"]), []).append(row)
-    return grouped
-
-
-def _age_days(day: date, latest: object) -> int | None:
-    if not latest:
-        return None
-    return (day - parse_day(str(latest), "checked_on")).days
 
 
 def unit_report(
@@ -64,17 +50,20 @@ def unit_report(
         " ORDER BY ihp_units.code",
         (chosen, chosen),
     )
-    loops = _by_unit(
-        store.fetch_all("SELECT * FROM ihp_loops WHERE status = 'active' ORDER BY loop_kind, code")
+    loops = grouped_by_id(
+        store.fetch_all("SELECT * FROM ihp_loops WHERE status = 'active' ORDER BY loop_kind, code"),
+        "unit_id",
     )
-    runs = _by_unit(
-        store.fetch_all("SELECT * FROM ihp_runs WHERE status <> 'void' ORDER BY run_on, code")
+    runs = grouped_by_id(
+        store.fetch_all("SELECT * FROM ihp_runs WHERE status <> 'void' ORDER BY run_on, code"),
+        "unit_id",
     )
-    checks = _by_unit(
+    checks = grouped_by_id(
         store.fetch_all(
             "SELECT * FROM ihp_refrigerant_checks WHERE status <> 'void'"
             " ORDER BY checked_on, code"
-        )
+        ),
+        "unit_id",
     )
     presented: list[Payload] = []
     for row in rows:
@@ -94,8 +83,8 @@ def unit_report(
         failed_checks = sum(1 for check in own_checks if check["result"] == "fail")
         last_run = own_runs[-1]["run_on"] if own_runs else None
         last_check = own_checks[-1] if own_checks else None
-        run_age = _age_days(day, last_run)
-        check_age = _age_days(day, last_check["checked_on"] if last_check else None)
+        run_age = age_days(day, last_run, "checked_on")
+        check_age = age_days(day, last_check["checked_on"] if last_check else None, "checked_on")
         reasons: list[str] = []
         if row["status"] == "active":
             if failed_runs:
