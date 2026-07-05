@@ -5,7 +5,9 @@ illegal transitions, stale statuses and same-actor approvals with the
 same message shape and stable error codes, enforced here once.
 """
 
-from __future__ import annotations
+# Grouped re-exports below are kept grouped by defining module;
+# isort would split aliased imports back into one per name.
+from __future__ import annotations  # noqa: I001
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -13,6 +15,27 @@ from dataclasses import dataclass
 from solvara import sqlident
 from solvara.entity_present import Spec, present
 from solvara.errors import ConflictError, ValidationError
+from solvara.lifecycle_maps import (
+    ACTIVE_SUSPENDED_LIFECYCLE as ACTIVE_SUSPENDED_LIFECYCLE,
+    ACTIVE_SUSPENDED_STATUSES as ACTIVE_SUSPENDED_STATUSES,
+    CONFIRMED_LOCKED_LIFECYCLE as CONFIRMED_LOCKED_LIFECYCLE,
+    CONFIRMED_LOCKED_STATUSES as CONFIRMED_LOCKED_STATUSES,
+    CONFIRMED_SETTLED_LIFECYCLE as CONFIRMED_SETTLED_LIFECYCLE,
+    CONFIRMED_SETTLED_STATUSES as CONFIRMED_SETTLED_STATUSES,
+    CONFIRMED_VOID_LIFECYCLE as CONFIRMED_VOID_LIFECYCLE,
+    CONFIRMED_VOID_STATUSES as CONFIRMED_VOID_STATUSES,
+    DRAFT_ACTIVE_LIFECYCLE as DRAFT_ACTIVE_LIFECYCLE,
+    DRAFT_ACTIVE_STATUSES as DRAFT_ACTIVE_STATUSES,
+    DRAFT_LIFECYCLE as DRAFT_LIFECYCLE,
+    DRAFT_STATUSES as DRAFT_STATUSES,
+    PLANNED_ACTIVE_LIFECYCLE as PLANNED_ACTIVE_LIFECYCLE,
+    PLANNED_STATUSES as PLANNED_STATUSES,
+    PLANNED_TRANSITIONS as PLANNED_TRANSITIONS,
+    PLANNED_WORK_LIFECYCLE as PLANNED_WORK_LIFECYCLE,
+    PLANNED_WORK_STATUSES as PLANNED_WORK_STATUSES,
+    RECORDED_VERIFIED_LIFECYCLE as RECORDED_VERIFIED_LIFECYCLE,
+    RECORDED_VERIFIED_STATUSES as RECORDED_VERIFIED_STATUSES,
+)
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import now_stamp, now_utc, parse_day
@@ -405,79 +428,3 @@ def update_row(
     columns = [*values, *(["updated_at"] if touch else [])]
     params: list[object] = [*values.values(), *([now_stamp()] if touch else [])]
     store.execute(sqlident.update_by_id_sql(table, columns), (*params, row_id))
-
-
-# Lifecycle shared by draft-first agreements: contracts and grid
-# connection agreements move through exactly these states.
-DRAFT_LIFECYCLE: dict[str, tuple[str, ...]] = {
-    "draft": ("active", "terminated"),
-    "active": ("suspended", "expired", "terminated"),
-    "suspended": ("active", "terminated"),
-    "expired": (),
-    "terminated": (),
-}
-
-# Further lifecycles shared verbatim by several registers, declared
-# once so a state-machine change cannot drift between domains that
-# promise the same moves (plots/portfolios/plants/stations, verified
-# readings, planned equipment, confirmed ledgers, work orders).
-DRAFT_ACTIVE_LIFECYCLE: dict[str, tuple[str, ...]] = {
-    "draft": ("active", "retired"),
-    "active": ("suspended", "retired"),
-    "suspended": ("active", "retired"),
-    "retired": (),
-}
-RECORDED_VERIFIED_LIFECYCLE: dict[str, tuple[str, ...]] = {
-    "recorded": ("verified", "void"),
-    "verified": (),
-    "void": (),
-}
-PLANNED_ACTIVE_LIFECYCLE: dict[str, tuple[str, ...]] = {
-    "planned": ("active", "retired"),
-    "active": ("maintenance", "retired"),
-    "maintenance": ("active", "retired"),
-    "retired": (),
-}
-ACTIVE_SUSPENDED_LIFECYCLE: dict[str, tuple[str, ...]] = {
-    "active": ("suspended", "terminated"),
-    "suspended": ("active", "terminated"),
-    "terminated": (),
-}
-CONFIRMED_LOCKED_LIFECYCLE: dict[str, tuple[str, ...]] = {
-    "draft": ("confirmed",),
-    "confirmed": ("locked",),
-    "locked": (),
-}
-CONFIRMED_SETTLED_LIFECYCLE: dict[str, tuple[str, ...]] = {
-    "draft": ("confirmed", "void"),
-    "confirmed": ("settled", "void"),
-    "settled": (),
-    "void": (),
-}
-CONFIRMED_VOID_LIFECYCLE: dict[str, tuple[str, ...]] = {
-    "draft": ("confirmed", "void"),
-    "confirmed": (),
-    "void": (),
-}
-PLANNED_WORK_LIFECYCLE: dict[str, tuple[str, ...]] = {
-    "planned": ("approved", "cancelled"),
-    "approved": ("in_progress", "cancelled"),
-    "in_progress": ("completed", "cancelled"),
-    "completed": (),
-    "cancelled": (),
-}
-
-# Status tuples derived from the lifecycle maps above, so a register
-# that promises one of these lifecycles declares its statuses once
-# here instead of repeating the literal tuple in every domain module;
-# deriving from the map keys keeps tuple and transitions in sync.
-DRAFT_STATUSES: tuple[str, ...] = tuple(DRAFT_LIFECYCLE)
-DRAFT_ACTIVE_STATUSES: tuple[str, ...] = tuple(DRAFT_ACTIVE_LIFECYCLE)
-RECORDED_VERIFIED_STATUSES: tuple[str, ...] = tuple(RECORDED_VERIFIED_LIFECYCLE)
-PLANNED_STATUSES: tuple[str, ...] = tuple(PLANNED_ACTIVE_LIFECYCLE)
-PLANNED_TRANSITIONS = PLANNED_ACTIVE_LIFECYCLE
-ACTIVE_SUSPENDED_STATUSES: tuple[str, ...] = tuple(ACTIVE_SUSPENDED_LIFECYCLE)
-CONFIRMED_LOCKED_STATUSES: tuple[str, ...] = tuple(CONFIRMED_LOCKED_LIFECYCLE)
-CONFIRMED_SETTLED_STATUSES: tuple[str, ...] = tuple(CONFIRMED_SETTLED_LIFECYCLE)
-CONFIRMED_VOID_STATUSES: tuple[str, ...] = tuple(CONFIRMED_VOID_LIFECYCLE)
-PLANNED_WORK_STATUSES: tuple[str, ...] = tuple(PLANNED_WORK_LIFECYCLE)
