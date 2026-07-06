@@ -106,6 +106,21 @@ def trailing_instant_bound(moment: datetime, seconds: int) -> str:
     return format_instant(moment - timedelta(seconds=seconds))
 
 
+def exclusive_end_stamp(moment: datetime) -> str:
+    """Exclusive stamp bound just past ``moment``'s whole second.
+
+    The widen-by-a-second bound behind inclusive-end windows
+    (``(start, end]`` generation scoring): at the last
+    representable second the true bound is unrepresentable, so
+    the lexicographic ``T24`` bound of the final day stands in --
+    it sorts after every stored stamp, which is exact for a
+    range end and is never parsed back.
+    """
+    if _as_utc(moment) >= _MAX_INSTANT:
+        return "9999-12-31T24:00:00Z"
+    return format_instant(moment + timedelta(seconds=1))
+
+
 def parse_day(text: str, field: str = "date") -> date:
     try:
         return date.fromisoformat(text.strip())

@@ -23,7 +23,7 @@ checks live in ``performance_checks``.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from solvara import metering, sqlident, weather
 from solvara.errors import ConflictError, ValidationError
@@ -120,7 +120,8 @@ def actual_generation(
             asset_code=asset_code,
             kind="generation",
             start=start,
-            end=end + timedelta(seconds=1),
+            end=end,
+            end_inclusive=True,
         )
     else:
         intervals = metering.intervals_between(
@@ -128,7 +129,8 @@ def actual_generation(
             site_code=str(site_code),
             kind="generation",
             start=start,
-            end=end + timedelta(seconds=1),
+            end=end,
+            end_inclusive=True,
         )
     kept = [i for i in intervals if str(i["ends_at"]) != format_instant(start)]
     return (

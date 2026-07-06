@@ -13,7 +13,7 @@ reported as partial.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from solvara import metering
 from solvara.entity import lister, require_unique_code, row_lookup
@@ -227,7 +227,8 @@ def _score(store: Store, row: Row) -> Payload:
             site_code=str(row["site_code"]),
             kind="generation",
             start=start,
-            end=end + timedelta(seconds=1),
+            end=end,
+            end_inclusive=True,
         )
         if str(interval["ends_at"]) != str(row["valid_from"])
     ]
