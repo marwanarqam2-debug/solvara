@@ -254,10 +254,7 @@ def set_pipeline_status(
         )
         extra: dict[str, object] = {}
         if target == "active":
-            if row["site_status"] == "decommissioned":
-                raise errors.ConflictError(
-                    f"site {row['site_code']} is decommissioned", code="site_closed"
-                )
+            sites.check_site_open(row["site_status"], row["site_code"])
             if row["commissioned_on"] is None:
                 extra = {"commissioned_on": day}
         if target == "retired":

@@ -228,10 +228,7 @@ def set_storage_status(
         )
         extra: dict[str, object] = {}
         if target == "active":
-            if row["site_status"] == "decommissioned":
-                raise errors.ConflictError(
-                    f"site {row['site_code']} is decommissioned", code="site_closed"
-                )
+            sites.check_site_open(row["site_status"], row["site_code"])
             if day > str(row["permit_expires_on"]):
                 raise errors.ConflictError(
                     f"storage permit for {code} expired on {row['permit_expires_on']}",

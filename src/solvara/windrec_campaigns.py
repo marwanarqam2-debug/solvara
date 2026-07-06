@@ -170,10 +170,8 @@ def set_campaign_status(
                 "approve it",
             )
             extra = {"approved_by": actor, "approved_on": day}
-        if target == "in_progress" and row["site_status"] == "decommissioned":
-            raise errors.ConflictError(
-                f"site {row['site_code']} is decommissioned", code="site_closed"
-            )
+        if target == "in_progress":
+            sites.check_site_open(row["site_status"], row["site_code"])
         if target == "completed":
             open_job = store.fetch_one(
                 "SELECT code FROM wr_repair_jobs WHERE campaign_id = ?"

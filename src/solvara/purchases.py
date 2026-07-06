@@ -18,7 +18,7 @@ from solvara import entity, suppliers, validate
 from solvara.entity_present import present_all
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.sites import get_site_row
+from solvara.sites import check_site_open, get_site_row
 from solvara.stock import part_row
 from solvara.store import Row, Store
 from solvara.timeutil import now_stamp, parse_day, shifted_day
@@ -129,8 +129,7 @@ def add_purchase(
     with store.transaction():
         supplier = suppliers.require_active_supplier(suppliers.supplier_row(store, supplier_code))
         site = get_site_row(store, site_code)
-        if site["status"] == "decommissioned":
-            raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
+        check_site_open(site["status"], site_code)
         entity.require_unique_code(store, "purchase_orders", code, "purchase order")
         entity.insert_coded_row(
             store,

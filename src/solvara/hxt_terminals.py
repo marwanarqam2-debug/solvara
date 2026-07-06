@@ -344,10 +344,7 @@ def set_terminal_status(
             _approval_guard(store, row)
             extra = {"approved_by": actor, "approved_on": day}
         if target == "operating":
-            if row["site_status"] == "decommissioned":
-                raise errors.ConflictError(
-                    f"site {row['site_code']} is decommissioned", code="site_closed"
-                )
+            sites.check_site_open(row["site_status"], row["site_code"])
             if not int(tank_totals(store, row["id"])["operating_tanks"]):
                 raise errors.ConflictError(
                     f"hydrogen export terminal {code} has no operating tank",

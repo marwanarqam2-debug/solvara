@@ -20,7 +20,7 @@ from solvara.entity import lister, require_unique_code, row_lookup
 from solvara.entity_present import Spec, bp_field, kw_field, kwh_field, present, presenter
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.sites import get_site_row, site_capacity
+from solvara.sites import check_site_open, get_site_row, site_capacity
 from solvara.store import Row, Store
 from solvara.timeutil import (
     format_instant,
@@ -114,8 +114,7 @@ def add_forecast(
     seconds = period_seconds(start, end)
     with store.transaction():
         site = get_site_row(store, site_code)
-        if site["status"] == "decommissioned":
-            raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
+        check_site_open(site["status"], site_code)
         require_unique_code(store, "forecasts", code, "forecast")
         capacity = site_capacity(store, site_code)
         installed_w = int(capacity["installed_rated_w"])

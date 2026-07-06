@@ -392,10 +392,7 @@ def set_garden_status(
         extra: dict[str, object] = {}
         if target == "open":
             site = sites.get_site_row(store, str(row["site_code"]))
-            if site["status"] == "decommissioned":
-                raise errors.ConflictError(
-                    f"site {row['site_code']} is decommissioned", code="site_closed"
-                )
+            sites.check_site_open(site["status"], row["site_code"])
             if row["opened_on"] is None:
                 extra = {"opened_on": day}
         if target == "retired":

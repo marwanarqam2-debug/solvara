@@ -205,10 +205,7 @@ def add_plant(
 def _set_plant_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
         if target == "active":
-            if row["site_status"] == "decommissioned":
-                raise errors.ConflictError(
-                    f"site {row['site_code']} is decommissioned", code="site_closed"
-                )
+            sites.check_site_open(row["site_status"], row["site_code"])
             for kind in ("production", "injection"):
                 ready = store.fetch_one(
                     "SELECT code FROM geo_wells WHERE plant_id = ? AND well_kind = ?"

@@ -373,10 +373,7 @@ def set_unit_status(
                 )
             extra = {"approved_by": actor, "approved_on": day}
         if target == "operating":
-            if row["site_status"] == "decommissioned":
-                raise errors.ConflictError(
-                    f"site {row['site_code']} is decommissioned", code="site_closed"
-                )
+            sites.check_site_open(row["site_status"], row["site_code"])
             check = latest_decided_check(store, row["id"])
             if check is None or check["status"] != "passed":
                 raise errors.ConflictError(

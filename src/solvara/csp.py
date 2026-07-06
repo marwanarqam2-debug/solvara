@@ -237,10 +237,7 @@ def add_plant(
 def _set_plant_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
         if target == "operating":
-            if row["site_status"] == "decommissioned":
-                raise errors.ConflictError(
-                    f"site {row['site_code']} is decommissioned", code="site_closed"
-                )
+            sites.check_site_open(row["site_status"], row["site_code"])
             for table, label, error in (
                 ("heliostat_fields", "active heliostat field", "no_active_field"),
                 ("csp_receivers", "active receiver", "no_active_receiver"),

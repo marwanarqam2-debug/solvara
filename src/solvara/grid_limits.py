@@ -15,9 +15,9 @@ from datetime import datetime
 
 from solvara import entity, grid, validate
 from solvara.entity_lifecycle import TransitionSpec, transitioner
-from solvara.errors import ConflictError, ValidationError
+from solvara.errors import ValidationError
 from solvara.render import Payload
-from solvara.sites import get_site_row, site_capacity
+from solvara.sites import check_site_open, get_site_row, site_capacity
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, parse_instant, require_period
 from solvara.units import format_kwh, require_non_negative
@@ -66,8 +66,7 @@ def add_curtailment(
     reason = validate.optional_text(reason, "reason")
     with store.transaction():
         site = get_site_row(store, site_code)
-        if site["status"] == "decommissioned":
-            raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
+        check_site_open(site["status"], site_code)
         agreement = grid.active_agreement_at(store, int(site["id"]), start.date().isoformat())
         if agreement is not None and limit_w > int(agreement["export_limit_w"]):
             raise ValidationError(

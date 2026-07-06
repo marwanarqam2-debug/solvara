@@ -7,7 +7,7 @@ from solvara.entity_decisions import lifecycle_status
 from solvara.entity_present import Spec, kw_field, kwh_field, presenter
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.sites import get_site_row
+from solvara.sites import check_site_open, get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import optional_day
 from solvara.units import require_non_negative, require_positive
@@ -125,8 +125,7 @@ def add_asset(
                 f"a {kind} does not belong at a {site['kind']} site",
                 code="asset_site_mismatch",
             )
-        if site["status"] == "decommissioned":
-            raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
+        check_site_open(site["status"], site_code)
         return create_row(
             store,
             actor,

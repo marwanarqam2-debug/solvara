@@ -23,7 +23,7 @@ from solvara.entity_decisions import two_state_status
 from solvara.entity_present import Field, present_all
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.sites import get_site_row
+from solvara.sites import check_site_open, get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, optional_day, optional_stamp, parse_instant
 from solvara.units import format_milliunits, require_positive
@@ -116,8 +116,7 @@ def add_station(
     note = validate.optional_text(note, "note")
     with store.transaction():
         site = get_site_row(store, site_code)
-        if site["status"] == "decommissioned":
-            raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
+        check_site_open(site["status"], site_code)
         return entity.create_row(
             store,
             actor,

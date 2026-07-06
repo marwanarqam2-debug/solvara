@@ -19,7 +19,7 @@ from solvara.contractors import contractor_row
 from solvara.entity_lifecycle import require_status_change
 from solvara.errors import ConflictError
 from solvara.render import Payload
-from solvara.sites import get_site_row
+from solvara.sites import check_site_open, get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import now_stamp, parse_day
 from solvara.units import (
@@ -117,8 +117,7 @@ def add_guarantee(
     validity.require_window(start, end, "guarantee period")
     with store.transaction():
         site = get_site_row(store, site_code)
-        if site["status"] == "decommissioned":
-            raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
+        check_site_open(site["status"], site_code)
         contractor = contractor_row(store, contractor_code)
         if contractor["status"] == "terminated":
             raise ConflictError(

@@ -204,10 +204,8 @@ def set_module_status(
         entity.check_transition(
             "reactor module", code, str(row["status"]), target, MODULE_TRANSITIONS
         )
-        if target in ("commissioning", "operating") and row["site_status"] == "decommissioned":
-            raise errors.ConflictError(
-                f"site {row['site_code']} is decommissioned", code="site_closed"
-            )
+        if target in ("commissioning", "operating"):
+            sites.check_site_open(row["site_status"], row["site_code"])
         if target == "operating" and _operating_licence(store, row["id"], day) is None:
             raise errors.ConflictError(
                 f"reactor module {code} has no active operating licence covering {day}",
