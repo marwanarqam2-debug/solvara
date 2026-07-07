@@ -15,8 +15,8 @@ from __future__ import annotations
 from solvara import gridforming
 from solvara import gridforming_delivery as delivery
 from solvara import gridforming_services as services
-from solvara.entity_decisions import count_flag, count_where, total_of
 from solvara.render import Payload
+from solvara.report_rows import count_flag, count_where, total_of
 from solvara.sites import require_site_filter
 from solvara.store import Store
 from solvara.timeutil import date_or_today, parse_day

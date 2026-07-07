@@ -12,8 +12,8 @@ between solar and wind and exits 1 on unverified instructions.
 from __future__ import annotations
 
 from solvara import hybrid, hybrid_curtail
-from solvara.entity_decisions import count_flag, count_where, total_of
 from solvara.render import Payload
+from solvara.report_rows import count_flag, count_where, total_of
 from solvara.store import Store
 from solvara.timeutil import day_or_today
 from solvara.units import ratio_bp
