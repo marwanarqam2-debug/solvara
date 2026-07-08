@@ -322,3 +322,29 @@ def mass_value_cents(grams: int, cents_per_tonne: int) -> int:
     rounding, through ``half_up_div`` like every reported figure.
     """
     return half_up_div(grams * cents_per_tonne, 1_000_000)
+
+
+def limit_result(minimum: bool, measured: int, limit: int) -> str:
+    """Pass/fail for a measured value against a directional limit.
+
+    Exactly at the limit passes either way: the limit is the
+    boundary of the safe envelope, not beyond it. ``minimum``
+    kinds pass at or above the limit, the rest at or below --
+    the one derivation behind every safety-check register that
+    judges a reading against a limit.
+    """
+    if minimum:
+        return "pass" if measured >= limit else "fail"
+    return "pass" if measured <= limit else "fail"
+
+
+def limit_margin_bp(minimum: bool, measured: int, limit: int) -> int | None:
+    """Signed headroom to a directional limit, bp of the limit.
+
+    Positive is inside the safe envelope, negative beyond it,
+    whichever direction the kind is judged in; ``None`` when the
+    limit is zero and the ratio is undefined.
+    """
+    if minimum:
+        return ratio_bp(measured - limit, limit)
+    return ratio_bp(limit - measured, limit)
