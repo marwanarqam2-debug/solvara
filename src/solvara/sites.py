@@ -78,11 +78,23 @@ def site_filter_params(store: Store, site_code: str | None) -> list[object]:
     return [site_code, site_code]
 
 
+def check_site_open(status: object, code: object) -> None:
+    """Refuse a decommissioned site, the ``site_closed`` conflict.
+
+    The one guard behind every register that activates or takes
+    new obligations on a site: callers pass the site status/code
+    their row already carries (joined ``site_status``/``site_code``
+    or a fetched site row) instead of restating the check and its
+    message in each guard.
+    """
+    if status == "decommissioned":
+        raise ConflictError(f"site {code} is decommissioned", code="site_closed")
+
+
 def require_open_site(store: Store, code: str) -> Row:
     """Site row for new obligations; decommissioned sites take none."""
     site = get_site_row(store, code)
-    if site["status"] == "decommissioned":
-        raise ConflictError(f"site {code} is decommissioned", code="site_closed")
+    check_site_open(site["status"], code)
     return site
 
 

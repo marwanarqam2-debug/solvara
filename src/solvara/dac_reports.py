@@ -25,6 +25,7 @@ from solvara import errors, validate
 from solvara.batchfetch import grouper
 from solvara.dac_regenerations import specific_energy_milli_kwh_kg
 from solvara.render import Payload
+from solvara.report_rows import age_days, grouped_by_id
 from solvara.store import Store
 from solvara.timeutil import age_checker, date_or_today
 from solvara.units import half_up_div, ratio_bp
@@ -58,21 +59,24 @@ def contactor_report(
         " ORDER BY dac_contactors.code",
         (chosen, chosen),
     )
-    cycles = _by_contactor(
+    cycles = grouped_by_id(
         store.fetch_all(
             "SELECT * FROM dac_regenerations WHERE status <> 'void'"
             " ORDER BY regenerated_on, code"
-        )
+        ),
+        "contactor_id",
     )
-    purity = _by_contactor(
+    purity = grouped_by_id(
         store.fetch_all(
             "SELECT * FROM dac_purity_assays WHERE status <> 'void'" " ORDER BY sampled_on, code"
-        )
+        ),
+        "contactor_id",
     )
-    ageing = _by_contactor(
+    ageing = grouped_by_id(
         store.fetch_all(
             "SELECT * FROM dac_ageing_assays WHERE status <> 'void'" " ORDER BY sampled_on, code"
-        )
+        ),
+        "contactor_id",
     )
     presented: list[Payload] = []
     for row in rows:
@@ -93,9 +97,9 @@ def contactor_report(
         last_cycle = own_cycles[-1]["regenerated_on"] if own_cycles else None
         last_purity = own_purity[-1] if own_purity else None
         last_ageing = own_ageing[-1] if own_ageing else None
-        cycle_age = _age_days(day, last_cycle)
-        purity_age = _age_days(day, last_purity["sampled_on"] if last_purity else None)
-        ageing_age = _age_days(day, last_ageing["sampled_on"] if last_ageing else None)
+        cycle_age = age_days(day, last_cycle, "sampled_on")
+        purity_age = age_days(day, last_purity["sampled_on"] if last_purity else None, "sampled_on")
+        ageing_age = age_days(day, last_ageing["sampled_on"] if last_ageing else None, "sampled_on")
         reasons: list[str] = []
         if row["status"] == "active":
             if failed_cycles:

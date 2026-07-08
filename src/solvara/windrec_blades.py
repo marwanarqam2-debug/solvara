@@ -9,7 +9,7 @@ Blade inspections live in windrec_inspections.
 
 from __future__ import annotations
 
-from solvara import assets, entity, errors, validate
+from solvara import assets, entity, errors, sites, validate
 from solvara.entity_lifecycle import PLANNED_ACTIVE_LIFECYCLE
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -252,10 +252,8 @@ def set_blade_status(store: Store, actor: str, code: str, status: str) -> Payloa
             raise errors.ConflictError(
                 f"asset {row['asset_code']} is decommissioned", code="asset_closed"
             )
-        if target == "active" and row["site_status"] == "decommissioned":
-            raise errors.ConflictError(
-                f"site {row['site_code']} is decommissioned", code="site_closed"
-            )
+        if target == "active":
+            sites.check_site_open(row["site_status"], row["site_code"])
         if target == "retired":
             for sql, label, error in (
                 (

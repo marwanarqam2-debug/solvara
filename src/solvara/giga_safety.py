@@ -89,11 +89,13 @@ def is_minimum_kind(kind: str) -> bool:
 
 def derive_result(kind: str, measured_milli: int, limit_milli: int) -> str:
     """Pass/fail from the measured value in the kind's direction."""
+    """Pass/fail in the kind's direction; see ``units.limit_result``."""
     return limit_result(is_minimum_kind(kind), measured_milli, limit_milli)
 
 
 def margin_bp(kind: str, measured_milli: int, limit_milli: int) -> int | None:
     """Signed headroom to the limit, bp of the limit."""
+    """Signed headroom in bp; see ``units.limit_margin_bp``."""
     return limit_margin_bp(is_minimum_kind(kind), measured_milli, limit_milli)
 
 

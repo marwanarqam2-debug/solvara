@@ -17,7 +17,7 @@ from solvara import assets, entity, validate, validity
 from solvara.entity_lifecycle import transition_binder
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.sites import get_site_row
+from solvara.sites import check_site_open, get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.units import require_non_negative, require_positive
@@ -117,8 +117,8 @@ def add_policy(
     with store.transaction():
         site = get_site_row(store, site_code) if site_code else None
         asset = assets.get_asset_row(store, asset_code) if asset_code else None
-        if site is not None and site["status"] == "decommissioned":
-            raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
+        if site is not None:
+            check_site_open(site["status"], site_code)
         if asset is not None and asset["status"] == "decommissioned":
             raise ConflictError(f"asset {asset_code} is decommissioned", code="asset_closed")
         if site is not None and asset is not None and asset["site_id"] != site["id"]:

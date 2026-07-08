@@ -21,6 +21,7 @@ from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import (
+    exclusive_end_stamp,
     format_instant,
     now_stamp,
     optional_day,
@@ -295,14 +296,26 @@ def _intervals_for_meters(
 
 
 def intervals_between(
-    store: Store, *, site_code: str, kind: str, start: datetime, end: datetime
+    store: Store,
+    *,
+    site_code: str,
+    kind: str,
+    start: datetime,
+    end: datetime,
+    end_inclusive: bool = False,
 ) -> list[Payload]:
     """Meter intervals ending in [start, end), one entry per interval.
 
     ``partial`` marks estimated/reset intervals and intervals that start
     before the window, whose energy is not purely inside it.
+    ``end_inclusive`` widens the bound a second so the interval
+    ending exactly at ``end`` counts -- the (start, end] shape
+    generation scoring needs -- without callers doing calendar
+    arithmetic that overflows at the last representable second.
     """
     start_stamp, end_stamp = window_stamps(start, end)
+    if end_inclusive:
+        end_stamp = exclusive_end_stamp(end)
     kind = validate.require_choice(kind, METER_KINDS, "kind")
     site = get_site_row(store, site_code)
     meters = store.fetch_all(
@@ -313,10 +326,22 @@ def intervals_between(
 
 
 def asset_intervals_between(
-    store: Store, *, asset_code: str, kind: str, start: datetime, end: datetime
+    store: Store,
+    *,
+    asset_code: str,
+    kind: str,
+    start: datetime,
+    end: datetime,
+    end_inclusive: bool = False,
 ) -> list[Payload]:
-    """Meter intervals for one asset ending in [start, end)."""
+    """Meter intervals for one asset ending in [start, end).
+
+    ``end_inclusive`` counts the interval ending exactly at
+    ``end``, as in ``intervals_between``.
+    """
     start_stamp, end_stamp = window_stamps(start, end)
+    if end_inclusive:
+        end_stamp = exclusive_end_stamp(end)
     kind = validate.require_choice(kind, METER_KINDS, "kind")
     asset = get_asset_row(store, asset_code)
     meters = store.fetch_all(

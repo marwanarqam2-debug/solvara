@@ -25,7 +25,7 @@ from solvara import entity, validate
 from solvara.assets import get_asset_row
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
-from solvara.sites import get_site_row
+from solvara.sites import check_site_open, get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import now_stamp
 from solvara.units import format_bp, format_kw, ratio_bp, require_positive
@@ -140,8 +140,7 @@ def add_project(
     note = validate.optional_text(note, "note")
     with store.transaction():
         site = get_site_row(store, site_code)
-        if site["status"] == "decommissioned":
-            raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
+        check_site_open(site["status"], site_code)
         entity.require_unique_code(store, "repowering_projects", code, "repowering project")
         entity.insert_coded_row(
             store,

@@ -31,7 +31,7 @@ from solvara.grid_reports import agreement_outlook as agreement_outlook
 from solvara.grid_reports import compliance_report as compliance_report
 from solvara.grid_reports import headroom_report as headroom_report
 from solvara.render import Payload
-from solvara.sites import get_site_row
+from solvara.sites import check_site_open, get_site_row
 from solvara.store import Store
 from solvara.timeutil import format_instant, parse_instant, require_period
 from solvara.units import require_non_negative
@@ -134,8 +134,7 @@ def issue_instruction(
     reason = validate.optional_text(reason, "reason")
     with store.transaction():
         site = get_site_row(store, site_code)
-        if site["status"] == "decommissioned":
-            raise ConflictError(f"site {site_code} is decommissioned", code="site_closed")
+        check_site_open(site["status"], site_code)
         agreement = grid.active_agreement_at(store, int(site["id"]), start.date().isoformat())
         if (
             agreement is not None

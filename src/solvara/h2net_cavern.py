@@ -224,10 +224,7 @@ def set_cavern_status(
         entity.check_transition("salt cavern", code, str(row["status"]), target, CAVERN_TRANSITIONS)
         extra: dict[str, object] = {}
         if target == "active":
-            if row["site_status"] == "decommissioned":
-                raise errors.ConflictError(
-                    f"site {row['site_code']} is decommissioned", code="site_closed"
-                )
+            sites.check_site_open(row["site_status"], row["site_code"])
             if row["pipeline_status"] == "retired":
                 raise errors.ConflictError(
                     f"hydrogen pipeline {row['pipeline_code']} is retired",

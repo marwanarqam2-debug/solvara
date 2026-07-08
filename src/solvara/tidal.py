@@ -283,10 +283,7 @@ def set_device_status(store: Store, actor: str, code: str, status: str) -> Paylo
     def guard(row: Row) -> None:
         if target == "active":
             site = sites.get_site_row(store, str(row["site_code"]))
-            if site["status"] == "decommissioned":
-                raise errors.ConflictError(
-                    f"site {row['site_code']} is decommissioned", code="site_closed"
-                )
+            sites.check_site_open(site["status"], row["site_code"])
         if target == "retired":
             for sql, label, error in (
                 (

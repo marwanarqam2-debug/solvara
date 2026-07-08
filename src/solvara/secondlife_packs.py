@@ -84,8 +84,12 @@ def grade_for_soh(soh_bp: int) -> str:
 
 
 def grade_rank(grade: str) -> int:
-    """Rank for minimum-grade comparisons; reject ranks below D."""
-    return {"A": 4, "B": 3, "C": 2, "D": 1, "reject": 0}[grade]
+    """Rank for minimum-grade comparisons; reject ranks below D.
+
+    An unknown grade is the typed validation error every sibling
+    ``grade_rank`` raises, not a raw ``KeyError``.
+    """
+    return len(GRADES) - 1 - GRADES.index(validate.require_choice(grade, GRADES, "grade"))
 
 
 _PACK_SELECT = (
@@ -473,10 +477,3 @@ def set_grade_status(
             extra=extra,
         )
         return get_grade(store, code)
-
-
-# Modules live in secondlife_modules (split at the module seam)
-# and are re-exported here for existing callers.
-
-# Module tests live in secondlife_tests (split at the test seam)
-# and are re-exported here for existing callers.

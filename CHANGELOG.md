@@ -3,6 +3,46 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.26.0] - 2023-12-25
+
+### Fixed
+
+- Calendar-maximum bounds are capped, never raw
+  ``OverflowError``: a negative-age trailing day bound caps at
+  the last representable day, and inclusive-end generation
+  scoring (forecast accuracy, performance ratio) counts the
+  interval ending at ``9999-12-31T23:59:59Z`` through the new
+  ``metering`` ``end_inclusive`` bound instead of widening the
+  end by a second in each caller.
+- Second-life ``grade_rank`` refuses an unknown grade with the
+  typed validation error its sibling grade ranks raise, instead
+  of a raw ``KeyError``.
+
+### Changed
+
+- Report-row aggregation lives once in ``report_rows``
+  (``grouped_rows``/``total_of``/``count_flag``/``count_where``
+  moved out of ``entity_decisions``, plus ``grouped_by_id``,
+  ``age_days`` and ``day_in_window`` consolidating the private
+  copies in the DAC, IHP, SAF, EV and noise reports);
+  ``entity_decisions`` drops from 494 to 459 lines.
+- The shared lifecycle maps split from ``entity_lifecycle``
+  into ``lifecycle_maps`` at the declaration seam (483 to 430
+  lines, re-exported for existing callers), and
+  ``secondlife_packs`` drops under 480 lines. The remaining
+  modules over 480 lines are pure registries and migration
+  declarations with no behaviour seam.
+- The decommissioned-site guard restated in 35 register guards
+  consolidates into ``sites.check_site_open``; the
+  ``site_closed`` message and code are unchanged. No schema or
+  domain change.
+- The directional limit result/margin exact copies in the DRI
+  and gigafactory safety registers consolidate into
+  ``units.limit_result``/``limit_margin_bp``.
+- Five quality suites pin the report-row and lifecycle-map
+  seams, calendar-maximum bounds, the site guard, grade
+  bands/ranks and directional limit arithmetic.
+
 ## [1.25.0] - 2023-12-25
 
 ### Added

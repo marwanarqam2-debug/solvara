@@ -316,10 +316,8 @@ def set_project_status(
             )
             _approval_guard(store, row)
             extra = {"approved_by": actor, "approved_on": day}
-        if target == "in_progress" and row["site_status"] == "decommissioned":
-            raise errors.ConflictError(
-                f"site {row['site_code']} is decommissioned", code="site_closed"
-            )
+        if target == "in_progress":
+            sites.check_site_open(row["site_status"], row["site_code"])
         if target == "completed":
             entity.second_person(
                 row,

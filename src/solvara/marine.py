@@ -243,10 +243,8 @@ def add_vessel(
 
 def _set_vessel_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:
     def guard(row: Row) -> None:
-        if target == "active" and row["site_status"] == "decommissioned":
-            raise errors.ConflictError(
-                f"site {row['site_code']} is decommissioned", code="site_closed"
-            )
+        if target == "active":
+            sites.check_site_open(row["site_status"], row["site_code"])
         if target in ("maintenance", "suspended", "retired"):
             pob = pob_count(store, row["id"])
             if pob > 0:

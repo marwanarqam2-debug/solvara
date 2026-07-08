@@ -46,6 +46,12 @@ it that way: an SQL f-string outside `sqlident.py` may only prefix a
 module-constant SELECT fragment, and S608 suppressions live only in
 the chokepoint itself (plus two constant-fragment false positives).
 
+Report-row aggregation (grouping, totals, flag counts, latest-
+record ages, inclusive day windows) lives once in
+`report_rows.py`, and the shared lifecycle maps are pure
+declarations in `lifecycle_maps.py` re-exported by
+`entity_lifecycle.py`; the decommissioned-site guard is
+`sites.check_site_open`, not a copy per register guard.
 Report child lookups are batched through `batchfetch.py`
 (`grouped`/`latest`/`totals`/`rows_by_id`, identifiers via
 `sqlident`), so
@@ -55,7 +61,7 @@ Entity helpers are imported from their defining modules
 (`entity_present.py`, `entity_lifecycle.py`,
 `entity_decisions.py`), not through `entity.py`, which keeps only
 lookup, uniqueness, insertion, listing and a shrinking set of
-legacy re-exports (32 names at 1.23.0, bound pinned by
+legacy re-exports (32 names at 1.26.0, bound pinned by
 `tests/test_entity_imports.py`). New code must not add to
 that wall; range checks likewise live once in
 `validate.require_range`, not as per-register copies.

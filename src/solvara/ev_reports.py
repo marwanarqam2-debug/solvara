@@ -13,16 +13,13 @@ from __future__ import annotations
 from solvara import entity, ev_charging, ev_depot, ev_faults, ev_fleet, ev_v2g
 from solvara.errors import ValidationError
 from solvara.render import Payload
+from solvara.report_rows import day_in_window
 from solvara.sites import check_site_filter, require_site_filter
 from solvara.store import Store
 from solvara.timeutil import day_bounds, day_window, overlap_seconds, parse_day, parse_instant
 from solvara.units import format_cents, format_kwh, half_up_div, mean_int, ratio_bp
 
 COUNTED_SESSIONS = ("completed", "interrupted")
-
-
-def _between(day: str, start: str | None, end: str | None) -> bool:
-    return (start is None or day >= start) and (end is None or day <= end)
 
 
 def _check_refs(
@@ -89,7 +86,7 @@ def charging_summary(
         for row in ev_charging.list_sessions(
             store, site_code=site_code, charger_code=charger_code, vehicle_code=vehicle_code
         )
-        if _between(str(row["starts_at"])[:10], start, end)
+        if day_in_window(str(row["starts_at"])[:10], start, end)
     ]
     counted = [row for row in rows if row["status"] in COUNTED_SESSIONS]
     gross = sum(
@@ -162,7 +159,7 @@ def v2g_report(
         for row in ev_v2g.list_dispatches(
             store, site_code=site_code, charger_code=charger_code, vehicle_code=vehicle_code
         )
-        if _between(str(row["starts_at"])[:10], start, end)
+        if day_in_window(str(row["starts_at"])[:10], start, end)
     ]
     completed = [row for row in rows if row["status"] == "completed"]
     by_status = {
@@ -303,7 +300,7 @@ def depot_report(
     rows = [
         row
         for row in ev_depot.list_depot_energy(store, site_code=site_code)
-        if _between(str(row["period_on"]), start, end)
+        if day_in_window(str(row["period_on"]), start, end)
     ]
     counted = [row for row in rows if row["status"] in ("confirmed", "locked")]
     months = [{**row, "period": str(row["period_on"])[:7]} for row in counted]
@@ -381,7 +378,7 @@ def session_ledger(
     for row in ev_charging.list_sessions(
         store, site_code=site_code, charger_code=charger_code, vehicle_code=vehicle_code
     ):
-        if not _between(str(row["starts_at"])[:10], start, end):
+        if not day_in_window(str(row["starts_at"])[:10], start, end):
             continue
         entries.append(
             {

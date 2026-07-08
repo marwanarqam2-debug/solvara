@@ -354,10 +354,7 @@ def set_substation_status(
             _approval_guard(store, row)
             extra = {"approved_by": actor, "approved_on": day}
         if target == "operating":
-            if row["site_status"] == "decommissioned":
-                raise errors.ConflictError(
-                    f"site {row['site_code']} is decommissioned", code="site_closed"
-                )
+            sites.check_site_open(row["site_status"], row["site_code"])
             energised = int(circuit_totals(store, row["id"])["energised_circuits"])
             if energised < int(row["planned_circuits"]):
                 raise errors.ConflictError(

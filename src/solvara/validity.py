@@ -76,6 +76,12 @@ def trailing_bound(day: date, days: int) -> str:
     """
     if days > (day - date.min).days:
         return ""
+    if days < -(date.max - day).days:
+        # A negative age is a bound after ``day``; past the last
+        # representable day it caps there, exact for stored-day
+        # compares (no stored day sorts after it), mirroring
+        # ``timeutil.trailing_instant_bound``.
+        return date.max.isoformat()
     return (day - timedelta(days=days)).isoformat()
 
 

@@ -1,10 +1,9 @@
 [build-system]
-requires = ["hatchling==1.25.0"]
 build-backend = "hatchling.build"
 
 [project]
 name = "solvara"
-version = "1.25.0"
+version = "1.26.0"
 description = "Operations CLI for renewable-energy generation fleets"
 readme = "README.md"
 license = { text = "MIT" }

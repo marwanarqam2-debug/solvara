@@ -25,6 +25,7 @@ from solvara import ihp_units as units
 from solvara.batchfetch import grouper
 from solvara.ihp_runs import efficiency_grade, seasonal_cop_milli
 from solvara.render import Payload
+from solvara.report_rows import age_days, grouped_by_id
 from solvara.store import Store
 from solvara.timeutil import age_checker, date_or_today
 from solvara.units import ratio_bp
@@ -56,17 +57,20 @@ def unit_report(
         " ORDER BY ihp_units.code",
         (chosen, chosen),
     )
-    loops = _by_unit(
-        store.fetch_all("SELECT * FROM ihp_loops WHERE status = 'active' ORDER BY loop_kind, code")
+    loops = grouped_by_id(
+        store.fetch_all("SELECT * FROM ihp_loops WHERE status = 'active' ORDER BY loop_kind, code"),
+        "unit_id",
     )
-    runs = _by_unit(
-        store.fetch_all("SELECT * FROM ihp_runs WHERE status <> 'void' ORDER BY run_on, code")
+    runs = grouped_by_id(
+        store.fetch_all("SELECT * FROM ihp_runs WHERE status <> 'void' ORDER BY run_on, code"),
+        "unit_id",
     )
-    checks = _by_unit(
+    checks = grouped_by_id(
         store.fetch_all(
             "SELECT * FROM ihp_refrigerant_checks WHERE status <> 'void'"
             " ORDER BY checked_on, code"
-        )
+        ),
+        "unit_id",
     )
     presented: list[Payload] = []
     for row in rows:
@@ -86,8 +90,8 @@ def unit_report(
         failed_checks = sum(1 for check in own_checks if check["result"] == "fail")
         last_run = own_runs[-1]["run_on"] if own_runs else None
         last_check = own_checks[-1] if own_checks else None
-        run_age = _age_days(day, last_run)
-        check_age = _age_days(day, last_check["checked_on"] if last_check else None)
+        run_age = age_days(day, last_run, "checked_on")
+        check_age = age_days(day, last_check["checked_on"] if last_check else None, "checked_on")
         reasons: list[str] = []
         if row["status"] == "active":
             if failed_runs:
