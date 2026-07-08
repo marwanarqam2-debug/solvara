@@ -69,6 +69,10 @@ LATEST_TABLE_ORDER = (
     "gcb_parcels",
     "gcb_calls",
     "gcb_safety_checks",
+    "dcw_plants",
+    "dcw_exchangers",
+    "dcw_runs",
+    "dcw_water_checks",
     "users",
     "audit_log",
 )
