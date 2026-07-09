@@ -39,6 +39,7 @@ from solvara import (
     cli_cspt,
     cli_cyber,
     cli_dac,
+    cli_dcw,
     cli_decom,
     cli_decommissioning,
     cli_desal,
@@ -257,6 +258,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_ihp.register,
     cli_gck.register,
     cli_gcb.register,
+    cli_dcw.register,
 )
 
 
