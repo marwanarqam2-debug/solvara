@@ -17,8 +17,8 @@ voided, a verified one is the record.
 
 from __future__ import annotations
 
-from solvara import entity, errors, validate
 from solvara import dcw_plants as plants
+from solvara import entity, errors, validate
 from solvara.dcw_plants import require_range
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -177,8 +177,7 @@ def add_check(
         )
         if clash is not None:
             raise errors.ConflictError(
-                f"plant {plant_code} already has live water"
-                f" check {clash['code']} on {checked}",
+                f"plant {plant_code} already has live water" f" check {clash['code']} on {checked}",
                 code="dcw_water_duplicate_day",
             )
         health = water_health(

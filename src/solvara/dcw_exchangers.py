@@ -22,8 +22,8 @@ exchanger reference per plant.
 
 from __future__ import annotations
 
-from solvara import entity, errors, validate
 from solvara import dcw_plants as plants
+from solvara import entity, errors, validate
 from solvara.dcw_plants import require_range
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -112,9 +112,7 @@ def exchanger_grade(
 ) -> str:
     """Prime/standard/degraded from the measured unit evidence."""
     kind = validate.require_choice(exchanger_kind, EXCHANGER_KINDS, "exchanger_kind")
-    if _in_band(
-        kind, effectiveness_bp, approach_temp_milli_c, pressure_drop_milli_bar, PRIME_BAND
-    ):
+    if _in_band(kind, effectiveness_bp, approach_temp_milli_c, pressure_drop_milli_bar, PRIME_BAND):
         return "prime"
     if _in_band(
         kind,
@@ -162,9 +160,7 @@ def present_exchanger(store: Store, row: Row) -> Payload:
     presented = entity.present(row, _SPEC)
     totals = run_totals(store, row["id"])
     presented.update(
-        entity.int_totals(
-            totals, "runs", "verified_runs", "verified_recovered_kwh_milli"
-        )
+        entity.int_totals(totals, "runs", "verified_runs", "verified_recovered_kwh_milli")
     )
     presented["last_run_on"] = totals["last_run_on"]
     presented["passed"] = row["result"] == "pass"
@@ -226,9 +222,7 @@ def add_exchanger(
 ) -> Payload:
     code = validate.require_code(code)
     exchanger_ref = validate.require_code(exchanger_ref, "exchanger_ref")
-    exchanger_kind = validate.require_choice(
-        exchanger_kind, EXCHANGER_KINDS, "exchanger_kind"
-    )
+    exchanger_kind = validate.require_choice(exchanger_kind, EXCHANGER_KINDS, "exchanger_kind")
     installed = parse_day(installed_on, "installed_on").isoformat()
     require_range("rated_kw_milli", rated_kw_milli, 1_000, 200_000_000)
     require_range("effectiveness_bp", effectiveness_bp, 1, 10_000)

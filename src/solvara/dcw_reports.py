@@ -20,8 +20,8 @@ from __future__ import annotations
 
 from datetime import date
 
-from solvara import errors, validate
 from solvara import dcw_plants as plants
+from solvara import errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import date_or_today, parse_day
@@ -62,8 +62,7 @@ def plant_report(
     )
     exchangers = _by_plant(
         store.fetch_all(
-            "SELECT * FROM dcw_exchangers WHERE status = 'approved'"
-            " ORDER BY installed_on, code"
+            "SELECT * FROM dcw_exchangers WHERE status = 'approved'" " ORDER BY installed_on, code"
         )
     )
     runs = _by_plant(
@@ -71,8 +70,7 @@ def plant_report(
     )
     checks = _by_plant(
         store.fetch_all(
-            "SELECT * FROM dcw_water_checks WHERE status <> 'void'"
-            " ORDER BY checked_on, code"
+            "SELECT * FROM dcw_water_checks WHERE status <> 'void'" " ORDER BY checked_on, code"
         )
     )
     presented: list[Payload] = []
@@ -83,9 +81,7 @@ def plant_report(
         own_checks = checks.get(plant_id, [])
         verified = [run for run in own_runs if run["status"] == "verified"]
         energy = sum(int(run["recovered_energy_kwh_milli"]) for run in verified)
-        unverified = sum(
-            1 for child in (*own_runs, *own_checks) if child["status"] == "recorded"
-        )
+        unverified = sum(1 for child in (*own_runs, *own_checks) if child["status"] == "recorded")
         failed_runs = sum(1 for run in own_runs if run["result"] == "fail")
         failed_checks = sum(1 for check in own_checks if check["result"] == "fail")
         last_run = own_runs[-1] if own_runs else None
@@ -126,9 +122,7 @@ def plant_report(
                 "verified_runs": len(verified),
                 "failed_runs": failed_runs,
                 "verified_recovered_kwh_milli": energy,
-                "latest_efficiency_grade": (
-                    last_run["efficiency_grade"] if last_run else None
-                ),
+                "latest_efficiency_grade": (last_run["efficiency_grade"] if last_run else None),
                 "latest_efficiency_bp": last_run["efficiency_bp"] if last_run else None,
                 "last_run_on": last_run["ran_on"] if last_run else None,
                 "run_age_days": run_age,
