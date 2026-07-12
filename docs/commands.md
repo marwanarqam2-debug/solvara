@@ -6912,3 +6912,71 @@ Distinct from offshore marine operations, the hydrogen network
   `gcbsafety show CODE`.
 - `gcbsafety status CODE recorded|verified|void [--on DATE]` —
   verification is second-person.
+
+## Data-centre waste-heat recovery operations
+
+Waste heat captured at the hall boundary for a sink: recovery
+plants, heat exchangers, delivery runs and water-quality
+checks. Distinct from district heating (`dh*`), industrial
+heat pumps (`ihp*`) and building retrofit (`rb*`).
+
+- `dcwplant add CODE --site SITE --hall-ref REF
+  --plant-ref REF --source-kind crac_air|liquid_loop|immersion
+  --sink-kind greenhouse|aquaculture|process_preheat|absorption_cooling
+  --commissioned-on DATE --rated-recovery-kw-milli N
+  --max-flow-l-s-milli N --min-supply-temp-milli-c N
+  --max-return-temp-milli-c N --min-efficiency-bp N` — source
+  rated, flow and supply-promise caps, efficiency-promise
+  floor, return below supply, one live plant reference per
+  hall per site; starts draft.
+- `dcwplant list [--site SITE] [--source-kind KIND]
+  [--sink-kind KIND] [--status STATUS] [--hall-ref REF]`,
+  `dcwplant show CODE`.
+- `dcwplant status CODE draft|active|suspended|retired
+  [--on DATE]` — approval and retiring are second-person;
+  retiring needs no approved exchanger and no unverified run
+  or water check.
+- `dcwplant report [--source-kind KIND] [--as-of DATE]` —
+  approved exchangers, runs, verified recovered energy,
+  latest efficiency grade and water health per plant; exits
+  `1` when an active plant has a failed or stale run, no
+  approved exchanger, failed or stale water evidence,
+  unverified records or watch/stop latest water.
+- `dcwexchanger add CODE --plant PLANT --exchanger-ref REF
+  --exchanger-kind plate|shell_tube|air_coil
+  --installed-on DATE --rated-kw-milli N
+  --effectiveness-bp N --approach-temp-milli-c N
+  --pressure-drop-milli-bar N` — rating fits the plant,
+  prime/standard/degraded grade and service result derived;
+  one live exchanger reference per plant; starts registered.
+- `dcwexchanger list [--plant PLANT] [--site SITE]
+  [--exchanger-kind KIND] [--grade GRADE] [--result RESULT]
+  [--status STATUS]`, `dcwexchanger show CODE`.
+- `dcwexchanger status CODE
+  registered|approved|decommissioned|rejected [--on DATE]` —
+  approval is second-person and refused for degraded or
+  failed units; decommissioning needs no unverified run.
+- `dcwrun add CODE --plant PLANT --exchanger EXCHANGER
+  --sink-ref REF --run-ref REF --ran-on DATE
+  --duration-minutes N --flow-l-s-milli N
+  --supply-temp-milli-c N --return-temp-milli-c N
+  --it-load-kw-milli N` — active plant and approved exchanger
+  of that plant only; flow, temperature, rating and IT-load
+  gates exact; recovered power and energy, efficiency share,
+  A-D grade and result derived; starts recorded.
+- `dcwrun list [--plant PLANT] [--exchanger EXCHANGER]
+  [--site SITE] [--efficiency-grade GRADE] [--result RESULT]
+  [--status STATUS]`, `dcwrun show CODE`.
+- `dcwrun status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `dcwwater add CODE --plant PLANT --checked-on DATE
+  --ph-milli N --conductivity-us-cm N
+  --hardness-mg-l-milli N --legionella-cfu-l N` —
+  sound/watch/stop health derived, stop fails, bands
+  tightened for immersion; one live check per plant per day;
+  starts recorded.
+- `dcwwater list [--plant PLANT] [--site SITE]
+  [--health HEALTH] [--result RESULT] [--status STATUS]`,
+  `dcwwater show CODE`.
+- `dcwwater status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
