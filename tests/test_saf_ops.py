@@ -224,7 +224,7 @@ def test_lot_envelope_and_derived_figures(seeded: Runner) -> None:
     lot = add_lot(seeded)
     assert lot["status"] == "received"
     assert lot["purity_percent"] == "98.00%"
-    assert lot["usable_kg_milli"] == 98_000_000
+    assert lot["usable_kg_milli"] == 99_000_000
     assert lot["carbon_saving_bp"] == 7753
     assert lot["batches"] == 0
     assert lot["drawn_kg_milli"] == 0

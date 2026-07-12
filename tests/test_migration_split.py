@@ -149,25 +149,25 @@ def _schema_dump(store: Store) -> list[tuple[object, ...]]:
 
 def test_registry_matches_recaptured_fingerprint() -> None:
     assert [version for version, _ in MIGRATIONS] == list(range(1, 99))
-    assert SCHEMA_VERSION == 98
+    assert SCHEMA_VERSION == 99
     assert [version for version, _ in MIGRATIONS] == list(range(1, 99))
-    assert SCHEMA_VERSION == 98
+    assert SCHEMA_VERSION == 99
     assert [version for version, _ in MIGRATIONS] == list(range(1, 99))
-    assert SCHEMA_VERSION == 98
+    assert SCHEMA_VERSION == 99
     assert [version for version, _ in MIGRATIONS] == list(range(1, 99))
-    assert SCHEMA_VERSION == 98
+    assert SCHEMA_VERSION == 99
     assert sum(len(statements) for _, statements in MIGRATIONS) == 1254
 
 
 def test_registry_is_byte_identical_to_pre_split() -> None:
     assert [version for version, _ in MIGRATIONS] == list(range(1, 99))
-    assert SCHEMA_VERSION == 98
+    assert SCHEMA_VERSION == 99
     assert [version for version, _ in MIGRATIONS] == list(range(1, 99))
-    assert SCHEMA_VERSION == 98
+    assert SCHEMA_VERSION == 99
     assert [version for version, _ in MIGRATIONS] == list(range(1, 99))
-    assert SCHEMA_VERSION == 98
+    assert SCHEMA_VERSION == 99
     assert [version for version, _ in MIGRATIONS] == list(range(1, 99))
-    assert SCHEMA_VERSION == 98
+    assert SCHEMA_VERSION == 99
     assert sum(len(statements) for _, statements in MIGRATIONS) == 1254
     digest = hashlib.sha256(repr(MIGRATIONS).encode()).hexdigest()
     assert digest == REGISTRY_FINGERPRINT
@@ -232,8 +232,8 @@ def test_no_migration_module_exceeds_500_lines() -> None:
 
 def test_fresh_database_schema_matches_fingerprint(tmp_path: Path) -> None:
     with Store(tmp_path / "fleet.db") as store:
-        assert store.migrate() == 98
-        assert store.schema_version() == 98
+        assert store.migrate() == 99
+        assert store.schema_version() == 99
         dump = _schema_dump(store)
     assert len(dump) == 1809
     assert hashlib.sha256(repr(dump).encode()).hexdigest() == SCHEMA_FINGERPRINT
@@ -257,8 +257,8 @@ def test_upgrade_from_pre_split_schema_version(tmp_path: Path) -> None:
     conn.close()
     with Store(path) as store:
         assert store.schema_version() == 50
-        assert store.migrate() == 98
-        assert store.schema_version() == 98
+        assert store.migrate() == 99
+        assert store.schema_version() == 99
         dump = _schema_dump(store)
     assert hashlib.sha256(repr(dump).encode()).hexdigest() == SCHEMA_FINGERPRINT
 

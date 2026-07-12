@@ -282,7 +282,7 @@ def test_reports_and_exit_codes(seeded: Runner) -> None:
 
 
 def test_cli_surface_schema_and_export(seeded: Runner, tmp_path) -> None:  # type: ignore[no-untyped-def]
-    assert SCHEMA_VERSION == 98
+    assert SCHEMA_VERSION == 99
     assert set(TABLE_ORDER) >= _PVM_TABLES
     mutating = {
         f"{group} {action}"

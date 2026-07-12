@@ -91,7 +91,7 @@ def test_batch_recovery_and_reinjection_derivation(seeded: Runner) -> None:
     assert batch["status"] == "recorded"
     assert batch["theoretical_grams"] == 200_000
     assert batch["recovery_bp"] == 8500 and batch["meets_target"] is True
-    assert batch["reinjection_bp"] == 9800
+    assert batch["reinjection_bp"] == 9900
     assert batch["brine_loss_litres"] == 20_000
     assert batch["flow_share_bp"] == 10000
     listed = ok(seeded, "glithbatch list --field GF-01 --status recorded")

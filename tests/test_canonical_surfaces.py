@@ -64,7 +64,9 @@ consolidation cannot silently fork again:
   109/516/2,383): 110 registrars, 520 groups, 2,400 leaves.
   2,366 leaves. Recaptured at v1.25.0 after the green-
   corridor bunkering groups: 110 registrars, 520 groups,
-  2,400 leaves.
+  2,400 leaves. Recaptured at v1.27.0 after the data-centre
+  waste-heat recovery groups: 111 registrars, 524 groups,
+  2,417 leaves.
 """
 
 from __future__ import annotations
