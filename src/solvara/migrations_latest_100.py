@@ -81,8 +81,7 @@ LATEST_100_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX ccon_chambers_idx"
-            " ON ccon_chambers(site_id, product_kind, status)",
+            "CREATE INDEX ccon_chambers_idx" " ON ccon_chambers(site_id, product_kind, status)",
             "CREATE UNIQUE INDEX ccon_chambers_live_idx"
             " ON ccon_chambers(site_id, plant_ref, chamber_ref)"
             " WHERE status <> 'retired'",
@@ -120,8 +119,7 @@ LATEST_100_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR approved_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX ccon_co2_lots_idx"
-            " ON ccon_co2_lots(chamber_id, source_kind, status)",
+            "CREATE INDEX ccon_co2_lots_idx" " ON ccon_co2_lots(chamber_id, source_kind, status)",
             "CREATE UNIQUE INDEX ccon_co2_lots_live_idx"
             " ON ccon_co2_lots(chamber_id, lot_ref)"
             " WHERE status <> 'rejected'",
@@ -183,8 +181,7 @@ LATEST_100_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX ccon_batches_idx"
-            " ON ccon_batches(chamber_id, status, cured_on)",
+            "CREATE INDEX ccon_batches_idx" " ON ccon_batches(chamber_id, status, cured_on)",
             "CREATE UNIQUE INDEX ccon_batches_live_idx"
             " ON ccon_batches(chamber_id, batch_ref)"
             " WHERE status <> 'void'",
@@ -222,8 +219,7 @@ LATEST_100_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX ccon_checks_idx"
-            " ON ccon_checks(chamber_id, status, checked_on)",
+            "CREATE INDEX ccon_checks_idx" " ON ccon_checks(chamber_id, status, checked_on)",
             "CREATE UNIQUE INDEX ccon_checks_live_idx"
             " ON ccon_checks(chamber_id, checked_on)"
             " WHERE status <> 'void'",
