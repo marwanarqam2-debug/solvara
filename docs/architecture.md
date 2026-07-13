@@ -1568,3 +1568,20 @@ delivered energy, carbon grade, fill and rate. Safety checks
 derive sound/watch/stop health with ammonia-tightened bands.
 The terminal report batches parcel, call and check scans
 grouped by terminal and exits 1 on the concern set.
+Data-centre waste-heat recovery (`dcw_plants.py`,
+`dcw_exchangers.py`, `dcw_runs.py`, `dcw_water.py`,
+`dcw_reports.py`, schema v99) is the capture point inside the
+hall -- distinct from district heating beyond the hall wall,
+industrial heat pumps lifting heat with a refrigerant cycle
+and building retrofit at the receiving end. A plant fixes its
+heat source and sink, rated recovery, loop flow cap and
+supply/return/efficiency promises, with envelope caps per
+source; approval and retirement are second-person. Exchangers
+derive prime/standard/degraded grade and service result.
+Delivery runs draw on one approved exchanger under exact
+flow, temperature, rating and IT-load gates, deriving
+recovered power and energy from flow and lift, recovered
+share of IT load and A-D efficiency grade. Water checks
+derive sound/watch/stop health with immersion-tightened
+bands. The plant report batches exchanger, run and check
+scans grouped by plant and exits 1 on the concern set.

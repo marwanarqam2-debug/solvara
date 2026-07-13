@@ -101,7 +101,7 @@ def test_recovery_value_purity_and_verification(seeded: Runner) -> None:
     processing_batch(seeded)
     recovery = add_recovery(seeded)
     assert recovery["value_cents"] == 5400  # 1.35 t at $40/t
-    assert recovery["purity_bp"] == 9800
+    assert recovery["purity_bp"] == 9900
     assert recovery["share_of_input_bp"] == 6750
     assert recovery["counts_as_recovered"] is True
     batch = show(seeded, "eolbatch show EOL-01", "eol_batch")

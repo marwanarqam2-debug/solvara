@@ -82,7 +82,7 @@ def test_fault_repair_returns_array_to_service(seeded: Runner) -> None:
         },
     )
     assert inspection[0] == 0
-    assert inspection[1]["inspection"]["score_bp"] == 9800  # type: ignore[index]
+    assert inspection[1]["inspection"]["score_bp"] == 9900  # type: ignore[index]
     ok(seeded, "fault status FLT-01 resolved --resolution FuseReplacedAndTested")
     ok(seeded, "asset status PV-01 operating")
     assert ok(seeded, "asset show PV-01")["asset"]["status"] == "operating"

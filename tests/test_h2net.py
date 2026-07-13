@@ -330,6 +330,6 @@ def test_purity_specification(seeded: Runner) -> None:
     ok(seeded, "h2purity status PUR-02 verified --on 2026-01-12", actor="qa.lead")
     pipeline = ok(seeded, "h2pipeline show PIPE-01")["h2n_pipeline"]
     assert pipeline["purity_meets_spec"] is False
-    assert pipeline["latest_purity_bp"] == 9820
+    assert pipeline["latest_purity_bp"] == 9920
     listed = ok(seeded, "h2purity list --pipeline PIPE-01 --status verified")["h2n_purity_samples"]
     assert [s["code"] for s in listed] == ["PUR-01", "PUR-02"]

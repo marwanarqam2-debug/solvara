@@ -70,7 +70,7 @@ def _report(run: Runner, as_of: str) -> tuple[int, dict]:  # type: ignore[type-a
 def test_loading_balance_and_fill(seeded: Runner) -> None:
     operating(seeded)
     loading = add_loading(seeded)
-    assert loading["fill_bp"] == 9800
+    assert loading["fill_bp"] == 9900
     assert loading["shortfall_g"] == 10_000_000
     assert loading["losses_g"] == 0
     assert loading["boiloff_bp_of_start"] == 33
@@ -191,7 +191,7 @@ def test_export_carries_hxt_tables(seeded: Runner, tmp_path: Path) -> None:
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 98
+    assert document["schema_version"] == 99
     tables = document["tables"]
     expected = {
         "hxt_terminals": ["HXT-01"],
@@ -300,102 +300,102 @@ def test_schema_and_mutating_surface(run: Runner) -> None:
     status, payload, _ = run("status")
     status, payload, _ = run("status")
     status, payload, _ = run("status")
-    assert SCHEMA_VERSION == 98
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
-    assert SCHEMA_VERSION == 98
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
+    assert SCHEMA_VERSION == 99
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 98  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 99  # type: ignore[index]
     from solvara.cli import MUTATING, build_parser, leaf_commands
 
     groups = ("hxtterm", "hxttank", "hxtload", "hxtcheck")

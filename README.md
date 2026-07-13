@@ -444,6 +444,19 @@ trail in the same transaction as the change.
   records, no approved parcel or watch/stop safety. Distinct
   from offshore marine operations, the hydrogen network and
   SAF e-kerosene.
+- Data-centre waste-heat recovery: plants capture hall heat
+  from CRAC air, a liquid loop or immersion for a greenhouse,
+  aquaculture, process-preheat or absorption-cooling sink,
+  with source envelope caps and supply/efficiency promises;
+  exchangers derive prime/standard/degraded grade; delivery
+  runs derive recovered power and energy from flow and lift,
+  recovered share of IT load and A-D efficiency grade under
+  exact gates; water checks derive sound/watch/stop health
+  with immersion-tightened bands; plant reporting exits `1`
+  on failed or stale runs or water evidence, unverified
+  records, no approved exchanger or watch/stop water.
+  Distinct from district heating, industrial heat pumps and
+  building retrofit.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

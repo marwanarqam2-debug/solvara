@@ -3,6 +3,30 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.27.0] - 2023-12-25
+
+### Added
+
+- Data-centre waste-heat recovery operations (schema v99):
+  recovery plants capture heat from CRAC air, a liquid cooling
+  loop or an immersion bath for a greenhouse, aquaculture,
+  process-preheat or absorption-cooling sink, with source
+  rated-power, flow and supply-temperature-promise caps and an
+  efficiency-promise floor; heat exchangers derive a prime /
+  standard / degraded grade from effectiveness, approach and
+  pressure drop and a service pass/fail; delivery runs derive
+  recovered power and energy from flow and temperature lift
+  (water's specific heat), the recovered share of IT load and
+  an A-D efficiency grade under exact flow, temperature,
+  rating and IT-load gates; water-quality checks derive
+  sound / watch / stop health from pH, conductivity, hardness
+  and legionella, with bands tightened for immersion.
+  Approval, retirement and verification are second-person, and
+  the plant report exits 1 on failed or stale runs or water
+  evidence, unverified records, no approved exchanger or
+  watch/stop latest water. Distinct from district heating,
+  industrial heat pumps and building retrofit.
+
 ## [1.26.0] - 2023-12-25
 
 ### Fixed
