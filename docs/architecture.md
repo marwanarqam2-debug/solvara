@@ -1568,3 +1568,21 @@ delivered energy, carbon grade, fill and rate. Safety checks
 derive sound/watch/stop health with ammonia-tightened bands.
 The terminal report batches parcel, call and check scans
 grouped by terminal and exits 1 on the concern set.
+CO2-cured concrete plant (`ccon_chambers.py`, `ccon_lots.py`,
+`ccon_batches.py`, `ccon_checks.py`, `ccon_reports.py`, schema
+v100; v99 reserved by the parallel round) is the cure itself --
+distinct from green cement kiln electrification (making the
+clinker) and CCUS (storing captured CO2 in a reservoir). A
+chamber fixes one product and chamber mode with capacity and
+concentration caps, a supply purity floor and minimum uptake
+and strength promises; approval and retirement are
+second-person. Supply lots derive premium/standard/off-spec
+grade and result against the chamber's floor, remaining
+quantity derived from batches. Batches draw on one approved
+lot under exact capacity, concentration and remaining gates,
+deriving mineralised uptake, uptake per cubic metre,
+efficiency and strength grade, with pass/fail on the exact
+uptake ratio. Chamber checks derive sound/watch/stop health
+with sealed-tightened bands. The chamber report batches lot,
+batch and check scans grouped by chamber and exits 1 on the
+concern set.
