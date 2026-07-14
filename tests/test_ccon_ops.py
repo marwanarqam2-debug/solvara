@@ -279,7 +279,7 @@ def test_batch_fail_result_and_strength_grades(seeded: Runner) -> None:
     low = add_batch(seeded, "B-L", strength="29999")
     assert low["strength_grade"] == "D"
     listed = ok(seeded, "cconbatch list --result fail")["ccon_batches"]
-    assert [row["code"] for row in listed] == ["B-W", "B-S", "B-L"]
+    assert [row["code"] for row in listed] == ["B-L", "B-S", "B-W"]
     chamber = ok(seeded, "cconchamber show CH-01")["ccon_chamber"]
     assert chamber["failed_batches"] == 3
 
