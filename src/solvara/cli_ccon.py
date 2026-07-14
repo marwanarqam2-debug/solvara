@@ -162,6 +162,7 @@ def register(sub: SubParsers) -> None:
         ),
         get_one=ccon_batches.get_batch,
         list_fn=ccon_batches.list_batches,
+        list_key="ccon_batches",
         status=(
             ccon_batches.set_batch_status,
             ccon_batches.BATCH_STATUSES,
