@@ -150,25 +150,25 @@ def _schema_dump(store: Store) -> list[tuple[object, ...]]:
 
 
 def test_registry_matches_recaptured_fingerprint() -> None:
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 99)) + [100]
+    assert [version for version, _ in MIGRATIONS] == [*range(1, 99), 100]
     assert SCHEMA_VERSION == 100
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 99)) + [100]
+    assert [version for version, _ in MIGRATIONS] == [*range(1, 99), 100]
     assert SCHEMA_VERSION == 100
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 99)) + [100]
+    assert [version for version, _ in MIGRATIONS] == [*range(1, 99), 100]
     assert SCHEMA_VERSION == 100
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 99)) + [100]
+    assert [version for version, _ in MIGRATIONS] == [*range(1, 99), 100]
     assert SCHEMA_VERSION == 100
     assert sum(len(statements) for _, statements in MIGRATIONS) == 1266
 
 
 def test_registry_is_byte_identical_to_pre_split() -> None:
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 99)) + [100]
+    assert [version for version, _ in MIGRATIONS] == [*range(1, 99), 100]
     assert SCHEMA_VERSION == 100
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 99)) + [100]
+    assert [version for version, _ in MIGRATIONS] == [*range(1, 99), 100]
     assert SCHEMA_VERSION == 100
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 99)) + [100]
+    assert [version for version, _ in MIGRATIONS] == [*range(1, 99), 100]
     assert SCHEMA_VERSION == 100
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 99)) + [100]
+    assert [version for version, _ in MIGRATIONS] == [*range(1, 99), 100]
     assert SCHEMA_VERSION == 100
     assert sum(len(statements) for _, statements in MIGRATIONS) == 1266
     digest = hashlib.sha256(repr(MIGRATIONS).encode()).hexdigest()
