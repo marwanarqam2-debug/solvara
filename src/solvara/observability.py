@@ -167,7 +167,7 @@ def _configured_level() -> int:
     return level if isinstance(level, int) else logging.INFO
 
 
-def _env_int(name: str, default: int) -> int:
+def env_positive_int(name: str, default: int) -> int:
     """Positive int from the environment, else ``default``.
 
     Same rule as the log level: a typo in observability config
@@ -178,6 +178,10 @@ def _env_int(name: str, default: int) -> int:
     except ValueError:
         return default
     return value if value > 0 else default
+
+
+# Backwards-compatible private name; new callers use the public one.
+_env_int = env_positive_int
 
 
 def _sync_file_handler(logger: logging.Logger) -> None:
@@ -208,8 +212,8 @@ def _sync_file_handler(logger: logging.Logger) -> None:
     try:
         file_handler = logging.handlers.RotatingFileHandler(
             wanted,
-            maxBytes=_env_int("SOLVARA_LOG_MAX_BYTES", 5 * 1024 * 1024),
-            backupCount=_env_int("SOLVARA_LOG_BACKUPS", 3),
+            maxBytes=env_positive_int("SOLVARA_LOG_MAX_BYTES", 5 * 1024 * 1024),
+            backupCount=env_positive_int("SOLVARA_LOG_BACKUPS", 3),
             encoding="utf-8",
         )
     except OSError:

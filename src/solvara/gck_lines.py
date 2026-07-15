@@ -30,7 +30,7 @@ from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
-from solvara.units import half_up_div, ratio_bp
+from solvara.units import half_up_div
 
 KILN_KINDS = ("rotary", "shaft", "fluidised_bed")
 HEATING_KINDS = ("plasma", "induction", "resistive", "microwave")
@@ -399,7 +399,4 @@ def set_line_status(
         return get_line(store, code)
 
 
-def active_share_bp(lines: list[Payload]) -> int | None:
-    """Share of listed lines currently active, in bp."""
-    active = sum(1 for row in lines if row["status"] == "active")
-    return ratio_bp(active, len(lines))
+active_share_bp = entity.share_checker("status", "active")

@@ -24,6 +24,7 @@ import os
 from collections import Counter
 from pathlib import Path
 
+from solvara.observability import env_positive_int
 from solvara.render import Payload
 
 LOG_NAME = "errors.jsonl"
@@ -54,14 +55,6 @@ def log_path(directory: Path) -> Path:
     return directory / LOG_NAME
 
 
-def _keep_count() -> int:
-    try:
-        value = int(os.environ.get("SOLVARA_ERROR_LOG_KEEP", ""))
-    except ValueError:
-        return DEFAULT_KEEP
-    return value if value > 0 else DEFAULT_KEEP
-
-
 def entry_from_report(report: dict[str, object], report_file: str) -> Payload:
     """The compact log entry indexing one written report."""
     entry: Payload = {field: report[field] for field in _ENTRY_FIELDS if field in report}
@@ -90,7 +83,7 @@ def append_error(directory: Path, report: dict[str, object], report_file: str) -
             os.close(fd)
     except OSError:
         return False
-    _prune(path, _keep_count())
+    _prune(path, env_positive_int("SOLVARA_ERROR_LOG_KEEP", DEFAULT_KEEP))
     return True
 
 

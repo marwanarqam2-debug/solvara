@@ -340,7 +340,4 @@ def set_loop_status(
         return get_loop(store, code)
 
 
-def active_share_bp(loops: list[Payload]) -> int | None:
-    """Share of listed loops currently active, in bp."""
-    active = sum(1 for row in loops if row["status"] == "active")
-    return ratio_bp(active, len(loops))
+active_share_bp = entity.share_checker("status", "active")

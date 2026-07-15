@@ -2,9 +2,11 @@
 
 Report modules each carried private copies of these derivations --
 bucketing payload rows for a breakdown, totalling one field,
-counting flags, ageing the latest child record, grouping child
-rows by parent id, and testing a day against an optional inclusive
-window. They live here once so every report groups, totals and
+counting flags and shares, grouping child rows by parent id, and
+testing a day against an optional inclusive window. Ageing the
+latest child record lives in ``timeutil.age_days`` and is
+re-exported here for the report modules that already import it
+from this seam. They live here once so every report groups, totals and
 ages identically; the field names and error codes stay the
 caller's own.
 """
@@ -12,11 +14,11 @@ caller's own.
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import date
 
 from solvara.render import Payload
 from solvara.store import Row
-from solvara.timeutil import parse_day
+from solvara.timeutil import age_days as age_days
+from solvara.units import ratio_bp
 
 
 def grouped_rows(
@@ -54,6 +56,26 @@ def count_where(rows: list[Payload], key: str, value: object) -> int:
     return sum(1 for row in rows if row.get(key) == value)
 
 
+def share_bp(rows: list[Payload], key: str, *values: object) -> int | None:
+    """Share of rows whose ``key`` is one of ``values``, in bp.
+
+    ``None`` for an empty listing (no denominator), half-up through
+    ``ratio_bp`` like every reported share. Thirty register modules
+    each restated this count-over-listing for their pass/active/
+    prime share, differing only in the field and the value(s) that
+    count; they now declare it (see ``share_checker``).
+    """
+    return ratio_bp(sum(1 for row in rows if row[key] in values), len(rows))
+
+
+ShareChecker = Callable[[list[Payload]], int | None]
+
+
+def share_checker(key: str, *values: object) -> ShareChecker:
+    """Bind ``share_bp`` to one register's field and counted values."""
+    return lambda rows: share_bp(rows, key, *values)
+
+
 def grouped_by_id(rows: list[Row], key: str) -> dict[int, list[Row]]:
     """Child rows bucketed by their parent id column, order kept.
 
@@ -66,20 +88,6 @@ def grouped_by_id(rows: list[Row], key: str) -> dict[int, list[Row]]:
     for row in rows:
         grouped.setdefault(int(row[key]), []).append(row)
     return grouped
-
-
-def age_days(day: date, latest: object, field: str) -> int | None:
-    """Whole days from the latest record's day to ``day``.
-
-    ``None`` when there is no record yet, so a report's stale
-    check distinguishes missing evidence from fresh evidence
-    instead of ageing an absent record as zero days old. A latest
-    day after ``day`` ages negative, exactly as the private
-    copies computed it.
-    """
-    if not latest:
-        return None
-    return (day - parse_day(str(latest), field)).days
 
 
 def day_in_window(day: str, start: str | None, end: str | None) -> bool:

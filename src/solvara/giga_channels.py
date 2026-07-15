@@ -381,7 +381,4 @@ def set_channel_status(
         return get_channel(store, code)
 
 
-def active_share_bp(channels: list[Payload]) -> int | None:
-    """Share of listed channels currently active, in basis points."""
-    active = sum(1 for row in channels if row["status"] == "active")
-    return ratio_bp(active, len(channels))
+active_share_bp = entity.share_checker("status", "active")

@@ -427,7 +427,4 @@ def set_contactor_status(
         return get_contactor(store, code)
 
 
-def active_share_bp(contactors: list[Payload]) -> int | None:
-    """Share of listed contactors currently active, in bp."""
-    active = sum(1 for row in contactors if row["status"] == "active")
-    return ratio_bp(active, len(contactors))
+active_share_bp = entity.share_checker("status", "active")

@@ -369,7 +369,4 @@ def set_supply_status(
         return get_supply(store, code)
 
 
-def active_supply_share_bp(supplies: list[Payload]) -> int | None:
-    """Share of listed supply trains currently active, in bp."""
-    active = sum(1 for row in supplies if row["status"] == "active")
-    return ratio_bp(active, len(supplies))
+active_supply_share_bp = entity.share_checker("status", "active")

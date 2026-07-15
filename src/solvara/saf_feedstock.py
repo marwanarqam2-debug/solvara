@@ -262,7 +262,4 @@ def set_lot_status(
         return get_lot(store, code)
 
 
-def approved_share_bp(lots: list[Payload]) -> int | None:
-    """Share of listed lots currently approved, in bp."""
-    approved = sum(1 for row in lots if row["status"] == "approved")
-    return ratio_bp(approved, len(lots))
+approved_share_bp = entity.share_checker("status", "approved")

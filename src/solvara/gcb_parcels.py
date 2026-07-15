@@ -317,7 +317,4 @@ def set_parcel_status(
         return get_parcel(store, code)
 
 
-def pass_share_bp(parcels: list[Payload]) -> int | None:
-    """Share of listed parcels that passed, in bp."""
-    passed = sum(1 for row in parcels if row["result"] == "pass")
-    return ratio_bp(passed, len(parcels))
+pass_share_bp = entity.share_checker("result", "pass")

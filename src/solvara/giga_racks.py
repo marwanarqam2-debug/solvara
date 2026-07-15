@@ -337,7 +337,4 @@ def set_rack_status(
         return get_rack(store, code)
 
 
-def active_rack_share_bp(racks: list[Payload]) -> int | None:
-    """Share of listed racks currently active, in basis points."""
-    active = sum(1 for row in racks if row["status"] == "active")
-    return ratio_bp(active, len(racks))
+active_rack_share_bp = entity.share_checker("status", "active")

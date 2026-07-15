@@ -83,13 +83,7 @@ def grade_for_soh(soh_bp: int) -> str:
     return "reject"
 
 
-def grade_rank(grade: str) -> int:
-    """Rank for minimum-grade comparisons; reject ranks below D.
-
-    An unknown grade is the typed validation error every sibling
-    ``grade_rank`` raises, not a raw ``KeyError``.
-    """
-    return len(GRADES) - 1 - GRADES.index(validate.require_choice(grade, GRADES, "grade"))
+grade_rank = validate.choice_ranker(GRADES, reverse=True)
 
 
 _PACK_SELECT = (

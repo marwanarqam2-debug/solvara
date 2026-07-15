@@ -27,7 +27,7 @@ from solvara.ihp_units import require_range
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
-from solvara.units import half_up_div, ratio_bp
+from solvara.units import half_up_div
 
 RUN_STATUSES = ("recorded", "verified", "void")
 RUN_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -293,7 +293,4 @@ set_run_status = verified_status_setter(
 )
 
 
-def pass_share_bp(runs: list[Payload]) -> int | None:
-    """Share of listed runs that passed, in bp."""
-    passed = sum(1 for row in runs if row["result"] == "pass")
-    return ratio_bp(passed, len(runs))
+pass_share_bp = entity.share_checker("result", "pass")

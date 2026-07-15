@@ -32,7 +32,7 @@ from solvara.giga_channels import require_range
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
-from solvara.units import limit_margin_bp, limit_result, ratio_bp
+from solvara.units import limit_margin_bp, limit_result
 
 CHECK_KINDS = (
     "thermal_runaway",
@@ -229,7 +229,4 @@ set_check_status = verified_status_setter(
 )
 
 
-def pass_share_bp(checks: list[Payload]) -> int | None:
-    """Share of listed checks that passed, in basis points."""
-    passed = sum(1 for row in checks if row["result"] == "pass")
-    return ratio_bp(passed, len(checks))
+pass_share_bp = entity.share_checker("result", "pass")

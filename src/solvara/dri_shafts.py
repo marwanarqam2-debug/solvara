@@ -393,7 +393,4 @@ def set_shaft_status(
         return get_shaft(store, code)
 
 
-def active_share_bp(shafts: list[Payload]) -> int | None:
-    """Share of listed shafts currently active, in basis points."""
-    active = sum(1 for row in shafts if row["status"] == "active")
-    return ratio_bp(active, len(shafts))
+active_share_bp = entity.share_checker("status", "active")

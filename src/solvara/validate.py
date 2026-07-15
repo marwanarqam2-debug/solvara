@@ -129,3 +129,30 @@ def range_checker(prefix: str) -> RangeChecker:
     every call site and stable code unchanged.
     """
     return lambda label, value, low, high: require_range(prefix, label, value, low, high)
+
+
+def choice_rank(choices: tuple[str, ...], value: str, field: str = "grade") -> int:
+    """Ordinal rank of ``value`` in ``choices`` (first is 0), typed refusal.
+
+    The grade registers each restated ``GRADES.index(require_choice(...))``
+    for ordering; an unknown grade is the same ``bad_choice`` every
+    other choice field raises, never a raw ``ValueError`` from
+    ``tuple.index``.
+    """
+    return choices.index(require_choice(value, choices, field))
+
+
+ChoiceRanker = Callable[[str], int]
+
+
+def choice_ranker(
+    choices: tuple[str, ...], field: str = "grade", *, reverse: bool = False
+) -> ChoiceRanker:
+    """Bind ``choice_rank`` to one register's grade ladder.
+
+    ``reverse`` ranks the last choice 0 instead, for registers
+    whose comparisons read "at least this grade" as a larger rank.
+    """
+    if reverse:
+        return lambda value: len(choices) - 1 - choice_rank(choices, value, field)
+    return lambda value: choice_rank(choices, value, field)

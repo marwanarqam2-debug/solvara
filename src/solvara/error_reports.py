@@ -37,7 +37,7 @@ from pathlib import Path
 
 from solvara import __version__
 from solvara.error_log import append_error
-from solvara.observability import log_event, now_iso
+from solvara.observability import env_positive_int, log_event, now_iso
 from solvara.schema import SCHEMA_VERSION
 
 REPORT_PREFIX = "solvara-error-"
@@ -61,14 +61,6 @@ def report_dir(db_path: Path, explicit: str = "") -> Path:
     if chosen:
         return Path(chosen)
     return db_path.with_name(db_path.name + ".errors")
-
-
-def _keep_count() -> int:
-    try:
-        value = int(os.environ.get("SOLVARA_ERROR_REPORT_KEEP", ""))
-    except ValueError:
-        return DEFAULT_KEEP
-    return value if value > 0 else DEFAULT_KEEP
 
 
 def build_report(
@@ -181,7 +173,7 @@ def write_error_report(
         tmp.replace(target)
     except OSError:
         return None
-    _prune(directory, _keep_count())
+    _prune(directory, env_positive_int("SOLVARA_ERROR_REPORT_KEEP", DEFAULT_KEEP))
     # Index the report in the persistent log before announcing it:
     # the log line is what `errors list/show/summary` read, and it
     # survives the report-file pruning above.

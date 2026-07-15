@@ -126,9 +126,7 @@ def derive_grade(
     return "reject"
 
 
-def grade_rank(grade: str) -> int:
-    """Ordinal rank of a grade, prime best; for ordering."""
-    return GRADES.index(validate.require_choice(grade, GRADES, "grade"))
+grade_rank = validate.choice_ranker(GRADES)
 
 
 def iron_units_bp(metallization_bp: int, gangue_bp: int) -> int:
@@ -310,7 +308,4 @@ set_lot_status = verified_status_setter(
 )
 
 
-def prime_share_bp(lots: list[Payload]) -> int | None:
-    """Share of listed lots grading prime or standard, in bp."""
-    prime = sum(1 for row in lots if row["grade"] in ("prime", "standard"))
-    return ratio_bp(prime, len(lots))
+prime_share_bp = entity.share_checker("grade", "prime", "standard")

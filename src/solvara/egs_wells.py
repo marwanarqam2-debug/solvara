@@ -394,7 +394,4 @@ def set_well_status(
         return get_well(store, code)
 
 
-def active_share_bp(wells: list[Payload]) -> int | None:
-    """Share of listed wells currently active, in basis points."""
-    active = sum(1 for row in wells if row["status"] == "active")
-    return ratio_bp(active, len(wells))
+active_share_bp = entity.share_checker("status", "active")

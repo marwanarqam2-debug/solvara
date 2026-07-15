@@ -270,7 +270,4 @@ set_check_status = verified_status_setter(
 )
 
 
-def pass_share_bp(checks: list[Payload]) -> int | None:
-    """Share of listed checks that passed, in bp."""
-    passed = sum(1 for row in checks if row["result"] == "pass")
-    return ratio_bp(passed, len(checks))
+pass_share_bp = entity.share_checker("result", "pass")

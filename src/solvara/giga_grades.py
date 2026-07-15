@@ -122,9 +122,7 @@ def derive_grade(
     return "reject"
 
 
-def grade_rank(grade: str) -> int:
-    """Ordinal rank of a grade, A best; for ordering and means."""
-    return GRADES.index(validate.require_choice(grade, GRADES, "grade"))
+grade_rank = validate.choice_ranker(GRADES)
 
 
 def present_grade(store: Store, row: Row) -> Payload:
@@ -301,7 +299,4 @@ set_grade_status = verified_status_setter(
 )
 
 
-def prime_share_bp(grades: list[Payload]) -> int | None:
-    """Share of listed batches grading prime (A or B), in bp."""
-    prime = sum(1 for row in grades if row["grade"] in ("A", "B"))
-    return ratio_bp(prime, len(grades))
+prime_share_bp = entity.share_checker("grade", "A", "B")

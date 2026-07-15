@@ -31,7 +31,6 @@ from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
-from solvara.units import ratio_bp
 
 FUEL_KINDS = ("methanol", "ammonia")
 DELIVERY_MODES = ("shore_tank", "bunkering_barge", "truck_to_ship")
@@ -437,7 +436,4 @@ def set_terminal_status(
         return get_terminal(store, code)
 
 
-def active_share_bp(terminals: list[Payload]) -> int | None:
-    """Share of listed terminals currently active, in bp."""
-    active = sum(1 for row in terminals if row["status"] == "active")
-    return ratio_bp(active, len(terminals))
+active_share_bp = entity.share_checker("status", "active")

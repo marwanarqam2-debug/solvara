@@ -303,7 +303,4 @@ def set_call_status(
         return get_call(store, code)
 
 
-def pass_share_bp(calls: list[Payload]) -> int | None:
-    """Share of listed calls that passed as green, in bp."""
-    passed = sum(1 for row in calls if row["result"] == "pass")
-    return ratio_bp(passed, len(calls))
+pass_share_bp = entity.share_checker("result", "pass")

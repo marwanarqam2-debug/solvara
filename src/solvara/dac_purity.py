@@ -33,7 +33,6 @@ from solvara.entity_setters import verified_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
-from solvara.units import ratio_bp
 
 PURITY_STATUSES = ("recorded", "verified", "void")
 PURITY_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -114,9 +113,7 @@ def derive_result(co2_bp: int, oxygen_bp: int, moisture_bp: int, min_purity_bp: 
     return "pass"
 
 
-def grade_rank(grade: str) -> int:
-    """Ordinal rank of a grade, storage best; for ordering."""
-    return GRADES.index(validate.require_choice(grade, GRADES, "grade"))
+grade_rank = validate.choice_ranker(GRADES)
 
 
 def present_purity(store: Store, row: Row) -> Payload:
@@ -285,7 +282,4 @@ set_purity_status = verified_status_setter(
 )
 
 
-def pass_share_bp(assays: list[Payload]) -> int | None:
-    """Share of listed assays that passed, in bp."""
-    passed = sum(1 for row in assays if row["result"] == "pass")
-    return ratio_bp(passed, len(assays))
+pass_share_bp = entity.share_checker("result", "pass")

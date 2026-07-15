@@ -149,9 +149,7 @@ def blend_eligible_bp(grade: str, route: str) -> int:
     return min(grade_blend_cap_bp(grade), route_blend_cap_bp(route))
 
 
-def grade_rank(grade: str) -> int:
-    """Ordinal rank of a grade, certified best; for ordering."""
-    return GRADES.index(validate.require_choice(grade, GRADES, "grade"))
+grade_rank = validate.choice_ranker(GRADES)
 
 
 def yield_bp(output_kg_milli: int, input_kg_milli: int) -> int | None:
@@ -351,7 +349,4 @@ set_batch_status = verified_status_setter(
 )
 
 
-def pass_share_bp(batches: list[Payload]) -> int | None:
-    """Share of listed batches that passed, in bp."""
-    passed = sum(1 for row in batches if row["result"] == "pass")
-    return ratio_bp(passed, len(batches))
+pass_share_bp = entity.share_checker("result", "pass")
