@@ -3,6 +3,32 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.28.0] - 2023-12-25
+
+### Added
+
+- CO2-cured concrete plant operations (schema v100; v99
+  reserved by the parallel round): curing chambers (sealed,
+  tunnel, drum) fix one product -- precast, masonry block or
+  paver -- with mode capacity and CO2 concentration caps, a
+  supply purity floor per product, and credible minimum
+  mineralised-uptake and strength promises; CO2 supply lots
+  derive a premium / standard / off-spec grade from purity and
+  moisture and pass/fail against the chamber's floor, with
+  remaining quantity derived from batches; concrete batches
+  draw on one approved lot under exact capacity, concentration
+  and lot-remaining gates and derive mineralised uptake
+  (injected minus vented), uptake per cubic metre, uptake
+  efficiency and A-D strength grade, passing only inside both
+  chamber promises on the exact uptake ratio; chamber checks
+  derive sound/watch/stop health from seal leak, sensor
+  coverage, pressure and humidity with sealed-tightened bands;
+  chamber reporting exits 1 on failed or stale batches or
+  check evidence, unverified records, no approved lot or
+  watch/stop latest check. Approval, retirement and
+  verification are second-person throughout. Distinct from
+  green cement kiln electrification and CCUS.
+
 ## [1.27.0] - 2023-12-25
 
 ### Added
@@ -26,7 +52,6 @@ Keep a Changelog; versions follow semantic versioning.
   evidence, unverified records, no approved exchanger or
   watch/stop latest water. Distinct from district heating,
   industrial heat pumps and building retrofit.
-
 ## [1.26.0] - 2023-12-25
 
 ### Fixed

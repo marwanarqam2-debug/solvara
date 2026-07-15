@@ -6979,4 +6979,69 @@ heat pumps (`ihp*`) and building retrofit (`rb*`).
   [--health HEALTH] [--result RESULT] [--status STATUS]`,
   `dcwwater show CODE`.
 - `dcwwater status CODE recorded|verified|void [--on DATE]` —
+## CO2-cured concrete plant operations
+
+Precast, masonry-block and paver concrete cured in a CO2
+atmosphere: curing chambers, CO2 supply lots, concrete batches
+and chamber checks. Distinct from green cement kiln
+electrification (`gck*`) and CCUS (`ccus*`).
+
+- `cconchamber add CODE --site SITE --plant-ref REF
+  --chamber-ref REF --product-kind precast|masonry_block|paver
+  --chamber-mode sealed|tunnel|drum --commissioned-on DATE
+  --capacity-m3-milli N --max-co2-conc-bp N --min-purity-bp N
+  --min-uptake-kg-m3-milli N --min-strength-mpa-milli N` —
+  chamber-mode capacity and concentration caps, product purity
+  floors, credible uptake/strength promise ceilings, one live
+  chamber reference per plant per site; starts draft.
+- `cconchamber list [--site SITE] [--product-kind KIND]
+  [--chamber-mode MODE] [--status STATUS] [--plant-ref REF]`,
+  `cconchamber show CODE`.
+- `cconchamber status CODE draft|active|suspended|retired
+  [--on DATE]` — approval and retiring are second-person;
+  retiring needs no approved lot and no unverified batch or
+  check.
+- `cconchamber report [--product-kind KIND] [--as-of DATE]` —
+  approved lots, batches, verified mineralised uptake, latest
+  strength grade and check health per chamber; exits `1` when
+  an active chamber has a failed or stale batch, no approved
+  lot, failed or stale check evidence, unverified records or
+  watch/stop latest check.
+- `cconlot add CODE --chamber CHAMBER --lot-ref REF
+  --source-kind industrial_capture|biogenic|dac
+  --received-on DATE --quantity-kg-milli N --purity-bp N
+  --moisture-bp N` — premium/standard/off-spec grade and
+  result against the chamber's purity floor derived; one live
+  lot reference per chamber; starts received.
+- `cconlot list [--chamber CHAMBER] [--site SITE]
+  [--source-kind KIND] [--grade GRADE] [--result RESULT]
+  [--status STATUS]`, `cconlot show CODE`.
+- `cconlot status CODE received|approved|consumed|rejected
+  [--on DATE]` — approval is second-person and refused for
+  off-spec or failed lots; consumed needs the lot fully drawn,
+  rejected needs it undrawn.
+- `cconbatch add CODE --chamber CHAMBER --lot LOT
+  --batch-ref REF --cured-on DATE --concrete-m3-milli N
+  --cement-kg-milli N --co2-injected-kg-milli N
+  --co2-vented-kg-milli N --cure-hours N
+  --chamber-co2-conc-bp N --strength-mpa-milli N` — active
+  chamber and approved lot of that chamber only; capacity,
+  concentration and lot-remaining gates exact; mineralised
+  uptake, uptake per cubic metre, efficiency, strength grade
+  and result derived; starts recorded.
+- `cconbatch list [--chamber CHAMBER] [--lot LOT]
+  [--site SITE] [--strength-grade GRADE] [--result RESULT]
+  [--status STATUS]`, `cconbatch show CODE`.
+- `cconbatch status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `cconcheck add CODE --chamber CHAMBER --checked-on DATE
+  --seal-leak-bp N --sensor-coverage-bp N
+  --pressure-milli-bar N --humidity-bp N` — sound/watch/stop
+  health derived, stop fails, bands tightened for sealed
+  chambers; one live check per chamber per day; starts
+  recorded.
+- `cconcheck list [--chamber CHAMBER] [--site SITE]
+  [--health HEALTH] [--result RESULT] [--status STATUS]`,
+  `cconcheck show CODE`.
+- `cconcheck status CODE recorded|verified|void [--on DATE]` —
   verification is second-person.

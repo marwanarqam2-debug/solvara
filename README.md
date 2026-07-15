@@ -457,6 +457,20 @@ trail in the same transaction as the change.
   records, no approved exchanger or watch/stop water.
   Distinct from district heating, industrial heat pumps and
   building retrofit.
+- CO2-cured concrete plant: curing chambers fix one product
+  (precast, masonry block or paver) and chamber mode (sealed,
+  tunnel or drum) with capacity and CO2 concentration caps, a
+  supply purity floor, and minimum mineralised uptake and
+  strength promises; CO2 supply lots derive premium/standard/
+  off-spec grade and result against the chamber's floor;
+  concrete batches derive mineralised uptake (injected minus
+  vented), uptake per cubic metre, uptake efficiency and A-D
+  strength grade under exact capacity, concentration and
+  lot-remaining gates; chamber checks derive sound/watch/stop
+  health with sealed-tightened bands; chamber reporting exits
+  `1` on failed or stale batches or check evidence, unverified
+  records, no approved lot or watch/stop checks. Distinct from
+  green cement kiln electrification and CCUS.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

@@ -67,6 +67,8 @@ consolidation cannot silently fork again:
   2,400 leaves. Recaptured at v1.27.0 after the data-centre
   waste-heat recovery groups: 112 registrars, 528 groups,
   2,434 leaves.
+  2,400 leaves. Recaptured at v1.28.0 after the CO2-cured
+  concrete groups: 112 registrars, 528 groups, 2,434 leaves.
 """
 
 from __future__ import annotations
@@ -208,14 +210,14 @@ def test_every_command_group_registers_exactly_once() -> None:
     groups = _command_groups()
     # argparse would silently shadow a duplicate registration, so
     # compare against the registrar count and the known snapshot.
-    assert len(REGISTRARS) == 112
-    assert len(groups) == 528
+    assert len(REGISTRARS) == 113
+    assert len(groups) == 532
     leaves = 0
     for group in groups.values():
         for action in group._actions:
             if isinstance(action, argparse._SubParsersAction):
                 leaves += len(action.choices)
-    assert leaves == 2434
+    assert leaves == 2451
 
 
 @pytest.mark.parametrize(

@@ -73,6 +73,10 @@ LATEST_TABLE_ORDER = (
     "dcw_exchangers",
     "dcw_runs",
     "dcw_water_checks",
+    "ccon_chambers",
+    "ccon_co2_lots",
+    "ccon_batches",
+    "ccon_checks",
     "users",
     "audit_log",
 )
