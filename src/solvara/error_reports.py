@@ -111,13 +111,22 @@ def build_report(
 
 def list_reports(directory: Path) -> list[Path]:
     """Tracked reports in ``directory``, oldest first (``[]`` if none)."""
+    # Stat per file, not one sort key over the glob: a report
+    # pruned by a concurrent invocation between glob and stat must
+    # drop out of the list, not void the whole listing (which
+    # would also silently skip this invocation's own prune).
+    stamped: list[tuple[float, Path]] = []
     try:
-        return sorted(
-            (p for p in directory.glob(REPORT_PREFIX + "*.json") if p.is_file()),
-            key=lambda p: p.stat().st_mtime,
-        )
+        candidates = list(directory.glob(REPORT_PREFIX + "*.json"))
     except OSError:
         return []
+    for candidate in candidates:
+        try:
+            if candidate.is_file():
+                stamped.append((candidate.stat().st_mtime, candidate))
+        except OSError:
+            continue
+    return [path for _mtime, path in sorted(stamped)]
 
 
 def _prune(directory: Path, keep: int) -> None:

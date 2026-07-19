@@ -32,6 +32,7 @@ import contextvars
 import json
 import logging
 import logging.handlers
+import math
 import os
 import re
 import secrets
@@ -109,6 +110,39 @@ def _millis_stamp(moment: datetime) -> str:
     return f"{format_instant(moment)[:-1]}.{moment.microsecond // 1000:03d}Z"
 
 
+def _json_safe(value: object, seen: frozenset[int] = frozenset()) -> object:
+    """``value`` as strict JSON data, whatever the caller attached.
+
+    ``json.dumps`` alone emits ``NaN``/``Infinity`` literals strict
+    parsers reject, raises on circular structures, and passes lone
+    surrogates through to blow up the handler's UTF-8 encode -- each
+    turns one log line into a lost or unparseable record. Non-finite
+    floats keep their name as a string, containers are rebuilt
+    (sets sorted by text form, so the line is deterministic), cycles
+    and non-native values degrade to text, and strings are
+    surrogate-escaped back to encodable form.
+    """
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)
+    if isinstance(value, str):
+        return value.encode("utf-8", "surrogatepass").decode("utf-8", "replace")
+    if isinstance(value, dict):
+        if id(value) in seen:
+            return "<circular>"
+        seen = seen | {id(value)}
+        return {str(key): _json_safe(item, seen) for key, item in value.items()}
+    if isinstance(value, list | tuple):
+        if id(value) in seen:
+            return "<circular>"
+        seen = seen | {id(value)}
+        return [_json_safe(item, seen) for item in value]
+    if isinstance(value, set | frozenset):
+        return sorted(str(_json_safe(item, seen)) for item in value)
+    if value is None or isinstance(value, bool | int | float):
+        return value
+    return _json_safe(str(value), seen)
+
+
 class JsonFormatter(logging.Formatter):
     """Render a log record as one JSON object.
 
@@ -139,10 +173,11 @@ class JsonFormatter(logging.Formatter):
             # live in the error report file (see error_reports).
             payload["exception"] = record.exc_info[0].__name__
             payload["exception_message"] = str(record.exc_info[1])
-        # default=str: a field value that is not JSON-native (a Path,
-        # a Decimal) must degrade to its text form, never raise inside
-        # the logging call and take the observed command down with it.
-        return json.dumps(payload, sort_keys=True, default=str)
+        # _json_safe first: a field value that is not strict-JSON
+        # data (NaN, a cycle, a Path) must degrade, never raise
+        # inside the logging call or emit a line a strict parser
+        # rejects and take the observed command's record with it.
+        return json.dumps(_json_safe(payload), sort_keys=True, allow_nan=False)
 
 
 def now_iso() -> str:

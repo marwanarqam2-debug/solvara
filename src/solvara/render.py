@@ -21,7 +21,10 @@ def emit_error(payload: Payload, *, as_json: bool) -> None:
     if as_json:
         sys.stderr.write(json.dumps(payload, indent=2, sort_keys=True) + "\n")
     else:
-        line = f"error [{payload['error']}]: {payload['message']}"
+        # .get with fallbacks: the error path must never raise its
+        # own KeyError over a malformed payload and mask the
+        # failure it was asked to report.
+        line = f"error [{payload.get('error', 'error')}]: {payload.get('message', '')}"
         if payload.get("request_id"):
             # Same correlation id as the structured log line, so a
             # human reading terminal output can find the invocation
@@ -41,13 +44,27 @@ def _normalise(columns: list[Column]) -> list[tuple[str, str]]:
     return [(c, c) if isinstance(c, str) else c for c in columns]
 
 
+def _cell(value: object) -> str:
+    """One table/kv cell as single-line text.
+
+    ``None`` is an absent value, rendered empty rather than the
+    literal ``None`` an operator would read as data; embedded
+    newlines/tabs in operator text collapse to spaces so one row
+    stays one line and columns keep their alignment.
+    """
+    if value is None:
+        return ""
+    text = value if isinstance(value, str) else str(value)
+    return text.replace("\t", " ").replace("\r", " ").replace("\n", " ")
+
+
 def table(rows: list[Payload], columns: list[Column]) -> list[str]:
     """Render rows as an aligned text table; columns are (key, heading)."""
     pairs = _normalise(columns)
     if not rows or not pairs:
         return ["(none)"]
     widths = [
-        max(len(heading), *(len(str(row.get(key, ""))) for row in rows)) for key, heading in pairs
+        max(len(heading), *(len(_cell(row.get(key, ""))) for row in rows)) for key, heading in pairs
     ]
     header = "  ".join(
         heading.ljust(width) for (_, heading), width in zip(pairs, widths, strict=True)
@@ -56,7 +73,7 @@ def table(rows: list[Payload], columns: list[Column]) -> list[str]:
     for row in rows:
         lines.append(
             "  ".join(
-                str(row.get(key, "")).ljust(width)
+                _cell(row.get(key, "")).ljust(width)
                 for (key, _), width in zip(pairs, widths, strict=True)
             ).rstrip()
         )
@@ -68,4 +85,4 @@ def kv(payload: Payload, keys: list[Column]) -> list[str]:
     if not pairs:
         return []
     width = max(len(label) for _, label in pairs)
-    return [f"{label.ljust(width)}  {payload.get(key, '')}" for key, label in pairs]
+    return [f"{label.ljust(width)}  {_cell(payload.get(key, ''))}".rstrip() for key, label in pairs]
