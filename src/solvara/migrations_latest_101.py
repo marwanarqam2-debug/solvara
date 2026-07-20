@@ -88,8 +88,7 @@ LATEST_101_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX ohp_platforms_idx"
-            " ON ohp_platforms(site_id, platform_kind, status)",
+            "CREATE INDEX ohp_platforms_idx" " ON ohp_platforms(site_id, platform_kind, status)",
             "CREATE UNIQUE INDEX ohp_platforms_live_idx"
             " ON ohp_platforms(site_id, field_ref, platform_ref)"
             " WHERE status <> 'retired'",
@@ -132,8 +131,7 @@ LATEST_101_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR approved_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX ohp_stacks_idx"
-            " ON ohp_stacks(platform_id, technology, status)",
+            "CREATE INDEX ohp_stacks_idx" " ON ohp_stacks(platform_id, technology, status)",
             "CREATE UNIQUE INDEX ohp_stacks_live_idx"
             " ON ohp_stacks(platform_id, stack_ref)"
             " WHERE status <> 'rejected'",
@@ -195,8 +193,7 @@ LATEST_101_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX ohp_runs_idx"
-            " ON ohp_runs(platform_id, status, produced_on)",
+            "CREATE INDEX ohp_runs_idx" " ON ohp_runs(platform_id, status, produced_on)",
             "CREATE UNIQUE INDEX ohp_runs_live_idx"
             " ON ohp_runs(platform_id, run_ref)"
             " WHERE status <> 'void'",
