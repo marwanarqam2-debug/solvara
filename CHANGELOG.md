@@ -3,6 +3,56 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.29.0] - 2023-12-25
+
+### Fixed
+
+- Structured log lines are strict JSON whatever a caller
+  attaches: non-finite floats keep their name as a string
+  instead of the ``NaN``/``Infinity`` literals strict parsers
+  reject, circular structures and sets degrade deterministically
+  instead of raising or ordering arbitrarily, and lone
+  surrogates no longer break the handler's UTF-8 encode.
+- The persistent error log reads tolerantly as documented: a
+  torn append that splits a multi-byte character (or raw bytes
+  from a hand edit) counts as one corrupt line instead of
+  crashing the whole history on ``UnicodeDecodeError``; appends
+  loop until the whole entry lands, a blank ``errors show``
+  needle matches nothing, and report listing survives a report
+  pruned concurrently between glob and stat.
+- Text tables render an absent value empty instead of the
+  literal ``None``, keep operator newlines/tabs inside one row,
+  and the error renderer never raises its own ``KeyError`` over
+  a malformed payload and masks the failure it reports.
+- ``units.clamp_int`` and ``units.escalation_bp`` refuse an
+  inverted floor/cap band with a typed error instead of
+  silently returning the floor, or landing above the cap with
+  both bound flags set.
+
+### Changed
+
+- The pass/active/prime share derivation restated in thirty
+  register modules consolidates into
+  ``report_rows.share_bp``/``share_checker``; each register now
+  declares its field and counted values in one line, imported
+  from the defining module (the ``entity`` re-export wall does
+  not grow). Grade ranks likewise declare through
+  ``validate.choice_ranker`` (including second-life's reversed
+  ladder), ``report_rows.age_days`` is the one ``timeutil``
+  implementation re-exported, the green-corridor report uses
+  ``grouped_by_id``/``age_checker`` instead of private copies,
+  and the positive-int environment parsing restated by the log
+  file handler and both error-retention knobs is
+  ``observability.env_positive_int`` once. No schema or domain
+  change (schema v98 unchanged).
+- Three direct test files pin the thin ``access``,
+  ``lease_renewal`` and ``purchase_lifecycle`` modules
+  (bootstrap/role matrix, successor terms and refusal
+  atomicity, segregation/supplier/cancel guards), and the
+  fixes above carry regression tests in the error-log,
+  observability, render, report-row, validate and units
+  suites.
+
 ## [1.28.0] - 2023-12-25
 
 ### Added

@@ -20,9 +20,10 @@ from solvara import entity, errors, validate
 from solvara import gck_lines as lines
 from solvara.gck_lines import require_range
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
-from solvara.units import half_up_div, ratio_bp
+from solvara.units import half_up_div
 
 FUEL_KINDS = ("biomass", "refuse_derived", "waste_oil", "sewage_sludge", "tyre_chips")
 LOT_STATUSES = ("draft", "active", "retired")
@@ -311,7 +312,4 @@ def set_lot_status(
         return get_lot(store, code)
 
 
-def active_share_bp(lots: list[Payload]) -> int | None:
-    """Share of listed lots currently active, in bp."""
-    active = sum(1 for row in lots if row["status"] == "active")
-    return ratio_bp(active, len(lots))
+active_share_bp = share_checker("status", "active")

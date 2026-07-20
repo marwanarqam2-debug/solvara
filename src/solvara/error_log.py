@@ -24,6 +24,7 @@ import os
 from collections import Counter
 from pathlib import Path
 
+from solvara.observability import env_positive_int
 from solvara.render import Payload
 
 LOG_NAME = "errors.jsonl"
@@ -54,14 +55,6 @@ def log_path(directory: Path) -> Path:
     return directory / LOG_NAME
 
 
-def _keep_count() -> int:
-    try:
-        value = int(os.environ.get("SOLVARA_ERROR_LOG_KEEP", ""))
-    except ValueError:
-        return DEFAULT_KEEP
-    return value if value > 0 else DEFAULT_KEEP
-
-
 def entry_from_report(report: dict[str, object], report_file: str) -> Payload:
     """The compact log entry indexing one written report."""
     entry: Payload = {field: report[field] for field in _ENTRY_FIELDS if field in report}
@@ -85,12 +78,18 @@ def append_error(directory: Path, report: dict[str, object], report_file: str) -
     try:
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
         try:
-            os.write(fd, line.encode("utf-8"))
+            # os.write may land only part of a long line (full disk,
+            # interrupted write); loop until the whole entry is in
+            # or the write fails, never leave a torn half-entry that
+            # reads back as corruption on the next append.
+            pending = memoryview(line.encode("utf-8"))
+            while pending:
+                pending = pending[os.write(fd, pending) :]
         finally:
             os.close(fd)
     except OSError:
         return False
-    _prune(path, _keep_count())
+    _prune(path, env_positive_int("SOLVARA_ERROR_LOG_KEEP", DEFAULT_KEEP))
     return True
 
 
@@ -101,7 +100,11 @@ def read_entries(directory: Path) -> tuple[list[Payload], int]:
     that has never failed a command has nothing to inspect.
     """
     try:
-        text = log_path(directory).read_text(encoding="utf-8")
+        # errors="replace": a torn append can split a multi-byte
+        # character (or a hand edit can drop raw bytes in), and the
+        # tolerant-read contract counts that line corrupt instead of
+        # crashing the whole history on UnicodeDecodeError.
+        text = log_path(directory).read_text(encoding="utf-8", errors="replace")
     except OSError:
         return [], 0
     entries: list[Payload] = []
@@ -171,6 +174,10 @@ def find_entry(entries: list[Payload], needle: str) -> Payload | None:
     ``--request-id`` their wrapper minted. An ambiguous prefix
     matches nothing rather than guessing between two failures.
     """
+    if not needle.strip():
+        # An empty needle prefixes every report id; with one entry
+        # on file it would "find" that entry for a blank search.
+        return None
     exact = [
         entry
         for entry in entries

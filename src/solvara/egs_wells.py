@@ -26,6 +26,7 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -394,7 +395,4 @@ def set_well_status(
         return get_well(store, code)
 
 
-def active_share_bp(wells: list[Payload]) -> int | None:
-    """Share of listed wells currently active, in basis points."""
-    active = sum(1 for row in wells if row["status"] == "active")
-    return ratio_bp(active, len(wells))
+active_share_bp = share_checker("status", "active")

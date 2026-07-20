@@ -30,6 +30,7 @@ from solvara import giga_racks as racks
 from solvara.entity_setters import verified_status_setter
 from solvara.giga_channels import require_range
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.units import ratio_bp
@@ -122,9 +123,7 @@ def derive_grade(
     return "reject"
 
 
-def grade_rank(grade: str) -> int:
-    """Ordinal rank of a grade, A best; for ordering and means."""
-    return GRADES.index(validate.require_choice(grade, GRADES, "grade"))
+grade_rank = validate.choice_ranker(GRADES)
 
 
 def present_grade(store: Store, row: Row) -> Payload:
@@ -301,7 +300,4 @@ set_grade_status = verified_status_setter(
 )
 
 
-def prime_share_bp(grades: list[Payload]) -> int | None:
-    """Share of listed batches grading prime (A or B), in bp."""
-    prime = sum(1 for row in grades if row["grade"] in ("A", "B"))
-    return ratio_bp(prime, len(grades))
+prime_share_bp = share_checker("grade", "A", "B")

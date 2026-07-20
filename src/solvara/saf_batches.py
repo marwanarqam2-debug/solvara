@@ -25,6 +25,7 @@ from solvara import saf_feedstock as feedstock
 from solvara import saf_trains as trains
 from solvara.entity_setters import verified_status_setter
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.saf_trains import require_range, route_blend_cap_bp
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
@@ -149,9 +150,7 @@ def blend_eligible_bp(grade: str, route: str) -> int:
     return min(grade_blend_cap_bp(grade), route_blend_cap_bp(route))
 
 
-def grade_rank(grade: str) -> int:
-    """Ordinal rank of a grade, certified best; for ordering."""
-    return GRADES.index(validate.require_choice(grade, GRADES, "grade"))
+grade_rank = validate.choice_ranker(GRADES)
 
 
 def yield_bp(output_kg_milli: int, input_kg_milli: int) -> int | None:
@@ -351,7 +350,4 @@ set_batch_status = verified_status_setter(
 )
 
 
-def pass_share_bp(batches: list[Payload]) -> int | None:
-    """Share of listed batches that passed, in bp."""
-    passed = sum(1 for row in batches if row["result"] == "pass")
-    return ratio_bp(passed, len(batches))
+pass_share_bp = share_checker("result", "pass")

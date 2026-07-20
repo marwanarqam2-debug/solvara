@@ -24,6 +24,7 @@ from solvara import entity, errors, validate
 from solvara import ihp_units as units
 from solvara.ihp_units import require_range
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
 from solvara.units import half_up_div, ratio_bp
@@ -340,7 +341,4 @@ def set_loop_status(
         return get_loop(store, code)
 
 
-def active_share_bp(loops: list[Payload]) -> int | None:
-    """Share of listed loops currently active, in bp."""
-    active = sum(1 for row in loops if row["status"] == "active")
-    return ratio_bp(active, len(loops))
+active_share_bp = share_checker("status", "active")

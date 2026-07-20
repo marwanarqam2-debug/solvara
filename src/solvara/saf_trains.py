@@ -24,10 +24,10 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
-from solvara.units import ratio_bp
 
 ROUTES = ("fischer_tropsch", "methanol_to_jet", "alcohol_to_jet")
 CATALYSTS = ("cobalt", "iron", "zeolite")
@@ -354,7 +354,4 @@ def set_train_status(
         return get_train(store, code)
 
 
-def active_share_bp(trains: list[Payload]) -> int | None:
-    """Share of listed trains currently active, in bp."""
-    active = sum(1 for row in trains if row["status"] == "active")
-    return ratio_bp(active, len(trains))
+active_share_bp = share_checker("status", "active")

@@ -237,3 +237,18 @@ def test_require_actuals_names_every_missing_field() -> None:
 def test_require_actuals_zero_is_present() -> None:
     # Zero actuals are real measurements, not missing values.
     assert require_actuals("completion", {"hours": 0}) == {"hours": 0}
+
+
+def test_choice_rank_and_ranker() -> None:
+    from solvara import validate
+
+    grades = ("storage", "industrial", "reject")
+    assert [validate.choice_rank(grades, grade) for grade in grades] == [0, 1, 2]
+    ranker = validate.choice_ranker(grades)
+    assert [ranker(grade) for grade in grades] == [0, 1, 2]
+    reverse = validate.choice_ranker(grades, reverse=True)
+    assert [reverse(grade) for grade in grades] == [2, 1, 0]
+    for fn in (ranker, reverse):
+        with pytest.raises(ValidationError) as caught:
+            fn("food")
+        assert caught.value.code == "bad_choice"

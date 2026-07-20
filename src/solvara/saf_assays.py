@@ -20,10 +20,10 @@ from solvara import entity, errors, validate
 from solvara import saf_batches as batches
 from solvara.entity_setters import verified_status_setter
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.saf_trains import require_range
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
-from solvara.units import ratio_bp
 
 ASSAY_STATUSES = ("recorded", "verified", "void")
 ASSAY_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -219,7 +219,4 @@ set_assay_status = verified_status_setter(
 )
 
 
-def pass_share_bp(assays: list[Payload]) -> int | None:
-    """Share of listed assays that passed, in bp."""
-    passed = sum(1 for row in assays if row["result"] == "pass")
-    return ratio_bp(passed, len(assays))
+pass_share_bp = share_checker("result", "pass")

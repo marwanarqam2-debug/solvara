@@ -32,6 +32,7 @@ from solvara import entity, errors, validate
 from solvara.dac_contactors import require_range
 from solvara.entity_setters import verified_status_setter
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.units import half_up_div, ratio_bp
@@ -336,7 +337,4 @@ set_regeneration_status = verified_status_setter(
 )
 
 
-def pass_share_bp(cycles: list[Payload]) -> int | None:
-    """Share of listed cycles that passed, in bp."""
-    passed = sum(1 for row in cycles if row["result"] == "pass")
-    return ratio_bp(passed, len(cycles))
+pass_share_bp = share_checker("result", "pass")

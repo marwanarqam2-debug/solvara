@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.saf_trains import require_range
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
@@ -262,7 +263,4 @@ def set_lot_status(
         return get_lot(store, code)
 
 
-def approved_share_bp(lots: list[Payload]) -> int | None:
-    """Share of listed lots currently approved, in bp."""
-    approved = sum(1 for row in lots if row["status"] == "approved")
-    return ratio_bp(approved, len(lots))
+approved_share_bp = share_checker("status", "approved")

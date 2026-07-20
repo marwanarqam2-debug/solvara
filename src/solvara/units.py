@@ -244,6 +244,10 @@ def escalation_bp(
     floor_bp: int | None,
 ) -> tuple[int, int, bool, bool]:
     """Raw and cap/floor-applied index movement in basis points."""
+    if cap_bp is not None and floor_bp is not None and floor_bp > cap_bp:
+        # Applying cap then floor would land above the cap with
+        # both flags set; an inverted band is unusable input.
+        raise ValidationError("escalation floor must not exceed cap", code="bad_escalation_band")
     raw_bp = ratio_bp(current_milli - base_milli, base_milli)
     if raw_bp is None:  # base_milli is positive by schema CHECK
         raise ValidationError("index base must be positive", code="non_positive_value")
@@ -276,7 +280,13 @@ def require_bp(
 
 
 def clamp_int(value: int, floor: int, cap: int) -> tuple[int, bool, bool]:
-    """Clamp ``value`` into [floor, cap]; report which bound bound."""
+    """Clamp ``value`` into [floor, cap]; report which bound bound.
+
+    An inverted band has no value inside it; refusing beats
+    silently returning the floor for every input.
+    """
+    if floor > cap:
+        raise ValidationError("clamp floor must not exceed cap", code="bad_clamp_band")
     if value < floor:
         return floor, True, False
     if value > cap:

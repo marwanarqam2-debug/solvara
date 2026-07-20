@@ -26,10 +26,11 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
-from solvara.units import half_up_div, ratio_bp
+from solvara.units import half_up_div
 
 SOURCE_KINDS = ("waste_heat", "river", "seawater", "ground", "air", "sewage")
 REFRIGERANTS = ("r717_ammonia", "r744_co2", "r1234ze", "r290_propane")
@@ -444,7 +445,4 @@ def set_unit_status(
         return get_unit(store, code)
 
 
-def active_share_bp(units: list[Payload]) -> int | None:
-    """Share of listed units currently active, in bp."""
-    active = sum(1 for row in units if row["status"] == "active")
-    return ratio_bp(active, len(units))
+active_share_bp = share_checker("status", "active")
