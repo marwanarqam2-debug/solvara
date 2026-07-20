@@ -20,6 +20,7 @@ from solvara import entity, errors, validate
 from solvara import gck_lines as lines
 from solvara.gck_lines import require_range
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
 from solvara.units import half_up_div
@@ -311,4 +312,4 @@ def set_lot_status(
         return get_lot(store, code)
 
 
-active_share_bp = entity.share_checker("status", "active")
+active_share_bp = share_checker("status", "active")

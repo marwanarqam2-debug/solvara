@@ -31,6 +31,7 @@ from solvara import entity, errors, validate
 from solvara.dri_shafts import require_range
 from solvara.entity_setters import verified_status_setter
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.units import ratio_bp
@@ -308,4 +309,4 @@ set_lot_status = verified_status_setter(
 )
 
 
-prime_share_bp = entity.share_checker("grade", "prime", "standard")
+prime_share_bp = share_checker("grade", "prime", "standard")

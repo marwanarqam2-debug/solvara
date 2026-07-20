@@ -27,6 +27,7 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -393,4 +394,4 @@ def set_shaft_status(
         return get_shaft(store, code)
 
 
-active_share_bp = entity.share_checker("status", "active")
+active_share_bp = share_checker("status", "active")

@@ -31,6 +31,7 @@ from solvara import entity, errors, validate
 from solvara.dac_contactors import require_range
 from solvara.entity_setters import verified_status_setter
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 
@@ -282,4 +283,4 @@ set_purity_status = verified_status_setter(
 )
 
 
-pass_share_bp = entity.share_checker("result", "pass")
+pass_share_bp = share_checker("result", "pass")
