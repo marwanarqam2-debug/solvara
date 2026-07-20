@@ -46,9 +46,19 @@ it that way: an SQL f-string outside `sqlident.py` may only prefix a
 module-constant SELECT fragment, and S608 suppressions live only in
 the chokepoint itself (plus two constant-fragment false positives).
 
-Report-row aggregation (grouping, totals, flag counts, latest-
-record ages, inclusive day windows) lives once in
-`report_rows.py`, and the shared lifecycle maps are pure
+Report-row aggregation (grouping, totals, flag counts, pass/
+active/prime shares, inclusive day windows) lives once in
+`report_rows.py` -- a register declares its share in one line
+(`pass_share_bp = share_checker("result", "pass")`) instead of
+restating the count-over-listing, and grade ranks declare
+through `validate.choice_ranker` the same way. Latest-record
+ages are `timeutil.age_days` (re-exported by `report_rows` for
+its existing importers), positive-int environment knobs parse
+through `observability.env_positive_int`, and structured log
+lines are strict JSON by construction: the formatter degrades
+non-finite floats, cycles, sets and lone surrogates instead of
+emitting a line a strict parser rejects or raising inside the
+logging call, and the shared lifecycle maps are pure
 declarations in `lifecycle_maps.py` re-exported by
 `entity_lifecycle.py`; the decommissioned-site guard is
 `sites.check_site_open`, not a copy per register guard.
