@@ -220,3 +220,43 @@ def test_errors_commands_are_reads_in_docs() -> None:
     docs = Path("docs/commands.md").read_text(encoding="utf-8")
     for leaf in ("errors list", "errors show", "errors summary"):
         assert leaf in docs
+
+
+def test_read_entries_tolerates_non_utf8_bytes(tmp_path: Path) -> None:
+    # A torn append can split a multi-byte character; the tolerant
+    # read counts that line corrupt instead of crashing the history.
+    error_log.log_path(tmp_path).write_bytes(
+        b'\xff\xfe torn\n{"error": "site_not_found", "report_id": "abc"}\n'
+    )
+    entries, corrupt = error_log.read_entries(tmp_path)
+    assert corrupt == 1
+    assert [entry["error"] for entry in entries] == ["site_not_found"]
+    assert error_log.summarize(tmp_path)["corrupt_lines"] == 1
+
+
+def test_find_entry_blank_needle_matches_nothing() -> None:
+    entries = [{"report_id": "abc123", "request_id": "req-1", "error": "x"}]
+    assert error_log.find_entry(entries, "") is None
+    assert error_log.find_entry(entries, "   ") is None
+    assert error_log.find_entry(entries, "abc") is entries[0]
+    assert error_log.find_entry(entries, "req-1") is entries[0]
+
+
+def test_append_error_writes_whole_long_entry(tmp_path: Path) -> None:
+    report = {
+        "report_id": "r1",
+        "ts": "2026-01-01T00:00:00.000Z",
+        "kind": "error",
+        "command": "site show",
+        "actor": "ops.lead",
+        "request_id": "req-1",
+        "error": "site_not_found",
+        "message": "x" * 200_000,
+        "exit_status": 1,
+        "duration_ms": 1.5,
+        "solvara_version": "1.29.0",
+    }
+    assert error_log.append_error(tmp_path, report, "solvara-error-r1.json") is True
+    entries, corrupt = error_log.read_entries(tmp_path)
+    assert corrupt == 0
+    assert entries[0]["message"] == "x" * 200_000

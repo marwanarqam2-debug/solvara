@@ -146,3 +146,32 @@ def test_day_in_window_inclusive_bounds(
     day: str, start: str | None, end: str | None, expected: bool
 ) -> None:
     assert day_in_window(day, start, end) is expected
+
+
+def test_share_bp_counts_listed_values_half_up() -> None:
+    rows = [{"result": "pass"}, {"result": "fail"}, {"result": "pass"}]
+    assert report_rows.share_bp(rows, "result", "pass") == 6667
+    assert report_rows.share_bp(rows, "result", "fail") == 3333
+    assert report_rows.share_bp([], "result", "pass") is None
+    assert report_rows.share_bp(rows, "result", "void") == 0
+
+
+def test_share_bp_multiple_counted_values() -> None:
+    rows = [{"grade": g} for g in ("prime", "standard", "offspec", "reject")]
+    assert report_rows.share_bp(rows, "grade", "prime", "standard") == 5000
+    checker = report_rows.share_checker("grade", "prime", "standard")
+    assert checker(rows) == 5000
+    assert checker([]) is None
+
+
+def test_share_helpers_not_on_entity_wall() -> None:
+    # Defining-module imports only: the entity re-export wall is
+    # pinned shrinking (tests/test_entity_imports.py).
+    assert not hasattr(entity, "share_bp")
+    assert not hasattr(entity, "share_checker")
+
+
+def test_age_days_is_the_timeutil_object() -> None:
+    from solvara import timeutil
+
+    assert report_rows.age_days is timeutil.age_days

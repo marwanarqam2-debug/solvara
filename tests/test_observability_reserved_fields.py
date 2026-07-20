@@ -171,3 +171,52 @@ def test_env_config_degrades_to_defaults(monkeypatch: pytest.MonkeyPatch) -> Non
     assert observability._env_int("SOLVARA_LOG_MAX_BYTES", 123) == 123
     monkeypatch.setenv("SOLVARA_LOG_MAX_BYTES", "4096")
     assert observability._env_int("SOLVARA_LOG_MAX_BYTES", 123) == 4096
+
+
+def test_formatter_emits_strict_json_for_hostile_fields() -> None:
+    cycle: list[object] = []
+    cycle.append(cycle)
+    record = _record(
+        "hostile",
+        {
+            "nan": float("nan"),
+            "inf": float("inf"),
+            "neg_inf": float("-inf"),
+            "cycle": cycle,
+            "tags": {"b", "a"},
+            "pair": (1, 2),
+            "nested": {"when": float("nan")},
+        },
+    )
+    line = observability.JsonFormatter().format(record)
+    # Strict parsers reject NaN/Infinity literals; the line must not
+    # contain them, and must round-trip through json.loads.
+    assert "NaN" not in line and "Infinity" not in line
+    payload = json.loads(line)
+    assert payload["nan"] == "nan"
+    assert payload["inf"] == "inf"
+    assert payload["neg_inf"] == "-inf"
+    assert payload["cycle"] == ["<circular>"]
+    assert payload["tags"] == ["a", "b"]  # deterministic order
+    assert payload["pair"] == [1, 2]
+    assert payload["nested"] == {"when": "nan"}
+    assert payload["event"] == "hostile"
+
+
+def test_formatter_survives_lone_surrogates() -> None:
+    record = _record("bad \ud800 text", {"note": "x\udfffy"})
+    line = observability.JsonFormatter().format(record)
+    # The handler encodes UTF-8; the formatted line must encode too.
+    line.encode("utf-8")
+    payload = json.loads(line)
+    assert "\ud800" not in payload["event"]
+    assert "\udfff" not in payload["note"]
+
+
+def test_env_positive_int_public_name(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SOLVARA_ERROR_LOG_KEEP", "25")
+    assert observability.env_positive_int("SOLVARA_ERROR_LOG_KEEP", 1000) == 25
+    monkeypatch.setenv("SOLVARA_ERROR_LOG_KEEP", "0")
+    assert observability.env_positive_int("SOLVARA_ERROR_LOG_KEEP", 1000) == 1000
+    monkeypatch.delenv("SOLVARA_ERROR_LOG_KEEP")
+    assert observability.env_positive_int("SOLVARA_ERROR_LOG_KEEP", 1000) == 1000

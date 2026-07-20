@@ -440,3 +440,20 @@ def test_energy_value_negative_and_zero_price() -> None:
     assert energy_value_cents(-50, price) == -1  # -0.5 cents, half away from zero
     assert energy_value_cents(-49, price) == 0
     assert energy_value_cents(2_400_000, price) == 24_000
+
+
+def test_clamp_int_inverted_band_refused() -> None:
+    with pytest.raises(ValidationError) as caught:
+        clamp_int(5, 10, 0)
+    assert caught.value.code == "bad_clamp_band"
+    # A degenerate single-point band is still a band.
+    assert clamp_int(5, 7, 7) == (7, True, False)
+    assert clamp_int(9, 7, 7) == (7, False, True)
+
+
+def test_escalation_bp_inverted_band_refused() -> None:
+    with pytest.raises(ValidationError) as caught:
+        escalation_bp(110_000, 100_000, -500, 500)
+    assert caught.value.code == "bad_escalation_band"
+    # Cap equal to floor pins the movement exactly.
+    assert escalation_bp(110_000, 100_000, 500, 500) == (1000, 500, True, False)

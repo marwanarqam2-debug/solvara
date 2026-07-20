@@ -101,3 +101,31 @@ def test_error_code_override_is_per_instance() -> None:
     # The class default is untouched for the next raiser.
     assert ValidationError("other").code == "validation_error"
     assert ValidationError.code == "validation_error"
+
+
+def test_table_and_kv_render_none_as_empty_not_literal() -> None:
+    lines = render.table(
+        [{"code": "PV-01", "note": None}, {"code": "BAT-01", "note": "ok"}],
+        ["code", "note"],
+    )
+    assert "None" not in "\n".join(lines)
+    assert lines[2].rstrip() == "PV-01"
+    assert render.kv({"code": "PV-01", "note": None}, ["code", "note"]) == [
+        "code  PV-01",
+        "note  ",
+    ]
+
+
+def test_table_cells_stay_on_one_line() -> None:
+    lines = render.table([{"code": "PV-01", "note": "line one\nline\ttwo"}], ["code", "note"])
+    assert len(lines) == 3  # header, rule, one row
+    assert "line one line two" in lines[2]
+
+
+def test_emit_error_malformed_payload_does_not_raise(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    render.emit_error({}, as_json=False)
+    assert "error [error]:" in capsys.readouterr().err
+    render.emit_error({"message": "only message"}, as_json=False)
+    assert "only message" in capsys.readouterr().err
