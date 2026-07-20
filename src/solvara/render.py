@@ -85,4 +85,4 @@ def kv(payload: Payload, keys: list[Column]) -> list[str]:
     if not pairs:
         return []
     width = max(len(label) for _, label in pairs)
-    return [f"{label.ljust(width)}  {_cell(payload.get(key, ''))}".rstrip() for key, label in pairs]
+    return [f"{label.ljust(width)}  {_cell(payload.get(key, ''))}" for key, label in pairs]
