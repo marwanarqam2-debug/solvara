@@ -471,6 +471,22 @@ trail in the same transaction as the change.
   `1` on failed or stale batches or check evidence, unverified
   records, no approved lot or watch/stop checks. Distinct from
   green cement kiln electrification and CCUS.
+- Offshore hydrogen production: platforms (fixed jacket,
+  semi-submersible, spar or tension-leg) fix one power source
+  (offshore wind, wind-wave or grid cable) with kind depth,
+  deck-power and export-pressure caps, a credible hydrogen rate
+  ceiling, and minimum efficiency and purity promises;
+  electrolyser stacks derive prime/standard/degraded grade and
+  result against the platform's promise; production runs derive
+  LHV efficiency, specific energy, export share, seawater intake
+  per kilogram and A-D efficiency grade under exact rated-power,
+  rate, pressure, unity and stoichiometric gates; marine safety
+  checks derive sound/watch/stop health with floating-tightened
+  bands; platform reporting exits `1` on failed or stale runs or
+  marine evidence, unverified records, no approved stack or
+  watch/stop checks. Distinct from onshore hydrogen production,
+  the hydrogen network, marine operations and offshore
+  substations.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

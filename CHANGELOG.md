@@ -3,6 +3,34 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.30.0] - 2023-12-25
+
+### Added
+
+- Offshore hydrogen production platform operations (schema
+  v101): platforms (fixed jacket, semi-submersible, spar,
+  tension-leg) fix one power source -- offshore wind, wind-wave
+  or grid cable -- with kind depth, deck-power and export
+  pressure caps, a hydrogen rate ceiling the deck power could
+  credibly make, a power-source efficiency floor and minimum
+  efficiency and purity promises; electrolyser stacks derive a
+  prime / standard / degraded grade from nominal efficiency and
+  degradation and pass/fail against the platform's promise, with
+  technology efficiency ceilings; production runs draw on one
+  approved stack under exact rated-power, rate, pressure, unity
+  efficiency and stoichiometric intake gates and derive LHV
+  efficiency, specific energy, export share, seawater intake per
+  kilogram and A-D efficiency grade, passing only inside both
+  platform promises on the exact efficiency ratio; marine safety
+  checks derive sound/watch/stop health from wave height, wind,
+  visibility, gas-detector coverage and lifeboat capacity with
+  floating-tightened bands; platform reporting exits 1 on failed
+  or stale runs or marine evidence, unverified records, no
+  approved stack or watch/stop latest check. Approval, retirement
+  and verification are second-person throughout. Distinct from
+  onshore hydrogen production, the hydrogen network, marine
+  operations and offshore substations.
+
 ## [1.29.0] - 2023-12-25
 
 ### Fixed

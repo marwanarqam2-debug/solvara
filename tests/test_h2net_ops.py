@@ -558,198 +558,198 @@ def test_schema_version_and_cli_surface(seeded: Runner) -> None:
     status, payload, _ = seeded("status")
     status, payload, _ = seeded("status")
     status, payload, _ = seeded("status")
-    assert SCHEMA_VERSION == 100
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert status == 0 and payload["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100
+    assert status == 0 and payload["schema_version"] == 101
     groups = (
         "h2pipeline",
         "h2segment",
