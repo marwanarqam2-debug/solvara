@@ -1613,3 +1613,22 @@ uptake ratio. Chamber checks derive sound/watch/stop health
 with sealed-tightened bands. The chamber report batches lot,
 batch and check scans grouped by chamber and exits 1 on the
 concern set.
+Offshore hydrogen production (`ohp_platforms.py`,
+`ohp_stacks.py`, `ohp_runs.py`, `ohp_marine_checks.py`,
+`ohp_reports.py`, schema v101) is electrolysis at sea --
+distinct from onshore hydrogen production, the hydrogen network
+(moving hydrogen made elsewhere), marine operations (vessels and
+charters) and offshore substations (exporting electricity, not
+molecules). A platform fixes one kind and power source with
+depth, deck-power and export-pressure caps, a rate ceiling its
+deck power could credibly make and minimum efficiency and purity
+promises; approval and retirement are second-person. Stacks
+derive prime/standard/degraded grade and result against the
+platform's promise. Runs draw on one approved stack under exact
+rated-power, rate, pressure, unity and stoichiometric gates,
+deriving LHV efficiency, specific energy, export share, intake
+per kilogram and A-D grade, with pass/fail on the exact
+efficiency ratio. Marine checks derive sound/watch/stop health
+with floating-tightened bands. The platform report batches
+stack, run and check scans grouped by platform and exits 1 on
+the concern set.

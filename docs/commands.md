@@ -7045,3 +7045,76 @@ electrification (`gck*`) and CCUS (`ccus*`).
   `cconcheck show CODE`.
 - `cconcheck status CODE recorded|verified|void [--on DATE]` —
   verification is second-person.
+
+## Offshore hydrogen production platform operations
+
+Hydrogen made at sea: platforms, electrolyser stacks, production
+runs and marine safety checks. Distinct from onshore hydrogen
+production (`hydrogen*`), the hydrogen network (`h2net*`), marine
+operations (`marine*`) and offshore substations (`oss*`).
+
+- `ohpplatform add CODE --site SITE --field-ref REF
+  --platform-ref REF
+  --platform-kind fixed_jacket|semi_submersible|spar|tension_leg
+  --power-source offshore_wind|wind_wave|grid_cable
+  --commissioned-on DATE --water-depth-m-milli N
+  --deck-power-mw-milli N --max-h2-rate-kg-day-milli N
+  --max-export-pressure-bar-milli N --min-efficiency-bp N
+  --min-purity-bp N` — platform-kind depth, deck-power and
+  export-pressure caps, hydrogen rate against deck power,
+  power-source efficiency floor and credible promise bounds, one
+  live platform reference per field per site; starts draft.
+- `ohpplatform list [--site SITE] [--platform-kind KIND]
+  [--power-source SOURCE] [--status STATUS] [--field-ref REF]`,
+  `ohpplatform show CODE`.
+- `ohpplatform status CODE draft|active|suspended|retired
+  [--on DATE]` — approval and retiring are second-person;
+  retiring needs no approved stack and no unverified run or
+  marine check.
+- `ohpplatform report [--platform-kind KIND] [--as-of DATE]` —
+  approved stacks, runs, verified hydrogen produced and exported,
+  latest efficiency grade and marine health per platform; exits
+  `1` when an active platform has a failed or stale run, no
+  approved stack, failed or stale marine evidence, unverified
+  records or watch/stop latest check.
+- `ohpstack add CODE --platform PLATFORM --stack-ref REF
+  --technology pem|alkaline|soec|aem --installed-on DATE
+  --rated-power-mw-milli N --cell-count N
+  --nominal-efficiency-bp N --degradation-bp-1000h N` —
+  prime/standard/degraded grade and result against the platform's
+  efficiency promise derived, technology efficiency ceiling and
+  deck-power gate exact; one live stack reference per platform;
+  starts received.
+- `ohpstack list [--platform PLATFORM] [--site SITE]
+  [--technology TECHNOLOGY] [--grade GRADE] [--result RESULT]
+  [--status STATUS]`, `ohpstack show CODE`.
+- `ohpstack status CODE received|approved|decommissioned|rejected
+  [--on DATE]` — approval is second-person and refused for
+  degraded or failed stacks; decommissioning needs no unverified
+  run, rejection needs no produced hydrogen.
+- `ohprun add CODE --platform PLATFORM --stack STACK
+  --run-ref REF --produced-on DATE --duration-hours N
+  --energy-input-mwh-milli N --seawater-intake-m3-milli N
+  --h2-produced-kg-milli N --h2-exported-kg-milli N
+  --purity-bp N --export-pressure-bar-milli N` — active platform
+  and approved stack of that platform only; rated-power, rate,
+  pressure, unity-efficiency and stoichiometric intake gates
+  exact; LHV efficiency, specific energy, export share, intake
+  per kilogram, efficiency grade and result derived; starts
+  recorded.
+- `ohprun list [--platform PLATFORM] [--stack STACK]
+  [--site SITE] [--efficiency-grade GRADE] [--result RESULT]
+  [--status STATUS]`, `ohprun show CODE`.
+- `ohprun status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `ohpmarine add CODE --platform PLATFORM --checked-on DATE
+  --wave-height-m-milli N --wind-speed-m-s-milli N
+  --visibility-m N --gas-detector-coverage-bp N
+  --lifeboat-capacity-bp N` — sound/watch/stop health derived,
+  stop fails, bands tightened for floating platforms; one live
+  check per platform per day; starts recorded.
+- `ohpmarine list [--platform PLATFORM] [--site SITE]
+  [--health HEALTH] [--result RESULT] [--status STATUS]`,
+  `ohpmarine show CODE`.
+- `ohpmarine status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
