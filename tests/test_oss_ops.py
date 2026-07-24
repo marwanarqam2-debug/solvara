@@ -464,117 +464,117 @@ def test_schema_version_is_83_and_export(seeded: Runner, tmp_path: Path) -> None
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert SCHEMA_VERSION == 100
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 101  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert document["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 101  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert document["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 101  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert document["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 101  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert document["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 101  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert document["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 101  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert document["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 101  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert document["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 101  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert document["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 101  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert document["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 101  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert document["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 101  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert document["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 101  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert document["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 101  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert document["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 101  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert document["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 101  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 100
-    assert SCHEMA_VERSION == 100
+    assert document["schema_version"] == 101
+    assert SCHEMA_VERSION == 101
     status, payload, _ = seeded("status")
-    assert status == 0 and payload["schema_version"] == 100  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 101  # type: ignore[index]
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 100
+    assert document["schema_version"] == 101
     assert document["tables"]["oss_substations"][0]["code"] == "OSS-01"
     assert len(document["tables"]["oss_circuits"]) == 2
