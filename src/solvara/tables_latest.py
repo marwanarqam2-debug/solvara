@@ -77,6 +77,10 @@ LATEST_TABLE_ORDER = (
     "ccon_co2_lots",
     "ccon_batches",
     "ccon_checks",
+    "bswap_stations",
+    "bswap_pack_lots",
+    "bswap_swaps",
+    "bswap_checks",
     "users",
     "audit_log",
 )
