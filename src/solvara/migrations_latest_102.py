@@ -80,8 +80,7 @@ LATEST_102_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX bswap_stations_idx"
-            " ON bswap_stations(site_id, vehicle_kind, status)",
+            "CREATE INDEX bswap_stations_idx" " ON bswap_stations(site_id, vehicle_kind, status)",
             "CREATE UNIQUE INDEX bswap_stations_live_idx"
             " ON bswap_stations(site_id, network_ref, station_ref)"
             " WHERE status <> 'retired'",
@@ -122,8 +121,7 @@ LATEST_102_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR approved_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX bswap_pack_lots_idx"
-            " ON bswap_pack_lots(station_id, chemistry, status)",
+            "CREATE INDEX bswap_pack_lots_idx" " ON bswap_pack_lots(station_id, chemistry, status)",
             "CREATE UNIQUE INDEX bswap_pack_lots_live_idx"
             " ON bswap_pack_lots(station_id, lot_ref)"
             " WHERE status <> 'rejected'",
@@ -169,8 +167,7 @@ LATEST_102_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX bswap_swaps_idx"
-            " ON bswap_swaps(station_id, status, swapped_on)",
+            "CREATE INDEX bswap_swaps_idx" " ON bswap_swaps(station_id, status, swapped_on)",
             "CREATE UNIQUE INDEX bswap_swaps_live_idx"
             " ON bswap_swaps(station_id, swap_ref)"
             " WHERE status <> 'void'",
@@ -207,8 +204,7 @@ LATEST_102_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (verified_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX bswap_checks_idx"
-            " ON bswap_checks(station_id, status, checked_on)",
+            "CREATE INDEX bswap_checks_idx" " ON bswap_checks(station_id, status, checked_on)",
             "CREATE UNIQUE INDEX bswap_checks_live_idx"
             " ON bswap_checks(station_id, checked_on)"
             " WHERE status <> 'void'",
