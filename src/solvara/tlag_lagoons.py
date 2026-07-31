@@ -305,11 +305,7 @@ def _exchange_guard(store: Store, row: Row) -> None:
 
 
 def _approval_guard(store: Store, row: Row) -> None:
-    if not str(row["consent_ref"]).strip():
-        raise errors.ConflictError(
-            f"tidal lagoon {row['code']} has no consent_ref",
-            code="tlag_consent_ref_missing",
-        )
+    entity.require_reference(row, "tidal lagoon", "consent_ref", "tlag_consent_ref_missing")
     totals = fleet_totals(store, row["id"])
     if not int(totals["turbines"]):
         raise errors.ConflictError(

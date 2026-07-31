@@ -269,11 +269,7 @@ def add_substation(
 
 
 def _approval_guard(store: Store, row: Row) -> None:
-    if not str(row["grid_ref"]).strip():
-        raise errors.ConflictError(
-            f"offshore substation {row['code']} has no grid_ref",
-            code="oss_grid_ref_missing",
-        )
+    entity.require_reference(row, "offshore substation", "grid_ref", "oss_grid_ref_missing")
     spread = circuit_totals(store, row["id"])
     if int(spread["circuits"]) < int(row["planned_circuits"]):
         raise errors.ConflictError(

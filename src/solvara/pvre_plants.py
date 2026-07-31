@@ -251,11 +251,7 @@ def add_plant(
 
 
 def _approval_guard(store: Store, row: Row) -> None:
-    if not str(row["permit_ref"]).strip():
-        raise errors.ConflictError(
-            f"PV recycling plant {row['code']} has no permit_ref",
-            code="pvre_permit_ref_missing",
-        )
+    entity.require_reference(row, "PV recycling plant", "permit_ref", "pvre_permit_ref_missing")
     lines = line_totals(store, row["id"])
     if int(lines["operating_capacity_g_day"]) < int(row["design_intake_g_day"]):
         raise errors.ConflictError(

@@ -366,11 +366,9 @@ def set_unit_status(
             entity.second_person(
                 row, "created_by", actor, "thermal storage unit", code, "drafted", "approve it"
             )
-            if not str(row["permit_ref"]).strip():
-                raise errors.ConflictError(
-                    f"thermal storage unit {code} has no permit_ref",
-                    code="gtes_permit_ref_missing",
-                )
+            entity.require_reference(
+                row, "thermal storage unit", "permit_ref", "gtes_permit_ref_missing"
+            )
             extra = {"approved_by": actor, "approved_on": day}
         if target == "operating":
             sites.check_site_open(row["site_status"], row["site_code"])

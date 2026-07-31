@@ -105,6 +105,20 @@ def require_no_blockers(
             )
 
 
+def require_reference(row: Row, label: str, field: str, error_code: str) -> None:
+    """Refuse approval while the row's external reference is blank.
+
+    Ten approval guards each restated this check over their own
+    ``*_ref`` column (permit, berth, grid, consent, registry,
+    auditor...), differing only in label, column and stable error
+    code; the blank test and message shape live here once. A
+    whitespace-only reference counts as missing, exactly as the
+    private copies read it.
+    """
+    if not str(row[field]).strip():
+        raise ConflictError(f"{label} {row['code']} has no {field}", code=error_code)
+
+
 def lifecycle_status(
     store: Store,
     actor: str,

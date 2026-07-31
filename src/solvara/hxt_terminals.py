@@ -272,11 +272,7 @@ def add_terminal(
 
 
 def _approval_guard(store: Store, row: Row) -> None:
-    if not str(row["berth_ref"]).strip():
-        raise errors.ConflictError(
-            f"hydrogen export terminal {row['code']} has no berth_ref",
-            code="hxt_berth_ref_missing",
-        )
+    entity.require_reference(row, "hydrogen export terminal", "berth_ref", "hxt_berth_ref_missing")
     tanks = tank_totals(store, row["id"])
     throughput = int(row["design_throughput_g_day"])
     if not int(tanks["tanks"]) or int(tanks["usable_g"]) < throughput * MIN_STORAGE_DAYS:

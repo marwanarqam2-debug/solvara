@@ -41,11 +41,6 @@ from solvara.store import Row, Store
 from solvara.timeutil import now_stamp, now_utc, parse_day
 
 
-def _require_coded_table(table: str) -> None:
-    """Refuse a table name outside the coded-table allowlist."""
-    sqlident.coded_table(table)
-
-
 def require_row_status(
     row: Row, expected: str, message: str, *, error_code: str = "bad_transition"
 ) -> Row:
@@ -147,7 +142,7 @@ def apply_status_change(
     its audit entry land together. ``table`` must be a coded table;
     the timestamp column is ``updated_at`` on every lifecycle table.
     """
-    _require_coded_table(table)
+    sqlident.coded_table(table)
     current = str(row["status"])
     check_transition(label, str(row["code"]), current, target, transitions)
     if target == "expired" and expires_on is not None and parse_day(expires_on) > now_utc().date():
@@ -196,7 +191,7 @@ def set_status(
     states are named at the call site, the no-op case keeps its
     ``already_in_status`` error, and update plus audit land together.
     """
-    _require_coded_table(table)
+    sqlident.coded_table(table)
     current = str(current_row["status"])
     if error_code is not None:
         # Callers whose historical error code covers both the no-op
@@ -244,7 +239,7 @@ def approve_row(
     this owns the shared approval write for cost entries and budgets,
     whose tables both carry ``approved_by``.
     """
-    _require_coded_table(table)
+    sqlident.coded_table(table)
     require_second_person(row["created_by"], actor, segregation_message)
     update_row(store, table, row["id"], {"status": "approved", "approved_by": actor})
     store.audit(actor, audit_action, entity, str(row["code"]))
@@ -422,7 +417,7 @@ def update_row(
     allowlist and column pattern; ``touch`` stamps ``updated_at``
     for tables that carry it.
     """
-    _require_coded_table(table)
+    sqlident.coded_table(table)
     if not values:
         raise ValidationError("unknown update column", code="unknown_column")
     columns = [*values, *(["updated_at"] if touch else [])]

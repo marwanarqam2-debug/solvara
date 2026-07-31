@@ -321,11 +321,9 @@ def set_account_status(
                 "drafted",
                 "approve it",
             )
-            if not str(row["registry_ref"]).strip():
-                raise errors.ConflictError(
-                    f"GO registry account {code} has no registry_ref",
-                    code="go_registry_ref_missing",
-                )
+            entity.require_reference(
+                row, "GO registry account", "registry_ref", "go_registry_ref_missing"
+            )
             if day < str(row["opened_on"]):
                 raise errors.ValidationError(
                     f"approved_on {day} precedes opened_on {row['opened_on']}",

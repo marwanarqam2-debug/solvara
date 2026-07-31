@@ -296,11 +296,9 @@ def add_plant(
 
 
 def _approval_guard(store: Store, row: Row) -> None:
-    if not str(row["network_ref"]).strip():
-        raise errors.ConflictError(
-            f"solar thermal district plant {row['code']} has no network_ref",
-            code="sdt_network_ref_missing",
-        )
+    entity.require_reference(
+        row, "solar thermal district plant", "network_ref", "sdt_network_ref_missing"
+    )
     field = field_totals(store, row["id"])
     if not int(field["collectors"]) or not int(field["aperture_milli_m2"]):
         raise errors.ConflictError(

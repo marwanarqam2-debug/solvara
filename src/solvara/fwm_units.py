@@ -306,11 +306,7 @@ def add_unit(
 
 
 def _approval_guard(store: Store, row: Row) -> None:
-    if not str(row["array_ref"]).strip():
-        raise errors.ConflictError(
-            f"floating wind unit {row['code']} has no array_ref",
-            code="fwm_array_ref_missing",
-        )
+    entity.require_reference(row, "floating wind unit", "array_ref", "fwm_array_ref_missing")
     spread = line_totals(store, row["id"])
     if int(spread["lines"]) < int(row["planned_lines"]):
         raise errors.ConflictError(

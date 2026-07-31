@@ -268,10 +268,9 @@ def set_statement_status(
                 "drafted",
                 "issue it",
             )
-            if row["scope"] == "audit" and not str(row["auditor_ref"]).strip():
-                raise errors.ConflictError(
-                    f"audit statement {code} has no auditor_ref",
-                    code="go_auditor_ref_missing",
+            if row["scope"] == "audit":
+                entity.require_reference(
+                    row, "audit statement", "auditor_ref", "go_auditor_ref_missing"
                 )
             if day < str(row["period_end"]):
                 raise errors.ValidationError(
