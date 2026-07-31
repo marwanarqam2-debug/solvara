@@ -71,6 +71,7 @@ from solvara.migrations_latest_95 import LATEST_95_MIGRATIONS
 from solvara.migrations_latest_96 import LATEST_96_MIGRATIONS
 from solvara.migrations_latest_97 import LATEST_97_MIGRATIONS
 from solvara.migrations_latest_98 import LATEST_98_MIGRATIONS
+from solvara.migrations_latest_99 import LATEST_99_MIGRATIONS
 from solvara.migrations_latest_100 import LATEST_100_MIGRATIONS
 from solvara.migrations_latest_102 import LATEST_102_MIGRATIONS
 from solvara.migrations_recent import RECENT_MIGRATIONS
@@ -140,6 +141,7 @@ LATEST_RANGES: tuple[tuple[int, int, Chunk], ...] = (
     (96, 96, LATEST_96_MIGRATIONS),
     (97, 97, LATEST_97_MIGRATIONS),
     (98, 98, LATEST_98_MIGRATIONS),
+    (99, 99, LATEST_99_MIGRATIONS),
     (100, 100, LATEST_100_MIGRATIONS),
     (102, 102, LATEST_102_MIGRATIONS),
 )
