@@ -22,10 +22,9 @@ from __future__ import annotations
 
 from solvara import errors, validate
 from solvara import ihp_units as units
-from solvara.batchfetch import grouper
 from solvara.ihp_runs import efficiency_grade, seasonal_cop_milli
 from solvara.render import Payload
-from solvara.report_rows import age_days, grouped_by_id
+from solvara.report_rows import age_days, grouped_by_id, grouper
 from solvara.store import Store
 from solvara.timeutil import age_checker, date_or_today
 from solvara.units import ratio_bp

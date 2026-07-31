@@ -22,10 +22,9 @@ from __future__ import annotations
 
 from solvara import dac_contactors as contactors
 from solvara import errors, validate
-from solvara.batchfetch import grouper
 from solvara.dac_regenerations import specific_energy_milli_kwh_kg
 from solvara.render import Payload
-from solvara.report_rows import age_days, grouped_by_id
+from solvara.report_rows import age_days, grouped_by_id, grouper
 from solvara.store import Store
 from solvara.timeutil import age_checker, date_or_today
 from solvara.units import half_up_div, ratio_bp

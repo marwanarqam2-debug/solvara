@@ -90,6 +90,17 @@ def grouped_by_id(rows: list[Row], key: str) -> dict[int, list[Row]]:
     return grouped
 
 
+def grouper(key: str) -> Callable[[list[Row]], dict[int, list[Row]]]:
+    """Bind ``grouped_by_id`` to one parent-id column, as a declaration.
+
+    The DAC, SAF, heat-pump and green-kiln reports each declare
+    ``_by_<parent> = grouper("<parent>_id")``; the binding lives
+    beside the grouping it binds, not in ``batchfetch`` (which
+    fetches rows -- this groups rows already in memory).
+    """
+    return lambda rows: grouped_by_id(rows, key)
+
+
 def day_in_window(day: str, start: str | None, end: str | None) -> bool:
     """Inclusive day-window membership; either bound may be open.
 

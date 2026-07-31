@@ -26,9 +26,9 @@ from solvara import dcw_plants as plants
 from solvara import entity, errors, validate
 from solvara.dcw_plants import require_range
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
-from solvara.units import ratio_bp
 
 EXCHANGER_KINDS = ("plate", "shell_tube", "air_coil")
 EXCHANGER_STATUSES = ("registered", "approved", "decommissioned", "rejected")
@@ -359,7 +359,4 @@ def set_exchanger_status(
         return get_exchanger(store, code)
 
 
-def pass_share_bp(exchangers: list[Payload]) -> int | None:
-    """Share of listed exchangers that passed, in bp."""
-    passed = sum(1 for row in exchangers if row["result"] == "pass")
-    return ratio_bp(passed, len(exchangers))
+pass_share_bp = share_checker("result", "pass")
