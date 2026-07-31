@@ -1632,3 +1632,21 @@ efficiency ratio. Marine checks derive sound/watch/stop health
 with floating-tightened bands. The platform report batches
 stack, run and check scans grouped by platform and exits 1 on
 the concern set.
+EV battery-swap station network (`bswap_stations.py`,
+`bswap_lots.py`, `bswap_swaps.py`, `bswap_checks.py`,
+`bswap_reports.py`, schema v102; v101 reserved by the
+parallel round) is the exchange itself -- distinct from EV
+charging/V2G (the vehicle waits on a cable), second-life
+packs (retired packs reused stationary) and the gigafactory
+(making new cells). A station fixes one vehicle kind and swap
+mode with bay and pack-slot caps, turnaround floors and
+ready-charge/health promises; approval and retirement are
+second-person. Pack lots derive premium/standard/off-spec
+grade and result against the station's floor, remaining
+packs derived from swaps. Swaps draw one pack from one
+approved lot under exact remaining, lot-health and
+already-ready gates, deriving charge gain, energy handed
+over and turnaround grade. Safety checks derive
+sound/watch/stop health with robotic-tightened bands. The
+station report batches lot, swap and check scans grouped by
+station and exits 1 on the concern set.

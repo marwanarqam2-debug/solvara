@@ -231,6 +231,7 @@ def test_schema_and_mutating_surface(run: Runner) -> None:
     status, payload, _ = run("status")
     status, payload, _ = run("status")
     status, payload, _ = run("status")
-    assert SCHEMA_VERSION == 101
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 101  # type: ignore[index]
+    assert SCHEMA_VERSION == 102
+    status, payload, _ = run("status")
+    assert status == 0 and payload["schema_version"] == 102  # type: ignore[index]

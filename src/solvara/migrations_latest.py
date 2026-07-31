@@ -1,4 +1,4 @@
-"""Latest schema migrations (versions 51-101), concatenated in
+"""Latest schema migrations (versions 51-102), concatenated in
 version order from per-range modules (each under 500 lines).
 Append-only: new migrations go in a new range module, never
 edit a shipped migration in place.
@@ -45,6 +45,7 @@ from solvara.migrations_latest_98 import LATEST_98_MIGRATIONS
 from solvara.migrations_latest_99 import LATEST_99_MIGRATIONS
 from solvara.migrations_latest_100 import LATEST_100_MIGRATIONS
 from solvara.migrations_latest_101 import LATEST_101_MIGRATIONS
+from solvara.migrations_latest_102 import LATEST_102_MIGRATIONS
 
 LATEST_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
     LATEST_51_52_MIGRATIONS
@@ -86,4 +87,5 @@ LATEST_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
     + LATEST_99_MIGRATIONS
     + LATEST_100_MIGRATIONS
     + LATEST_101_MIGRATIONS
+    + LATEST_102_MIGRATIONS
 )

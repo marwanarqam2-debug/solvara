@@ -120,7 +120,7 @@ def ready_network(run: Runner) -> None:
 
 
 def test_schema_v46_tables_registered() -> None:
-    assert SCHEMA_VERSION == 101
+    assert SCHEMA_VERSION == 102
     assert set(TABLE_ORDER) >= _NETWORK_TABLES
     # Foreign-key-safe order: hubs before chargers, connectors and
     # roaming usage before the sessions that reference them.

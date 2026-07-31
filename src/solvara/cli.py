@@ -24,6 +24,7 @@ from solvara import (
     cli_bessfire,
     cli_blackstart,
     cli_brec,
+    cli_bswap,
     cli_budget,
     cli_carbon,
     cli_ccon,
@@ -263,6 +264,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_dcw.register,
     cli_ccon.register,
     cli_ohp.register,
+    cli_bswap.register,
 )
 
 
