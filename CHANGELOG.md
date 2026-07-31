@@ -3,6 +3,32 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.31.0] - 2023-12-25
+
+### Added
+
+- EV battery-swap station network operations (schema v102;
+  v101 reserved by the parallel round): swap stations
+  (robotic, drive-through, manual-assist) fix one vehicle
+  kind -- passenger car, van or truck -- with mode bay and
+  pack-slot caps, turnaround floors, and ready-charge and
+  pack-health floors per vehicle; pack inventory lots derive
+  a premium / standard / off-spec grade from state of health
+  and internal resistance and pass/fail against the station's
+  health floor, with remaining packs derived from swaps; swap
+  transactions draw one pack from one approved lot under
+  exact lot-remaining, lot-health and already-ready gates
+  and derive charge gain, energy handed over and A-D
+  turnaround grade, passing only inside all three station
+  promises; safety checks derive sound/watch/stop health
+  from connector wear, thermal coverage, coolant leak and
+  insulation resistance with robotic-tightened bands; station
+  reporting exits 1 on failed or stale swaps or check
+  evidence, unverified records, no approved lot or watch/stop
+  latest check. Approval, retirement and verification are
+  second-person throughout. Distinct from EV charging/V2G,
+  second-life packs and the gigafactory.
+
 ## [1.29.0] - 2023-12-25
 
 ### Fixed

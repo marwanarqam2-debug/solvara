@@ -471,6 +471,20 @@ trail in the same transaction as the change.
   `1` on failed or stale batches or check evidence, unverified
   records, no approved lot or watch/stop checks. Distinct from
   green cement kiln electrification and CCUS.
+- EV battery-swap station network: swap stations fix one
+  vehicle kind (passenger car, van or truck) and swap mode
+  (robotic, drive-through or manual-assist) with bay and
+  pack-slot caps, turnaround floors, and ready-charge and
+  pack-health promises; pack inventory lots derive premium/
+  standard/off-spec grade and result against the station's
+  floor; swap transactions derive charge gain, energy handed
+  over and A-D turnaround grade under exact lot-remaining,
+  lot-health and already-ready gates; safety checks derive
+  sound/watch/stop health with robotic-tightened bands;
+  station reporting exits `1` on failed or stale swaps or
+  check evidence, unverified records, no approved lot or
+  watch/stop checks. Distinct from EV charging/V2G,
+  second-life packs and the gigafactory.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

@@ -7045,3 +7045,65 @@ electrification (`gck*`) and CCUS (`ccus*`).
   `cconcheck show CODE`.
 - `cconcheck status CODE recorded|verified|void [--on DATE]` —
   verification is second-person.
+
+## EV battery-swap station network operations
+
+Passenger-car, van and truck packs exchanged for charged
+ones: swap stations, pack inventory lots, swap transactions
+and safety checks. Distinct from EV charging/V2G (`ev*`),
+second-life packs (`sl*`) and the gigafactory (`giga*`).
+
+- `bswapstation add CODE --site SITE --network-ref REF
+  --station-ref REF --vehicle-kind passenger_car|van|truck
+  --swap-mode robotic|drive_through|manual_assist
+  --commissioned-on DATE --bay-count N --pack-slots N
+  --max-turnaround-seconds N --min-ready-soc-bp N
+  --min-pack-health-bp N` — swap-mode bay and pack-slot caps,
+  turnaround floors, vehicle ready-charge and health floors,
+  one live station reference per network per site; starts
+  draft.
+- `bswapstation list [--site SITE] [--vehicle-kind KIND]
+  [--swap-mode MODE] [--status STATUS] [--network-ref REF]`,
+  `bswapstation show CODE`.
+- `bswapstation status CODE draft|active|suspended|retired
+  [--on DATE]` — approval and retirement are second-person;
+  retirement needs no approved lot or unverified record.
+- `bswapstation report [--vehicle-kind KIND] [--as-of DATE]`
+  — exits 1 on failed or stale swaps or check evidence,
+  unverified records, no approved lot or watch/stop checks.
+- `bswaplot add CODE --station STATION --lot-ref REF
+  --chemistry lfp|nmc|nca --received-on DATE --pack-count N
+  --nominal-kwh-milli N --soh-bp N
+  --resistance-mohm-milli N` — premium/standard/off-spec
+  grade and result against the station's health floor
+  derived; starts received.
+- `bswaplot list [--station STATION] [--site SITE]
+  [--chemistry CHEMISTRY] [--grade GRADE] [--result RESULT]
+  [--status STATUS]`, `bswaplot show CODE`.
+- `bswaplot status CODE received|approved|depleted|rejected
+  [--on DATE]` — approval is second-person and refused for
+  off-spec or failed lots; depleted needs every pack drawn,
+  rejected needs none drawn.
+- `bswapswap add CODE --station STATION --lot LOT
+  --swap-ref REF --swapped-on DATE --duration-seconds N
+  --incoming-soc-bp N --outgoing-soc-bp N --pack-soh-bp N` —
+  active station and approved lot of that station only;
+  lot-remaining, lot-health and already-ready gates exact;
+  charge gain, energy handed over, turnaround grade and
+  result derived; starts recorded.
+- `bswapswap list [--station STATION] [--lot LOT]
+  [--site SITE] [--turnaround-grade GRADE]
+  [--result RESULT] [--status STATUS]`, `bswapswap show CODE`.
+- `bswapswap status CODE recorded|verified|void [--on DATE]`
+  — verification is second-person.
+- `bswapcheck add CODE --station STATION --checked-on DATE
+  --connector-wear-bp N --thermal-coverage-bp N
+  --coolant-leak-bp N --insulation-mohm N` — sound/watch/stop
+  health derived, stop fails, bands tightened for robotic
+  stations; one live check per station per day; starts
+  recorded.
+- `bswapcheck list [--station STATION] [--site SITE]
+  [--health HEALTH] [--result RESULT] [--status STATUS]`,
+  `bswapcheck show CODE`.
+- `bswapcheck status CODE recorded|verified|void [--on DATE]`
+  — verification is second-person.
