@@ -8,7 +8,6 @@ from solvara import cppa_matching as matching
 from solvara import cppa_reports as reports
 from solvara import cppa_settlement as settlement
 from solvara.cli_common import SubParsers
-from solvara.cli_fields import FieldSpec
 
 _F = _cf.field
 REQ = _cf.REQ
@@ -30,12 +29,10 @@ _contract_lines = _cf.report_lines(
 )
 
 
-def _energy(flag: str, kw: str) -> FieldSpec:
-    return _F(flag, kw=kw, conv=_cf.energy(kw), **REQ)
+_energy = _cf.converted_field(_cf.energy)
 
 
-def _price(flag: str, kw: str) -> FieldSpec:
-    return _F(flag, kw=kw, conv=_cf.price(kw), **REQ)
+_price = _cf.converted_field(_cf.price)
 
 
 def register(sub: SubParsers) -> None:

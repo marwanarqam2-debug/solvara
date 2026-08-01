@@ -5,7 +5,6 @@ from __future__ import annotations
 from solvara import cli_fields as _cf
 from solvara import hybrid, hybrid_curtail, hybrid_forecast, hybrid_reports
 from solvara.cli_common import SubParsers
-from solvara.cli_fields import FieldSpec
 
 _F = _cf.field
 REQ = _cf.REQ
@@ -32,12 +31,10 @@ _curtail_lines = _cf.report_lines(
 )
 
 
-def _energy(flag: str, kw: str) -> FieldSpec:
-    return _F(flag, kw=kw, conv=_cf.energy(kw), **REQ)
+_energy = _cf.converted_field(_cf.energy)
 
 
-def _power(flag: str, kw: str) -> FieldSpec:
-    return _F(flag, kw=kw, conv=_cf.power(kw), **REQ)
+_power = _cf.converted_field(_cf.power)
 
 
 def register(sub: SubParsers) -> None:

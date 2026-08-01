@@ -26,6 +26,17 @@ from solvara.cli_common import (
     status_change,
 )
 from solvara.render import Payload
+from solvara.units import (
+    parse_energy_wh,
+    parse_mass_grams,
+    parse_milliunits,
+    parse_money_cents,
+    parse_percent_bp,
+    parse_power_w,
+    parse_price_cents_per_kwh,
+    parse_tenths,
+    parse_tonnes_grams,
+)
 
 FieldSpec = tuple[str, str | None, Callable[[Any], Any] | None, dict[str, Any]]
 
@@ -146,15 +157,21 @@ def report_command(
 
 
 # Converters for field specs: exact unit parsing under a field label,
-# declared once instead of at every handler call site.
+# declared once instead of at every handler call site. Each unit
+# parser gets the same label-binding factory; only the parser (and,
+# for mass/tonnes, the stored-unit note) differs.
 def _converter(parse: Callable[[str, str], Any], label: str) -> Callable[[Any], Any]:
     return lambda value: parse(str(value), label)
 
 
-def money(label: str) -> Callable[[Any], Any]:
-    from solvara.units import parse_money_cents
+ConverterFactory = Callable[[str], Callable[[Any], Any]]
 
-    return _converter(parse_money_cents, label)
+
+def _converter_factory(parse: Callable[[str, str], Any]) -> ConverterFactory:
+    return lambda label: _converter(parse, label)
+
+
+money = _converter_factory(parse_money_cents)
 
 
 def opt_money(label: str) -> Callable[[Any], Any]:
@@ -163,54 +180,35 @@ def opt_money(label: str) -> Callable[[Any], Any]:
     return lambda value: parse_optional_money_cents(value, label)
 
 
-def price(label: str) -> Callable[[Any], Any]:
-    from solvara.units import parse_price_cents_per_kwh
-
-    return _converter(parse_price_cents_per_kwh, label)
-
-
-def energy(label: str) -> Callable[[Any], Any]:
-    from solvara.units import parse_energy_wh
-
-    return _converter(parse_energy_wh, label)
-
-
-def power(label: str) -> Callable[[Any], Any]:
-    from solvara.units import parse_power_w
-
-    return _converter(parse_power_w, label)
+price = _converter_factory(parse_price_cents_per_kwh)
+energy = _converter_factory(parse_energy_wh)
+power = _converter_factory(parse_power_w)
+percent = _converter_factory(parse_percent_bp)
+milli = _converter_factory(parse_milliunits)
+# Kilograms on the CLI, integer grams in the domain.
+mass = _converter_factory(parse_mass_grams)
+# Tonnes on the CLI, integer grams in the domain.
+tonnes = _converter_factory(parse_tonnes_grams)
+tenths = _converter_factory(parse_tenths)
 
 
-def percent(label: str) -> Callable[[Any], Any]:
-    from solvara.units import parse_percent_bp
+def converted_field(
+    converter: ConverterFactory,
+) -> Callable[[str, str, str | None], FieldSpec]:
+    """Required field spec converting through ``converter``.
 
-    return _converter(parse_percent_bp, label)
+    Six CLI modules each restated this wrapper per unit
+    (``_milli``/``_power``/``_energy``/``_price``/``_temp``/``_kw``:
+    flag, keyword, converter under a label, required); they now
+    declare ``_milli = _cf.converted_field(_cf.milli)``. The label
+    defaults to the keyword; registers whose error label differs
+    from the stored column pass it explicitly.
+    """
 
+    def make(flag: str, kw: str, label: str | None = None) -> FieldSpec:
+        return field(flag, kw=kw, conv=converter(label or kw), required=True)
 
-def milli(label: str) -> Callable[[Any], Any]:
-    from solvara.units import parse_milliunits
-
-    return _converter(parse_milliunits, label)
-
-
-def mass(label: str) -> Callable[[Any], Any]:
-    """Kilograms on the CLI, integer grams in the domain."""
-    from solvara.units import parse_mass_grams
-
-    return _converter(parse_mass_grams, label)
-
-
-def tonnes(label: str) -> Callable[[Any], Any]:
-    """Tonnes on the CLI, integer grams in the domain."""
-    from solvara.units import parse_tonnes_grams
-
-    return _converter(parse_tonnes_grams, label)
-
-
-def tenths(label: str) -> Callable[[Any], Any]:
-    from solvara.units import parse_tenths
-
-    return _converter(parse_tenths, label)
+    return make
 
 
 def const(kw: str, value: Any) -> FieldSpec:
