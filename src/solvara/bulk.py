@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 from collections.abc import Callable
 from pathlib import Path
 
@@ -70,7 +71,7 @@ def _import_reading(store: Store, actor: str, row: dict[str, str]) -> None:
         at=row["at"],
         cumulative_wh=parse_energy_wh(row["cumulative_kwh"], "cumulative_kwh"),
         quality=row.get("quality") or "actual",
-        is_reset=(row.get("is_reset") or "").lower() in ("1", "true", "yes"),
+        is_reset=_bool_field(row, "is_reset"),
         note=row.get("note") or "",
     )
 
@@ -110,18 +111,41 @@ def _import_weather(store: Store, actor: str, row: dict[str, str]) -> None:
     )
 
 
+_INT_RE = re.compile(r"^-?[0-9]+$")
+
+
 def _int_field(row: dict[str, str], field: str, default: int) -> int:
     text = row.get(field) or ""
     if not text:
         return default
-    try:
-        return int(text)
-    except ValueError:
-        raise ValidationError(f"{field} is not an integer: {text!r}", code="not_a_number") from None
+    # int() alone would read "1_000" and non-ASCII digits as a
+    # number; a spreadsheet cell is plain decimal or it is refused.
+    if not _INT_RE.match(text):
+        raise ValidationError(f"{field} is not an integer: {text!r}", code="not_a_number")
+    return int(text)
+
+
+_TRUE_TEXT = ("1", "true", "yes")
+_FALSE_TEXT = ("", "0", "false", "no")
 
 
 def _bool_field(row: dict[str, str], field: str) -> bool:
-    return (row.get(field) or "").lower() in ("1", "true", "yes")
+    """Boolean cell, refused when it is neither spelling.
+
+    Anything outside the true set used to read as False, so a
+    mistyped ``treu`` silently imported a lease with no renewal
+    option (or a reading that was not a reset) instead of failing
+    its row like every other bad cell.
+    """
+    text = (row.get(field) or "").lower()
+    if text in _TRUE_TEXT:
+        return True
+    if text in _FALSE_TEXT:
+        return False
+    raise ValidationError(
+        f"{field} is not a boolean (1/true/yes or 0/false/no): {text!r}",
+        code="bad_boolean",
+    )
 
 
 def _import_lease(store: Store, actor: str, row: dict[str, str]) -> None:
@@ -260,6 +284,8 @@ def import_rows(
     store: Store, actor: str, *, kind: str, rows: list[tuple[int, dict[str, str]]]
 ) -> Payload:
     """Import parsed rows, one savepoint each, failures itemised."""
+    if kind not in BULK_KINDS:
+        raise ValidationError(f"unknown bulk kind {kind!r}", code="bad_kind")
     importer = _IMPORTERS[kind]
     imported = 0
     failures: list[Payload] = []

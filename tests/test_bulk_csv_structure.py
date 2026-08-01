@@ -87,3 +87,29 @@ def test_failure_line_points_at_the_spreadsheet_row(seeded: Runner, tmp_path: Pa
     result = payload["bulk_import"]  # type: ignore[index]
     assert (result["imported"], result["failed"]) == (1, 1)
     assert result["failures"][0]["line"] == 5
+
+
+def test_boolean_and_integer_cells_refuse_misspellings(seeded: Runner, tmp_path: Path) -> None:
+    # "treu" used to read as False: the lease landed with no renewal
+    # option instead of failing its row. Underscore integers and an
+    # unknown kind through the direct API refuse typed too.
+    path = tmp_path / "leases.csv"
+    path.write_text(
+        "code,site,landlord,parcel,area_m2,starts_on,ends_on,annual_rent_usd,renewal_option\n"
+        "LSE-B9,SITE-01,AcmeFarms,P-B9,40000,2026-01-01,2031-01-01,9000,treu\n"
+        "LSE-B8,SITE-01,AcmeFarms,P-B8,40_000,2026-01-01,2031-01-01,9000,yes\n",
+        encoding="utf-8",
+    )
+    status, payload, _ = seeded("bulk-import", "leases", str(path))
+    assert status == 1
+    result = payload["bulk_import"]  # type: ignore[index]
+    assert result["imported"] == 0
+    assert [f["error"] for f in result["failures"]] == ["bad_boolean", "not_a_number"]
+    from solvara.bulk import import_rows
+    from solvara.store import Store
+
+    with Store(tmp_path / "direct.db") as store:
+        store.migrate()
+        with pytest.raises(ValidationError) as raised:
+            import_rows(store, "ops.lead", kind="nope", rows=[])
+    assert raised.value.code == "bad_kind"

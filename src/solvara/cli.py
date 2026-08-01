@@ -329,6 +329,22 @@ def command_path(args: argparse.Namespace) -> str:
     return f"{args.command} {action}" if action else str(args.command)
 
 
+def _silence_broken_pipe() -> None:
+    """Point stdout/stderr at devnull after a broken pipe.
+
+    The reader closed the pipe (``solvara ... | head``); the
+    command itself already answered, so its status stands. The
+    redirect keeps the interpreter's shutdown flush from raising
+    a second BrokenPipeError over the first.
+    """
+    try:
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
+        os.dup2(devnull, sys.stderr.fileno())
+    except (OSError, ValueError):
+        pass
+
+
 def _fail(
     args: argparse.Namespace,
     started: float,
@@ -365,7 +381,10 @@ def _fail(
         payload["request_id"] = request_id
     if report is not None:
         payload["error_report"] = str(report)
-    emit_error(payload, as_json=bool(args.json))
+    try:
+        emit_error(payload, as_json=bool(args.json))
+    except BrokenPipeError:
+        _silence_broken_pipe()
     return status
 
 
@@ -455,7 +474,10 @@ def _run(args: argparse.Namespace, handler: Handler, started: float, request_id:
             exc=exc,
         )
     log_command(command_path(args), str(args.actor or ""), status, started)
-    emit(payload, lines, as_json=bool(args.json))
+    try:
+        emit(payload, lines, as_json=bool(args.json))
+    except BrokenPipeError:
+        _silence_broken_pipe()
     return status
 
 

@@ -231,7 +231,7 @@ def test_report_low_mean_yield_exit_one(seeded: Runner) -> None:
             output_kg="3000000",
         )
         ok(seeded, f"safbatch status {code} verified --on 2026-01-08", actor="qa.lead")
-    verified_assay(seeded, batch="BAT-03", sampled="2026-01-08")
+    verified_assay(seeded, batch="BAT-03", sampled="2026-01-08", verified_on="2026-01-09")
     report = report_payload(
         seeded, "saf_train_report", "saftrain report --as-of 2026-01-10", expect=1
     )

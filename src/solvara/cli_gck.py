@@ -65,10 +65,12 @@ def register(sub: SubParsers) -> None:
                 _NOTE,
             ),
         ),
+        # No argparse choices on the heating-kind filters: the
+        # lister/report validate with typed bad_choice instead.
         list_filters=(
             _cf.SITE_FILTER_FIELD,
             _F("--kiln-kind", choices=gck_lines.KILN_KINDS),
-            _F("--heating-kind", choices=gck_lines.HEATING_KINDS),
+            _F("--heating-kind"),
             _F("--status", choices=gck_lines.LINE_STATUSES),
             _F("--plant-ref"),
         ),
@@ -86,7 +88,7 @@ def register(sub: SubParsers) -> None:
                 "gck_line_report",
                 gck_reports.line_report,
                 (
-                    _F("--heating-kind", choices=gck_lines.HEATING_KINDS),
+                    _F("--heating-kind"),
                     _F("--as-of"),
                 ),
                 _report_lines,
