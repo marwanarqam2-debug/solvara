@@ -112,3 +112,77 @@ def test_bool_field_and_present_spec() -> None:
 def test_int_totals_copies_named_keys() -> None:
     totals = {"lines": "3", "capacity_w": 400, "ignored": 9}
     assert ep.int_totals(totals, "lines", "capacity_w") == {"lines": 3, "capacity_w": 400}
+
+
+def test_ref_fields_required_and_optional_pair() -> None:
+    required, optional = cf.ref_fields("charger")
+    assert required == ("--charger", "charger_code", None, {"required": True})
+    assert optional == ("--charger", "charger_code", None, {})
+    # Hyphenated entity names bind to the underscored keyword.
+    required, _optional = cf.ref_fields("grid-operator")
+    assert required[0] == "--grid-operator"
+    assert required[1] == "grid_operator_code"
+
+
+def test_const_or_empty_and_opt_converters() -> None:
+    flag, kw, conv, kwargs = cf.const("approve", True)
+    assert (flag, kw, kwargs) == ("", "approve", {})
+    assert conv is not None and conv(None) is True
+    assert cf.or_empty(None) == ""
+    assert cf.or_empty("note") == "note"
+    doubled = cf.opt(lambda value: int(value) * 2, -1)
+    assert doubled(None) == -1
+    assert doubled("") == -1
+    assert doubled("21") == 42
+
+
+def test_shared_field_specs() -> None:
+    assert cf.CODE_FIELD == ("code", None, None, {})
+    assert cf.SITE_FIELD == ("--site", "site_code", None, {"required": True})
+    assert cf.SITE_FILTER_FIELD == ("--site", "site_code", None, {})
+    assert cf.CODE_ON_FIELDS == (cf.CODE_FIELD, cf.ON_FIELD)
+    from_flags = [spec[0] for spec in cf.FROM_TO_FIELDS]
+    assert from_flags == ["--from", "--to"]
+
+
+def test_report_lines_headline_tables_and_extra() -> None:
+    render = cf.report_lines(
+        "{count} widgets; {concern_count} concerns",
+        ("widgets", ["code", "status"]),
+        extra=lambda report: ["attention"] if report["concern_count"] else [],
+    )
+    lines = render(
+        {
+            "count": 2,
+            "concern_count": 1,
+            "widgets": [
+                {"code": "W-01", "status": "active"},
+                {"code": "W-02", "status": "retired"},
+            ],
+        }
+    )
+    assert lines[0] == "2 widgets; 1 concerns"
+    assert any("W-01" in line and "active" in line for line in lines)
+    assert lines[-1] == "attention"
+    calm = render({"count": 0, "concern_count": 0, "widgets": []})
+    assert calm == ["0 widgets; 0 concerns", "(none)"]
+
+
+def test_headline_lines_without_tables() -> None:
+    assert cf.headline_lines("just the headline") == ["just the headline"]
+    lines = cf.headline_lines("head", ([{"code": "W-01"}], ["code"]))
+    assert lines[0] == "head"
+    assert any("W-01" in line for line in lines)
+
+
+def test_presenter_and_derived_presenter() -> None:
+    rows = {"X-01": {"code": "X-01", "amount_cents": 500}}
+    lookup = lambda _store, code: rows[code]  # noqa: E731
+    get_one = ep.presenter(lookup, ("code", ep.cents_field("amount_usd", "amount_cents")))
+    assert get_one(None, "X-01") == {"code": "X-01", "amount_usd": "5.00"}  # type: ignore[arg-type]
+    derived = ep.derived_presenter(
+        lookup, lambda _store, row: {"code": row["code"], "double": row["amount_cents"] * 2}
+    )
+    assert derived(None, "X-01") == {"code": "X-01", "double": 1000}  # type: ignore[arg-type]
+    present_row = ep.row_presenter(("code",))
+    assert present_row(rows["X-01"]) == {"code": "X-01"}
