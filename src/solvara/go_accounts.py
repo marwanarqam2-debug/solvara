@@ -21,6 +21,7 @@ carbon credit registry (tCO2e serials, not MWh certificates).
 from __future__ import annotations
 
 from solvara import entity, errors, validate
+from solvara.entity_decisions import require_reference
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -321,7 +322,7 @@ def set_account_status(
                 "drafted",
                 "approve it",
             )
-            entity.require_reference(
+            require_reference(
                 row, "GO registry account", "registry_ref", "go_registry_ref_missing"
             )
             if day < str(row["opened_on"]):

@@ -20,7 +20,6 @@ from solvara.entity_decisions import (
     DatedDecision as DatedDecision,
     lifecycle_status as lifecycle_status,
     require_no_blockers as require_no_blockers,
-    require_reference as require_reference,
     status_guard as status_guard,
     status_setter as status_setter,
 )

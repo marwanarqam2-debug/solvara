@@ -25,6 +25,7 @@ registers, which never load a vessel.
 from __future__ import annotations
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_decisions import require_reference
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -272,7 +273,7 @@ def add_terminal(
 
 
 def _approval_guard(store: Store, row: Row) -> None:
-    entity.require_reference(row, "hydrogen export terminal", "berth_ref", "hxt_berth_ref_missing")
+    require_reference(row, "hydrogen export terminal", "berth_ref", "hxt_berth_ref_missing")
     tanks = tank_totals(store, row["id"])
     throughput = int(row["design_throughput_g_day"])
     if not int(tanks["tanks"]) or int(tanks["usable_g"]) < throughput * MIN_STORAGE_DAYS:

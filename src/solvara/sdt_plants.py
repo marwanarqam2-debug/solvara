@@ -23,6 +23,7 @@ and its customers but not the solar field feeding it.
 from __future__ import annotations
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_decisions import require_reference
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -296,7 +297,7 @@ def add_plant(
 
 
 def _approval_guard(store: Store, row: Row) -> None:
-    entity.require_reference(
+    require_reference(
         row, "solar thermal district plant", "network_ref", "sdt_network_ref_missing"
     )
     field = field_totals(store, row["id"])

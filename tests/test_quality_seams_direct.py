@@ -34,8 +34,9 @@ def test_require_reference_blank_and_whitespace_refuse() -> None:
 def test_require_reference_present_passes_and_entity_reexports() -> None:
     row = {"code": "PLT-01", "permit_ref": "PERMIT-9"}
     assert require_reference(row, "plant", "permit_ref", "x_missing") is None
-    # Callers reach it through entity, like require_no_blockers.
-    assert entity.require_reference is require_reference
+    # Callers import it from entity_decisions; the entity
+    # re-export wall does not grow for a new helper.
+    assert not hasattr(entity, "require_reference")
 
 
 @pytest.mark.parametrize(

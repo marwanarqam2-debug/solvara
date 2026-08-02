@@ -28,6 +28,7 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara import go_accounts as accounts
+from solvara.entity_decisions import require_reference
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import date_or_today, day_or_today, parse_day
@@ -269,7 +270,7 @@ def set_statement_status(
                 "issue it",
             )
             if row["scope"] == "audit":
-                entity.require_reference(
+                require_reference(
                     row, "audit statement", "auditor_ref", "go_auditor_ref_missing"
                 )
             if day < str(row["period_end"]):

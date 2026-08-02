@@ -22,6 +22,7 @@ models turbines and production but not station-keeping.
 from __future__ import annotations
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_decisions import require_reference
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -306,7 +307,7 @@ def add_unit(
 
 
 def _approval_guard(store: Store, row: Row) -> None:
-    entity.require_reference(row, "floating wind unit", "array_ref", "fwm_array_ref_missing")
+    require_reference(row, "floating wind unit", "array_ref", "fwm_array_ref_missing")
     spread = line_totals(store, row["id"])
     if int(spread["lines"]) < int(row["planned_lines"]):
         raise errors.ConflictError(

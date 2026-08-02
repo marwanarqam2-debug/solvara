@@ -22,6 +22,7 @@ district-heat stores and CSP salt loops.
 from __future__ import annotations
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_decisions import require_reference
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -366,7 +367,7 @@ def set_unit_status(
             entity.second_person(
                 row, "created_by", actor, "thermal storage unit", code, "drafted", "approve it"
             )
-            entity.require_reference(
+            require_reference(
                 row, "thermal storage unit", "permit_ref", "gtes_permit_ref_missing"
             )
             extra = {"approved_by": actor, "approved_on": day}

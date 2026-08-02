@@ -20,6 +20,7 @@ reuse and PV manufacturing registers.
 from __future__ import annotations
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_decisions import require_reference
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -251,7 +252,7 @@ def add_plant(
 
 
 def _approval_guard(store: Store, row: Row) -> None:
-    entity.require_reference(row, "PV recycling plant", "permit_ref", "pvre_permit_ref_missing")
+    require_reference(row, "PV recycling plant", "permit_ref", "pvre_permit_ref_missing")
     lines = line_totals(store, row["id"])
     if int(lines["operating_capacity_g_day"]) < int(row["design_intake_g_day"]):
         raise errors.ConflictError(
