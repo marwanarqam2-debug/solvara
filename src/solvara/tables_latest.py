@@ -85,6 +85,10 @@ LATEST_TABLE_ORDER = (
     "bswap_pack_lots",
     "bswap_swaps",
     "bswap_checks",
+    "ptan_lines",
+    "ptan_coating_runs",
+    "ptan_batches",
+    "ptan_stability_checks",
     "users",
     "audit_log",
 )
