@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Protocol
 
 from solvara.cli_common import (
     ArgSpec,
@@ -192,9 +192,13 @@ tonnes = _converter_factory(parse_tonnes_grams)
 tenths = _converter_factory(parse_tenths)
 
 
-def converted_field(
-    converter: ConverterFactory,
-) -> Callable[[str, str, str | None], FieldSpec]:
+class ConvertedField(Protocol):
+    """A required converted field: flag, keyword, optional label."""
+
+    def __call__(self, flag: str, kw: str, label: str | None = None) -> FieldSpec: ...
+
+
+def converted_field(converter: ConverterFactory) -> ConvertedField:
     """Required field spec converting through ``converter``.
 
     Six CLI modules each restated this wrapper per unit
