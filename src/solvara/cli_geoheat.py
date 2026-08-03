@@ -10,12 +10,11 @@ from solvara import geoheat_ops as ops
 from solvara import geoheat_reports as reports
 from solvara import geoheat_wells as wells
 from solvara.cli_common import SubParsers
-from solvara.cli_fields import FieldSpec
 
 _F = _cf.field
 REQ = _cf.REQ
-energy, milli, percent = _cf.energy, _cf.milli, _cf.percent
-power, price, tenths = _cf.power, _cf.price, _cf.tenths
+energy, percent = _cf.energy, _cf.percent
+price, tenths = _cf.price, _cf.tenths
 lines_report_command = _cf.lines_report_command
 
 _NOTE = _cf.NOTE_FIELD
@@ -27,16 +26,13 @@ _LOAD_REQ, _LOAD_FILTER = _cf.ref_fields("load")
 _CONTRACT_REQ, _CONTRACT_FILTER = _cf.ref_fields("contract")
 
 
-def _temp(flag: str, kw: str) -> FieldSpec:
-    return _F(flag, kw=kw, conv=tenths(kw), **REQ)
+_temp = _cf.converted_field(_cf.tenths)
 
 
-def _kw(flag: str, kw: str) -> FieldSpec:
-    return _F(flag, kw=kw, conv=power(kw), **REQ)
+_kw = _cf.converted_field(_cf.power)
 
 
-def _milli(flag: str, kw: str) -> FieldSpec:
-    return _F(flag, kw=kw, conv=milli(kw), **REQ)
+_milli = _cf.converted_field(_cf.milli)
 
 
 _well_lines = _cf.report_lines(

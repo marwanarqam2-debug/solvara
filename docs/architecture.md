@@ -61,8 +61,13 @@ emitting a line a strict parser rejects or raising inside the
 logging call, and the shared lifecycle maps are pure
 declarations in `lifecycle_maps.py` re-exported by
 `entity_lifecycle.py`; the decommissioned-site guard is
-`sites.check_site_open`, not a copy per register guard.
-Report child lookups are batched through `batchfetch.py`
+`sites.check_site_open`, not a copy per register guard, and the
+blank external-reference approval check is
+`entity_decisions.require_reference`, imported from its defining
+module so the `entity` re-export wall does not grow.
+In-memory child grouping is `report_rows.grouped_by_id` (bound
+per parent column by `report_rows.grouper`); report child
+lookups are batched through `batchfetch.py`
 (`grouped`/`latest`/`totals`/`rows_by_id`, identifiers via
 `sqlident`), so
 report query counts stay flat as registers grow;

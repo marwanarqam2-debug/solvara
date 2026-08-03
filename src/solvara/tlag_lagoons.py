@@ -20,6 +20,7 @@ current and impound nothing.
 from __future__ import annotations
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_decisions import require_reference
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -305,11 +306,7 @@ def _exchange_guard(store: Store, row: Row) -> None:
 
 
 def _approval_guard(store: Store, row: Row) -> None:
-    if not str(row["consent_ref"]).strip():
-        raise errors.ConflictError(
-            f"tidal lagoon {row['code']} has no consent_ref",
-            code="tlag_consent_ref_missing",
-        )
+    require_reference(row, "tidal lagoon", "consent_ref", "tlag_consent_ref_missing")
     totals = fleet_totals(store, row["id"])
     if not int(totals["turbines"]):
         raise errors.ConflictError(

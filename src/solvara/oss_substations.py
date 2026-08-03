@@ -17,6 +17,7 @@ check counts are derived from child rows, never typed.
 from __future__ import annotations
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_decisions import require_reference
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -269,11 +270,7 @@ def add_substation(
 
 
 def _approval_guard(store: Store, row: Row) -> None:
-    if not str(row["grid_ref"]).strip():
-        raise errors.ConflictError(
-            f"offshore substation {row['code']} has no grid_ref",
-            code="oss_grid_ref_missing",
-        )
+    require_reference(row, "offshore substation", "grid_ref", "oss_grid_ref_missing")
     spread = circuit_totals(store, row["id"])
     if int(spread["circuits"]) < int(row["planned_circuits"]):
         raise errors.ConflictError(

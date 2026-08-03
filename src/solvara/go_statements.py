@@ -28,6 +28,7 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara import go_accounts as accounts
+from solvara.entity_decisions import require_reference
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import date_or_today, day_or_today, parse_day
@@ -268,11 +269,8 @@ def set_statement_status(
                 "drafted",
                 "issue it",
             )
-            if row["scope"] == "audit" and not str(row["auditor_ref"]).strip():
-                raise errors.ConflictError(
-                    f"audit statement {code} has no auditor_ref",
-                    code="go_auditor_ref_missing",
-                )
+            if row["scope"] == "audit":
+                require_reference(row, "audit statement", "auditor_ref", "go_auditor_ref_missing")
             if day < str(row["period_end"]):
                 raise errors.ValidationError(
                     f"issued_on {day} precedes period_end" f" {row['period_end']}",

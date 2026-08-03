@@ -21,6 +21,7 @@ from solvara.report_rows import (
     day_in_window,
     grouped_by_id,
     grouped_rows,
+    grouper,
     total_of,
 )
 
@@ -104,6 +105,9 @@ def test_grouped_by_id_keeps_query_order_within_parent() -> None:
     assert [row["code"] for row in grouped[1]] == ["RUN-A1", "RUN-A2"]
     assert [row["code"] for row in grouped[2]] == ["RUN-B1", "RUN-B2"]
     assert grouped_by_id([], "unit_id") == {}
+    by_unit = grouper("unit_id")
+    assert by_unit(rows) == grouped
+    assert by_unit([]) == {}
 
 
 @pytest.mark.parametrize(

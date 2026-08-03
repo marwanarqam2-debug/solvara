@@ -66,11 +66,6 @@ from solvara.timeutil import now_stamp
 from solvara.validate import require_code
 
 
-def _require_coded_table(table: str) -> None:
-    """Refuse a table name outside the coded-table allowlist."""
-    sqlident.coded_table(table)
-
-
 def row_lookup(
     select: str, table: str, label: str, error_code: str | None = None
 ) -> Callable[[Store, str], Row]:
@@ -156,7 +151,7 @@ def optional_fault_id(store: Store, fault_code: str | None) -> int | None:
 
 def require_unique_code(store: Store, table: str, code: str, label: str) -> None:
     """Refuse a code that already exists in ``table`` (allowlisted)."""
-    _require_coded_table(table)
+    sqlident.coded_table(table)
     if store.fetch_one(sqlident.code_exists_sql(table), (code,)) is not None:
         raise ConflictError(f"{label} code already exists: {code}", code="duplicate_code")
 
@@ -177,7 +172,7 @@ def overlapping_code(
     call sites, checked against the coded-table allowlist and the
     column pattern; every value is a bound parameter.
     """
-    _require_coded_table(table)
+    sqlident.coded_table(table)
     params: list[object] = [
         *equals.values(),
         *statuses,
@@ -217,7 +212,7 @@ def insert_coded_row(
     register row is stamped identically; ``stamps`` names the ones
     the table carries (some registers have ``created_at`` only).
     """
-    _require_coded_table(table)
+    sqlident.coded_table(table)
     stamp = now_stamp()
     columns = [*values, *stamps]
     store.execute(

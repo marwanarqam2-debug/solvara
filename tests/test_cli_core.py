@@ -87,3 +87,21 @@ def test_version_flag(capsys: pytest.CaptureFixture[str]) -> None:
         main(["--version"])
     assert excinfo.value.code == 0
     assert capsys.readouterr().out.strip() == f"solvara {__version__}"
+
+
+def test_broken_pipe_keeps_the_command_status(
+    db_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # `solvara ... | head` closes stdout mid-answer; the command
+    # already answered, so main returns its status instead of
+    # raising BrokenPipeError (and a second one at shutdown).
+    import solvara.cli as cli
+
+    def broken(*args: object, **kwargs: object) -> None:
+        raise BrokenPipeError
+
+    monkeypatch.setattr(cli, "emit", broken)
+    monkeypatch.setattr(cli, "_silence_broken_pipe", lambda: None)
+    assert main(["--db", str(db_path), "--actor", "ops.lead", "init"]) == 0
+    monkeypatch.setattr(cli, "emit_error", broken)
+    assert main(["--db", str(db_path), "--json", "site", "show", "NOPE-01"]) == 1

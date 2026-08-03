@@ -67,42 +67,37 @@ def formatted_field(
     return (key, derive)
 
 
-def cents_field(key: str, column: str, *, optional: bool = False) -> Field:
-    return formatted_field(key, column, format_cents, optional=optional)
+FieldFactory = Callable[..., Field]
 
 
-def kw_field(key: str, column: str, *, optional: bool = False) -> Field:
-    return formatted_field(key, column, format_kw, optional=optional)
+def _field_factory(formatter: Callable[[int], str]) -> FieldFactory:
+    """Bind ``formatted_field`` to one unit formatter, as a declaration.
+
+    The nine ``*_field`` factories each restated the same
+    key/column/optional forwarding over their formatter; they now
+    declare ``cents_field = _field_factory(format_cents)`` and the
+    forwarding lives here once.
+    """
+
+    def make(key: str, column: str, *, optional: bool = False) -> Field:
+        return formatted_field(key, column, formatter, optional=optional)
+
+    return make
 
 
-def kwh_field(key: str, column: str, *, optional: bool = False) -> Field:
-    return formatted_field(key, column, format_kwh, optional=optional)
-
-
-def price_field(key: str, column: str, *, optional: bool = False) -> Field:
-    return formatted_field(key, column, format_price_micro, optional=optional)
-
-
-def bp_field(key: str, column: str, *, optional: bool = False) -> Field:
-    return formatted_field(key, column, lambda bp: format_bp(bp), optional=optional)
-
-
-def milli_field(key: str, column: str, *, optional: bool = False) -> Field:
-    return formatted_field(key, column, format_milliunits, optional=optional)
-
-
-def kg_field(key: str, column: str, *, optional: bool = False) -> Field:
-    return formatted_field(key, column, format_kg, optional=optional)
-
-
-def tonnes_field(key: str, column: str, *, optional: bool = False) -> Field:
-    """Spec field presenting a grams column as exact tonnes."""
-    return formatted_field(key, column, format_tonnes, optional=optional)
-
-
-def tenths_field(key: str, column: str, *, optional: bool = False) -> Field:
-    """Spec field presenting a tenths column (dB(A), degrees)."""
-    return formatted_field(key, column, format_tenths, optional=optional)
+cents_field = _field_factory(format_cents)
+kw_field = _field_factory(format_kw)
+kwh_field = _field_factory(format_kwh)
+price_field = _field_factory(format_price_micro)
+# format_bp already renders None as "n/a"; formatted_field's
+# optional rule keeps nulls null before the formatter sees them.
+bp_field = _field_factory(lambda bp: format_bp(bp))
+milli_field = _field_factory(format_milliunits)
+kg_field = _field_factory(format_kg)
+# Spec field presenting a grams column as exact tonnes.
+tonnes_field = _field_factory(format_tonnes)
+# Spec field presenting a tenths column (dB(A), degrees).
+tenths_field = _field_factory(format_tenths)
 
 
 def bool_field(key: str, column: str | None = None) -> Field:

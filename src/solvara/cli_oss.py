@@ -43,8 +43,7 @@ _report_lines = _cf.report_lines(
 )
 
 
-def _milli(flag: str, kw: str, label: str) -> _cf.FieldSpec:
-    return _F(flag, kw=kw, conv=_cf.milli(label), **REQ)
+_milli = _cf.converted_field(_cf.milli)
 
 
 def register(sub: SubParsers) -> None:

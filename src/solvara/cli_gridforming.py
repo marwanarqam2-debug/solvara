@@ -8,7 +8,6 @@ from solvara import gridforming_delivery as delivery
 from solvara import gridforming_reports as reports
 from solvara import gridforming_services as services
 from solvara.cli_common import SubParsers
-from solvara.cli_fields import FieldSpec
 
 _F = _cf.field
 REQ = _cf.REQ
@@ -31,12 +30,10 @@ _contract_lines = _cf.report_lines(
 )
 
 
-def _power(flag: str, kw: str) -> FieldSpec:
-    return _F(flag, kw=kw, conv=_cf.power(kw), **REQ)
+_power = _cf.converted_field(_cf.power)
 
 
-def _milli(flag: str, kw: str) -> FieldSpec:
-    return _F(flag, kw=kw, conv=_cf.milli(kw), **REQ)
+_milli = _cf.converted_field(_cf.milli)
 
 
 def register(sub: SubParsers) -> None:

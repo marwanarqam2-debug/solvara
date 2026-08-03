@@ -23,9 +23,9 @@ from __future__ import annotations
 
 from solvara import errors, validate
 from solvara import gck_lines as lines
-from solvara.batchfetch import grouper
 from solvara.gck_batches import carbon_intensity_milli_kg_t, derive_grade
 from solvara.render import Payload
+from solvara.report_rows import grouper
 from solvara.store import Store
 from solvara.timeutil import age_checker, date_or_today
 from solvara.units import ratio_bp

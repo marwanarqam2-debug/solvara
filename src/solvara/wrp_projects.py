@@ -19,6 +19,7 @@ nothing of positions, geometry or permit limits.
 from __future__ import annotations
 
 from solvara import entity, errors, sites, validate
+from solvara.entity_decisions import require_reference
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -244,11 +245,7 @@ def add_project(
 
 
 def _approval_guard(store: Store, row: Row) -> None:
-    if not str(row["permit_ref"]).strip():
-        raise errors.ConflictError(
-            f"wind repowering project {row['code']} has no permit_ref",
-            code="wrp_permit_ref_missing",
-        )
+    require_reference(row, "wind repowering project", "permit_ref", "wrp_permit_ref_missing")
     layout = layout_totals(store, row["id"])
     if not int(layout["old_turbines"]) or not int(layout["new_turbines"]):
         raise errors.ConflictError(

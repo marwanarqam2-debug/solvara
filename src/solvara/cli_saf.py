@@ -72,9 +72,11 @@ def register(sub: SubParsers) -> None:
                 _NOTE,
             ),
         ),
+        # No argparse choices on the route filters: the
+        # lister/report validate with typed bad_choice instead.
         list_filters=(
             _cf.SITE_FILTER_FIELD,
-            _F("--route", choices=saf_trains.ROUTES),
+            _F("--route"),
             _F("--catalyst-kind", choices=saf_trains.CATALYSTS),
             _F("--status", choices=saf_trains.TRAIN_STATUSES),
             _F("--train-ref"),
@@ -88,7 +90,7 @@ def register(sub: SubParsers) -> None:
                 "batch yield grade and assay concerns",
                 "saf_train_report",
                 saf_reports.train_report,
-                (_F("--route", choices=saf_trains.ROUTES), _F("--as-of")),
+                (_F("--route"), _F("--as-of")),
                 _report_lines,
                 negative="has_saf_concern",
             ),

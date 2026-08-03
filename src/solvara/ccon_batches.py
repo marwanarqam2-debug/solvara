@@ -26,6 +26,7 @@ from solvara import ccon_lots as lots
 from solvara import entity, errors, validate
 from solvara.ccon_chambers import require_range
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
 from solvara.units import half_up_div, ratio_bp
@@ -310,7 +311,4 @@ def set_batch_status(
         return get_batch(store, code)
 
 
-def pass_share_bp(batches: list[Payload]) -> int | None:
-    """Share of listed batches that met both promises, in bp."""
-    passed = sum(1 for row in batches if row["result"] == "pass")
-    return ratio_bp(passed, len(batches))
+pass_share_bp = share_checker("result", "pass")
