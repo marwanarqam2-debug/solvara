@@ -3,6 +3,44 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.32.0] - 2023-12-25
+
+### Fixed
+
+- Bulk CSV boolean cells outside the true set read as False, so a
+  mistyped `renewal_option`/`is_reset` silently imported the
+  opposite of what the sheet said; unrecognised spellings now fail
+  their row with `bad_boolean`, underscore/non-ASCII integers
+  refuse as `not_a_number`, and `import_rows` validates its kind
+  like `parse_csv` instead of raising `KeyError`.
+- A broken pipe on stdout/stderr (`solvara ... | head`) keeps the
+  command's exit status instead of raising `BrokenPipeError` (and
+  a second one from the shutdown flush).
+- The green-kiln and SAF list/report kind filters drop argparse
+  `choices` so the domain `bad_choice` surfaces as a typed
+  payload, the contract their tests pinned; both tests failed on
+  the previous release, as did a SAF assay test that verified
+  before its sampled date.
+
+### Changed
+
+- Quality round, no schema or domain change (schema v100
+  unchanged): the CO2-concrete, data-centre waste-heat and
+  solar-forecast registers declare their pass/active/coverage
+  shares through `report_rows.share_checker`; `grouped_by_id`
+  and its `grouper` binder live once in `report_rows` (the
+  verbatim `batchfetch` copy is gone); ten approval guards share
+  `entity_decisions.require_reference` for the blank
+  external-reference check, imported from its defining module so
+  the `entity` re-export wall does not grow; `cli_fields` unit
+  converters and required converted fields, and
+  `entity_present` formatted-field factories, declare through
+  shared binders instead of per-unit restatements.
+- Direct test suites pin the thin `tidal_summary`,
+  `cyber_patch_ops` and `dra_reports` modules, the converter/
+  field factory seams, `require_reference`, the declared shares
+  and the strict bulk cells.
+
 ## [1.29.0] - 2023-12-25
 
 ### Fixed
