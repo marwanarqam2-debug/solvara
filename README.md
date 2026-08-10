@@ -501,6 +501,19 @@ trail in the same transaction as the change.
   check evidence, unverified records, no approved lot or
   watch/stop checks. Distinct from EV charging/V2G,
   second-life packs and the gigafactory.
+- Perovskite tandem pilot lines: lines fix one bottom cell
+  (silicon heterojunction, silicon TOPCon or CIGS) and coating
+  method (slot-die, blade, vapour or hybrid) with width,
+  throughput and uniformity caps, yield floors and efficiency
+  target floors; coating runs derive yield, A-D grade and
+  result against the line's promises; tandem batches derive
+  efficiency from Voc, Jsc and fill factor and its A-D grade
+  against target under exact run-yield gates; stability
+  checks derive degradation and sound/watch/stop health with
+  stress-tightened bands; line reporting exits `1` on failed
+  or stale coating or stability evidence, unverified records,
+  no approved batch or watch/stop checks. Distinct from PV
+  manufacturing and PV recycling.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

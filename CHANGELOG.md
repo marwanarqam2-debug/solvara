@@ -3,6 +3,30 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.33.0] - 2023-12-25
+
+### Added
+
+- Perovskite tandem pilot-line operations (schema v103):
+  pilot lines coat a perovskite top cell onto a silicon
+  heterojunction, silicon TOPCon or CIGS bottom cell by
+  slot-die, blade, vapour or hybrid deposition, with method
+  substrate-width, throughput and uniformity caps, yield
+  floors and bottom-cell efficiency target floors; coating
+  runs derive yield, A-D grade and pass/fail against the
+  line's yield, uniformity and thickness-window promises;
+  tandem batches derive efficiency from open-circuit voltage,
+  short-circuit current density and fill factor and its A-D
+  grade against the line target, under exact run-yield gates;
+  stability checks age approved batches under light soak,
+  damp heat, thermal cycling or maximum-power tracking and
+  derive degradation and sound/watch/stop health with
+  stress-tightened bands; line reporting exits 1 on failed or
+  stale coating or stability evidence, unverified records, no
+  approved batch or watch/stop latest check. Approval,
+  retirement and verification are second-person throughout.
+  Distinct from PV manufacturing and PV recycling.
+
 ## [1.32.0] - 2023-12-25
 
 ### Fixed
