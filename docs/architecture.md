@@ -1655,3 +1655,20 @@ over and turnaround grade. Safety checks derive
 sound/watch/stop health with robotic-tightened bands. The
 station report batches lot, swap and check scans grouped by
 station and exits 1 on the concern set.
+Perovskite tandem pilot-line operations (`ptan_lines.py`,
+`ptan_runs.py`, `ptan_batches.py`, `ptan_checks.py`,
+`ptan_reports.py`, schema v103) is the pilot proof of a
+tandem stack -- distinct from PV manufacturing (`pvm_*`:
+conventional modules at factory scale) and PV recycling
+(`pvre_*`: material recovery from retired modules). A line
+fixes one bottom cell and coating method with width,
+throughput and uniformity caps, yield floors and efficiency
+target floors; approval and retirement are second-person.
+Coating runs derive yield, grade and result against the
+line's promises. Batches draw on one verified run under
+exact run-yield gates, deriving efficiency from Voc, Jsc and
+fill factor and its A-D grade against target. Stability
+checks derive degradation and sound/watch/stop health with
+stress-tightened bands. The line report batches run, batch
+and check scans grouped by line and exits 1 on the concern
+set.

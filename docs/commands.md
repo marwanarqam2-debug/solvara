@@ -7179,3 +7179,63 @@ second-life packs (`sl*`) and the gigafactory (`giga*`).
   `bswapcheck show CODE`.
 - `bswapcheck status CODE recorded|verified|void [--on DATE]`
   — verification is second-person.
+
+## Perovskite tandem pilot-line operations
+
+A perovskite top cell coated onto a silicon or CIGS bottom
+cell and proven before scale-up: pilot lines, coating runs,
+tandem batches and stability checks. Distinct from PV
+manufacturing (`pvm*`) and PV recycling (`pvre*`).
+
+- `ptanline add CODE --site SITE --programme-ref REF
+  --line-ref REF
+  --bottom-cell silicon_heterojunction|silicon_topcon|cigs
+  --coating-method slot_die|blade|vapour|hybrid
+  --commissioned-on DATE --substrate-width-mm N
+  --throughput-wafers-day N --target-efficiency-bp N
+  --min-yield-bp N --max-uniformity-bp N
+  --min-thickness-nm N --max-thickness-nm N` — coating-method
+  width, throughput and uniformity caps, yield floors,
+  bottom-cell efficiency target floors, one live line
+  reference per programme per site; starts draft.
+- `ptanline list [--site SITE] [--bottom-cell CELL]
+  [--coating-method METHOD] [--status STATUS]
+  [--programme-ref REF]`, `ptanline show CODE`.
+- `ptanline status CODE draft|active|suspended|retired
+  [--on DATE]` — approval and retirement are second-person;
+  retirement needs no approved batch or unverified record.
+- `ptanline report [--bottom-cell CELL] [--as-of DATE]` —
+  exits 1 on failed or stale coating or stability evidence,
+  unverified records, no approved batch or watch/stop checks.
+- `ptanrun add CODE --line LINE --run-ref REF
+  --coated-on DATE --substrate-count N --good-count N
+  --thickness-nm N --uniformity-bp N` — active line only,
+  throughput gate exact; yield, A-D grade and result against
+  the line's promises derived; starts recorded.
+- `ptanrun list [--line LINE] [--site SITE] [--grade GRADE]
+  [--result RESULT] [--status STATUS]`, `ptanrun show CODE`.
+- `ptanrun status CODE recorded|verified|void [--on DATE]` —
+  verification is second-person.
+- `ptanbatch add CODE --line LINE --run RUN --batch-ref REF
+  --measured-on DATE --cell-count N --good-cells N
+  --voc-mv N --jsc-ma-cm2-milli N --fill-factor-bp N` —
+  verified run of that line only; run-yield gate exact;
+  efficiency, A-D grade and result derived; starts received.
+- `ptanbatch list [--line LINE] [--run RUN] [--site SITE]
+  [--grade GRADE] [--result RESULT] [--status STATUS]`,
+  `ptanbatch show CODE`.
+- `ptanbatch status CODE received|approved|rejected
+  [--on DATE]` — approval is second-person and refused for
+  failed or D-grade batches; an aged batch cannot be
+  rejected.
+- `ptancheck add CODE --batch BATCH --checked-on DATE
+  --stress-kind light_soak|damp_heat|thermal_cycle|mppt_tracking
+  --aged-hours N --retained-bp N` — approved batch only;
+  degradation and sound/watch/stop health derived, stop
+  fails, bands tightened per stress; one live check per
+  batch, stress and day; starts recorded.
+- `ptancheck list [--line LINE] [--batch BATCH] [--site SITE]
+  [--stress-kind KIND] [--health HEALTH] [--result RESULT]
+  [--status STATUS]`, `ptancheck show CODE`.
+- `ptancheck status CODE recorded|verified|void [--on DATE]`
+  — verification is second-person.

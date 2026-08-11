@@ -624,7 +624,7 @@ def test_export_carries_ofs_tables(seeded: Runner, tmp_path: Path) -> None:
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 102
+    assert document["schema_version"] == 103
     tables = document["tables"]
     expected = {
         "ofs_foundations": ["FDN-01"],
