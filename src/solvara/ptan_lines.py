@@ -240,8 +240,7 @@ def require_active_line(store: Store, code: str) -> Row:
     row = require_open_line(store, code)
     if row["status"] != "active":
         raise errors.ConflictError(
-            f"pilot line {code} is {row['status']};"
-            " a coating run needs an active line",
+            f"pilot line {code} is {row['status']};" " a coating run needs an active line",
             code="ptan_line_not_active",
         )
     return row

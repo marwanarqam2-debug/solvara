@@ -65,9 +65,7 @@ def add_line(run: Runner, code: str = "LN-01", **over: str) -> dict:  # type: ig
 
 def active_line(run: Runner, code: str = "LN-01", **over: str) -> dict:  # type: ignore[type-arg]
     add_line(run, code, **over)
-    return ok(run, f"ptanline status {code} active --on 2027-01-02", actor="qa.lead")[
-        "ptan_line"
-    ]
+    return ok(run, f"ptanline status {code} active --on 2027-01-02", actor="qa.lead")["ptan_line"]
 
 
 def _run_fields(code: str, **over: str) -> dict[str, str]:
@@ -140,9 +138,7 @@ def test_line_envelope_caps_and_floors(seeded: Runner) -> None:
         ({"bottom": "cigs", "target": "2199"}, "ptan_target_below_bottom_cell"),
     ]
     for index, (over, code) in enumerate(cases):
-        status, error = err_status(
-            seeded, LINE.format(**_line_fields(f"LN-X{index}", **over))
-        )
+        status, error = err_status(seeded, LINE.format(**_line_fields(f"LN-X{index}", **over)))
         assert (status, error) == (2, code), over
     # A blade line at its own envelope and a CIGS target pass.
     blade = add_line(
@@ -173,9 +169,7 @@ def test_line_duplicate_ref_and_second_person(seeded: Runner) -> None:
         err(seeded, "ptanline status LN-01 active --on 2026-12-31", actor="qa.lead")
         == "ptan_line_activated_before_commissioned"
     )
-    line = ok(seeded, "ptanline status LN-01 active --on 2027-01-02", actor="qa.lead")[
-        "ptan_line"
-    ]
+    line = ok(seeded, "ptanline status LN-01 active --on 2027-01-02", actor="qa.lead")["ptan_line"]
     assert line["approved_by"] == "qa.lead" and line["approved_on"] == "2027-01-02"
     # Suspend and reactivate without re-approval.
     ok(seeded, "ptanline status LN-01 suspended --on 2027-01-03")
@@ -218,8 +212,7 @@ def test_run_gates(seeded: Runner) -> None:
         assert err(seeded, RUN.format(**_run_fields(f"RUN-X{index}", **over))) == code
     add_run(seeded)
     assert (
-        err(seeded, RUN.format(**_run_fields("RUN-02", ref="R-RUN-01")))
-        == "ptan_run_duplicate_ref"
+        err(seeded, RUN.format(**_run_fields("RUN-02", ref="R-RUN-01"))) == "ptan_run_duplicate_ref"
     )
     # Verification is second-person and not before coating.
     status, error = err_status(seeded, "ptanrun status RUN-01 verified --on 2027-01-11")
@@ -251,9 +244,7 @@ def test_batch_derives_efficiency_grade_and_result(seeded: Runner) -> None:
     assert at_target["efficiency_bp"] == 2800 and at_target["grade"] == "B"
     assert at_target["result"] == "pass"
     # Below target but within 5% grades C and fails.
-    below = add_batch(
-        seeded, "BAT-03", cells="10", good="10", voc="1700", jsc="20000", fill="8000"
-    )
+    below = add_batch(seeded, "BAT-03", cells="10", good="10", voc="1700", jsc="20000", fill="8000")
     assert below["efficiency_bp"] == 2720 and below["grade"] == "C"
     assert below["result"] == "fail"
     # High efficiency at poor cell yield still fails.
@@ -289,9 +280,9 @@ def test_batch_gates_and_approval(seeded: Runner) -> None:
     # Approval is second-person.
     status, error = err_status(seeded, "ptanbatch status BAT-01 approved --on 2027-01-13")
     assert status == 1 and error == "segregation_of_duties"
-    approved = ok(
-        seeded, "ptanbatch status BAT-01 approved --on 2027-01-13", actor="qa.lead"
-    )["ptan_batch"]
+    approved = ok(seeded, "ptanbatch status BAT-01 approved --on 2027-01-13", actor="qa.lead")[
+        "ptan_batch"
+    ]
     assert approved["approved_by"] == "qa.lead"
     line = ok(seeded, "ptanline show LN-01")["ptan_line"]
     assert line["approved_batches"] == 1 and line["best_efficiency_bp"] == 3040
@@ -307,9 +298,9 @@ def test_failed_batch_refused_approval(seeded: Runner) -> None:
         err(seeded, "ptanbatch status BAT-01 approved --on 2027-01-13", actor="qa.lead")
         == "ptan_batch_not_approvable"
     )
-    rejected = ok(
-        seeded, "ptanbatch status BAT-01 rejected --on 2027-01-13", actor="qa.lead"
-    )["ptan_batch"]
+    rejected = ok(seeded, "ptanbatch status BAT-01 rejected --on 2027-01-13", actor="qa.lead")[
+        "ptan_batch"
+    ]
     assert rejected["status"] == "rejected"
     # A rejected batch frees its reference and its run yield.
     again = add_batch(seeded, "BAT-02", ref="B-BAT-01", cells="92", good="92")
@@ -333,9 +324,7 @@ def test_line_retirement_blockers(seeded: Runner) -> None:
         == "ptan_line_runs_unverified"
     )
     ok(seeded, "ptanrun status RUN-02 void --on 2027-02-01")
-    line = ok(seeded, "ptanline status LN-01 retired --on 2027-02-02", actor="qa.lead")[
-        "ptan_line"
-    ]
+    line = ok(seeded, "ptanline status LN-01 retired --on 2027-02-02", actor="qa.lead")["ptan_line"]
     assert line["status"] == "retired" and line["retired_by"] == "qa.lead"
     # A retired line takes no new runs.
     assert err(seeded, RUN.format(**_run_fields("RUN-03"))) == "ptan_line_retired"

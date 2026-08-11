@@ -81,8 +81,7 @@ LATEST_103_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     = (retired_by IS NOT NULL))
             )
             """,
-            "CREATE INDEX ptan_lines_idx"
-            " ON ptan_lines(site_id, bottom_cell, status)",
+            "CREATE INDEX ptan_lines_idx" " ON ptan_lines(site_id, bottom_cell, status)",
             "CREATE UNIQUE INDEX ptan_lines_live_idx"
             " ON ptan_lines(site_id, programme_ref, line_ref)"
             " WHERE status <> 'retired'",
@@ -165,8 +164,7 @@ LATEST_103_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
                     OR approved_by IS NOT NULL)
             )
             """,
-            "CREATE INDEX ptan_batches_idx"
-            " ON ptan_batches(line_id, status, measured_on)",
+            "CREATE INDEX ptan_batches_idx" " ON ptan_batches(line_id, status, measured_on)",
             "CREATE UNIQUE INDEX ptan_batches_live_idx"
             " ON ptan_batches(line_id, batch_ref)"
             " WHERE status <> 'rejected'",

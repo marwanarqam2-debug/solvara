@@ -112,8 +112,7 @@ def derive_result(
     """Pass only at target efficiency and yield floor, exactly."""
     return (
         "pass"
-        if measured_efficiency_bp >= target_efficiency_bp
-        and measured_cell_yield_bp >= min_yield_bp
+        if measured_efficiency_bp >= target_efficiency_bp and measured_cell_yield_bp >= min_yield_bp
         else "fail"
     )
 
@@ -148,8 +147,7 @@ def require_approved_batch(store: Store, code: str) -> Row:
     row = batch_row(store, code)
     if row["status"] != "approved":
         raise errors.ConflictError(
-            f"tandem batch {code} is {row['status']};"
-            " a stability check needs an approved batch",
+            f"tandem batch {code} is {row['status']};" " a stability check needs an approved batch",
             code="ptan_batch_not_approved",
         )
     return row
@@ -262,9 +260,7 @@ def set_batch_status(
     day = day_or_today(on, "on")
     with store.transaction():
         row = batch_row(store, code)
-        entity.check_transition(
-            "tandem batch", code, str(row["status"]), target, BATCH_TRANSITIONS
-        )
+        entity.check_transition("tandem batch", code, str(row["status"]), target, BATCH_TRANSITIONS)
         extra: dict[str, object] = {}
         if day < str(row["measured_on"]):
             raise errors.ValidationError(

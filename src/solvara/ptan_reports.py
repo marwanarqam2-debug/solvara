@@ -84,9 +84,7 @@ def line_report(
         own_checks = checks.get(line_id, [])
         approved = [batch for batch in own_batches if batch["status"] == "approved"]
         best = max((int(batch["efficiency_bp"]) for batch in approved), default=None)
-        unverified = sum(
-            1 for child in (*own_runs, *own_checks) if child["status"] == "recorded"
-        )
+        unverified = sum(1 for child in (*own_runs, *own_checks) if child["status"] == "recorded")
         failed_runs = sum(1 for run in own_runs if run["result"] == "fail")
         failed_batches = sum(1 for batch in own_batches if batch["result"] == "fail")
         failed_checks = sum(1 for check in own_checks if check["result"] == "fail")
@@ -169,7 +167,5 @@ def require_report_bottom_cell(bottom_cell: str | None) -> str | None:
     """Validate a report bottom-cell filter outside a store scan."""
     chosen = validate.optional_choice(bottom_cell, lines.BOTTOM_CELLS, "bottom_cell")
     if bottom_cell is not None and chosen is None:  # pragma: no cover
-        raise errors.ValidationError(
-            "bottom_cell is invalid", code="ptan_bottom_cell_invalid"
-        )
+        raise errors.ValidationError("bottom_cell is invalid", code="ptan_bottom_cell_invalid")
     return chosen
