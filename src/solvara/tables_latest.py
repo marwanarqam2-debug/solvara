@@ -85,6 +85,10 @@ LATEST_TABLE_ORDER = (
     "bswap_pack_lots",
     "bswap_swaps",
     "bswap_checks",
+    "nh3_terminals",
+    "nh3_spheres",
+    "nh3_calls",
+    "nh3_checks",
     "users",
     "audit_log",
 )
