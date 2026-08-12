@@ -86,6 +86,7 @@ from solvara import (
     cli_marine,
     cli_market,
     cli_metering,
+    cli_nh3,
     cli_noise,
     cli_ofl,
     cli_ofs,
@@ -265,6 +266,7 @@ REGISTRARS: tuple[Registrar, ...] = (
     cli_ccon.register,
     cli_ohp.register,
     cli_bswap.register,
+    cli_nh3.register,
 )
 
 
