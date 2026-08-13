@@ -3,6 +3,33 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.34.0] - 2024-01-01
+
+### Added
+
+- Green ammonia shipping corridor terminal operations
+  (schema v104; v103 reserved by the parallel round):
+  terminals (export loading or import discharge, marine
+  loading arm or flexible hose) fix berth and storage
+  capacity with mode berth and loading-rate caps, storage
+  per berth, and role purity floors and water ceilings;
+  storage spheres derive a premium / standard / off-spec
+  grade from purity and water and pass/fail against the
+  terminal's promises, with remaining inventory derived
+  from loading calls; loading calls draw on one approved
+  sphere under exact remaining-inventory and sphere-purity
+  gates and derive loading rate and A-D loading grade,
+  passing only inside the rate, turnaround, purity and
+  water promises; safety checks derive sound/watch/stop
+  health from detector coverage, peak ammonia concentration,
+  relief-valve coverage and exclusion-zone breaches with
+  marine-arm-tightened bands; terminal reporting exits 1
+  on failed or stale calls or check evidence, unverified
+  records, no approved sphere or watch/stop latest check.
+  Approval, retirement and verification are second-person
+  throughout. Distinct from e-fuels production,
+  green-corridor bunkering and the hydrogen terminal.
+
 ## [1.32.0] - 2023-12-25
 
 ### Fixed
