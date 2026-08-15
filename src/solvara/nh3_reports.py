@@ -69,9 +69,7 @@ def terminal_report(
         store.fetch_all("SELECT * FROM nh3_calls WHERE status <> 'void' ORDER BY loaded_on, code")
     )
     checks = _by_terminal(
-        store.fetch_all(
-            "SELECT * FROM nh3_checks WHERE status <> 'void' ORDER BY checked_on, code"
-        )
+        store.fetch_all("SELECT * FROM nh3_checks WHERE status <> 'void' ORDER BY checked_on, code")
     )
     presented: list[Payload] = []
     for row in rows:
@@ -81,9 +79,7 @@ def terminal_report(
         own_checks = checks.get(terminal_id, [])
         verified = [call for call in own_calls if call["status"] == "verified"]
         loaded = sum(int(call["loaded_tonnes"]) for call in verified)
-        unverified = sum(
-            1 for child in (*own_calls, *own_checks) if child["status"] == "recorded"
-        )
+        unverified = sum(1 for child in (*own_calls, *own_checks) if child["status"] == "recorded")
         failed_calls = sum(1 for call in own_calls if call["result"] == "fail")
         failed_checks = sum(1 for check in own_checks if check["result"] == "fail")
         last_call = own_calls[-1] if own_calls else None

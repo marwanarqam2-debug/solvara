@@ -89,9 +89,7 @@ def rate_within_ceiling(
     return loaded_tonnes * 1_000 <= max_loading_rate_tph * duration_hours_milli
 
 
-def loading_grade(
-    loaded_tonnes: int, duration_hours_milli: int, max_loading_rate_tph: int
-) -> str:
+def loading_grade(loaded_tonnes: int, duration_hours_milli: int, max_loading_rate_tph: int) -> str:
     """A/B/C/D from the exact rate against the ceiling."""
     if not rate_within_ceiling(loaded_tonnes, duration_hours_milli, max_loading_rate_tph):
         return "D"

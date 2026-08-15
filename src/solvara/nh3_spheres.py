@@ -68,9 +68,7 @@ _SPEC: entity.Spec = (
     "approved_on",
     *entity.SPEC_TAIL,
 )
-sphere_row = entity.row_lookup(
-    _SELECT, "nh3_spheres", "storage sphere", "nh3_sphere_not_found"
-)
+sphere_row = entity.row_lookup(_SELECT, "nh3_spheres", "storage sphere", "nh3_sphere_not_found")
 
 
 def sphere_grade(purity_bp: int, water_ppm: int) -> str:
@@ -82,9 +80,7 @@ def sphere_grade(purity_bp: int, water_ppm: int) -> str:
     return "off_spec"
 
 
-def derive_result(
-    purity_bp: int, water_ppm: int, min_purity_bp: int, max_water_ppm: int
-) -> str:
+def derive_result(purity_bp: int, water_ppm: int, min_purity_bp: int, max_water_ppm: int) -> str:
     """Pass/fail against the terminal promises, exactly."""
     return "pass" if purity_bp >= min_purity_bp and water_ppm <= max_water_ppm else "fail"
 
@@ -268,8 +264,7 @@ def set_sphere_status(
                 )
         if target == "quarantined" and drawn_tonnes(store, row["id"]) > 0:
             raise errors.ConflictError(
-                f"storage sphere {code} has already loaded a call;"
-                " it may not be quarantined",
+                f"storage sphere {code} has already loaded a call;" " it may not be quarantined",
                 code="nh3_sphere_already_drawn",
             )
         entity.apply_status_change(
