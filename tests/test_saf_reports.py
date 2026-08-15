@@ -276,13 +276,13 @@ def test_report_text_and_schema_surface(seeded: Runner, tmp_path: Path) -> None:
     assert "SAF trains" in text
     status, payload, _ = seeded("status")
     assert status == 0
-    assert payload["schema_version"] == SCHEMA_VERSION == 102  # type: ignore[index]
-    assert SCHEMA_VERSION == 102
+    assert payload["schema_version"] == SCHEMA_VERSION == 104  # type: ignore[index]
+    assert SCHEMA_VERSION == 104
     exported = tmp_path / "export.json"
     status, _, _ = seeded("export", str(exported))
     assert status == 0
     document = json.loads(exported.read_text())
-    assert document["schema_version"] == 102
+    assert document["schema_version"] == 104
     assert "saf_trains" in document["tables"]
     assert "saf_batches" in document["tables"]
 

@@ -565,7 +565,7 @@ def test_export_carries_egs_tables(seeded: Runner, tmp_path: Path) -> None:
     export = tmp_path / "export.json"
     assert seeded("export", str(export))[0] == 0
     document = json.loads(export.read_text())
-    assert document["schema_version"] == 102
+    assert document["schema_version"] == 104
     tables = document["tables"]
     expected = {
         "egs_wells": ["INJ-01"],
@@ -589,12 +589,12 @@ def test_schema_and_mutating_surface(run: Runner) -> None:
     status, payload, _ = run("status")
     status, payload, _ = run("status")
     status, payload, _ = run("status")
-    assert SCHEMA_VERSION == 102
+    assert SCHEMA_VERSION == 104
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 102  # type: ignore[index]
-    assert SCHEMA_VERSION == 102
+    assert status == 0 and payload["schema_version"] == 104  # type: ignore[index]
+    assert SCHEMA_VERSION == 104
     status, payload, _ = run("status")
-    assert status == 0 and payload["schema_version"] == 102  # type: ignore[index]
+    assert status == 0 and payload["schema_version"] == 104  # type: ignore[index]
     from solvara.cli import MUTATING, build_parser, leaf_commands
 
     groups = ("egswell", "egsstage", "egsmonitor", "egsseis", "egsflow")
