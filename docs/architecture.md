@@ -1672,3 +1672,21 @@ checks derive degradation and sound/watch/stop health with
 stress-tightened bands. The line report batches run, batch
 and check scans grouped by line and exits 1 on the concern
 set.
+Green ammonia shipping corridor terminals
+(`nh3_terminals.py`, `nh3_spheres.py`, `nh3_calls.py`,
+`nh3_checks.py`, `nh3_reports.py`, schema v104; v103
+reserved by the parallel round) are the cargo ends of the
+corridor -- distinct from e-fuels production (synthesising
+the ammonia), green-corridor bunkering (fuelling the ship
+itself) and the hydrogen terminal (liquid hydrogen). A
+terminal fixes one corridor role and transfer mode with
+berth/rate caps, storage per berth and purity/water
+promises; approval and retirement are second-person.
+Storage spheres derive premium/standard/off-spec grade and
+result against the terminal's promises, remaining inventory
+derived from calls. Loading calls draw on one approved
+sphere under exact remaining and purity gates, deriving
+loading rate, A-D grade and result. Safety checks derive
+sound/watch/stop health with marine-arm-tightened bands.
+The terminal report batches sphere, call and check scans
+grouped by terminal and exits 1 on the concern set.

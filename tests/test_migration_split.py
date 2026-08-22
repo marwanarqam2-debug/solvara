@@ -76,6 +76,7 @@ from solvara.migrations_latest_100 import LATEST_100_MIGRATIONS
 from solvara.migrations_latest_101 import LATEST_101_MIGRATIONS
 from solvara.migrations_latest_102 import LATEST_102_MIGRATIONS
 from solvara.migrations_latest_103 import LATEST_103_MIGRATIONS
+from solvara.migrations_latest_104 import LATEST_104_MIGRATIONS
 from solvara.migrations_recent import RECENT_MIGRATIONS
 from solvara.migrations_recent_30_33 import RECENT_30_33_MIGRATIONS
 from solvara.migrations_recent_34_36 import RECENT_34_36_MIGRATIONS
@@ -90,9 +91,9 @@ from solvara.store import Store
 ROOT = Path(__file__).resolve().parent.parent
 
 
-# recaptured at v1.33.0 / schema 103.
-REGISTRY_FINGERPRINT = "3365358723c65862d1cb161e6224d4a690fcac80b7b2b71e6ef2d87cc1a0bcaf"
-SCHEMA_FINGERPRINT = "06d4b0fa771727933f699a83eecd951a3cb9dbfc10a824922a689568c0e38091"
+# recaptured at v1.34.0 / schema 104.
+REGISTRY_FINGERPRINT = "648bf1acae45ea65b95832a070fb9a92f5d48fb926bae57cc08c39b705943a1c"
+SCHEMA_FINGERPRINT = "43aef5435a7eb5110bef383127960c6f8844aa93f166efea9efd7a9f49c89e54"
 
 Chunk = tuple[tuple[int, tuple[str, ...]], ...]
 
@@ -147,6 +148,7 @@ LATEST_RANGES: tuple[tuple[int, int, Chunk], ...] = (
     (101, 101, LATEST_101_MIGRATIONS),
     (102, 102, LATEST_102_MIGRATIONS),
     (103, 103, LATEST_103_MIGRATIONS),
+    (104, 104, LATEST_104_MIGRATIONS),
 )
 
 
@@ -158,61 +160,111 @@ def _schema_dump(store: Store) -> list[tuple[object, ...]]:
 
 
 def test_registry_matches_recaptured_fingerprint() -> None:
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert sum(len(statements) for _, statements in MIGRATIONS) == 1314
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert sum(len(statements) for _, statements in MIGRATIONS) == 1326
 
 
 def test_registry_is_byte_identical_to_pre_split() -> None:
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert sum(len(statements) for _, statements in MIGRATIONS) == 1314
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert sum(len(statements) for _, statements in MIGRATIONS) == 1314
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert [version for version, _ in MIGRATIONS] == list(range(1, 104))
-    assert SCHEMA_VERSION == 103
-    assert sum(len(statements) for _, statements in MIGRATIONS) == 1314
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert sum(len(statements) for _, statements in MIGRATIONS) == 1326
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert sum(len(statements) for _, statements in MIGRATIONS) == 1326
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert sum(len(statements) for _, statements in MIGRATIONS) == 1326
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert sum(len(statements) for _, statements in MIGRATIONS) == 1326
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert [version for version, _ in MIGRATIONS] == list(range(1, 105))
+    assert SCHEMA_VERSION == 104
+    assert sum(len(statements) for _, statements in MIGRATIONS) == 1326
 
 
 def test_range_modules_concatenate_in_original_order() -> None:
@@ -252,6 +304,8 @@ def test_range_modules_concatenate_in_original_order() -> None:
     # (99 reserved by the parallel round), latest 51-102
     # (101 reserved by the parallel round), latest 51-103
     # after the perovskite tandem pilot-line tables.
+    # (101 reserved by the parallel round), latest 51-104
+    # (103 reserved by the parallel round).
     assert [version for version, _ in FINAL_MIGRATIONS] == list(range(22, 30))
     assert MIGRATIONS[21:29] == FINAL_MIGRATIONS
     assert MIGRATIONS[29:50] == RECENT_MIGRATIONS
@@ -279,14 +333,14 @@ def test_no_migration_module_exceeds_500_lines() -> None:
 
 def test_fresh_database_schema_matches_fingerprint(tmp_path: Path) -> None:
     with Store(tmp_path / "fleet.db") as store:
-        assert store.migrate() == 103
-        assert store.schema_version() == 103
+        assert store.migrate() == 104
+        assert store.schema_version() == 104
         dump = _schema_dump(store)
-    assert len(dump) == 1889
+    assert len(dump) == 1905
     assert hashlib.sha256(repr(dump).encode()).hexdigest() == SCHEMA_FINGERPRINT
     kinds = [row[0] for row in dump]
-    assert kinds.count("table") == 551
-    assert kinds.count("index") == 1338
+    assert kinds.count("table") == 555
+    assert kinds.count("index") == 1350
 
 
 def test_upgrade_from_pre_split_schema_version(tmp_path: Path) -> None:
@@ -304,8 +358,8 @@ def test_upgrade_from_pre_split_schema_version(tmp_path: Path) -> None:
     conn.close()
     with Store(path) as store:
         assert store.schema_version() == 50
-        assert store.migrate() == 103
-        assert store.schema_version() == 103
+        assert store.migrate() == 104
+        assert store.schema_version() == 104
         dump = _schema_dump(store)
     assert hashlib.sha256(repr(dump).encode()).hexdigest() == SCHEMA_FINGERPRINT
 

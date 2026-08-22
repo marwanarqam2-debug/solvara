@@ -254,7 +254,7 @@ def test_append_error_writes_whole_long_entry(tmp_path: Path) -> None:
         "message": "x" * 200_000,
         "exit_status": 1,
         "duration_ms": 1.5,
-        "solvara_version": "1.31.0",
+        "solvara_version": "1.34.0",
     }
     assert error_log.append_error(tmp_path, report, "solvara-error-r1.json") is True
     entries, corrupt = error_log.read_entries(tmp_path)

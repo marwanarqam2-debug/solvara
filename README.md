@@ -514,6 +514,20 @@ trail in the same transaction as the change.
   or stale coating or stability evidence, unverified records,
   no approved batch or watch/stop checks. Distinct from PV
   manufacturing and PV recycling.
+- Green ammonia shipping corridor terminals: export and
+  import cargo terminals fix transfer mode (marine loading
+  arm or flexible hose) with berth and loading-rate caps,
+  storage per berth, and purity/water promises; storage
+  spheres derive premium/standard/off-spec grade and result
+  against the terminal's promises, remaining inventory
+  derived from calls; loading calls derive loading rate and
+  A-D loading grade under exact remaining-inventory and
+  sphere-purity gates; safety checks derive sound/watch/stop
+  health with marine-arm-tightened bands; terminal reporting
+  exits `1` on failed or stale calls or check evidence,
+  unverified records, no approved sphere or watch/stop
+  checks. Distinct from e-fuels production, green-corridor
+  bunkering and the hydrogen terminal.
 - Battery dispatch plans: fixed-power charge/discharge windows with
   efficiency-aware state-of-charge projection, continuity checks
   between plans, measured completion variance, and throughput /

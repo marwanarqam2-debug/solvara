@@ -89,6 +89,10 @@ LATEST_TABLE_ORDER = (
     "ptan_coating_runs",
     "ptan_batches",
     "ptan_stability_checks",
+    "nh3_terminals",
+    "nh3_spheres",
+    "nh3_calls",
+    "nh3_checks",
     "users",
     "audit_log",
 )

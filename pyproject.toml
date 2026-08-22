@@ -3,7 +3,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "solvara"
-version = "1.33.0"
+version = "1.34.0"
 description = "Operations CLI for renewable-energy generation fleets"
 readme = "README.md"
 license = { text = "MIT" }

@@ -7238,4 +7238,66 @@ manufacturing (`pvm*`) and PV recycling (`pvre*`).
   [--stress-kind KIND] [--health HEALTH] [--result RESULT]
   [--status STATUS]`, `ptancheck show CODE`.
 - `ptancheck status CODE recorded|verified|void [--on DATE]`
+## Green ammonia shipping corridor terminal operations
+
+Export and import cargo terminals for green ammonia shipped
+along a corridor: terminals, storage spheres, loading calls
+and safety checks. Distinct from e-fuels production (`ef*`),
+green-corridor bunkering (`gcb*`) and the hydrogen terminal
+(`hxt*`).
+
+- `nh3terminal add CODE --site SITE --corridor-ref REF
+  --terminal-ref REF --role export|import
+  --transfer-mode marine_arm|flexible_hose
+  --commissioned-on DATE --berth-count N
+  --storage-capacity-tonnes N --max-loading-rate-tph N
+  --max-turnaround-hours N --min-purity-bp N
+  --max-water-ppm N` — transfer-mode berth and rate caps,
+  storage per berth, role purity floor and water ceiling,
+  one live terminal reference per corridor per site; starts
+  draft.
+- `nh3terminal list [--site SITE] [--role ROLE]
+  [--transfer-mode MODE] [--status STATUS]
+  [--corridor-ref REF]`, `nh3terminal show CODE`.
+- `nh3terminal status CODE draft|active|suspended|retired
+  [--on DATE]` — approval and retirement are second-person;
+  retirement needs no approved sphere or unverified record.
+- `nh3terminal report [--role ROLE] [--as-of DATE]` — exits
+  1 on failed or stale calls or check evidence, unverified
+  records, no approved sphere or watch/stop checks.
+- `nh3sphere add CODE --terminal TERMINAL --sphere-ref REF
+  --filled-on DATE --capacity-tonnes N
+  --inventory-tonnes N --purity-bp N --water-ppm N` —
+  premium/standard/off-spec grade and result against the
+  terminal's promises derived; starts registered.
+- `nh3sphere list [--terminal TERMINAL] [--site SITE]
+  [--grade GRADE] [--result RESULT] [--status STATUS]`,
+  `nh3sphere show CODE`.
+- `nh3sphere status CODE
+  registered|approved|emptied|quarantined [--on DATE]` —
+  approval is second-person and refused for off-spec or
+  failed spheres; emptied needs every tonne drawn,
+  quarantined needs none drawn.
+- `nh3call add CODE --terminal TERMINAL --sphere SPHERE
+  --call-ref REF --loaded-on DATE --loaded-tonnes N
+  --duration-hours-milli N --purity-bp N --water-ppm N` —
+  active terminal and approved sphere of that terminal
+  only; remaining-inventory and sphere-purity gates exact;
+  loading rate, A-D loading grade and result derived;
+  starts recorded.
+- `nh3call list [--terminal TERMINAL] [--sphere SPHERE]
+  [--site SITE] [--loading-grade GRADE] [--result RESULT]
+  [--status STATUS]`, `nh3call show CODE`.
+- `nh3call status CODE recorded|verified|void [--on DATE]`
+  — verification is second-person.
+- `nh3check add CODE --terminal TERMINAL --checked-on DATE
+  --detector-coverage-bp N --max-nh3-ppm N
+  --relief-coverage-bp N --exclusion-breaches N` —
+  sound/watch/stop health derived, stop fails, bands
+  tightened for marine-arm terminals; one live check per
+  terminal per day; starts recorded.
+- `nh3check list [--terminal TERMINAL] [--site SITE]
+  [--health HEALTH] [--result RESULT] [--status STATUS]`,
+  `nh3check show CODE`.
+- `nh3check status CODE recorded|verified|void [--on DATE]`
   — verification is second-person.
