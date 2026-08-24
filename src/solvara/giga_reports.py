@@ -19,8 +19,8 @@ by channel, not a query per channel.
 
 from __future__ import annotations
 
-from solvara import errors, validate
 from solvara import giga_channels as channels
+from solvara import validate
 from solvara.batchfetch import rows_by_id
 from solvara.render import Payload
 from solvara.store import Store
@@ -183,9 +183,4 @@ def channel_report(
     }
 
 
-def require_report_chemistry(chemistry: str | None) -> str | None:
-    """Validate a report chemistry filter outside a store scan."""
-    chosen = validate.optional_choice(chemistry, channels.CHEMISTRIES, "chemistry")
-    if chemistry is not None and chosen is None:  # pragma: no cover
-        raise errors.ValidationError("chemistry is invalid", code="giga_chemistry_invalid")
-    return chosen
+require_report_chemistry = validate.choice_filter(channels.CHEMISTRIES, "chemistry")

@@ -26,9 +26,10 @@ from solvara import bswap_stations as stations
 from solvara import entity, errors, validate
 from solvara.bswap_stations import require_range
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
-from solvara.units import half_up_div, ratio_bp
+from solvara.units import half_up_div
 
 SWAP_STATUSES = ("recorded", "verified", "void")
 SWAP_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -298,7 +299,4 @@ def set_swap_status(
         return get_swap(store, code)
 
 
-def pass_share_bp(swaps: list[Payload]) -> int | None:
-    """Share of listed swaps that met every promise, in bp."""
-    passed = sum(1 for row in swaps if row["result"] == "pass")
-    return ratio_bp(passed, len(swaps))
+pass_share_bp = share_checker("result", "pass")

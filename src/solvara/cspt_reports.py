@@ -20,7 +20,7 @@ from __future__ import annotations
 from datetime import date
 
 from solvara import cspt_towers as towers
-from solvara import errors, validate
+from solvara import validate
 from solvara.batchfetch import rows_by_id
 from solvara.render import Payload
 from solvara.store import Store
@@ -169,9 +169,4 @@ def tower_report(
     }
 
 
-def require_report_status(status: str | None) -> str | None:
-    """Validate a report status filter outside a store scan."""
-    wanted = validate.optional_choice(status, towers.TOWER_STATUSES, "status")
-    if status is not None and wanted is None:  # pragma: no cover - validator
-        raise errors.ValidationError("status is invalid", code="cspt_status_invalid")
-    return wanted
+require_report_status = validate.choice_filter(towers.TOWER_STATUSES, "status")

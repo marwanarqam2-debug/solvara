@@ -18,30 +18,25 @@ plant, not a query per plant.
 
 from __future__ import annotations
 
-from datetime import date
-
 from solvara import dcw_plants as plants
-from solvara import errors, validate
+from solvara import validate
 from solvara.render import Payload
-from solvara.store import Row, Store
-from solvara.timeutil import date_or_today, parse_day
-from solvara.units import ratio_bp
+from solvara.report_rows import (
+    age_days,
+    count_flag,
+    count_where,
+    grouper,
+    share_bp,
+    total_of,
+)
+from solvara.store import Store
+from solvara.timeutil import date_or_today
 
 RUN_CADENCE_DAYS = 30
 CHECK_CADENCE_DAYS = 30
 
 
-def _by_plant(rows: list[Row]) -> dict[int, list[Row]]:
-    grouped: dict[int, list[Row]] = {}
-    for row in rows:
-        grouped.setdefault(int(row["plant_id"]), []).append(row)
-    return grouped
-
-
-def _age_days(day: date, latest: object) -> int | None:
-    if not latest:
-        return None
-    return (day - parse_day(str(latest), "checked_on")).days
+_by_plant = grouper("plant_id")
 
 
 def plant_report(
@@ -86,8 +81,8 @@ def plant_report(
         failed_checks = sum(1 for check in own_checks if check["result"] == "fail")
         last_run = own_runs[-1] if own_runs else None
         last_check = own_checks[-1] if own_checks else None
-        run_age = _age_days(day, last_run["ran_on"] if last_run else None)
-        check_age = _age_days(day, last_check["checked_on"] if last_check else None)
+        run_age = age_days(day, last_run["ran_on"] if last_run else None, "ran_on")
+        check_age = age_days(day, last_check["checked_on"] if last_check else None)
         reasons: list[str] = []
         if row["status"] == "active":
             if failed_runs:
@@ -135,30 +130,22 @@ def plant_report(
                 "concerns": reasons,
             }
         )
-    active = [row for row in presented if row["status"] == "active"]
-    concerns = [row for row in presented if row["concern"]]
+    concerns = count_flag(presented, "concern")
     return {
         "as_of": day.isoformat(),
         "source_kind": chosen,
         "plant_count": len(presented),
-        "active_count": len(active),
-        "active_bp": ratio_bp(len(active), len(presented)),
-        "concern_count": len(concerns),
+        "active_count": count_where(presented, "status", "active"),
+        "active_bp": share_bp(presented, "status", "active"),
+        "concern_count": concerns,
         "has_dcw_concern": bool(concerns),
-        "run_count": sum(int(row["runs"]) for row in presented),
-        "verified_recovered_kwh_milli": sum(
-            int(row["verified_recovered_kwh_milli"]) for row in presented
-        ),
-        "failed_run_count": sum(int(row["failed_runs"]) for row in presented),
-        "failed_check_count": sum(int(row["failed_checks"]) for row in presented),
-        "unverified_count": sum(int(row["unverified_count"]) for row in presented),
+        "run_count": total_of(presented, "runs"),
+        "verified_recovered_kwh_milli": total_of(presented, "verified_recovered_kwh_milli"),
+        "failed_run_count": total_of(presented, "failed_runs"),
+        "failed_check_count": total_of(presented, "failed_checks"),
+        "unverified_count": total_of(presented, "unverified_count"),
         "plants": presented,
     }
 
 
-def require_report_source_kind(source_kind: str | None) -> str | None:
-    """Validate a report source filter outside a store scan."""
-    chosen = validate.optional_choice(source_kind, plants.SOURCE_KINDS, "source_kind")
-    if source_kind is not None and chosen is None:  # pragma: no cover
-        raise errors.ValidationError("source_kind is invalid", code="dcw_source_kind_invalid")
-    return chosen
+require_report_source_kind = validate.choice_filter(plants.SOURCE_KINDS, "source_kind")

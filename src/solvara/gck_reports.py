@@ -21,8 +21,8 @@ grouped scans keyed by line, not a query per line.
 
 from __future__ import annotations
 
-from solvara import errors, validate
 from solvara import gck_lines as lines
+from solvara import validate
 from solvara.gck_batches import carbon_intensity_milli_kg_t, derive_grade
 from solvara.render import Payload
 from solvara.report_rows import grouper
@@ -171,9 +171,4 @@ def line_report(
     }
 
 
-def require_report_heating_kind(heating_kind: str | None) -> str | None:
-    """Validate a report heating filter outside a store scan."""
-    chosen = validate.optional_choice(heating_kind, lines.HEATING_KINDS, "heating_kind")
-    if heating_kind is not None and chosen is None:  # pragma: no cover
-        raise errors.ValidationError("heating_kind is invalid", code="gck_heating_kind_invalid")
-    return chosen
+require_report_heating_kind = validate.choice_filter(lines.HEATING_KINDS, "heating_kind")

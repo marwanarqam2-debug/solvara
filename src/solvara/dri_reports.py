@@ -23,7 +23,7 @@ not a query per shaft.
 from __future__ import annotations
 
 from solvara import dri_shafts as shafts
-from solvara import errors, validate
+from solvara import validate
 from solvara.batchfetch import rows_by_id
 from solvara.render import Payload
 from solvara.store import Store
@@ -202,9 +202,4 @@ def shaft_report(
     }
 
 
-def require_report_feed_kind(feed_kind: str | None) -> str | None:
-    """Validate a report feed-kind filter outside a store scan."""
-    chosen = validate.optional_choice(feed_kind, shafts.FEED_KINDS, "feed_kind")
-    if feed_kind is not None and chosen is None:  # pragma: no cover
-        raise errors.ValidationError("feed_kind is invalid", code="dri_feed_kind_invalid")
-    return chosen
+require_report_feed_kind = validate.choice_filter(shafts.FEED_KINDS, "feed_kind")

@@ -22,6 +22,7 @@ from solvara import bswap_stations as stations
 from solvara import entity, errors, validate
 from solvara.bswap_stations import require_range
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
 from solvara.units import ratio_bp
@@ -276,7 +277,4 @@ def set_lot_status(
         return get_lot(store, code)
 
 
-def pass_share_bp(lots: list[Payload]) -> int | None:
-    """Share of listed lots that passed, in bp."""
-    passed = sum(1 for row in lots if row["result"] == "pass")
-    return ratio_bp(passed, len(lots))
+pass_share_bp = share_checker("result", "pass")
