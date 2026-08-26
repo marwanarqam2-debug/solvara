@@ -19,6 +19,12 @@ def _parse_decimal(text: str, field: str) -> Decimal:
     stripped = text.strip()
     if not stripped:
         raise ValidationError(f"{field} must not be blank", code="blank_value")
+    if "_" in stripped or not stripped.isascii():
+        # Decimal alone would read "1_000" and non-ASCII digits as a
+        # number; bulk integer cells already refuse those spellings,
+        # and a decimal cell or CLI amount is plain ASCII decimal or
+        # it is refused the same way, never read as a different sum.
+        raise ValidationError(f"{field} is not a number: {text!r}", code="not_a_number")
     try:
         value = Decimal(stripped)
     except InvalidOperation:

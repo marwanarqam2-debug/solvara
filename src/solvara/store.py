@@ -72,7 +72,16 @@ class Store:
             self.conn.execute("ROLLBACK")
             raise
         else:
-            self.conn.execute("COMMIT")
+            try:
+                self.conn.execute("COMMIT")
+            except BaseException:
+                # A failed COMMIT (deferred constraint, I/O) leaves
+                # the connection inside the transaction; roll back
+                # so the store stays usable instead of every later
+                # BEGIN failing as nested, then surface the failure.
+                if self.conn.in_transaction:
+                    self.conn.execute("ROLLBACK")
+                raise
         finally:
             self._depth = 0
 
