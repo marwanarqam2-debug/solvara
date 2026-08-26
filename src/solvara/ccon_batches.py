@@ -25,10 +25,11 @@ from solvara import ccon_chambers as chambers
 from solvara import ccon_lots as lots
 from solvara import entity, errors, validate
 from solvara.ccon_chambers import require_range
+from solvara.entity_decisions import DatedDecision, dated_status_setter
 from solvara.render import Payload
 from solvara.report_rows import share_checker
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import half_up_div, ratio_bp
 
 BATCH_STATUSES = ("recorded", "verified", "void")
@@ -275,40 +276,25 @@ def add_batch(
         )
 
 
-def set_batch_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, BATCH_STATUSES, "status")
-    day = day_or_today(on, "on")
-    with store.transaction():
-        row = batch_row(store, code)
-        entity.check_transition(
-            "concrete batch", code, str(row["status"]), target, BATCH_TRANSITIONS
-        )
-        extra: dict[str, object] = {}
-        if target == "verified":
-            entity.second_person(
-                row, "created_by", actor, "concrete batch", code, "recorded", "verify it"
-            )
-            if day < str(row["cured_on"]):
-                raise errors.ValidationError(
-                    f"verified_on {day} precedes cured_on {row['cured_on']}",
-                    code="ccon_batch_verified_before_cure",
-                )
-            extra = {"verified_by": actor, "verified_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="ccon_batches",
-            label="concrete batch",
-            row=row,
-            target=target,
-            transitions=BATCH_TRANSITIONS,
-            audit_action="cconbatch.status",
-            entity="ccon_batch",
-            extra=extra,
-        )
-        return get_batch(store, code)
+_BATCH_DECISION = DatedDecision(
+    anchor_column="cured_on",
+    audit_action="cconbatch.status",
+    before_code="ccon_batch_verified_before_cure",
+    by_column="verified_by",
+    date_label="verified_on",
+    decisive="verified",
+    entity="ccon_batch",
+    label="concrete batch",
+    message="concrete batch {code} was recorded by {actor};" " a second person must verify it",
+    on_column="verified_on",
+    table="ccon_batches",
+    transitions=BATCH_TRANSITIONS,
+)
+
+
+set_batch_status = dated_status_setter(
+    BATCH_STATUSES, lookup=batch_row, get_one=get_batch, decision=_BATCH_DECISION
+)
 
 
 pass_share_bp = share_checker("result", "pass")

@@ -26,11 +26,12 @@ from __future__ import annotations
 from solvara import entity, errors, validate
 from solvara import ohp_platforms as platforms
 from solvara import ohp_stacks as stacks
+from solvara.entity_decisions import DatedDecision, dated_status_setter
 from solvara.ohp_platforms import require_range
 from solvara.render import Payload
 from solvara.report_rows import share_checker
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import half_up_div, ratio_bp
 
 RUN_STATUSES = ("recorded", "verified", "void")
@@ -321,38 +322,25 @@ def add_run(
         )
 
 
-def set_run_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, RUN_STATUSES, "status")
-    day = day_or_today(on, "on")
-    with store.transaction():
-        row = run_row(store, code)
-        entity.check_transition("production run", code, str(row["status"]), target, RUN_TRANSITIONS)
-        extra: dict[str, object] = {}
-        if target == "verified":
-            entity.second_person(
-                row, "created_by", actor, "production run", code, "recorded", "verify it"
-            )
-            if day < str(row["produced_on"]):
-                raise errors.ValidationError(
-                    f"verified_on {day} precedes produced_on {row['produced_on']}",
-                    code="ohp_run_verified_before_production",
-                )
-            extra = {"verified_by": actor, "verified_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="ohp_runs",
-            label="production run",
-            row=row,
-            target=target,
-            transitions=RUN_TRANSITIONS,
-            audit_action="ohprun.status",
-            entity="ohp_run",
-            extra=extra,
-        )
-        return get_run(store, code)
+_RUN_DECISION = DatedDecision(
+    anchor_column="produced_on",
+    audit_action="ohprun.status",
+    before_code="ohp_run_verified_before_production",
+    by_column="verified_by",
+    date_label="verified_on",
+    decisive="verified",
+    entity="ohp_run",
+    label="production run",
+    message="production run {code} was recorded by {actor};" " a second person must verify it",
+    on_column="verified_on",
+    table="ohp_runs",
+    transitions=RUN_TRANSITIONS,
+)
+
+
+set_run_status = dated_status_setter(
+    RUN_STATUSES, lookup=run_row, get_one=get_run, decision=_RUN_DECISION
+)
 
 
 pass_share_bp = share_checker("result", "pass")

@@ -27,10 +27,11 @@ from solvara import dcw_exchangers as exchangers
 from solvara import dcw_plants as plants
 from solvara import entity, errors, validate
 from solvara.dcw_plants import require_range
+from solvara.entity_decisions import DatedDecision, dated_status_setter
 from solvara.render import Payload
 from solvara.report_rows import share_checker
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import parse_day
 from solvara.units import half_up_div, ratio_bp
 
 RUN_STATUSES = ("recorded", "verified", "void")
@@ -318,38 +319,25 @@ def add_run(
         )
 
 
-def set_run_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, RUN_STATUSES, "status")
-    day = day_or_today(on, "on")
-    with store.transaction():
-        row = run_row(store, code)
-        entity.check_transition("delivery run", code, str(row["status"]), target, RUN_TRANSITIONS)
-        extra: dict[str, object] = {}
-        if target == "verified":
-            entity.second_person(
-                row, "created_by", actor, "delivery run", code, "recorded", "verify it"
-            )
-            if day < str(row["ran_on"]):
-                raise errors.ValidationError(
-                    f"verified_on {day} precedes ran_on {row['ran_on']}",
-                    code="dcw_run_verified_before_run",
-                )
-            extra = {"verified_by": actor, "verified_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="dcw_runs",
-            label="delivery run",
-            row=row,
-            target=target,
-            transitions=RUN_TRANSITIONS,
-            audit_action="dcwrun.status",
-            entity="dcw_run",
-            extra=extra,
-        )
-        return get_run(store, code)
+_RUN_DECISION = DatedDecision(
+    anchor_column="ran_on",
+    audit_action="dcwrun.status",
+    before_code="dcw_run_verified_before_run",
+    by_column="verified_by",
+    date_label="verified_on",
+    decisive="verified",
+    entity="dcw_run",
+    label="delivery run",
+    message="delivery run {code} was recorded by {actor};" " a second person must verify it",
+    on_column="verified_on",
+    table="dcw_runs",
+    transitions=RUN_TRANSITIONS,
+)
+
+
+set_run_status = dated_status_setter(
+    RUN_STATUSES, lookup=run_row, get_one=get_run, decision=_RUN_DECISION
+)
 
 
 pass_share_bp = share_checker("result", "pass")
