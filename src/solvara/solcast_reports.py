@@ -18,8 +18,8 @@ however large the network grows.
 
 from __future__ import annotations
 
-from solvara import errors, validate
 from solvara import solcast_stations as stations
+from solvara import validate
 from solvara.batchfetch import rows_by_id
 from solvara.render import Payload
 from solvara.store import Store
@@ -164,9 +164,4 @@ def station_report(
     }
 
 
-def require_report_kind(sensor_kind: str | None) -> str | None:
-    """Validate a report sensor-kind filter outside a store scan."""
-    kind = validate.optional_choice(sensor_kind, stations.SENSOR_KINDS, "sensor_kind")
-    if sensor_kind is not None and kind is None:  # pragma: no cover - validator
-        raise errors.ValidationError("sensor_kind is invalid", code="solcast_sensor_kind_invalid")
-    return kind
+require_report_kind = validate.choice_filter(stations.SENSOR_KINDS, "sensor_kind")

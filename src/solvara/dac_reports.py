@@ -21,7 +21,7 @@ a query per contactor.
 from __future__ import annotations
 
 from solvara import dac_contactors as contactors
-from solvara import errors, validate
+from solvara import validate
 from solvara.dac_regenerations import specific_energy_milli_kwh_kg
 from solvara.render import Payload
 from solvara.report_rows import age_days, grouped_by_id, grouper
@@ -179,9 +179,4 @@ def contactor_report(
     }
 
 
-def require_report_sorbent_kind(sorbent_kind: str | None) -> str | None:
-    """Validate a report sorbent filter outside a store scan."""
-    chosen = validate.optional_choice(sorbent_kind, contactors.SORBENT_KINDS, "sorbent_kind")
-    if sorbent_kind is not None and chosen is None:  # pragma: no cover
-        raise errors.ValidationError("sorbent_kind is invalid", code="dac_sorbent_kind_invalid")
-    return chosen
+require_report_sorbent_kind = validate.choice_filter(contactors.SORBENT_KINDS, "sorbent_kind")

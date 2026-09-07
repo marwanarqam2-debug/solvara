@@ -25,10 +25,12 @@ from solvara import bswap_lots as lots
 from solvara import bswap_stations as stations
 from solvara import entity, errors, validate
 from solvara.bswap_stations import require_range
+from solvara.entity_decisions import DatedDecision, dated_status_setter
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
-from solvara.units import half_up_div, ratio_bp
+from solvara.timeutil import parse_day
+from solvara.units import half_up_div
 
 SWAP_STATUSES = ("recorded", "verified", "void")
 SWAP_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -262,43 +264,25 @@ def add_swap(
         )
 
 
-def set_swap_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, SWAP_STATUSES, "status")
-    day = day_or_today(on, "on")
-    with store.transaction():
-        row = swap_row(store, code)
-        entity.check_transition(
-            "swap transaction", code, str(row["status"]), target, SWAP_TRANSITIONS
-        )
-        extra: dict[str, object] = {}
-        if target == "verified":
-            entity.second_person(
-                row, "created_by", actor, "swap transaction", code, "recorded", "verify it"
-            )
-            if day < str(row["swapped_on"]):
-                raise errors.ValidationError(
-                    f"verified_on {day} precedes swapped_on {row['swapped_on']}",
-                    code="bswap_swap_verified_before_swap",
-                )
-            extra = {"verified_by": actor, "verified_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="bswap_swaps",
-            label="swap transaction",
-            row=row,
-            target=target,
-            transitions=SWAP_TRANSITIONS,
-            audit_action="bswapswap.status",
-            entity="bswap_swap",
-            extra=extra,
-        )
-        return get_swap(store, code)
+_SWAP_DECISION = DatedDecision(
+    anchor_column="swapped_on",
+    audit_action="bswapswap.status",
+    before_code="bswap_swap_verified_before_swap",
+    by_column="verified_by",
+    date_label="verified_on",
+    decisive="verified",
+    entity="bswap_swap",
+    label="swap transaction",
+    message="swap transaction {code} was recorded by {actor};" " a second person must verify it",
+    on_column="verified_on",
+    table="bswap_swaps",
+    transitions=SWAP_TRANSITIONS,
+)
 
 
-def pass_share_bp(swaps: list[Payload]) -> int | None:
-    """Share of listed swaps that met every promise, in bp."""
-    passed = sum(1 for row in swaps if row["result"] == "pass")
-    return ratio_bp(passed, len(swaps))
+set_swap_status = dated_status_setter(
+    SWAP_STATUSES, lookup=swap_row, get_one=get_swap, decision=_SWAP_DECISION
+)
+
+
+pass_share_bp = share_checker("result", "pass")

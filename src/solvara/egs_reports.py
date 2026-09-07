@@ -21,7 +21,7 @@ keyed by well, not a query per well.
 from __future__ import annotations
 
 from solvara import egs_wells as wells
-from solvara import errors, validate
+from solvara import validate
 from solvara.batchfetch import rows_by_id
 from solvara.render import Payload
 from solvara.store import Store
@@ -183,9 +183,4 @@ def well_report(
     }
 
 
-def require_report_role(role: str | None) -> str | None:
-    """Validate a report role filter outside a store scan."""
-    chosen = validate.optional_choice(role, wells.WELL_ROLES, "role")
-    if role is not None and chosen is None:  # pragma: no cover
-        raise errors.ValidationError("role is invalid", code="egs_role_invalid")
-    return chosen
+require_report_role = validate.choice_filter(wells.WELL_ROLES, "role")

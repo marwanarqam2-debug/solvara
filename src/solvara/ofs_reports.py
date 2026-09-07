@@ -19,9 +19,9 @@ not a query per foundation.
 
 from __future__ import annotations
 
-from solvara import errors, validate
 from solvara import ofs_foundations as foundations
 from solvara import ofs_surveys as surveys
+from solvara import validate
 from solvara.batchfetch import rows_by_id
 from solvara.render import Payload
 from solvara.store import Row, Store
@@ -192,9 +192,4 @@ def foundation_report(
     }
 
 
-def require_report_kind(kind: str | None) -> str | None:
-    """Validate a report kind filter outside a store scan."""
-    chosen = validate.optional_choice(kind, foundations.FOUNDATION_KINDS, "kind")
-    if kind is not None and chosen is None:  # pragma: no cover
-        raise errors.ValidationError("kind is invalid", code="ofs_kind_invalid")
-    return chosen
+require_report_kind = validate.choice_filter(foundations.FOUNDATION_KINDS, "kind")

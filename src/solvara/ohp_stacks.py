@@ -24,9 +24,9 @@ from solvara import entity, errors, validate
 from solvara import ohp_platforms as platforms
 from solvara.ohp_platforms import require_range
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
-from solvara.units import ratio_bp
 
 TECHNOLOGIES = ("pem", "alkaline", "soec", "aem")
 STACK_STATUSES = ("received", "approved", "decommissioned", "rejected")
@@ -328,7 +328,4 @@ def set_stack_status(
         return get_stack(store, code)
 
 
-def pass_share_bp(stacks: list[Payload]) -> int | None:
-    """Share of listed stacks that passed, in bp."""
-    passed = sum(1 for row in stacks if row["result"] == "pass")
-    return ratio_bp(passed, len(stacks))
+pass_share_bp = share_checker("result", "pass")

@@ -18,8 +18,8 @@ a query per terminal.
 
 from __future__ import annotations
 
-from solvara import errors, validate
 from solvara import gcb_terminals as terminals
+from solvara import validate
 from solvara.render import Payload
 from solvara.report_rows import grouped_by_id
 from solvara.store import Store
@@ -150,9 +150,4 @@ def terminal_report(
     }
 
 
-def require_report_fuel_kind(fuel_kind: str | None) -> str | None:
-    """Validate a report fuel filter outside a store scan."""
-    chosen = validate.optional_choice(fuel_kind, terminals.FUEL_KINDS, "fuel_kind")
-    if fuel_kind is not None and chosen is None:  # pragma: no cover
-        raise errors.ValidationError("fuel_kind is invalid", code="gcb_fuel_kind_invalid")
-    return chosen
+require_report_fuel_kind = validate.choice_filter(terminals.FUEL_KINDS, "fuel_kind")

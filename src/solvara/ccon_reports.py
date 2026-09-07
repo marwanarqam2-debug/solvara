@@ -18,30 +18,25 @@ per chamber.
 
 from __future__ import annotations
 
-from datetime import date
-
 from solvara import ccon_chambers as chambers
-from solvara import errors, validate
+from solvara import validate
 from solvara.render import Payload
-from solvara.store import Row, Store
-from solvara.timeutil import date_or_today, parse_day
-from solvara.units import ratio_bp
+from solvara.report_rows import (
+    age_days,
+    count_flag,
+    count_where,
+    grouper,
+    share_bp,
+    total_of,
+)
+from solvara.store import Store
+from solvara.timeutil import date_or_today
 
 BATCH_CADENCE_DAYS = 30
 CHECK_CADENCE_DAYS = 90
 
 
-def _by_chamber(rows: list[Row]) -> dict[int, list[Row]]:
-    grouped: dict[int, list[Row]] = {}
-    for row in rows:
-        grouped.setdefault(int(row["chamber_id"]), []).append(row)
-    return grouped
-
-
-def _age_days(day: date, latest: object) -> int | None:
-    if not latest:
-        return None
-    return (day - parse_day(str(latest), "checked_on")).days
+_by_chamber = grouper("chamber_id")
 
 
 def chamber_report(
@@ -89,8 +84,8 @@ def chamber_report(
         failed_checks = sum(1 for check in own_checks if check["result"] == "fail")
         last_batch = own_batches[-1] if own_batches else None
         last_check = own_checks[-1] if own_checks else None
-        batch_age = _age_days(day, last_batch["cured_on"] if last_batch else None)
-        check_age = _age_days(day, last_check["checked_on"] if last_check else None)
+        batch_age = age_days(day, last_batch["cured_on"] if last_batch else None, "cured_on")
+        check_age = age_days(day, last_check["checked_on"] if last_check else None)
         reasons: list[str] = []
         if row["status"] == "active":
             if failed_batches:
@@ -138,31 +133,23 @@ def chamber_report(
                 "concerns": reasons,
             }
         )
-    active = [row for row in presented if row["status"] == "active"]
-    concerns = [row for row in presented if row["concern"]]
+    concerns = count_flag(presented, "concern")
     return {
         "as_of": day.isoformat(),
         "product_kind": chosen,
         "chamber_count": len(presented),
-        "active_count": len(active),
-        "active_bp": ratio_bp(len(active), len(presented)),
-        "concern_count": len(concerns),
+        "active_count": count_where(presented, "status", "active"),
+        "active_bp": share_bp(presented, "status", "active"),
+        "concern_count": concerns,
         "has_ccon_concern": bool(concerns),
-        "batch_count": sum(int(row["batches"]) for row in presented),
-        "verified_uptake_kg_milli": sum(int(row["verified_uptake_kg_milli"]) for row in presented),
-        "verified_concrete_m3_milli": sum(
-            int(row["verified_concrete_m3_milli"]) for row in presented
-        ),
-        "failed_batch_count": sum(int(row["failed_batches"]) for row in presented),
-        "failed_check_count": sum(int(row["failed_checks"]) for row in presented),
-        "unverified_count": sum(int(row["unverified_count"]) for row in presented),
+        "batch_count": total_of(presented, "batches"),
+        "verified_uptake_kg_milli": total_of(presented, "verified_uptake_kg_milli"),
+        "verified_concrete_m3_milli": total_of(presented, "verified_concrete_m3_milli"),
+        "failed_batch_count": total_of(presented, "failed_batches"),
+        "failed_check_count": total_of(presented, "failed_checks"),
+        "unverified_count": total_of(presented, "unverified_count"),
         "chambers": presented,
     }
 
 
-def require_report_product_kind(product_kind: str | None) -> str | None:
-    """Validate a report product filter outside a store scan."""
-    chosen = validate.optional_choice(product_kind, chambers.PRODUCT_KINDS, "product_kind")
-    if product_kind is not None and chosen is None:  # pragma: no cover
-        raise errors.ValidationError("product_kind is invalid", code="ccon_product_kind_invalid")
-    return chosen
+require_report_product_kind = validate.choice_filter(chambers.PRODUCT_KINDS, "product_kind")

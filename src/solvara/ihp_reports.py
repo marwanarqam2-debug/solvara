@@ -20,8 +20,8 @@ grouped scans keyed by unit, not a query per unit.
 
 from __future__ import annotations
 
-from solvara import errors, validate
 from solvara import ihp_units as units
+from solvara import validate
 from solvara.ihp_runs import efficiency_grade, seasonal_cop_milli
 from solvara.render import Payload
 from solvara.report_rows import age_days, grouped_by_id, grouper
@@ -166,9 +166,4 @@ def unit_report(
     }
 
 
-def require_report_source_kind(source_kind: str | None) -> str | None:
-    """Validate a report source filter outside a store scan."""
-    chosen = validate.optional_choice(source_kind, units.SOURCE_KINDS, "source_kind")
-    if source_kind is not None and chosen is None:  # pragma: no cover
-        raise errors.ValidationError("source_kind is invalid", code="ihp_source_kind_invalid")
-    return chosen
+require_report_source_kind = validate.choice_filter(units.SOURCE_KINDS, "source_kind")

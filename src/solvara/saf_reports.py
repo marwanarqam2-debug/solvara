@@ -18,8 +18,8 @@ grouped scans keyed by train, not a query per train.
 
 from __future__ import annotations
 
-from solvara import errors, validate
 from solvara import saf_trains as trains
+from solvara import validate
 from solvara.render import Payload
 from solvara.report_rows import age_days, grouped_by_id, grouper
 from solvara.saf_batches import specific_energy_milli_kwh_kg
@@ -161,9 +161,4 @@ def train_report(
     }
 
 
-def require_report_route(route: str | None) -> str | None:
-    """Validate a report route filter outside a store scan."""
-    chosen = validate.optional_choice(route, trains.ROUTES, "route")
-    if route is not None and chosen is None:  # pragma: no cover
-        raise errors.ValidationError("route is invalid", code="saf_route_invalid")
-    return chosen
+require_report_route = validate.choice_filter(trains.ROUTES, "route")

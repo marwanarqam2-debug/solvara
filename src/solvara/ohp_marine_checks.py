@@ -20,11 +20,12 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara import ohp_platforms as platforms
+from solvara.entity_decisions import DatedDecision, dated_status_setter
 from solvara.ohp_platforms import require_range
 from solvara.render import Payload
+from solvara.report_rows import share_checker
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
-from solvara.units import ratio_bp
+from solvara.timeutil import parse_day
 
 CHECK_STATUSES = ("recorded", "verified", "void")
 CHECK_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -225,49 +226,25 @@ def add_check(
         )
 
 
-def set_check_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, CHECK_STATUSES, "status")
-    day = day_or_today(on, "on")
-    with store.transaction():
-        row = check_row(store, code)
-        entity.check_transition(
-            "marine safety check", code, str(row["status"]), target, CHECK_TRANSITIONS
-        )
-        extra: dict[str, object] = {}
-        if target == "verified":
-            entity.second_person(
-                row,
-                "created_by",
-                actor,
-                "marine safety check",
-                code,
-                "recorded",
-                "verify it",
-            )
-            if day < str(row["checked_on"]):
-                raise errors.ValidationError(
-                    f"verified_on {day} precedes checked_on {row['checked_on']}",
-                    code="ohp_marine_check_verified_before_check",
-                )
-            extra = {"verified_by": actor, "verified_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="ohp_marine_checks",
-            label="marine safety check",
-            row=row,
-            target=target,
-            transitions=CHECK_TRANSITIONS,
-            audit_action="ohpmarine.status",
-            entity="ohp_marine_check",
-            extra=extra,
-        )
-        return get_check(store, code)
+_CHECK_DECISION = DatedDecision(
+    anchor_column="checked_on",
+    audit_action="ohpmarine.status",
+    before_code="ohp_marine_check_verified_before_check",
+    by_column="verified_by",
+    date_label="verified_on",
+    decisive="verified",
+    entity="ohp_marine_check",
+    label="marine safety check",
+    message="marine safety check {code} was recorded by {actor};" " a second person must verify it",
+    on_column="verified_on",
+    table="ohp_marine_checks",
+    transitions=CHECK_TRANSITIONS,
+)
 
 
-def pass_share_bp(checks: list[Payload]) -> int | None:
-    """Share of listed marine checks that passed, in bp."""
-    passed = sum(1 for row in checks if row["result"] == "pass")
-    return ratio_bp(passed, len(checks))
+set_check_status = dated_status_setter(
+    CHECK_STATUSES, lookup=check_row, get_one=get_check, decision=_CHECK_DECISION
+)
+
+
+pass_share_bp = share_checker("result", "pass")

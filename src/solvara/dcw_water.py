@@ -20,10 +20,11 @@ from __future__ import annotations
 from solvara import dcw_plants as plants
 from solvara import entity, errors, validate
 from solvara.dcw_plants import require_range
+from solvara.entity_decisions import DatedDecision, dated_status_setter
 from solvara.render import Payload
 from solvara.report_rows import share_checker
 from solvara.store import Row, Store
-from solvara.timeutil import day_or_today, parse_day
+from solvara.timeutil import parse_day
 
 CHECK_STATUSES = ("recorded", "verified", "void")
 CHECK_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -215,38 +216,25 @@ def add_check(
         )
 
 
-def set_check_status(
-    store: Store, actor: str, code: str, status: str, on: str | None = None
-) -> Payload:
-    target = validate.require_choice(status, CHECK_STATUSES, "status")
-    day = day_or_today(on, "on")
-    with store.transaction():
-        row = check_row(store, code)
-        entity.check_transition("water check", code, str(row["status"]), target, CHECK_TRANSITIONS)
-        extra: dict[str, object] = {}
-        if target == "verified":
-            entity.second_person(
-                row, "created_by", actor, "water check", code, "recorded", "verify it"
-            )
-            if day < str(row["checked_on"]):
-                raise errors.ValidationError(
-                    f"verified_on {day} precedes checked_on {row['checked_on']}",
-                    code="dcw_water_verified_before_check",
-                )
-            extra = {"verified_by": actor, "verified_on": day}
-        entity.apply_status_change(
-            store,
-            actor,
-            table="dcw_water_checks",
-            label="water check",
-            row=row,
-            target=target,
-            transitions=CHECK_TRANSITIONS,
-            audit_action="dcwwater.status",
-            entity="dcw_water_check",
-            extra=extra,
-        )
-        return get_check(store, code)
+_CHECK_DECISION = DatedDecision(
+    anchor_column="checked_on",
+    audit_action="dcwwater.status",
+    before_code="dcw_water_verified_before_check",
+    by_column="verified_by",
+    date_label="verified_on",
+    decisive="verified",
+    entity="dcw_water_check",
+    label="water check",
+    message="water check {code} was recorded by {actor};" " a second person must verify it",
+    on_column="verified_on",
+    table="dcw_water_checks",
+    transitions=CHECK_TRANSITIONS,
+)
+
+
+set_check_status = dated_status_setter(
+    CHECK_STATUSES, lookup=check_row, get_one=get_check, decision=_CHECK_DECISION
+)
 
 
 pass_share_bp = share_checker("result", "pass")
