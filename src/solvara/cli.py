@@ -135,6 +135,7 @@ from solvara import (
 from solvara.access import authorize
 from solvara.cli_mutating import ADMIN_ONLY, MUTATING
 from solvara.error_reports import write_error_report
+from solvara.error_tracking import capture_error, configure_error_tracking
 from solvara.errors import SolvaraError
 from solvara.observability import (
     configure_logging,
@@ -384,7 +385,19 @@ def _fail(
         exc=exc,
     )
     log_command(command_path(args), actor, status, started, error_code=code)
+    # Hosted error tracking sees only bug/environment failures
+    # (internal_error, database_error); typed domain answers are
+    # not defects and stay local. Inactive without a DSN + extra.
+    tracking_id = capture_error(
+        exc,
+        code=code,
+        command=command_path(args),
+        request_id=request_id,
+        exit_status=status,
+    )
     payload: dict[str, str] = {"error": code, "message": message}
+    if tracking_id is not None:
+        payload["error_tracking_id"] = tracking_id
     if request_id:
         payload["request_id"] = request_id
     if report is not None:
@@ -401,6 +414,7 @@ def main(argv: list[str] | None = None) -> int:
     handler: Handler = args.handler
     started = time.monotonic()
     configure_logging()
+    configure_error_tracking()
     try:
         request_id = resolve_request_id(str(args.request_id or ""))
     except ValueError as exc:
