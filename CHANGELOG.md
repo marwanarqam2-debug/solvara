@@ -3,6 +3,23 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.36.0] - 2023-12-25
+
+### Added
+
+- Optional `observability` extra (`structlog`, `sentry-sdk`):
+  with it installed, structured logs render through structlog's
+  processor pipeline over the same transport and record shape,
+  and setting `SOLVARA_SENTRY_DSN` reports crashes and database
+  errors to Sentry (typed domain refusals stay local, PII and
+  credential-shaped fields are scrubbed, a bad DSN never fails a
+  command). `health`/`metrics` report the tracking state and
+  `health` names the active logging pipeline. Without the extra
+  or a DSN, behaviour is unchanged.
+- `.editorconfig` carrying the house formatting contract
+  (UTF-8, LF, 100-column Python style) for editors outside the
+  ruff toolchain.
+
 ## [1.35.0] - 2023-12-25
 
 ### Fixed
