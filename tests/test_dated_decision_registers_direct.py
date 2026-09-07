@@ -139,7 +139,7 @@ REGISTERS = [
 
 
 @pytest.mark.parametrize(
-    "module decision setter statuses label anchor before table audit entity",
+    "module,decision,setter,statuses,label,anchor,before,table,audit,entity",
     REGISTERS,
 )
 def test_decision_declaration_fields(
@@ -169,7 +169,7 @@ def test_decision_declaration_fields(
 
 
 @pytest.mark.parametrize(
-    "module decision setter statuses label anchor before table audit entity",
+    "module,decision,setter,statuses,label,anchor,before,table,audit,entity",
     REGISTERS,
 )
 def test_setter_refuses_unknown_status_before_touching_store(
@@ -222,7 +222,7 @@ def _setter_for(store: Store, decision: DatedDecision):  # type: ignore[no-untyp
 
 
 @pytest.mark.parametrize(
-    "module decision setter statuses label anchor before table audit entity",
+    "module,decision,setter,statuses,label,anchor,before,table,audit,entity",
     REGISTERS,
 )
 def test_verification_lands_companions_and_audit(
@@ -246,7 +246,7 @@ def test_verification_lands_companions_and_audit(
 
 
 @pytest.mark.parametrize(
-    "module decision setter statuses label anchor before table audit entity",
+    "module,decision,setter,statuses,label,anchor,before,table,audit,entity",
     REGISTERS,
 )
 def test_verification_on_the_anchor_day_itself_passes(
@@ -262,7 +262,7 @@ def test_verification_on_the_anchor_day_itself_passes(
 
 
 @pytest.mark.parametrize(
-    "module decision setter statuses label anchor before table audit entity",
+    "module,decision,setter,statuses,label,anchor,before,table,audit,entity",
     REGISTERS,
 )
 def test_recorder_cannot_verify_their_own_record(
@@ -284,7 +284,7 @@ def test_recorder_cannot_verify_their_own_record(
 
 
 @pytest.mark.parametrize(
-    "module decision setter statuses label anchor before table audit entity",
+    "module,decision,setter,statuses,label,anchor,before,table,audit,entity",
     REGISTERS,
 )
 def test_verification_before_anchor_refuses_with_register_code(
@@ -305,7 +305,7 @@ def test_verification_before_anchor_refuses_with_register_code(
 
 
 @pytest.mark.parametrize(
-    "module decision setter statuses label anchor before table audit entity",
+    "module,decision,setter,statuses,label,anchor,before,table,audit,entity",
     REGISTERS,
 )
 def test_void_needs_no_second_person_and_sets_no_companions(
@@ -323,7 +323,7 @@ def test_void_needs_no_second_person_and_sets_no_companions(
 
 
 @pytest.mark.parametrize(
-    "module decision setter statuses label anchor before table audit entity",
+    "module,decision,setter,statuses,label,anchor,before,table,audit,entity",
     REGISTERS,
 )
 def test_verified_and_void_are_terminal(
@@ -341,7 +341,7 @@ def test_verified_and_void_are_terminal(
 
 
 @pytest.mark.parametrize(
-    "module decision setter statuses label anchor before table audit entity",
+    "module,decision,setter,statuses,label,anchor,before,table,audit,entity",
     REGISTERS,
 )
 def test_bad_verification_day_names_verified_on(
