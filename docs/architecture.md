@@ -50,8 +50,10 @@ Report-row aggregation (grouping, totals, flag counts, pass/
 active/prime shares, inclusive day windows) lives once in
 `report_rows.py` -- a register declares its share in one line
 (`pass_share_bp = share_checker("result", "pass")`) instead of
-restating the count-over-listing, and grade ranks declare
-through `validate.choice_ranker` the same way. Latest-record
+restating the count-over-listing, grade ranks declare
+through `validate.choice_ranker` the same way, and a report's
+kind/status filter declares `validate.choice_filter` rather than
+restating the optional-choice check. Latest-record
 ages are `timeutil.age_days` (re-exported by `report_rows` for
 its existing importers), positive-int environment knobs parse
 through `observability.env_positive_int`, and structured log

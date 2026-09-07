@@ -3,6 +3,48 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.35.0] - 2023-12-25
+
+### Fixed
+
+- Decimal amounts read underscore and non-ASCII digit spellings
+  (`1_000.00`, Arabic-Indic digits) as numbers through `Decimal`,
+  while bulk integer cells already refused the same spellings;
+  every scaled unit parser now refuses them as `not_a_number`, so
+  a spreadsheet or CLI amount is plain ASCII decimal or it fails.
+- A failed `COMMIT` (deferred constraint, I/O) left the store
+  connection inside its transaction, so every later
+  `BEGIN IMMEDIATE` failed as nested; the transaction boundary
+  rolls back before surfacing the failure and the store stays
+  usable.
+- The battery-swap, CO2-concrete, waste-heat and offshore-
+  hydrogen reports aged their latest swap/batch/run/production
+  record through a private copy that always named `checked_on`
+  in its parse error; ageing now names its own anchor column.
+
+### Changed
+
+- Quality round, no schema or domain change (schema v102
+  unchanged): fifteen report kind/status filters declare
+  `validate.choice_filter` instead of restating
+  `optional_choice` plus an unreachable refusal; the four newest
+  reports group, age, total, count and share through
+  `report_rows` (`grouper`, `age_days`, `total_of`,
+  `count_where`, `count_flag`, `share_bp`) instead of private
+  copies; the battery-swap and offshore-hydrogen registers
+  declare their pass/active shares through `share_checker`; and
+  eight verified-child registers (checks, swaps, batches, runs)
+  declare a `DatedDecision` with `dated_status_setter`, imported
+  from `entity_decisions` so the `entity` re-export wall does
+  not grow.
+- Direct test suites pin the declared report filters, shares,
+  grouping and ages, the eight dated decisions end to end, the
+  plain-decimal spelling rule, commit rollback, and the thin
+  floating-PV, desalination, second-life, VPP, hybrid,
+  repowering, geothermal, peer-to-peer, e-fuels, flexibility,
+  recycling, hydrogen, noise and topology report modules on an
+  empty register.
+
 ## [1.32.0] - 2023-12-25
 
 ### Fixed
