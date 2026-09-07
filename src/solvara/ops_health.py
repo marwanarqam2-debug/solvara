@@ -26,6 +26,8 @@ from pathlib import Path
 from solvara import __version__
 from solvara.error_log import summarize as error_log_summary
 from solvara.error_reports import list_reports, report_dir
+from solvara.error_tracking import tracking_status
+from solvara.observability import structured_logging_backend
 from solvara.render import Payload
 from solvara.schema import SCHEMA_VERSION
 from solvara.store import Store
@@ -265,6 +267,8 @@ def health(store: Store) -> Payload:
         "trigger_count": object_counts.get("trigger", 0),
         "view_count": object_counts.get("view", 0),
         **error_facts,
+        **tracking_status(),
+        "structured_logging": structured_logging_backend(),
         "page_count": page_count,
         "page_size": page_size,
         "freelist_pages": freelist,
@@ -392,6 +396,7 @@ def metrics(store: Store) -> Payload:
         "wal_bytes": _file_bytes(store.path.with_name(store.path.name + "-wal")),
         "disk_free_bp": _disk_facts(store.path)[3],
         **_error_facts(store.path),
+        **tracking_status(),
         "table_count": len(counts),
         "total_rows": sum(counts.values()),
     }

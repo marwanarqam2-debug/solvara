@@ -1,9 +1,10 @@
 # Observability
 
-Solvara is a local CLI, so observability means four things an
+Solvara is a local CLI, so observability means five things an
 operator or a wrapper script can rely on: structured command logs
 across the whole command lifecycle, a health check that actually
-checks, tracked error reports, and operational counters.
+checks, tracked error reports, operational counters, and optional
+hosted error tracking for crashes.
 
 ## Structured command logs
 
@@ -49,6 +50,15 @@ counts — never a directory layout) and `authorization_denied`
 filtering; an unrecognised value falls back to `info` rather than
 failing the command being observed.
 
+With the `observability` extra installed
+(`pip install 'solvara[observability]'`) records are built and
+rendered through structlog's processor pipeline — bound fields,
+level/logger/timestamp processors, JSON renderer — over the same
+stderr/file transport. Without the extra the built-in formatter
+renders the identical record shape; `health` reports which
+pipeline is active as `structured_logging` (`structlog` or
+`stdlib`). The extra changes the pipeline, never the contract.
+
 Logs go to stderr so stdout stays pipeable. `SOLVARA_LOG_FILE=path`
 additionally mirrors records to a size-rotated JSON log file
 (`SOLVARA_LOG_MAX_BYTES`, default 5 MiB; `SOLVARA_LOG_BACKUPS`,
@@ -89,6 +99,29 @@ Reports live in `<db>.errors/` beside the database; override with
 (`SOLVARA_ERROR_REPORT_KEEP`, default 50), writes are atomic at
 0600, and a report that cannot be written never masks the original
 error.
+
+## Hosted error tracking (Sentry)
+
+Local reports answer "what failed on this machine"; an operator
+running many installs also wants crashes grouped across machines.
+Install the `observability` extra and set `SOLVARA_SENTRY_DSN`
+(or `SENTRY_DSN`) and unexpected exceptions (`internal_error`)
+and database errors (`database_error`) are reported to Sentry,
+tagged with the stable error code, command path, request id and
+Solvara version; the error payload then carries
+`error_tracking_id`. Typed domain refusals are answers, not
+defects, and are never sent.
+
+Tracking is off unless both the extra and a DSN are present, and
+a bad DSN or unreachable Sentry never fails the command.
+`send_default_pii` and tracing are off, the actor is never
+attached, and a scrub step strips environment variables, frame
+locals and credential-shaped fields before an event leaves the
+machine. `SOLVARA_ENV` names the environment (default
+`production`). `health` and `metrics` report
+`error_tracking_configured` / `error_tracking_installed` /
+`error_tracking_active` — the three ways "I set the DSN but
+nothing arrives" can happen — without echoing the DSN.
 
 ## Persistent error log
 

@@ -24,6 +24,14 @@ a component logger (``solvara.store``, ``solvara.transfer``, …) so
 a wrapper can filter by subsystem on the ``logger`` field alone;
 all components share the one JSON handler installed on the parent
 ``solvara`` logger by :func:`configure_logging`.
+
+When the ``observability`` extra is installed, records are built
+and rendered through structlog's processor pipeline (bound fields,
+level/logger/timestamp processors, JSON renderer) over the same
+stdlib handler transport, so operators get the standard structlog
+shape their log shippers already parse. Without the extra, the
+built-in :class:`JsonFormatter` renders the identical record
+shape — the extra changes the pipeline, never the contract.
 """
 
 from __future__ import annotations
@@ -38,11 +46,18 @@ import re
 import secrets
 import sys
 import time
+from collections.abc import MutableMapping
 from datetime import datetime, timezone
+from typing import Any
 
 from solvara.timeutil import format_instant
 
 LOGGER_NAME = "solvara"
+
+try:  # the observability extra; absence is a supported install
+    import structlog
+except ImportError:  # pragma: no cover - exercised by minimal installs
+    structlog = None  # type: ignore[assignment]
 
 # Operator-supplied ids end up in log files and error payloads, so the
 # accepted shape is deliberately boring: no whitespace, no control
@@ -253,9 +268,74 @@ def _sync_file_handler(logger: logging.Logger) -> None:
         )
     except OSError:
         return
-    file_handler.setFormatter(JsonFormatter())
+    file_handler.setFormatter(_make_formatter())
     file_handler._solvara_log_file = wanted  # type: ignore[attr-defined]
     logger.addHandler(file_handler)
+
+
+def _sanitize_event(
+    _logger: Any, _method: str, event_dict: MutableMapping[str, Any]
+) -> MutableMapping[str, Any]:
+    """structlog processor: every value strict-JSON safe.
+
+    Same guarantee :class:`JsonFormatter` gives the fallback path:
+    NaN, cycles, Paths and lone surrogates degrade instead of
+    raising inside the logging call or emitting a line a strict
+    parser rejects.
+    """
+    return {key: _json_safe(value) for key, value in event_dict.items()}
+
+
+def _configure_structlog() -> bool:
+    """Point structlog at the stdlib ``solvara`` handler transport.
+
+    Returns whether structlog is available. The processor chain
+    produces exactly the record shape the fallback formatter does
+    (``ts``/``level``/``logger``/``event`` plus bound fields), so
+    downstream parsers cannot tell which pipeline rendered a line.
+    """
+    if structlog is None:
+        return False
+    structlog.configure(
+        processors=[
+            structlog.stdlib.add_log_level,
+            structlog.stdlib.add_logger_name,
+            structlog.processors.TimeStamper(fmt="iso", utc=True, key="ts"),
+            _sanitize_event,
+            structlog.stdlib.ProcessorFormatter.wrap_for_formatter,
+        ],
+        logger_factory=structlog.stdlib.LoggerFactory(),
+        wrapper_class=structlog.stdlib.BoundLogger,
+        cache_logger_on_first_use=False,
+    )
+    return True
+
+
+def _make_formatter() -> logging.Formatter:
+    """The handler formatter for the active pipeline."""
+    if _configure_structlog():
+        return structlog.stdlib.ProcessorFormatter(
+            processor=structlog.processors.JSONRenderer(sort_keys=True),
+            foreign_pre_chain=[
+                structlog.stdlib.add_log_level,
+                structlog.stdlib.add_logger_name,
+                structlog.processors.TimeStamper(fmt="iso", utc=True, key="ts"),
+                _sanitize_event,
+            ],
+        )
+    return JsonFormatter()
+
+
+def _is_our_formatter(formatter: logging.Formatter | None) -> bool:
+    """Whether a handler already carries one of our JSON formatters."""
+    if isinstance(formatter, JsonFormatter):
+        return True
+    return structlog is not None and isinstance(formatter, structlog.stdlib.ProcessorFormatter)
+
+
+def structured_logging_backend() -> str:
+    """Which pipeline renders records: ``structlog`` or ``stdlib``."""
+    return "structlog" if structlog is not None else "stdlib"
 
 
 def configure_logging() -> bool:
@@ -272,7 +352,7 @@ def configure_logging() -> bool:
     existing = [
         handler
         for handler in logger.handlers
-        if isinstance(handler.formatter, JsonFormatter)
+        if _is_our_formatter(handler.formatter)
         and getattr(handler, "_solvara_log_file", None) is None
     ]
     if existing:
@@ -287,7 +367,7 @@ def configure_logging() -> bool:
                     handler.stream = sys.stderr
     else:
         handler = logging.StreamHandler(sys.stderr)
-        handler.setFormatter(JsonFormatter())
+        handler.setFormatter(_make_formatter())
         logger.addHandler(handler)
     _sync_file_handler(logger)
     logger.setLevel(_configured_level())
@@ -347,7 +427,18 @@ def _emit(
         # command_id is the lifecycle name for the same correlation
         # value: one invocation == one command execution.
         fields["command_id"] = bound
-    get_logger(component).log(level, event, extra={"fields": fields})
+    # Reserved identity fields are minted by the pipeline; a caller
+    # field of the same name must not spoof the record a wrapper
+    # filters and alerts on.
+    fields = {
+        key: value for key, value in fields.items() if key not in {"ts", "level", "logger", "event"}
+    }
+    if structlog is not None:
+        _configure_structlog()
+        name = f"{LOGGER_NAME}.{component}" if component else LOGGER_NAME
+        structlog.get_logger(name).bind(**fields).log(level, event)
+    else:
+        get_logger(component).log(level, event, extra={"fields": fields})
 
 
 def log_event(
