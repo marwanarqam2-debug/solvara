@@ -224,7 +224,21 @@ def placeholders(count: int) -> str:
     return ", ".join("?" for _ in range(count))
 
 
-_PRAGMAS = frozenset({"integrity_check", "foreign_key_check", "user_version", "page_count"})
+_PRAGMAS = frozenset(
+    {
+        "integrity_check",
+        "foreign_key_check",
+        "user_version",
+        "page_count",
+        "page_size",
+        "freelist_count",
+        "journal_mode",
+        "foreign_keys",
+        "synchronous",
+        "busy_timeout",
+        "encoding",
+    }
+)
 
 
 def pragma_sql(name: str) -> str:
@@ -362,3 +376,52 @@ def in_list_sql(prefix: str, count: int, tail: str = "") -> str:
     _literal_fragment(prefix, "select")
     _literal_fragment(tail, "tail")
     return f"{prefix} IN ({placeholders(count)}){tail}"
+
+
+def status_count_sql(table: str) -> str:
+    """Row counts grouped by the table's ``status`` column."""
+    return f"SELECT status, COUNT(*) AS n FROM {require_table(table)} GROUP BY status"  # noqa: S608 - identifiers validated by this module
+
+
+def covering_window_sql(
+    table: str,
+    fk_column: str,
+    start_column: str,
+    end_column: str,
+    result_count: int,
+) -> str:
+    """Latest verified child whose [start, end] window covers a day.
+
+    Parameters are (parent id, *results, day, day). The result
+    values stay bound; only validated identifiers are interpolated.
+    """
+    name = require_table(table)
+    fk = require_column(fk_column)
+    start = require_column(start_column)
+    end = require_column(end_column)
+    return (
+        f"SELECT code, {end} AS until_on FROM {name}"  # noqa: S608 - identifiers validated by this module
+        f" WHERE {fk} = ? AND status = 'verified'"
+        f" AND result IN ({placeholders(result_count)}) AND {start} <= ? AND {end} >= ?"
+        f" ORDER BY {end} DESC LIMIT 1"
+    )
+
+
+def child_code_by_status_sql(table: str, fk_column: str, status: str) -> str:
+    """First child code in one status, bound to the parent id only.
+
+    The retire-blocker shape: ``entity.require_no_blockers`` binds
+    exactly one parameter (the parent id) per query, so the status
+    cannot be a bound value here. It is therefore validated as a
+    plain lowercase identifier — the only shape a status literal
+    in this codebase has — before being rendered quoted, in this
+    module only. Anything else is refused, never escaped-and-hoped.
+    """
+    if not _IDENT_RE.match(status):
+        raise ValidationError(f"unknown status: {status}", code="unknown_column")
+    name = require_table(table)
+    fk = require_column(fk_column)
+    return (
+        f"SELECT code FROM {name} WHERE {fk} = ?"  # noqa: S608 - identifiers validated by this module
+        f" AND status = '{status}' ORDER BY code LIMIT 1"
+    )

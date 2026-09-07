@@ -30,6 +30,7 @@ from solvara.error_tracking import tracking_status
 from solvara.observability import structured_logging_backend
 from solvara.render import Payload
 from solvara.schema import SCHEMA_VERSION
+from solvara.sqlident import pragma_sql, status_count_sql
 from solvara.store import Store
 from solvara.timeutil import format_instant, now_stamp, now_utc
 
@@ -55,7 +56,7 @@ WAL_WARN_BYTES = 64 * 1024 * 1024
 
 
 def _pragma(store: Store, name: str) -> object:
-    row = store.fetch_one(f"PRAGMA {name}")
+    row = store.fetch_one(pragma_sql(name))
     return next(iter(row.values())) if row else None
 
 
@@ -294,7 +295,7 @@ def _by_status(store: Store, table: str) -> dict[str, int]:
     ``table`` is always a literal from this module, never operator
     input, so interpolating the identifier is safe here.
     """
-    rows = store.fetch_all(f"SELECT status, COUNT(*) AS n FROM {table} GROUP BY status")  # noqa: S608
+    rows = store.fetch_all(status_count_sql(table))
     return {str(row["status"]): int(row["n"]) for row in rows}
 
 

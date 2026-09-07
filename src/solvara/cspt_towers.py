@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from solvara import csp, csp_fields, csp_thermal, entity, errors, validate
 from solvara.render import Payload
+from solvara.sqlident import child_code_by_status_sql, covering_window_sql
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
 from solvara.units import ratio_bp
@@ -266,15 +267,12 @@ def add_tower(
 
 
 def _covering(store: Store, table: str, day: str, tower_id: object) -> Row | None:
-    results = "'pass'" if table == "cspt_flux_maps" else "'pass','conditional'"
+    results = ("pass",) if table == "cspt_flux_maps" else ("pass", "conditional")
     start = "mapped_on" if table == "cspt_flux_maps" else "checked_on"
     end = "expires_on" if table == "cspt_flux_maps" else "next_due_on"
     return store.fetch_one(
-        f"SELECT code, {end} AS until_on FROM {table}"  # noqa: S608 - fixed names
-        f" WHERE tower_id = ? AND status = 'verified'"
-        f" AND result IN ({results}) AND {start} <= ? AND {end} >= ?"
-        f" ORDER BY {end} DESC LIMIT 1",
-        (tower_id, day, day),
+        covering_window_sql(table, "tower_id", start, end, len(results)),
+        (tower_id, *results, day, day),
     )
 
 
@@ -334,8 +332,7 @@ def set_tower_status(
                 )
             blockers = tuple(
                 (
-                    f"SELECT code FROM {table} WHERE tower_id = ?"  # noqa: S608
-                    " AND status = 'recorded' ORDER BY code LIMIT 1",
+                    child_code_by_status_sql(table, "tower_id", "recorded"),
                     label,
                     f"cspt_{table[5:]}_unverified",
                 )
