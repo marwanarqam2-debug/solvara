@@ -21,12 +21,12 @@ from __future__ import annotations
 
 from solvara import entity, errors, validate
 from solvara import gcb_terminals as terminals
+from solvara.entity_present import drawn_quantity_presenter
 from solvara.gcb_terminals import require_range
 from solvara.render import Payload
 from solvara.report_rows import share_checker
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
-from solvara.units import ratio_bp
 
 PARCEL_STATUSES = ("received", "approved", "consumed", "rejected")
 PARCEL_TRANSITIONS: dict[str, tuple[str, ...]] = {
@@ -122,15 +122,7 @@ def drawn_kg_milli(store: Store, parcel_id: object) -> int:
     return int(row["drawn"])
 
 
-def present_parcel(store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _SPEC)
-    drawn = drawn_kg_milli(store, row["id"])
-    quantity = int(row["quantity_kg_milli"])
-    presented["drawn_kg_milli"] = drawn
-    presented["remaining_kg_milli"] = quantity - drawn
-    presented["drawn_bp"] = ratio_bp(drawn, quantity)
-    presented["passed"] = row["result"] == "pass"
-    return presented
+present_parcel = drawn_quantity_presenter(_SPEC, drawn_kg_milli)
 
 
 get_parcel = entity.derived_presenter(parcel_row, present_parcel)
