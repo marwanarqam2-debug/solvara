@@ -3,6 +3,22 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.37.0] - 2023-12-25
+
+### Fixed
+
+- The dynamic-SQL guard is green again: the last hand-rolled
+  identifier interpolations (health pragmas and status counts,
+  CSP-tower covering-window and retire blockers, desalination
+  retire blockers, peer-to-peer direction/side IN lists) now go
+  through `solvara.sqlident` builders, so the chokepoint claim
+  holds as shipped. Status values that cannot be bound (the
+  one-parameter blocker shape) are validated as plain
+  identifiers inside `sqlident` or refused.
+- `test_dated_decision_registers_direct` parametrize argnames
+  were space-joined instead of comma-joined, so the whole file
+  failed collection; the dated-decision suites run again.
+
 ## [1.36.0] - 2023-12-25
 
 ### Added

@@ -32,6 +32,7 @@ from solvara.desal_gear import (
 )
 from solvara.entity_lifecycle import DRAFT_ACTIVE_LIFECYCLE
 from solvara.render import Payload
+from solvara.sqlident import first_child_code_sql
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today
 from solvara.units import ratio_bp, require_positive
@@ -246,9 +247,8 @@ def set_plant_status(
                 ("des_energy_links", "energy link"),
             ):
                 found = store.fetch_one(
-                    f"SELECT code FROM {table} WHERE plant_id = ?"  # noqa: S608
-                    " AND status != 'retired' ORDER BY code LIMIT 1",
-                    (row["id"],),
+                    first_child_code_sql(table, "plant_id", ("retired",), negate_status=True),
+                    (row["id"], "retired"),
                 )
                 if found is not None:
                     raise errors.ConflictError(

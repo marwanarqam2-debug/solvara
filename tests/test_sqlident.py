@@ -186,3 +186,29 @@ def test_overlap_and_union_builders() -> None:
     )
     with pytest.raises(ValidationError):
         sqlident.where_column_sql("SELECT 1 FROM charging_sessions", "vehicle_id", ("charger_id",))
+
+
+def test_status_count_covering_and_child_status_builders() -> None:
+    assert (
+        sqlident.status_count_sql("sites")
+        == "SELECT status, COUNT(*) AS n FROM sites GROUP BY status"
+    )
+    assert sqlident.covering_window_sql(
+        "cspt_flux_maps", "tower_id", "mapped_on", "expires_on", 1
+    ) == (
+        "SELECT code, expires_on AS until_on FROM cspt_flux_maps"
+        " WHERE tower_id = ? AND status = 'verified'"
+        " AND result IN (?) AND mapped_on <= ? AND expires_on >= ?"
+        " ORDER BY expires_on DESC LIMIT 1"
+    )
+    assert sqlident.child_code_by_status_sql("cspt_flux_maps", "tower_id", "recorded") == (
+        "SELECT code FROM cspt_flux_maps WHERE tower_id = ?"
+        " AND status = 'recorded' ORDER BY code LIMIT 1"
+    )
+    with pytest.raises(ValidationError):
+        sqlident.child_code_by_status_sql("cspt_flux_maps", "tower_id", "x' OR '1")
+    with pytest.raises(ValidationError):
+        sqlident.status_count_sql("sites; DROP TABLE sites")
+    with pytest.raises(ValidationError):
+        sqlident.pragma_sql("journal_mode; DROP TABLE sites")
+    assert sqlident.pragma_sql("journal_mode") == "PRAGMA journal_mode"
