@@ -21,6 +21,7 @@ from solvara.units import (
     format_price_micro,
     format_tenths,
     format_tonnes,
+    ratio_bp,
 )
 
 # A field is either a bare column name (payload key equals the
@@ -153,3 +154,28 @@ def int_totals(totals: Row, *keys: str) -> dict[str, int]:
     int(totals[key])``), instead of each register restating the loop.
     """
     return {key: int(totals[key]) for key in keys}
+
+
+def drawn_quantity_presenter(
+    spec: Spec,
+    drawn: Callable[[Store, object], int],
+) -> Callable[[Store, Row], Payload]:
+    """Presenter for a drawn-against quantity register (lot/parcel).
+
+    The CO2-lot and green-corridor parcel presenters restated the
+    same drawn/remaining/share/passed derivation over their own
+    spec and draw query; the derivation lives here once and each
+    register declares its spec and draw function.
+    """
+
+    def present_row(store: Store, row: Row) -> Payload:
+        presented = present(row, spec)
+        drawn_milli = drawn(store, row["id"])
+        quantity = int(row["quantity_kg_milli"])
+        presented["drawn_kg_milli"] = drawn_milli
+        presented["remaining_kg_milli"] = quantity - drawn_milli
+        presented["drawn_bp"] = ratio_bp(drawn_milli, quantity)
+        presented["passed"] = row["result"] == "pass"
+        return presented
+
+    return present_row

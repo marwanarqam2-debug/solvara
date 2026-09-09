@@ -3,6 +3,21 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.38.0] - 2023-12-25
+
+### Changed
+
+- Module-size programme, first batch: eight large domain/CLI
+  modules split at the head seam (constants, spec and read
+  helpers into ``*_records``/``*_fields`` siblings, re-exported
+  from the parent), the CLI registrar registry extracted to
+  ``cli_registrars``, and log-record formatting extracted to
+  ``observability_format`` — ``cli`` and ``observability`` are
+  back under the 500-line module cap. The duplicated CO2-lot /
+  green-corridor parcel presenter is now one declared
+  ``drawn_quantity_presenter`` factory. No behaviour, schema or
+  command-surface change.
+
 ## [1.37.0] - 2023-12-25
 
 ### Fixed
