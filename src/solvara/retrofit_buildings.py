@@ -15,160 +15,34 @@ dated no earlier than the audit itself — may anchor measures, so
 an unverified recommendation can never justify spending.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from collections.abc import Callable
 
 from solvara import entity, errors, sites, validate
 from solvara.entity_decisions import second_person_dated_status
-from solvara.entity_lifecycle import DRAFT_ACTIVE_LIFECYCLE
 from solvara.entity_setters import OpenedDecision, opened_status_setter
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.units import half_up_div, ratio_bp, require_bp, require_non_negative, require_positive
 
-BUILDING_KINDS = (
-    "office",
-    "retail",
-    "warehouse",
-    "school",
-    "hospital",
-    "residential",
-    "industrial",
-    "mixed_use",
-    "other",
-)
-HEATING_FUELS = (
-    "gas",
-    "electric",
-    "oil",
-    "district_heat",
-    "heat_pump",
-    "biomass",
-    "other",
-)
-BUILDING_STATUSES = entity.DRAFT_ACTIVE_STATUSES
-BUILDING_TRANSITIONS = DRAFT_ACTIVE_LIFECYCLE
-AUDIT_LEVELS = ("walkthrough", "detailed", "investment_grade")
-AUDIT_STATUSES = entity.RECORDED_VERIFIED_STATUSES
-AUDIT_TRANSITIONS = entity.RECORDED_VERIFIED_LIFECYCLE
-
-_BUILDING_SELECT = (
-    "SELECT retrofit_buildings.*, sites.code AS site_code"
-    " FROM retrofit_buildings"
-    " JOIN sites ON sites.id = retrofit_buildings.site_id"
-)
-_BUILDING_SPEC: entity.Spec = (
-    "code",
-    ("site", "site_code"),
-    "name",
-    "kind",
-    "floor_area_m2",
-    "year_built",
-    "baseline_energy_wh",
-    entity.kwh_field("baseline_energy_kwh", "baseline_energy_wh"),
-    "baseline_year",
-    "heating_fuel",
-    "status",
-    "opened_on",
-    "created_by",
-    *entity.SPEC_TAIL,
-)
-building_row = entity.row_lookup(_BUILDING_SELECT, "retrofit_buildings", "building")
-
-require_live_building = entity.status_guard(
-    building_row,
-    "building",
-    forbidden={"retired": ("building_retired", "is retired")},
-)
-require_active_building = entity.status_guard(
-    building_row,
-    "building",
-    forbidden={"retired": ("building_retired", "is retired")},
-    required=("active", "building_not_active", "; retrofit work needs an active building"),
-)
-
-
-def present_building(store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _BUILDING_SPEC)
-    totals = entity.require_written(
-        store.fetch_one(
-            "SELECT"
-            " (SELECT COUNT(*) FROM retrofit_audits WHERE building_id = ?"
-            "   AND status = 'verified') AS verified_audits,"
-            " (SELECT COUNT(*) FROM retrofit_measures WHERE building_id = ?"
-            "   AND status = 'proposed') AS proposed_measures,"
-            " (SELECT COUNT(*) FROM retrofit_measures WHERE building_id = ?"
-            "   AND status = 'approved') AS approved_measures,"
-            " (SELECT COUNT(*) FROM retrofit_measures WHERE building_id = ?"
-            "   AND status = 'installed') AS installed_measures,"
-            " (SELECT COALESCE(SUM(est_annual_saving_wh), 0)"
-            "   FROM retrofit_measures WHERE building_id = ?"
-            "   AND status IN ('approved','installed'))"
-            "   AS committed_saving_wh,"
-            " (SELECT COUNT(*) FROM retrofit_packages WHERE building_id = ?"
-            "   AND status IN ('draft','approved','in_progress'))"
-            "   AS open_packages,"
-            " (SELECT COALESCE(SUM(actual_cost_cents), 0)"
-            "   FROM retrofit_installations"
-            "   JOIN retrofit_packages"
-            "     ON retrofit_packages.id = retrofit_installations.package_id"
-            "   WHERE retrofit_packages.building_id = ?"
-            "   AND retrofit_installations.status IN ('completed','verified'))"
-            "   AS invested_cents,"
-            " (SELECT COALESCE(SUM(baseline_wh + adjustment_wh - actual_wh), 0)"
-            "   FROM retrofit_mv_records WHERE building_id = ?"
-            "   AND status = 'verified') AS verified_saving_wh,"
-            " (SELECT COALESCE(SUM(paid_cents), 0) FROM retrofit_incentives"
-            "   WHERE building_id = ? AND status = 'paid')"
-            "   AS incentives_paid_cents,"
-            " (SELECT COUNT(*) FROM retrofit_complaints"
-            "   WHERE building_id = ?"
-            "   AND status IN ('open','investigating'))"
-            "   AS open_complaints",
-            (row["id"],) * 10,
-        )
-    )
-    for key in (
-        "verified_audits",
-        "proposed_measures",
-        "approved_measures",
-        "installed_measures",
-        "committed_saving_wh",
-        "open_packages",
-        "invested_cents",
-        "verified_saving_wh",
-        "incentives_paid_cents",
-        "open_complaints",
-    ):
-        presented[key] = int(totals[key])
-    baseline = int(row["baseline_energy_wh"])
-    presented["baseline_intensity_wh_per_m2"] = half_up_div(baseline, int(row["floor_area_m2"]))
-    presented["committed_saving_bp"] = ratio_bp(presented["committed_saving_wh"], baseline)
-    presented["verified_saving_bp"] = ratio_bp(presented["verified_saving_wh"], baseline)
-    presented["net_invested_cents"] = (
-        presented["invested_cents"] - presented["incentives_paid_cents"]
-    )
-    return presented
-
-
-get_building = entity.derived_presenter(building_row, present_building)
-list_buildings = entity.presenting_lister(
-    "list_buildings",
-    _BUILDING_SELECT,
-    _BUILDING_SPEC,
-    "retrofit_buildings.code",
-    (
-        ("site_code", "sites.code", validate.optional_code),
-        (
-            "status",
-            "retrofit_buildings.status",
-            validate.choice_filter(BUILDING_STATUSES, "status"),
-        ),
-        ("kind", "retrofit_buildings.kind", validate.choice_filter(BUILDING_KINDS, "kind")),
-    ),
-    get_building,
+from solvara.retrofit_buildings_records import (
+    BUILDING_KINDS as BUILDING_KINDS,
+    HEATING_FUELS as HEATING_FUELS,
+    BUILDING_STATUSES as BUILDING_STATUSES,
+    BUILDING_TRANSITIONS as BUILDING_TRANSITIONS,
+    AUDIT_LEVELS as AUDIT_LEVELS,
+    AUDIT_STATUSES as AUDIT_STATUSES,
+    AUDIT_TRANSITIONS as AUDIT_TRANSITIONS,
+    _BUILDING_SELECT as _BUILDING_SELECT,
+    _BUILDING_SPEC as _BUILDING_SPEC,
+    building_row as building_row,
+    require_live_building as require_live_building,
+    require_active_building as require_active_building,
+    present_building as present_building,
+    get_building as get_building,
+    list_buildings as list_buildings,
 )
 
 
