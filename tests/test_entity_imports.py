@@ -76,7 +76,6 @@ _TRIMMED = {
 # means deleting it here, and a new ops module must import from
 # the defining modules instead of joining the set.
 _OPS_ON_WALL = {
-    "agri_ops.py",
     "dh_ops.py",
     "fpv_ops.py",
     "geo_ops.py",

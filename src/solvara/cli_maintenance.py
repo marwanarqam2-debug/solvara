@@ -1,8 +1,7 @@
 """Work order, permit, inspection, fault and outage commands."""
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
-import argparse
 from typing import Any
 
 from solvara import incidents, maintenance, safety
@@ -12,168 +11,31 @@ from solvara.cli_common import (
     NOTE_ARG,
     STARTS_ARG,
     WORK_ORDER_ARG,
-    Columns,
-    all_keys,
     arg,
     command_group,
     entity_handler,
     list_handler,
     message_handler,
-    show_handler,
     status_note_handler,
 )
-from solvara.render import Payload, kv
-from solvara.store import Store
-from solvara.units import parse_percent_bp
-from solvara.validate import require_actor
 
-_WORK_KEYS: Columns = [
-    "code",
-    "asset",
-    "title",
-    "kind",
-    "priority",
-    "status",
-    ("requires_permit", "permit"),
-    ("assigned_to", "assigned"),
-]
-_PERMIT_KEYS: Columns = [
-    "code",
-    ("work_order", "work order"),
-    "asset",
-    "status",
-    ("requested_by", "requested by"),
-    ("issued_by", "issued by"),
-    ("lock_holder", "lock holder"),
-    ("expires_at", "expires"),
-]
-
-
-_work_add = entity_handler(
-    "work_order",
-    _WORK_KEYS,
-    lambda a, s, actor: maintenance.add_work_order(
-        s,
-        actor,
-        code=a.code,
-        asset_code=a.asset,
-        title=a.title,
-        kind=a.kind,
-        priority=a.priority,
-        requires_permit=a.requires_permit,
-        scheduled_start=a.scheduled_start,
-        scheduled_end=a.scheduled_end,
-        assigned_to=a.assigned_to or "",
-    ),
-)
-_work_list = list_handler(
-    "work_orders",
-    [
-        "code",
-        "asset",
-        "title",
-        "priority",
-        "status",
-    ],
-    lambda a, s: maintenance.list_work_orders(s, asset_code=a.asset, status=a.status),
-)
-
-
-_work_show = show_handler("work_order", _WORK_KEYS, maintenance.get_work_order)
-
-
-_work_status = status_note_handler("work_order", maintenance.set_work_status, "note", "note")
-_permit_request = entity_handler(
-    "permit",
-    _PERMIT_KEYS,
-    lambda a, s, actor: safety.request_permit(s, actor, code=a.code, work_order_code=a.work_order),
-)
-_permit_issue = entity_handler(
-    "permit",
-    _PERMIT_KEYS,
-    lambda a, s, actor: safety.issue_permit(
-        s, actor, a.code, lock_holder=a.lock_holder, expires_at=a.expires_at
-    ),
-)
-_permit_activate = message_handler(
-    "permit",
-    lambda a, s, actor: safety.activate_permit(s, actor, a.code),
-    lambda item: f"{item['code']} active (lock applied)",
-)
-_permit_release = message_handler(
-    "permit",
-    lambda a, s, actor: safety.release_permit(s, actor, a.code),
-    lambda item: f"{item['code']} released",
-)
-_permit_cancel = message_handler(
-    "permit",
-    lambda a, s, actor: safety.cancel_permit(s, actor, a.code),
-    lambda item: f"{item['code']} cancelled",
-)
-_permit_list = list_handler(
-    "permits",
-    [
-        "code",
-        ("work_order", "work order"),
-        "asset",
-        "status",
-        ("lock_holder", "holder"),
-    ],
-    lambda a, s: safety.list_permits(s, asset_code=a.asset),
-)
-
-
-def _inspection_add(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
-    item = safety.add_inspection(
-        store,
-        require_actor(args.actor),
-        code=args.code,
-        asset_code=args.asset,
-        at=args.at,
-        inspector=args.inspector,
-        result=args.result,
-        score_bp=parse_percent_bp(args.score_percent, "score_percent")
-        if args.score_percent
-        else None,
-        findings=args.findings or "",
-    )
-    return {"inspection": item}, kv(item, all_keys(item)), 0
-
-
-_inspection_list = list_handler(
-    "inspections",
-    [
-        "code",
-        ("asset_code", "asset"),
-        "at",
-        "result",
-        ("score_bp", "score bp"),
-    ],
-    lambda a, s: safety.list_inspections(s, asset_code=a.asset),
-)
-_fault_add = entity_handler(
-    "fault",
-    [],
-    lambda a, s, actor: incidents.add_fault(
-        s,
-        actor,
-        code=a.code,
-        asset_code=a.asset,
-        detected_at=a.detected_at,
-        severity=a.severity,
-        description=a.description,
-    ),
-)
-_fault_list = list_handler(
-    "faults",
-    [
-        "code",
-        "asset",
-        "severity",
-        "status",
-        ("detected_at", "detected"),
-    ],
-    lambda a, s: incidents.list_faults(s, asset_code=a.asset, status=a.status),
+from solvara.cli_maintenance_fields import (
+    _WORK_KEYS as _WORK_KEYS,
+    _PERMIT_KEYS as _PERMIT_KEYS,
+    _work_add as _work_add,
+    _work_list as _work_list,
+    _work_show as _work_show,
+    _work_status as _work_status,
+    _permit_request as _permit_request,
+    _permit_issue as _permit_issue,
+    _permit_activate as _permit_activate,
+    _permit_release as _permit_release,
+    _permit_cancel as _permit_cancel,
+    _permit_list as _permit_list,
+    _inspection_add as _inspection_add,
+    _inspection_list as _inspection_list,
+    _fault_add as _fault_add,
+    _fault_list as _fault_list,
 )
 
 

@@ -8,185 +8,34 @@ grams, so transport loss is derived and never clamped, and the
 tariff value of a delivered consignment is exact cents.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
-from solvara import ccus_capture, entity, errors, validate
-from solvara.ccus_storage import require_live_storage
+from solvara import entity, errors, validate
 from solvara.entity_decisions import retirement_guard
 from solvara.entity_lifecycle import PLANNED_TRANSITIONS
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today
 from solvara.units import (
-    format_tonnes,
     mass_value_cents,
     ratio_bp,
     require_non_negative,
     require_positive,
 )
 
-ROUTE_KINDS = ("pipeline", "ship", "rail", "truck")
-SHIPMENT_STATUSES = (
-    "planned",
-    "dispatched",
-    "in_transit",
-    "delivered",
-    "rejected",
-    "cancelled",
+from solvara.ccus_transport_records import (
+    ROUTE_KINDS as ROUTE_KINDS,
+    SHIPMENT_STATUSES as SHIPMENT_STATUSES,
+    SHIPMENT_TRANSITIONS as SHIPMENT_TRANSITIONS,
+    _ROUTE_SELECT as _ROUTE_SELECT,
+    _ROUTE_SPEC as _ROUTE_SPEC,
+    route_row as route_row,
+    require_active_route as require_active_route,
+    present_route as present_route,
+    get_route as get_route,
+    list_routes as list_routes,
+    add_route as add_route,
 )
-SHIPMENT_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "planned": ("dispatched", "cancelled"),
-    "dispatched": ("in_transit", "delivered", "rejected"),
-    "in_transit": ("delivered", "rejected"),
-    "delivered": (),
-    "rejected": (),
-    "cancelled": (),
-}
-
-_ROUTE_SELECT = (
-    "SELECT ccus_transport_routes.*, ccus_capture_units.code AS unit_code,"
-    " ccus_storage_sites.code AS storage_code,"
-    " ccus_storage_sites.status AS storage_status"
-    " FROM ccus_transport_routes"
-    " LEFT JOIN ccus_capture_units"
-    "   ON ccus_capture_units.id = ccus_transport_routes.unit_id"
-    " JOIN ccus_storage_sites"
-    "   ON ccus_storage_sites.id = ccus_transport_routes.storage_id"
-)
-_ROUTE_SPEC: entity.Spec = (
-    "code",
-    ("unit", "unit_code"),
-    ("storage", "storage_code"),
-    "name",
-    "kind",
-    "max_consignment_grams",
-    entity.tonnes_field("max_consignment_tonnes", "max_consignment_grams"),
-    "length_milli_km",
-    entity.milli_field("length_km", "length_milli_km"),
-    "tariff_cents_per_tonne",
-    "loss_target_bp",
-    entity.bp_field("loss_target_percent", "loss_target_bp"),
-    "status",
-    "created_by",
-    *entity.SPEC_TAIL,
-)
-route_row = entity.row_lookup(_ROUTE_SELECT, "ccus_transport_routes", "transport route")
-require_active_route = entity.status_guard(
-    route_row,
-    "transport route",
-    forbidden={"retired": ("transport_route_retired", "is retired")},
-    required=("active", "transport_route_not_active", "; shipments need an active route"),
-)
-
-
-def present_route(store: Store, row: Row) -> Payload:
-    presented = entity.present(row, _ROUTE_SPEC)
-    totals = entity.require_written(
-        store.fetch_one(
-            "SELECT"
-            " (SELECT COALESCE(SUM(quantity_grams), 0) FROM ccus_shipments"
-            "   WHERE route_id = ? AND status = 'delivered') AS shipped,"
-            " (SELECT COALESCE(SUM(delivered_grams), 0) FROM ccus_shipments"
-            "   WHERE route_id = ? AND status = 'delivered') AS delivered,"
-            " (SELECT COUNT(*) FROM ccus_shipments WHERE route_id = ?"
-            "   AND status IN ('dispatched','in_transit')) AS in_transit,"
-            " (SELECT COUNT(*) FROM ccus_shipments WHERE route_id = ?"
-            "   AND status = 'rejected') AS rejected",
-            (row["id"],) * 4,
-        )
-    )
-    shipped, delivered = int(totals["shipped"]), int(totals["delivered"])
-    loss = shipped - delivered
-    presented["shipped_grams"] = shipped
-    presented["delivered_grams"] = delivered
-    presented["delivered_tonnes"] = format_tonnes(delivered)
-    presented["loss_grams"] = loss
-    presented["loss_bp"] = ratio_bp(loss, shipped)
-    loss_bp = presented["loss_bp"]
-    presented["loss_above_target"] = isinstance(loss_bp, int) and loss_bp > int(
-        row["loss_target_bp"]
-    )
-    presented["in_transit_count"] = int(totals["in_transit"])
-    presented["rejected_count"] = int(totals["rejected"])
-    presented["tariff_value_cents"] = mass_value_cents(
-        delivered, int(row["tariff_cents_per_tonne"])
-    )
-    return presented
-
-
-get_route = entity.derived_presenter(route_row, present_route)
-list_routes = entity.presenting_lister(
-    "list_routes",
-    _ROUTE_SELECT,
-    _ROUTE_SPEC,
-    "ccus_transport_routes.code",
-    (
-        ("unit_code", "ccus_capture_units.code", validate.optional_code),
-        ("storage_code", "ccus_storage_sites.code", validate.optional_code),
-        (
-            "status",
-            "ccus_transport_routes.status",
-            validate.choice_filter(entity.PLANNED_STATUSES, "status"),
-        ),
-        ("kind", "ccus_transport_routes.kind", validate.choice_filter(ROUTE_KINDS, "kind")),
-    ),
-    get_route,
-)
-
-
-def add_route(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    unit_code: str | None,
-    storage_code: str,
-    name: str,
-    kind: str,
-    max_consignment_grams: int,
-    length_milli_km: int,
-    tariff_cents_per_tonne: int,
-    loss_target_bp: int,
-    note: str = "",
-) -> Payload:
-    code = validate.require_code(code)
-    name = validate.require_name(name)
-    kind = validate.require_choice(kind, ROUTE_KINDS, "kind")
-    require_positive(max_consignment_grams, "max_consignment")
-    require_non_negative(length_milli_km, "length")
-    require_non_negative(tariff_cents_per_tonne, "tariff")
-    if not 0 <= loss_target_bp <= 5000:
-        raise errors.ValidationError(
-            "loss_target must be between 0% and 50%", code="loss_target_out_of_range"
-        )
-    note = validate.optional_text(note, "note")
-    with store.transaction():
-        unit = ccus_capture.require_live_unit(store, unit_code) if unit_code else None
-        storage = require_live_storage(store, storage_code)
-        return entity.create_row(
-            store,
-            actor,
-            table="ccus_transport_routes",
-            label="transport route",
-            values={
-                "code": code,
-                "unit_id": unit["id"] if unit else None,
-                "storage_id": storage["id"],
-                "name": name,
-                "kind": kind,
-                "max_consignment_grams": max_consignment_grams,
-                "length_milli_km": length_milli_km,
-                "tariff_cents_per_tonne": tariff_cents_per_tonne,
-                "loss_target_bp": loss_target_bp,
-                "status": "planned",
-                "created_by": actor,
-                "note": note,
-            },
-            audit_action="ccusroute.add",
-            entity="ccus_transport_route",
-            detail=f"{kind} route to {storage_code}",
-            present_row=lambda s, c: get_route(s, c),
-        )
 
 
 _route_guard = retirement_guard(
