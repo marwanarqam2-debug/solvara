@@ -26,10 +26,9 @@ recovery is later capped per material by the declared line, so a
 recycler cannot report recovering more silver than the batch held.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
-from solvara import assets, entity, errors, validate
-from solvara.entity_lifecycle import DRAFT_STATUSES
+from solvara import entity, errors, validate
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import day_or_today, parse_day
@@ -41,136 +40,24 @@ from solvara.units import (
     require_non_negative,
 )
 
-CONTRACT_SCOPES = ("panel", "turbine", "both")
-CONTRACT_STATUSES = DRAFT_STATUSES
-SOURCE_KINDS = (
-    "panel",
-    "turbine_blade",
-    "turbine_nacelle",
-    "inverter",
-    "battery",
-    "mounting",
-    "other",
+from solvara.recycling_records import (
+    CONTRACT_SCOPES as CONTRACT_SCOPES,
+    CONTRACT_STATUSES as CONTRACT_STATUSES,
+    SOURCE_KINDS as SOURCE_KINDS,
+    ORIGINS as ORIGINS,
+    BATCH_STATUSES as BATCH_STATUSES,
+    MATERIALS as MATERIALS,
+    COMPOSITION_STATUSES as COMPOSITION_STATUSES,
+    CONTRACT_TRANSITIONS as CONTRACT_TRANSITIONS,
+    BATCH_TRANSITIONS as BATCH_TRANSITIONS,
+    COMPOSITION_TRANSITIONS as COMPOSITION_TRANSITIONS,
+    SOURCE_ASSET_KINDS as SOURCE_ASSET_KINDS,
+    SOURCE_SCOPES as SOURCE_SCOPES,
+    RECOVERED_DISPOSITIONS as RECOVERED_DISPOSITIONS,
+    CLOSE_TOLERANCE_BP as CLOSE_TOLERANCE_BP,
+    batch_input_grams as batch_input_grams,
+    mass_balance as mass_balance,
 )
-ORIGINS = ("end_of_life", "repowering", "damage", "decommissioning")
-BATCH_STATUSES = (
-    "collected",
-    "stored",
-    "in_transit",
-    "at_recycler",
-    "processing",
-    "processed",
-    "quarantined",
-    "closed",
-    "cancelled",
-)
-MATERIALS = (
-    "glass",
-    "silicon",
-    "silver",
-    "copper",
-    "steel",
-    "blade_composite",
-    "aluminium",
-    "plastic",
-    "hazardous",
-    "residue",
-    "other",
-)
-COMPOSITION_STATUSES = ("declared", "verified")
-
-CONTRACT_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("active",),
-    "active": ("suspended", "expired", "terminated"),
-    "suspended": ("active", "expired", "terminated"),
-    "expired": (),
-    "terminated": (),
-}
-BATCH_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "collected": ("stored", "quarantined", "cancelled"),
-    "stored": ("in_transit", "quarantined", "cancelled"),
-    "in_transit": ("at_recycler", "quarantined"),
-    "at_recycler": ("processing", "quarantined"),
-    "processing": ("processed", "quarantined"),
-    "processed": ("closed", "quarantined"),
-    "quarantined": ("stored", "at_recycler", "processing", "cancelled"),
-    "closed": (),
-    "cancelled": (),
-}
-COMPOSITION_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "declared": ("verified",),
-    "verified": (),
-}
-
-# Which asset kinds a source kind may be retired from, when an asset
-# is named. Mounting and other hardware may hang off any asset.
-SOURCE_ASSET_KINDS: dict[str, tuple[str, ...]] = {
-    "panel": ("solar_array",),
-    "turbine_blade": ("wind_turbine",),
-    "turbine_nacelle": ("wind_turbine",),
-    "inverter": ("inverter",),
-    "battery": ("battery",),
-    "mounting": assets.ASSET_KINDS,
-    "other": assets.ASSET_KINDS,
-}
-# Which contract scopes may take each source kind.
-SOURCE_SCOPES: dict[str, tuple[str, ...]] = {
-    "panel": ("panel", "both"),
-    "inverter": ("panel", "both"),
-    "turbine_blade": ("turbine", "both"),
-    "turbine_nacelle": ("turbine", "both"),
-    "battery": ("panel", "turbine", "both"),
-    "mounting": ("panel", "turbine", "both"),
-    "other": ("panel", "turbine", "both"),
-}
-# Dispositions that count as recovered material in the recovery rate.
-RECOVERED_DISPOSITIONS = ("reused", "recycled")
-# A batch may close once at most this share of input is unaccounted:
-# weighbridge and moisture losses are real, a missing tenth is not.
-CLOSE_TOLERANCE_BP = 200
-
-
-def batch_input_grams(row: Row) -> int:
-    """Input mass of a batch row: units times unit mass, exact grams."""
-    return int(row["unit_count"]) * int(row["unit_mass_grams"])
-
-
-def mass_balance(store: Store, batch_id: object) -> dict[str, int]:
-    """Accounted mass of one batch by recovery state and disposition.
-
-    Recorded (unverified) recovery counts toward the balance cap so
-    two clerks cannot each book the same glass; only verified
-    recovery counts toward the recovery rate and certificates.
-    Rejected recovery counts toward neither.
-    """
-    totals = entity.require_written(
-        store.fetch_one(
-            "SELECT"
-            " COALESCE(SUM(CASE WHEN status IN ('recorded','verified')"
-            "   THEN mass_grams END), 0) AS accounted_grams,"
-            " COALESCE(SUM(CASE WHEN status = 'verified'"
-            "   THEN mass_grams END), 0) AS verified_grams,"
-            " COALESCE(SUM(CASE WHEN status = 'verified'"
-            "   AND disposition IN ('reused','recycled')"
-            "   THEN mass_grams END), 0) AS recovered_grams,"
-            " COALESCE(SUM(CASE WHEN status = 'verified'"
-            "   AND disposition = 'landfill' THEN mass_grams END), 0)"
-            "   AS landfill_grams,"
-            " COALESCE(SUM(CASE WHEN status = 'verified'"
-            "   AND disposition = 'energy_recovery' THEN mass_grams END), 0)"
-            "   AS energy_grams,"
-            " COALESCE(SUM(CASE WHEN status = 'verified'"
-            "   AND disposition = 'hazardous_treatment'"
-            "   THEN mass_grams END), 0) AS hazardous_grams,"
-            " COALESCE(SUM(CASE WHEN status = 'verified'"
-            "   THEN value_cents END), 0) AS verified_value_cents,"
-            " COALESCE(SUM(CASE WHEN status = 'recorded'"
-            "   THEN mass_grams END), 0) AS recorded_grams"
-            " FROM material_recoveries WHERE batch_id = ?",
-            (batch_id,),
-        )
-    )
-    return {key: int(totals[key]) for key in totals}
 
 
 # ---------------------------------------------------------------- contracts
