@@ -1,6 +1,6 @@
 """CLI for noise and shadow-flicker compliance."""
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from solvara import cli_fields as _cf
 from solvara import (
@@ -9,171 +9,32 @@ from solvara import (
     noise_readings,
     noise_reports,
 )
-from solvara.cli_common import Columns, SubParsers, command_group
+from solvara.cli_common import SubParsers, command_group
 
-_E, _L, _R, _F = _cf.entity_command, _cf.list_command, _cf.read_command, _cf.field
-REQ, FROM_TO_FIELDS = _cf.REQ, _cf.FROM_TO_FIELDS
-milli, money, opt, or_empty, tenths = _cf.milli, _cf.money, _cf.opt, _cf.or_empty, _cf.tenths
-lines_report_command = _cf.lines_report_command
-headline_lines = _cf.headline_lines
-
-_RECEPTOR: Columns = [
-    "code",
-    "site",
-    "turbine",
-    "kind",
-    "distance_m",
-    ("bearing_deg", "bearing"),
-    "compass",
-    "households",
-    "status",
-    "open_exceedances",
-    "open_complaints",
-]
-_LIMIT: Columns = [
-    "code",
-    "receptor",
-    "period",
-    ("limit_dba", "limit dB(A)"),
-    ("background_dba", "background"),
-    ("tonal_penalty_dba", "penalty"),
-    "effective_from",
-    "effective_to",
-    "status",
-    "approved_by",
-]
-_READING: Columns = [
-    "code",
-    "receptor",
-    "measured_at",
-    "period",
-    ("measured_dba", "measured"),
-    ("modelled_dba", "modelled"),
-    ("assessed_dba", "assessed"),
-    ("limit_dba", "limit"),
-    ("margin_dba", "margin"),
-    "status",
-    "exceedance_status",
-]
-_RECEPTOR_REQ, _RECEPTOR_FILTER = _cf.ref_fields("receptor")
-
-
-_compliance_lines = _cf.report_lines(
-    "{noncompliant_count} of {receptor_count} receptors non-compliant as of {as_of}; "
-    "{open_exceedances} open exceedances, {overdue_complaints} overdue complaints",
-    (
-        "receptors",
-        [
-            "receptor",
-            "site",
-            "distance_m",
-            "validated_readings",
-            "open_exceedances",
-            "worst_margin_dba",
-            "flicker_effective_minutes",
-            "flicker_budget_minutes",
-            "open_complaints",
-            "compliant",
-        ],
-    ),
+from solvara.cli_noise_fields import (
+    _E as _E,
+    _L as _L,
+    _R as _R,
+    _F as _F,
+    REQ as REQ,
+    FROM_TO_FIELDS as FROM_TO_FIELDS,
+    milli as milli,
+    money as money,
+    opt as opt,
+    or_empty as or_empty,
+    tenths as tenths,
+    lines_report_command as lines_report_command,
+    headline_lines as headline_lines,
+    _RECEPTOR as _RECEPTOR,
+    _LIMIT as _LIMIT,
+    _READING as _READING,
+    _RECEPTOR_REQ as _RECEPTOR_REQ,
+    _RECEPTOR_FILTER as _RECEPTOR_FILTER,
+    _compliance_lines as _compliance_lines,
+    _summary_lines as _summary_lines,
+    _register_lines as _register_lines,
+    _receptor_group as _receptor_group,
 )
-
-
-_summary_lines = _cf.report_lines(
-    "{validated_count} validated readings, {exceedance_count} exceedances "
-    "({exceedance_rate_bp} bp), worst margin {worst_margin_dba} dB(A), mean model bias "
-    "{mean_model_bias_dba} dB(A)",
-    (
-        "by_period",
-        ["group", "validated_count", "exceedance_count", "exceedance_rate_bp", "worst_margin_dba"],
-    ),
-    (
-        "by_site",
-        ["group", "validated_count", "exceedance_count", "open_exceedances", "worst_margin_dba"],
-    ),
-)
-
-
-_register_lines = _cf.report_lines(
-    "{count} exceedances, {open_count} open, worst margin {worst_margin_dba} dB(A)",
-    (
-        "entries",
-        [
-            "date",
-            "code",
-            "receptor",
-            "period",
-            "assessed_dba",
-            "limit_dba",
-            "margin_dba",
-            "exceedance_status",
-        ],
-    ),
-)
-
-
-def _receptor_group(sub: SubParsers) -> None:
-    unit = ("receptor", _RECEPTOR)
-    command_group(
-        sub,
-        "receptor",
-        "sensitive receptors and compliance reporting",
-        (
-            _E(
-                "add",
-                "register a sensitive receptor against its nearest turbine",
-                *unit,
-                noise.add_receptor,
-                (
-                    _F("code"),
-                    _cf.SITE_FIELD,
-                    _F("--turbine", kw="asset_code", **REQ),
-                    _F("--kind", choices=noise.RECEPTOR_KINDS, **REQ),
-                    _F("--name", **REQ),
-                    _F("--distance-m", type=int, **REQ),
-                    _F("--bearing-deg", kw="bearing_tenths", conv=tenths("bearing_deg"), **REQ),
-                    _F("--households", type=int, default=1),
-                    _cf.NOTE_FIELD,
-                ),
-            ),
-            _L(
-                "list",
-                "list sensitive receptors nearest first",
-                "receptors",
-                _RECEPTOR,
-                noise.list_receptors,
-                (
-                    _cf.SITE_FILTER_FIELD,
-                    _F("--turbine", kw="asset_code"),
-                    _F("--status", choices=noise.RECEPTOR_STATUSES),
-                    _F("--kind", choices=noise.RECEPTOR_KINDS),
-                ),
-            ),
-            _R(
-                "show",
-                "show one sensitive receptor",
-                *unit,
-                noise.get_receptor,
-                _cf.CODE_ONLY_FIELDS,
-            ),
-            _cf.status_leaf(
-                "status",
-                "active/unoccupied/retired",
-                "receptor",
-                noise.set_receptor_status,
-                noise.RECEPTOR_STATUSES,
-            ),
-            lines_report_command(
-                "compliance",
-                "per-receptor compliance; exit 1 while any receptor is non-compliant",
-                "compliance_report",
-                noise_reports.compliance_report,
-                (_cf.SITE_FILTER_FIELD, _RECEPTOR_FILTER, _F("--as-of"), _F("--year", type=int)),
-                _compliance_lines,
-                negative="noncompliant_found",
-            ),
-        ),
-    )
 
 
 def _noise_group(sub: SubParsers) -> None:

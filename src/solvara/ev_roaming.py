@@ -14,9 +14,8 @@ is second-person, payment is dated, and voiding a draft settlement
 returns its records to verified for a corrected re-run.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
-import re
 from collections.abc import Callable
 
 from solvara import entity
@@ -25,7 +24,7 @@ from solvara.ev_vehicles import vehicle_row
 from solvara.render import Payload
 from solvara.store import Row, Store
 from solvara.timeutil import format_instant, now_utc, parse_day, parse_instant
-from solvara.units import format_cents, format_kwh, half_up_div, require_bp, require_positive
+from solvara.units import half_up_div, require_positive
 from solvara.validate import (
     choice_filter,
     optional_code,
@@ -35,139 +34,19 @@ from solvara.validate import (
     require_name,
 )
 
-PARTNER_STATUSES = ("draft", "active", "suspended", "terminated")
-USAGE_STATUSES = ("recorded", "verified", "settled", "void")
-
-PARTNER_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "draft": ("active", "terminated"),
-    "active": ("suspended", "terminated"),
-    "suspended": ("active", "terminated"),
-    "terminated": (),
-}
-USAGE_TRANSITIONS: dict[str, tuple[str, ...]] = {
-    "recorded": ("verified", "void"),
-    "verified": ("void",),
-    "settled": (),
-    "void": (),
-}
-
-_COUNTRY_RE = re.compile(r"^[A-Z]{2}$")
-
-_PARTNER_SPEC: entity.Spec = (
-    "code",
-    "name",
-    "country_code",
-    "commission_bp",
-    entity.bp_field("commission_percent", "commission_bp"),
-    "starts_on",
-    "ends_on",
-    "status",
-    "created_by",
-    *entity.SPEC_TAIL,
+from solvara.ev_roaming_records import (
+    PARTNER_STATUSES as PARTNER_STATUSES,
+    USAGE_STATUSES as USAGE_STATUSES,
+    PARTNER_TRANSITIONS as PARTNER_TRANSITIONS,
+    USAGE_TRANSITIONS as USAGE_TRANSITIONS,
+    _COUNTRY_RE as _COUNTRY_RE,
+    _PARTNER_SPEC as _PARTNER_SPEC,
+    partner_row as partner_row,
+    _partner_totals as _partner_totals,
+    get_partner as get_partner,
+    list_partners as list_partners,
+    add_partner as add_partner,
 )
-partner_row = entity.row_lookup(
-    "SELECT * FROM ev_roaming_partners", "ev_roaming_partners", "roaming partner"
-)
-
-
-def _partner_totals(store: Store, partner_id: object) -> Payload:
-    totals = entity.require_written(
-        store.fetch_one(
-            "SELECT COUNT(*) AS records,"
-            " COALESCE(SUM(CASE WHEN status = 'recorded' THEN 1 ELSE 0 END), 0)"
-            "   AS recorded,"
-            " COALESCE(SUM(CASE WHEN status = 'verified' THEN 1 ELSE 0 END), 0)"
-            "   AS verified,"
-            " COALESCE(SUM(CASE WHEN status IN ('verified','settled')"
-            "   THEN energy_wh ELSE 0 END), 0) AS energy_wh,"
-            " COALESCE(SUM(CASE WHEN status IN ('verified','settled')"
-            "   THEN amount_cents ELSE 0 END), 0) AS gross_cents,"
-            " COALESCE(SUM(CASE WHEN status IN ('verified','settled')"
-            "   THEN commission_cents ELSE 0 END), 0) AS commission_cents"
-            " FROM ev_roaming_usage WHERE partner_id = ?",
-            (partner_id,),
-        )
-    )
-    gross = int(totals["gross_cents"])
-    commission = int(totals["commission_cents"])
-    return {
-        "usage_count": int(totals["records"]),
-        "recorded_count": int(totals["recorded"]),
-        "verified_count": int(totals["verified"]),
-        "energy_wh": int(totals["energy_wh"]),
-        "energy_kwh": format_kwh(int(totals["energy_wh"])),
-        "gross_cents": gross,
-        "commission_cents": commission,
-        "net_cents": gross - commission,
-        "net_usd": format_cents(gross - commission),
-    }
-
-
-def get_partner(store: Store, code: str) -> Payload:
-    row = partner_row(store, code)
-    return {**entity.present(row, _PARTNER_SPEC), **_partner_totals(store, row["id"])}
-
-
-list_partners = entity.presenting_lister(
-    "list_partners",
-    "SELECT * FROM ev_roaming_partners",
-    _PARTNER_SPEC,
-    "ev_roaming_partners.code",
-    (
-        ("status", "ev_roaming_partners.status", choice_filter(PARTNER_STATUSES, "status")),
-        ("country_code", "ev_roaming_partners.country_code", optional_code),
-    ),
-    get_partner,
-)
-
-
-def add_partner(
-    store: Store,
-    actor: str,
-    *,
-    code: str,
-    name: str,
-    country_code: str,
-    commission_bp: int,
-    starts_on: str,
-    ends_on: str | None = None,
-    note: str = "",
-) -> Payload:
-    code = require_code(code)
-    name = require_name(name)
-    country = country_code.strip().upper()
-    if not _COUNTRY_RE.match(country):
-        raise ValidationError(
-            f"country_code is not a two-letter code: {country_code!r}",
-            code="bad_country_code",
-        )
-    require_bp(commission_bp, "commission")
-    start = parse_day(starts_on, "starts_on")
-    end = parse_day(ends_on, "ends_on") if ends_on else None
-    if end is not None and end <= start:
-        raise ValidationError("ends_on must be after starts_on", code="bad_period")
-    with store.transaction():
-        return entity.create_row(
-            store,
-            actor,
-            table="ev_roaming_partners",
-            label="roaming partner",
-            values={
-                "code": code,
-                "name": name,
-                "country_code": country,
-                "commission_bp": commission_bp,
-                "starts_on": start.isoformat(),
-                "ends_on": end.isoformat() if end else None,
-                "status": "draft",
-                "created_by": actor,
-                "note": optional_text(note, "note"),
-            },
-            audit_action="roaming.partner_add",
-            entity="roaming_partner",
-            detail=f"{name} {country} from {start.isoformat()}",
-            present_row=lambda s, c: get_partner(s, c),
-        )
 
 
 def _partner_status_guard(store: Store, code: str, target: str) -> Callable[[Row], None]:

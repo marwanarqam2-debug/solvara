@@ -1,156 +1,44 @@
 """CLI for peer-to-peer energy trading communities."""
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
-from collections.abc import Callable
 
 from solvara import cli_fields as _cf
-from solvara import cli_p2p_ops, errors
+from solvara import cli_p2p_ops
 from solvara import p2p_communities as communities
 from solvara import p2p_members as members
-from solvara import p2p_orders as orders
 from solvara import p2p_pricing as pricing
 from solvara import p2p_reports as reports
 from solvara.cli_common import SubParsers
-from solvara.render import Payload
-from solvara.store import Store
 
-_F = _cf.field
-REQ = _cf.REQ
-energy, money, opt = _cf.energy, _cf.money, _cf.opt
-opt_money, or_empty, percent, power, price = (
-    _cf.opt_money,
-    _cf.or_empty,
-    _cf.percent,
-    _cf.power,
-    _cf.price,
+from solvara.cli_p2p_fields import (
+    _F as _F,
+    REQ as REQ,
+    energy as energy,
+    money as money,
+    opt as opt,
+    opt_money as opt_money,
+    or_empty as or_empty,
+    percent as percent,
+    power as power,
+    price as price,
+    lines_report_command as lines_report_command,
+    _NOTE as _NOTE,
+    _ON as _ON,
+    _SITE_REQ as _SITE_REQ,
+    _SITE_FILTER as _SITE_FILTER,
+    _COMMUNITY_REQ as _COMMUNITY_REQ,
+    _COMMUNITY_FILTER as _COMMUNITY_FILTER,
+    _MEMBER_REQ as _MEMBER_REQ,
+    _MEMBER_FILTER as _MEMBER_FILTER,
+    _TRADE_REQ as _TRADE_REQ,
+    _TRADE_FILTER as _TRADE_FILTER,
+    _community_lines as _community_lines,
+    _member_lines as _member_lines,
+    _side_get as _side_get,
+    _side_status as _side_status,
+    _order_group as _order_group,
 )
-lines_report_command = _cf.lines_report_command
-
-_NOTE = _F("--note", conv=or_empty)
-_ON = _F("--on")
-_SITE_REQ, _SITE_FILTER = _cf.ref_fields("site")
-_COMMUNITY_REQ, _COMMUNITY_FILTER = _cf.ref_fields("community")
-_MEMBER_REQ, _MEMBER_FILTER = _cf.ref_fields("member")
-_TRADE_REQ, _TRADE_FILTER = _cf.ref_fields("trade")
-
-_community_lines = _cf.report_lines(
-    "{community_count} trading communities as of {as_of}: traded {traded_wh} Wh, "
-    "paid {paid_cents} cents, fees {fee_cents} cents, unpaid {unpaid_cents} cents, "
-    "overdue {overdue_cents} cents, {open_dispute_count} open disputes",
-    (
-        "communities",
-        [
-            "community",
-            "status",
-            "pricing_model",
-            "active_members",
-            "open_orders",
-            "traded_wh",
-            "avg_price_micro",
-            "unpaid_cents",
-            "overdue_cents",
-            "open_disputes",
-        ],
-    ),
-)
-_member_lines = _cf.report_lines(
-    "{member_count} members as of {as_of}: bought {bought_wh} Wh, sold {sold_wh} Wh, "
-    "paid {paid_cents} cents, received {received_cents} cents, "
-    "unpaid {unpaid_cents} cents, overdue {overdue_cents} cents",
-    (
-        "members",
-        [
-            "member",
-            "community",
-            "role",
-            "status",
-            "bought_wh",
-            "sold_wh",
-            "unpaid_cents",
-            "overdue_cents",
-            "exposure_cents",
-            "credit_limit_cents",
-        ],
-    ),
-)
-
-
-def _side_get(side: str, label: str) -> Callable[[Store, str], Payload]:
-    def get_one(store: Store, code: str) -> Payload:
-        row = orders.order_row(store, code)
-        if row["side"] != side:
-            raise errors.NotFoundError(f"{label} not found: {code}", code="order_not_found")
-        return orders.get_order(store, code)
-
-    return get_one
-
-
-def _side_status(side: str, label: str) -> Callable[..., Payload]:
-    def set_status(
-        store: Store, actor: str, code: str, status: str, *, on: str | None = None
-    ) -> Payload:
-        row = orders.order_row(store, code)
-        if row["side"] != side:
-            raise errors.NotFoundError(f"{label} not found: {code}", code="order_not_found")
-        return orders.set_order_status(store, actor, code, status, on=on)
-
-    return set_status
-
-
-def _order_group(sub: SubParsers, name: str, label: str, side: str) -> None:
-    _cf.register_group(
-        sub,
-        name,
-        label,
-        f"p2p_{label}",
-        [
-            "code",
-            "member",
-            "community",
-            "delivery_on",
-            "quantity_wh",
-            "filled_wh",
-            "remaining_wh",
-            "price_micro",
-            "status",
-        ],
-        add=(
-            orders.add_order,
-            (
-                _F("code"),
-                _MEMBER_REQ,
-                _cf.const("side", side),
-                _F("--delivery-on", **REQ),
-                _F("--start-hour", type=int, **REQ),
-                _F("--end-hour", type=int, **REQ),
-                _F("--quantity-kwh", kw="quantity_wh", conv=energy("quantity"), **REQ),
-                _F(
-                    "--min-quantity-kwh",
-                    kw="min_quantity_wh",
-                    conv=energy("min_quantity"),
-                    **REQ,
-                ),
-                _F(
-                    "--price-usd-per-kwh",
-                    kw="price_micro",
-                    conv=price("price"),
-                    **REQ,
-                ),
-                _NOTE,
-            ),
-        ),
-        list_filters=(
-            _cf.const("side", side),
-            _MEMBER_FILTER,
-            _COMMUNITY_FILTER,
-            _F("--status", choices=orders.ORDER_STATUSES),
-        ),
-        get_one=_side_get(side, label),
-        list_fn=orders.list_orders,
-        status=(_side_status(side, label), orders.MANUAL_ORDER_STATUSES, (_ON,)),
-        list_key=f"p2p_{label}s",
-    )
 
 
 def register(sub: SubParsers) -> None:
