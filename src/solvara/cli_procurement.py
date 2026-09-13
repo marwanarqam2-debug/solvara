@@ -1,163 +1,44 @@
 """Supplier, purchase-order and goods-receipt commands."""
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from typing import Any
 
-from solvara import procurement_reports as reports
-from solvara import purchase_lifecycle as lifecycle
 from solvara import purchases, receipts, suppliers
-from solvara.cli_common import AS_OF_ARG, CODE_ARG, NOTE_ARG, Columns, arg, command_group
+from solvara.cli_common import AS_OF_ARG, CODE_ARG, NOTE_ARG, arg, command_group
 from solvara.cli_common import entity_handler as entity
 from solvara.cli_common import list_handler as listing
-from solvara.cli_common import report_handler as report
-from solvara.units import parse_money_cents, parse_optional_money_cents, parse_percent_bp
 
-_SUP: Columns = ["code", "name", "kind", "lead_time_days", "status", "rating", "open_orders"]
-_PO: Columns = ["code", "supplier", "site", "status", "ordered_on", "expected_on", "total_usd"]
-_GR: Columns = ["code", "purchase_order", "site", "received_on", "status", "total_quantity"]
-_PART = arg("--part", required=True)
-_SUPPLIER = arg("--supplier")
-_SITE = arg("--site")
-
-
-def _rating(a: Any) -> int | None:
-    return parse_percent_bp(a.rating_percent, "rating_percent") if a.rating_percent else None
-
-
-_supplier_add = entity(
-    "supplier",
-    _SUP,
-    lambda a, s, actor: suppliers.add_supplier(
-        s,
-        actor,
-        code=a.code,
-        name=a.name,
-        kind=a.kind,
-        lead_time_days=a.lead_time_days,
-        rating_bp=_rating(a),
-        contact_email=a.contact_email or "",
-        note=a.note or "",
-    ),
-)
-_supplier_list = listing(
-    "suppliers", _SUP, lambda a, s: suppliers.list_suppliers(s, status=a.status, kind=a.kind)
-)
-_supplier_show = entity("supplier", [], lambda a, s, actor: suppliers.get_supplier(s, a.code))
-_supplier_status = entity(
-    "supplier", _SUP, lambda a, s, actor: suppliers.set_supplier_status(s, actor, a.code, a.status)
-)
-_catalog_add = entity(
-    "catalog_part",
-    [],
-    lambda a, s, actor: suppliers.set_catalog_part(
-        s,
-        actor,
-        supplier_code=a.code,
-        part_code=a.part,
-        unit_price_cents=parse_money_cents(a.unit_price_usd, "unit_price_usd"),
-        lead_time_days=a.lead_time_days,
-        min_order_quantity=a.min_order_quantity,
-    ),
-)
-_catalog_list = listing(
-    "catalog",
-    ["supplier", "part", "effective_lead_time_days", "unit_price_usd", "min_order_quantity"],
-    lambda a, s: suppliers.list_catalog(s, supplier_code=a.supplier, part_code=a.part),
-)
-_catalog_remove = entity(
-    "catalog_part",
-    [],
-    lambda a, s, actor: suppliers.remove_catalog_part(
-        s, actor, supplier_code=a.code, part_code=a.part
-    ),
-)
-_supplier_performance = report(
-    "performance",
-    lambda a, s: reports.supplier_performance(s, as_of=a.as_of, supplier_code=a.supplier),
+from solvara.cli_procurement_fields import (
+    _SUP as _SUP,
+    _PO as _PO,
+    _GR as _GR,
+    _PART as _PART,
+    _SUPPLIER as _SUPPLIER,
+    _SITE as _SITE,
+    _rating as _rating,
+    _supplier_add as _supplier_add,
+    _supplier_list as _supplier_list,
+    _supplier_show as _supplier_show,
+    _supplier_status as _supplier_status,
+    _catalog_add as _catalog_add,
+    _catalog_list as _catalog_list,
+    _catalog_remove as _catalog_remove,
+    _supplier_performance as _supplier_performance,
+    _purchase_add as _purchase_add,
+    _purchase_list as _purchase_list,
+    _purchase_show as _purchase_show,
+    _purchase_line_add as _purchase_line_add,
+    _purchase_line_remove as _purchase_line_remove,
+    _purchase_approve as _purchase_approve,
+    _purchase_place as _purchase_place,
+    _purchase_cancel as _purchase_cancel,
+    _purchase_overdue as _purchase_overdue,
+    _purchase_reorder as _purchase_reorder,
+    _purchase_spend as _purchase_spend,
+    _receipt_record as _receipt_record,
 )
 
-_purchase_add = entity(
-    "purchase_order",
-    _PO,
-    lambda a, s, actor: purchases.add_purchase(
-        s,
-        actor,
-        code=a.code,
-        supplier_code=a.supplier,
-        site_code=a.site,
-        ordered_on=a.ordered_on,
-        note=a.note or "",
-    ),
-)
-_purchase_list = listing(
-    "purchase_orders",
-    _PO,
-    lambda a, s: purchases.list_purchases(
-        s, status=a.status, supplier_code=a.supplier, site_code=a.site
-    ),
-)
-_purchase_show = entity("purchase_order", [], lambda a, s, actor: purchases.get_purchase(s, a.code))
-_purchase_line_add = entity(
-    "purchase_order",
-    _PO,
-    lambda a, s, actor: purchases.add_line(
-        s,
-        actor,
-        code=a.code,
-        part_code=a.part,
-        quantity=a.quantity,
-        unit_price_cents=parse_optional_money_cents(a.unit_price_usd, "unit_price_usd"),
-    ),
-)
-_purchase_line_remove = entity(
-    "purchase_order",
-    _PO,
-    lambda a, s, actor: purchases.remove_line(s, actor, code=a.code, part_code=a.part),
-)
-_purchase_approve = entity(
-    "purchase_order", _PO, lambda a, s, actor: lifecycle.approve_purchase(s, actor, a.code)
-)
-_purchase_place = entity(
-    "purchase_order",
-    _PO,
-    lambda a, s, actor: lifecycle.place_purchase(s, actor, a.code, placed_on=a.placed_on),
-)
-_purchase_cancel = entity(
-    "purchase_order",
-    _PO,
-    lambda a, s, actor: lifecycle.cancel_purchase(s, actor, a.code, reason=a.reason or ""),
-)
-_purchase_overdue = report(
-    "overdue_report",
-    lambda a, s: reports.overdue_orders(s, as_of=a.as_of, supplier_code=a.supplier),
-    negative="overdue_count",
-)
-_purchase_reorder = report(
-    "reorder_report",
-    lambda a, s: reports.reorder_suggestions(s, as_of=a.as_of, site_code=a.site),
-    negative="actionable_count",
-)
-_purchase_spend = report(
-    "spend_report",
-    lambda a, s: reports.spend_summary(
-        s, from_on=a.from_on, to_on=a.to_on, supplier_code=a.supplier, site_code=a.site
-    ),
-)
-
-_receipt_record = entity(
-    "receipt",
-    _GR,
-    lambda a, s, actor: receipts.record_receipt(
-        s,
-        actor,
-        code=a.code,
-        purchase_code=a.purchase,
-        received_on=a.received_on,
-        lines_text=a.lines,
-        note=a.note or "",
-    ),
-)
 _receipt_list = listing(
     "receipts",
     _GR,
