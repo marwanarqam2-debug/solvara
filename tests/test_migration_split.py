@@ -372,7 +372,16 @@ def test_dev_dependencies_are_exactly_pinned_and_locked() -> None:
     lock = (ROOT / "uv.lock").read_text()
     locked = dict(re.findall(r'\[\[package\]\]\nname = "([^"]+)"\nversion = "([^"]+)"', lock))
     pins = dict(re.findall(r'"([a-z][a-z0-9-]*)==([0-9][^"]*)"', pyproject))
-    assert set(pins) == {"hatchling", "pytest", "pytest-cov", "ruff", "mypy", "pip-audit"}
+    assert set(pins) == {
+        "hatchling",
+        "pytest",
+        "pytest-cov",
+        "ruff",
+        "mypy",
+        "pip-audit",
+        "structlog",
+        "sentry-sdk",
+    }
     for name, version in pins.items():
         if name == "hatchling":
             continue  # build backend; resolved at build time, not in uv.lock

@@ -1,0 +1,256 @@
+"""Schema migrations (early versions).
+
+Split verbatim from ``schema``; schema concatenates in
+original version order and the registry is unchanged.
+"""
+
+from __future__ import annotations
+
+from solvara.migrations_early_5_7 import EARLY_5_7_MIGRATIONS
+
+_EARLY_1_4_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
+    (
+        1,
+        (
+            """
+            CREATE TABLE audit_log (
+                id INTEGER PRIMARY KEY,
+                at TEXT NOT NULL,
+                actor TEXT NOT NULL,
+                action TEXT NOT NULL,
+                entity TEXT NOT NULL,
+                entity_code TEXT NOT NULL,
+                detail TEXT NOT NULL DEFAULT ''
+            )
+            """,
+            "CREATE INDEX audit_log_entity_idx ON audit_log(entity, entity_code, id)",
+            """
+            CREATE TABLE sites (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                name TEXT NOT NULL,
+                kind TEXT NOT NULL CHECK (kind IN ('solar','wind','hybrid','storage')),
+                status TEXT NOT NULL CHECK (status IN
+                    ('planned','commissioning','operating','suspended','decommissioned')),
+                grid_limit_w INTEGER NOT NULL CHECK (grid_limit_w >= 0),
+                timezone TEXT NOT NULL DEFAULT 'UTC',
+                commissioned_on TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE assets (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('solar_array','wind_turbine','battery','inverter')),
+                name TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN
+                    ('planned','installed','operating','maintenance','faulted',
+                     'curtailed','decommissioned')),
+                rated_power_w INTEGER NOT NULL CHECK (rated_power_w > 0),
+                capacity_wh INTEGER NOT NULL DEFAULT 0 CHECK (capacity_wh >= 0),
+                installed_on TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX assets_site_idx ON assets(site_id, status)",
+        ),
+    ),
+    (
+        2,
+        (
+            """
+            CREATE TABLE meters (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                asset_id INTEGER REFERENCES assets(id),
+                kind TEXT NOT NULL CHECK (kind IN
+                    ('generation','export','import','charge','discharge')),
+                status TEXT NOT NULL CHECK (status IN ('active','retired')),
+                multiplier INTEGER NOT NULL DEFAULT 1 CHECK (multiplier > 0),
+                installed_on TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX meters_site_idx ON meters(site_id, kind, status)",
+            """
+            CREATE TABLE readings (
+                id INTEGER PRIMARY KEY,
+                meter_id INTEGER NOT NULL REFERENCES meters(id),
+                at TEXT NOT NULL,
+                cumulative_wh INTEGER NOT NULL CHECK (cumulative_wh >= 0),
+                quality TEXT NOT NULL CHECK (quality IN ('actual','estimated')),
+                is_reset INTEGER NOT NULL DEFAULT 0 CHECK (is_reset IN (0, 1)),
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                UNIQUE (meter_id, at)
+            )
+            """,
+            "CREATE INDEX readings_meter_at_idx ON readings(meter_id, at)",
+        ),
+    ),
+    (
+        3,
+        (
+            """
+            CREATE TABLE tariffs (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                kind TEXT NOT NULL CHECK (kind IN ('export','import')),
+                price_micro_cents_per_kwh INTEGER NOT NULL
+                    CHECK (price_micro_cents_per_kwh >= 0),
+                valid_from TEXT NOT NULL,
+                valid_to TEXT,
+                created_at TEXT NOT NULL,
+                CHECK (valid_to IS NULL OR valid_to > valid_from)
+            )
+            """,
+            "CREATE INDEX tariffs_site_idx ON tariffs(site_id, kind, valid_from)",
+            """
+            CREATE TABLE curtailments (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                starts_at TEXT NOT NULL,
+                ends_at TEXT NOT NULL,
+                limit_w INTEGER NOT NULL CHECK (limit_w >= 0),
+                reason TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL CHECK (status IN ('active','cancelled')),
+                created_at TEXT NOT NULL,
+                CHECK (ends_at > starts_at)
+            )
+            """,
+            """
+            CREATE TABLE settlements (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                site_id INTEGER NOT NULL REFERENCES sites(id),
+                period_start TEXT NOT NULL,
+                period_end TEXT NOT NULL,
+                export_wh INTEGER NOT NULL,
+                import_wh INTEGER NOT NULL,
+                export_cents INTEGER NOT NULL,
+                import_cents INTEGER NOT NULL,
+                net_cents INTEGER NOT NULL,
+                partial INTEGER NOT NULL CHECK (partial IN (0, 1)),
+                status TEXT NOT NULL CHECK (status IN ('draft','finalized','void')),
+                created_by TEXT NOT NULL,
+                finalized_by TEXT,
+                void_reason TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                CHECK (period_end > period_start)
+            )
+            """,
+            """
+            CREATE TABLE settlement_lines (
+                id INTEGER PRIMARY KEY,
+                settlement_id INTEGER NOT NULL REFERENCES settlements(id),
+                tariff_code TEXT NOT NULL,
+                kind TEXT NOT NULL CHECK (kind IN ('export','import')),
+                energy_wh INTEGER NOT NULL,
+                price_micro_cents_per_kwh INTEGER NOT NULL,
+                amount_cents INTEGER NOT NULL
+            )
+            """,
+        ),
+    ),
+    (
+        4,
+        (
+            """
+            CREATE TABLE work_orders (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                asset_id INTEGER NOT NULL REFERENCES assets(id),
+                title TEXT NOT NULL,
+                kind TEXT NOT NULL CHECK (kind IN ('preventive','corrective','upgrade')),
+                priority TEXT NOT NULL CHECK (priority IN ('low','normal','high','critical')),
+                status TEXT NOT NULL CHECK (status IN
+                    ('open','in_progress','on_hold','completed','cancelled')),
+                requires_permit INTEGER NOT NULL DEFAULT 0 CHECK (requires_permit IN (0, 1)),
+                scheduled_start TEXT,
+                scheduled_end TEXT,
+                assigned_to TEXT NOT NULL DEFAULT '',
+                completed_at TEXT,
+                completion_note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            "CREATE INDEX work_orders_asset_idx ON work_orders(asset_id, status)",
+            """
+            CREATE TABLE permits (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                work_order_id INTEGER NOT NULL REFERENCES work_orders(id),
+                asset_id INTEGER NOT NULL REFERENCES assets(id),
+                status TEXT NOT NULL CHECK (status IN
+                    ('requested','issued','active','released','cancelled')),
+                requested_by TEXT NOT NULL,
+                issued_by TEXT,
+                lock_holder TEXT NOT NULL DEFAULT '',
+                issued_at TEXT,
+                expires_at TEXT,
+                released_at TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE inspections (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                asset_id INTEGER NOT NULL REFERENCES assets(id),
+                at TEXT NOT NULL,
+                inspector TEXT NOT NULL,
+                result TEXT NOT NULL CHECK (result IN ('pass','conditional','fail')),
+                score_bp INTEGER CHECK (score_bp IS NULL OR (score_bp >= 0 AND score_bp <= 10000)),
+                findings TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE faults (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                asset_id INTEGER NOT NULL REFERENCES assets(id),
+                detected_at TEXT NOT NULL,
+                severity TEXT NOT NULL CHECK (severity IN ('minor','major','critical')),
+                status TEXT NOT NULL CHECK (status IN ('open','acknowledged','resolved')),
+                description TEXT NOT NULL,
+                resolved_at TEXT,
+                resolution TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE outages (
+                id INTEGER PRIMARY KEY,
+                code TEXT NOT NULL UNIQUE,
+                asset_id INTEGER NOT NULL REFERENCES assets(id),
+                starts_at TEXT NOT NULL,
+                ends_at TEXT,
+                cause TEXT NOT NULL CHECK (cause IN
+                    ('fault','maintenance','grid','weather','curtailment','other')),
+                planned INTEGER NOT NULL DEFAULT 0 CHECK (planned IN (0, 1)),
+                note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                CHECK (ends_at IS NULL OR ends_at > starts_at)
+            )
+            """,
+            "CREATE INDEX outages_asset_idx ON outages(asset_id, starts_at)",
+        ),
+    ),
+)
+
+EARLY_MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
+    _EARLY_1_4_MIGRATIONS + EARLY_5_7_MIGRATIONS
+)
