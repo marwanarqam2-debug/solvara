@@ -3,6 +3,20 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.39.0] - 2023-12-25
+
+### Changed
+
+- Module-size programme, main batches: 157 large domain/CLI
+  modules split at the head seam (constants, spec and read
+  helpers into ``*_records``/``*_fields`` siblings, re-exported
+  from the parent), and the migration, table-order and
+  mutating-command registries split verbatim by version/chunk
+  into aggregator-concatenated siblings. The build backend is
+  exact-pinned again (``hatchling==1.25.0``) and the pin guard
+  now covers the observability extra. No behaviour, schema or
+  command-surface change.
+
 ## [1.38.0] - 2023-12-25
 
 ### Changed
