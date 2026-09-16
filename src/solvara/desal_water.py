@@ -5,7 +5,29 @@ the outfall rating; salinity past the plant cap is flagged as
 evidence, never clamped. Quality samples live in desal_quality.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
+
+# Storage tanks and fill/draw moves live in desal_storage (tank
+# levels change only when a move confirms second-person, refused
+# whole past capacity or below empty); re-exported here so existing
+# callers keep one import surface.
+from solvara.desal_storage import (
+    MOVE_KINDS as MOVE_KINDS,
+    MOVE_STATUSES as MOVE_STATUSES,
+    MOVE_TRANSITIONS as MOVE_TRANSITIONS,
+    TANK_KINDS as TANK_KINDS,
+    add_move as add_move,
+    add_tank as add_tank,
+    get_move as get_move,
+    get_tank as get_tank,
+    list_moves as list_moves,
+    list_tanks as list_tanks,
+    present_tank as present_tank,
+    require_live_tank as require_live_tank,
+    set_move_status as set_move_status,
+    set_tank_status as set_tank_status,
+    tank_row as tank_row,
+)
 
 from solvara import entity, errors, validate
 from solvara.desal_plants import (
@@ -175,27 +197,4 @@ _BRINE_DECISION = entity.DatedDecision(
 
 set_brine_status = dated_status_setter(
     RECORD_STATUSES, lookup=brine_row, get_one=get_brine, decision=_BRINE_DECISION
-)
-
-
-# Storage tanks and fill/draw moves live in desal_storage (tank
-# levels change only when a move confirms second-person, refused
-# whole past capacity or below empty); re-exported here so existing
-# callers keep one import surface.
-from solvara.desal_storage import (  # noqa: E402,F401
-    MOVE_KINDS,
-    MOVE_STATUSES,
-    MOVE_TRANSITIONS,
-    TANK_KINDS,
-    add_move,
-    add_tank,
-    get_move,
-    get_tank,
-    list_moves,
-    list_tanks,
-    present_tank,
-    require_live_tank,
-    set_move_status,
-    set_tank_status,
-    tank_row,
 )

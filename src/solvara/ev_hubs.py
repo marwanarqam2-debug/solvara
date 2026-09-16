@@ -20,6 +20,18 @@ effective cap is refused rather than throttled on paper.
 
 from __future__ import annotations  # noqa: I001
 
+# Load caps live in ev_load_caps; re-exported here so existing
+# callers keep one import surface.
+from solvara.ev_load_caps import (
+    LOAD_CAP_STATUSES as LOAD_CAP_STATUSES,
+    LOAD_CAP_TRANSITIONS as LOAD_CAP_TRANSITIONS,
+    add_load_cap as add_load_cap,
+    get_load_cap as get_load_cap,
+    list_load_caps as list_load_caps,
+    load_cap_row as load_cap_row,
+    set_load_cap_status as set_load_cap_status,
+)
+
 from collections.abc import Callable
 
 from solvara import entity
@@ -214,18 +226,6 @@ def assign_charger(store: Store, actor: str, code: str, *, hub_code: str | None 
 
         return get_charger(store, code)
 
-
-# Load caps live in ev_load_caps; re-exported here so existing
-# callers keep one import surface.
-from solvara.ev_load_caps import (  # noqa: E402
-    LOAD_CAP_STATUSES,
-    LOAD_CAP_TRANSITIONS,
-    add_load_cap,
-    get_load_cap,
-    list_load_caps,
-    load_cap_row,
-    set_load_cap_status,
-)
 
 __all__ = [
     "CONNECTOR_STATUSES",

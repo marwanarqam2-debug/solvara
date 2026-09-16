@@ -19,6 +19,7 @@ from solvara.entity_present import present_all
 from solvara.errors import ConflictError, ValidationError
 from solvara.render import Payload
 from solvara.sites import check_site_open, get_site_row
+from solvara.sqlident import in_list_sql
 from solvara.stock import part_row
 from solvara.store import Row, Store
 from solvara.timeutil import now_stamp, parse_day, shifted_day
@@ -85,6 +86,28 @@ def line_rows(store: Store, po_id: int) -> list[Row]:
     )
 
 
+def line_rows_for_orders(store: Store, po_ids: list[int]) -> dict[int, list[Row]]:
+    """Lines for many orders in one query, grouped by order id.
+
+    Reports iterate orders; fetching lines per order is an N+1.
+    The grouped result preserves each order's part-code ordering.
+    """
+    grouped: dict[int, list[Row]] = {po_id: [] for po_id in po_ids}
+    if not po_ids:
+        return grouped
+    rows = store.fetch_all(
+        in_list_sql(
+            f"{_LINE_SELECT} WHERE purchase_lines.po_id",
+            len(po_ids),
+            " ORDER BY purchase_lines.po_id, spare_parts.code",
+        ),
+        tuple(po_ids),
+    )
+    for row in rows:
+        grouped[int(row["po_id"])].append(row)
+    return grouped
+
+
 def expected_on(row: Row, lines: list[Row]) -> date:
     """Ordered date plus the longest line lead (supplier default if empty)."""
     lead = max(
@@ -94,8 +117,11 @@ def expected_on(row: Row, lines: list[Row]) -> date:
     return shifted_day(parse_day(str(row["ordered_on"])), lead, "expected_on")
 
 
-def present_purchase(store: Store, row: Row, *, with_lines: bool = True) -> Payload:
-    lines = line_rows(store, int(row["id"]))
+def present_purchase(
+    store: Store, row: Row, *, with_lines: bool = True, lines: list[Row] | None = None
+) -> Payload:
+    if lines is None:
+        lines = line_rows(store, int(row["id"]))
     result = entity.present(row, _SPEC)
     total = sum(int(line["quantity"]) * int(line["unit_price_cents"]) for line in lines)
     received_value = sum(

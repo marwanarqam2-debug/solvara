@@ -45,13 +45,16 @@ def charger_utilisation(
     window_start, _ = day_bounds(start_day)
     _, window_end = day_bounds(end_day)
     window_seconds = int((window_end - window_start).total_seconds())
+    sessions_by_charger: dict[str, list[Payload]] = {}
+    for row in ev_charging.list_sessions(store, site_code=site_code):
+        if row["status"] in COUNTED_SESSIONS and row["ends_at"]:
+            sessions_by_charger.setdefault(str(row["charger"]), []).append(row)
+    faults_by_charger: dict[str, list[Payload]] = {}
+    for row in ev_faults.list_faults(store, site_code=site_code):
+        faults_by_charger.setdefault(str(row["charger"]), []).append(row)
     rows: list[Payload] = []
     for charger in ev_fleet.list_chargers(store, site_code=site_code):
-        sessions = [
-            row
-            for row in ev_charging.list_sessions(store, charger_code=str(charger["code"]))
-            if row["status"] in COUNTED_SESSIONS and row["ends_at"]
-        ]
+        sessions = sessions_by_charger.get(str(charger["code"]), [])
         busy = sum(
             overlap_seconds(
                 parse_instant(str(row["starts_at"]), "starts_at"),
@@ -73,7 +76,7 @@ def charger_utilisation(
             > 0
         ]
         downtime_days = 0
-        for fault in ev_faults.list_faults(store, charger_code=str(charger["code"])):
+        for fault in faults_by_charger.get(str(charger["code"]), []):
             reported = parse_day(str(fault["reported_on"]), "reported_on")
             resolved = (
                 parse_day(str(fault["resolved_on"]), "resolved_on")

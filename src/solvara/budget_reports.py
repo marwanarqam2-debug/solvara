@@ -11,6 +11,8 @@ overspending early pushes the forecast above the budget total.
 
 from __future__ import annotations
 
+from datetime import date
+
 from solvara import entity
 from solvara.budgets import (
     BUDGET_CATEGORIES,
@@ -44,14 +46,23 @@ def budget_variance(store: Store, code: str, *, as_of: str) -> Payload:
     """Allocated versus actual by category and month for one budget."""
     day = parse_day(as_of, "as_of")
     budget = budget_row(store, code)
+    return _variance(
+        budget,
+        day,
+        allocations_for(store, int(budget["id"])),
+        _actuals(store, budget, day.isoformat()),
+    )
+
+
+def _variance(budget: Row, day: date, allocations: list[Row], entries: list[Row]) -> Payload:
     year = int(budget["year"])
     through_month = 0 if day.year < year else 12 if day.year > year else day.month
     allocated = {category: [0] * 13 for category in BUDGET_CATEGORIES}
-    for item in allocations_for(store, int(budget["id"])):
+    for item in allocations:
         allocated[str(item["category"])][int(item["month"])] += int(item["amount_cents"])
     actual = {category: 0 for category in BUDGET_CATEGORIES}
     monthly_actual = [0] * 13
-    for entry in _actuals(store, budget, day.isoformat()):
+    for entry in entries:
         category = category_for(str(entry["kind"]), entry["contractor_id"])
         cents = int(entry["amount_cents"])
         actual[category] += cents
@@ -116,13 +127,42 @@ def overspend_report(store: Store, *, year: int, as_of: str) -> Payload:
     day = parse_day(as_of, "as_of")
     year = require_year(year)
     rows = store.fetch_all(
-        "SELECT code FROM budgets WHERE year = ?"
-        " AND status IN ('approved', 'locked') ORDER BY code",
+        "SELECT budgets.*, sites.code AS site_code FROM budgets"
+        " LEFT JOIN sites ON sites.id = budgets.site_id"
+        " WHERE budgets.year = ?"
+        " AND budgets.status IN ('approved', 'locked') ORDER BY budgets.code",
         (year,),
+    )
+    allocations_by_budget: dict[int, list[Row]] = {int(row["id"]): [] for row in rows}
+    if rows:
+        for item in store.fetch_all(
+            "SELECT budget_id, category, month, amount_cents FROM budget_allocations"
+            " ORDER BY budget_id, category, month"
+        ):
+            if int(item["budget_id"]) in allocations_by_budget:
+                allocations_by_budget[int(item["budget_id"])].append(item)
+    # One actuals query for the year; each budget filters by its site
+    # scope in memory instead of re-querying per budget.
+    year_entries = store.fetch_all(
+        "SELECT cost_entries.kind, cost_entries.contractor_id,"
+        " cost_entries.amount_cents, cost_entries.incurred_on,"
+        " assets.site_id AS entry_site_id"
+        " FROM cost_entries"
+        " JOIN work_orders ON work_orders.id = cost_entries.work_order_id"
+        " JOIN assets ON assets.id = work_orders.asset_id"
+        " WHERE cost_entries.status IN ('actual', 'approved')"
+        " AND substr(cost_entries.incurred_on, 1, 4) = ?"
+        " AND cost_entries.incurred_on <= ?",
+        (str(year), day.isoformat()),
     )
     items: list[Payload] = []
     for row in rows:
-        variance = budget_variance(store, str(row["code"]), as_of=day.isoformat())
+        entries = [
+            entry
+            for entry in year_entries
+            if row["site_id"] is None or entry["entry_site_id"] == row["site_id"]
+        ]
+        variance = _variance(row, day, allocations_by_budget[int(row["id"])], entries)
         if variance["overspent"]:
             items.append(
                 {

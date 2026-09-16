@@ -38,12 +38,15 @@ def _plants(store: Store, site_code: str | None, plant_code: str | None) -> list
     )
 
 
-def _well_decline(store: Store, well: Row, plant: Row, threshold_bp: int) -> Payload:
-    readings = store.fetch_all(
-        "SELECT * FROM geo_reservoir_readings WHERE well_id = ?"
-        " AND status = 'verified' ORDER BY read_at, id",
-        (well["id"],),
-    )
+def _well_decline(
+    store: Store, well: Row, plant: Row, threshold_bp: int, readings: list[Row] | None = None
+) -> Payload:
+    if readings is None:
+        readings = store.fetch_all(
+            "SELECT * FROM geo_reservoir_readings WHERE well_id = ?"
+            " AND status = 'verified' ORDER BY read_at, id",
+            (well["id"],),
+        )
     entry: Payload = {
         "well": well["code"],
         "plant": plant["code"],
@@ -114,13 +117,33 @@ def decline_report(
     decline_threshold_bp: int = DEFAULT_DECLINE_THRESHOLD_BP,
 ) -> Payload:
     require_bp(decline_threshold_bp, "decline_threshold", positive=True)
-    wells: list[Payload] = []
-    for plant in _plants(store, site_code, plant_code):
+    plants = _plants(store, site_code, plant_code)
+    plant_by_id = {int(plant["id"]): plant for plant in plants}
+    wells_by_plant: dict[int, list[Row]] = {int(plant["id"]): [] for plant in plants}
+    readings_by_well: dict[int, list[Row]] = {}
+    if plants:
         for well in store.fetch_all(
-            "SELECT * FROM geo_wells WHERE plant_id = ? AND status != 'abandoned'" " ORDER BY code",
-            (plant["id"],),
+            "SELECT * FROM geo_wells WHERE status != 'abandoned' ORDER BY plant_id, code"
         ):
-            wells.append(_well_decline(store, well, plant, decline_threshold_bp))
+            if int(well["plant_id"]) in wells_by_plant:
+                wells_by_plant[int(well["plant_id"])].append(well)
+        for reading in store.fetch_all(
+            "SELECT * FROM geo_reservoir_readings WHERE status = 'verified'"
+            " ORDER BY well_id, read_at, id"
+        ):
+            readings_by_well.setdefault(int(reading["well_id"]), []).append(reading)
+    wells: list[Payload] = []
+    for plant in plants:
+        for well in wells_by_plant[int(plant["id"])]:
+            wells.append(
+                _well_decline(
+                    store,
+                    well,
+                    plant_by_id[int(plant["id"])],
+                    decline_threshold_bp,
+                    readings_by_well.get(int(well["id"]), []),
+                )
+            )
     concerns = [w for w in wells if w["concern"]]
     return {
         "decline_threshold_bp": decline_threshold_bp,
@@ -137,28 +160,37 @@ def decline_report(
 def compliance_report(
     store: Store, *, site_code: str | None = None, plant_code: str | None = None
 ) -> Payload:
-    plants: list[Payload] = []
-    for plant in _plants(store, site_code, plant_code):
-        totals = store.fetch_one(
-            "SELECT COALESCE(SUM(produced_kg), 0) AS produced,"
+    plant_rows = _plants(store, site_code, plant_code)
+    totals_by_plant: dict[int, Row] = {}
+    samples_by_plant: dict[int, list[Row]] = {int(plant["id"]): [] for plant in plant_rows}
+    if plant_rows:
+        for totals_row in store.fetch_all(
+            "SELECT plant_id, COALESCE(SUM(produced_kg), 0) AS produced,"
             " COALESCE(SUM(reinjected_kg), 0) AS reinjected,"
             " COUNT(*) AS records,"
             " SUM(CASE WHEN waiver_reason != '' THEN 1 ELSE 0 END) AS waived"
-            " FROM geo_reinjection_records WHERE plant_id = ? AND status = 'confirmed'",
-            (plant["id"],),
-        )
-        totals = _require_totals(totals)
-        samples = store.fetch_all(
+            " FROM geo_reinjection_records WHERE status = 'confirmed'"
+            " GROUP BY plant_id"
+        ):
+            totals_by_plant[int(totals_row["plant_id"])] = totals_row
+        for sample in store.fetch_all(
             "SELECT geo_brine_samples.*, geo_wells.code AS well_code,"
+            " geo_wells.plant_id AS sample_plant_id,"
             " geo_plants.max_silica_milli_mg_l AS plant_max_silica,"
             " geo_plants.scaling_limit_milli AS plant_scaling_limit"
             " FROM geo_brine_samples"
             " JOIN geo_wells ON geo_wells.id = geo_brine_samples.well_id"
             " JOIN geo_plants ON geo_plants.id = geo_wells.plant_id"
-            " WHERE geo_plants.id = ? AND geo_brine_samples.status = 'verified'"
-            " ORDER BY geo_brine_samples.sampled_on, geo_brine_samples.code",
-            (plant["id"],),
-        )
+            " WHERE geo_brine_samples.status = 'verified'"
+            " ORDER BY geo_brine_samples.sampled_on, geo_brine_samples.code"
+        ):
+            if int(sample["sample_plant_id"]) in samples_by_plant:
+                samples_by_plant[int(sample["sample_plant_id"])].append(sample)
+    empty_totals = {"produced": 0, "reinjected": 0, "records": 0, "waived": 0}
+    plants: list[Payload] = []
+    for plant in plant_rows:
+        totals = totals_by_plant.get(int(plant["id"]), empty_totals)
+        samples = samples_by_plant[int(plant["id"])]
         high = [s for s in samples if geo_monitoring.scaling_risk(s) == "high"]
         compliance = ratio_bp(int(totals["reinjected"]), int(totals["produced"]))
         meets = compliance is None or compliance >= int(plant["reinjection_target_bp"])
