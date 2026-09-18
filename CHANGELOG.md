@@ -3,6 +3,20 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.40.0] - 2023-12-25
+
+### Changed
+
+- Fleet reports no longer query per parent row: charger
+  utilisation groups sessions/faults by charger, procurement
+  reports batch order lines, receipts, catalogue bests and
+  on-order quantities, geothermal decline/compliance batch
+  wells, readings, totals and samples, and the budget overspend
+  roll-up fetches allocations and actuals once. Query-count
+  regression tests pin the constant-query behaviour. The last
+  five late (E402) re-export imports move to module top; no
+  behaviour, schema or command-surface change.
+
 ## [1.39.0] - 2023-12-25
 
 ### Changed
