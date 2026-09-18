@@ -18,6 +18,12 @@ input or environment. Errors carry a stable `error` code in JSON mode.
   request id, with its full report while that file still exists.
 - `errors summary` — error totals by code/kind/command; exits `1`
   while crashes are on record.
+- `errors trend [--days N] [--as-of DATE]` — errors bucketed by UTC
+  day, code and kind over the `N` calendar days ending on `DATE`
+  (default 30 days ending today UTC), with crash share, busiest
+  day, quiet streaks and the previous equal-length window for
+  comparison; undated entries and corrupt lines are counted, not
+  bucketed. Exits `1` when crashes fall inside the window.
 
 ## Sites
 
