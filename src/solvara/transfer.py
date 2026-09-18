@@ -11,7 +11,15 @@ A dry run performs the whole import and rolls it back. Backups use
 the SQLite backup API and are written 0600.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
+
+# Health and metrics live in ops_health (they answer "is this
+# database sound?" rather than moving data in and out); re-exported
+# here so existing callers keep one import surface.
+from solvara.ops_health import (
+    health as health,
+    metrics as metrics,
+)
 
 import hashlib
 import json
@@ -363,9 +371,3 @@ def restore(source: Path, target: Path, *, force: bool = False) -> Payload:
         bytes=len(data),
     )
     return {"path": str(target), "schema_version": version, "bytes": len(data)}
-
-
-# Health and metrics live in ops_health (they answer "is this
-# database sound?" rather than moving data in and out); re-exported
-# here so existing callers keep one import surface.
-from solvara.ops_health import health, metrics  # noqa: E402,F401

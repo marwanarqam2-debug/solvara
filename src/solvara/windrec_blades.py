@@ -7,7 +7,21 @@ date fix the design end the life-extension work argues from.
 Blade inspections live in windrec_inspections.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
+
+# Blade inspections live in windrec_inspections; re-exported here
+# so existing callers keep one import surface.
+from solvara.windrec_inspections import (
+    DRONE_WIND_LIMIT_TENTHS_MS as DRONE_WIND_LIMIT_TENTHS_MS,
+    INSPECTION_METHODS as INSPECTION_METHODS,
+    INSPECTION_STATUSES as INSPECTION_STATUSES,
+    INSPECTION_TRANSITIONS as INSPECTION_TRANSITIONS,
+    add_inspection as add_inspection,
+    get_inspection as get_inspection,
+    inspection_row as inspection_row,
+    list_inspections as list_inspections,
+    set_inspection_status as set_inspection_status,
+)
 
 from solvara import assets, entity, errors, sites, validate
 from solvara.entity_lifecycle import PLANNED_ACTIVE_LIFECYCLE
@@ -300,20 +314,6 @@ def set_blade_status(store: Store, actor: str, code: str, status: str) -> Payloa
         guard=guard,
     )
 
-
-# Blade inspections live in windrec_inspections; re-exported here
-# so existing callers keep one import surface.
-from solvara.windrec_inspections import (  # noqa: E402
-    DRONE_WIND_LIMIT_TENTHS_MS,
-    INSPECTION_METHODS,
-    INSPECTION_STATUSES,
-    INSPECTION_TRANSITIONS,
-    add_inspection,
-    get_inspection,
-    inspection_row,
-    list_inspections,
-    set_inspection_status,
-)
 
 __all__ = [
     "BLADE_STATUSES",

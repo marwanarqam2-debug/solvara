@@ -11,6 +11,19 @@ monitor per day keeps the ledger unambiguous.
 
 from __future__ import annotations  # noqa: I001
 
+# Radiation readings live in smr_readings; re-exported here so
+# existing callers keep one import surface.
+from solvara.smr_readings import (
+    READING_STATUSES as READING_STATUSES,
+    READING_TRANSITIONS as READING_TRANSITIONS,
+    add_reading as add_reading,
+    get_reading as get_reading,
+    list_readings as list_readings,
+    present_reading as present_reading,
+    reading_row as reading_row,
+    set_reading_status as set_reading_status,
+)
+
 from solvara import entity, errors, validate
 from solvara.entity_decisions import retirement_guard
 from solvara.render import Payload
@@ -220,18 +233,6 @@ set_monitor_status = entity.status_setter(
     guard_factory=_monitor_guard,
 )
 
-# Radiation readings live in smr_readings; re-exported here so
-# existing callers keep one import surface.
-from solvara.smr_readings import (  # noqa: E402
-    READING_STATUSES,
-    READING_TRANSITIONS,
-    add_reading,
-    get_reading,
-    list_readings,
-    present_reading,
-    reading_row,
-    set_reading_status,
-)
 
 __all__ = [
     "MONITOR_KINDS",

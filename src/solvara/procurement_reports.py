@@ -11,7 +11,7 @@ from __future__ import annotations
 from solvara import entity, purchases, validate
 from solvara.errors import ValidationError
 from solvara.render import Payload
-from solvara.store import Store
+from solvara.store import Row, Store
 from solvara.timeutil import parse_day
 from solvara.units import ceil_div, mean_int, ratio_bp
 
@@ -27,9 +27,12 @@ def overdue_orders(store: Store, *, as_of: str, supplier_code: str | None = None
         " ORDER BY purchase_orders.ordered_on, purchase_orders.code",
         (supplier_filter, supplier_filter),
     )
+    lines_by_order = purchases.line_rows_for_orders(store, [int(row["id"]) for row in rows])
     overdue: list[Payload] = []
     for row in rows:
-        presented = purchases.present_purchase(store, row, with_lines=False)
+        presented = purchases.present_purchase(
+            store, row, with_lines=False, lines=lines_by_order[int(row["id"])]
+        )
         expected = parse_day(str(presented["expected_on"]))
         if expected >= day:
             continue
@@ -62,21 +65,36 @@ def supplier_performance(store: Store, *, as_of: str, supplier_code: str | None 
         "SELECT * FROM suppliers WHERE (? IS NULL OR code = ?) ORDER BY code",
         (supplier_filter, supplier_filter),
     )
+    all_orders = store.fetch_all(
+        f"{purchases.ORDER_SELECT} WHERE purchase_orders.status IN"
+        " ('placed','partially_received','received')"
+        " AND (? IS NULL OR suppliers.code = ?)"
+        " ORDER BY purchase_orders.id",
+        (supplier_filter, supplier_filter),
+    )
+    orders_by_supplier: dict[int, list[Row]] = {}
+    for order in all_orders:
+        orders_by_supplier.setdefault(int(order["supplier_id"]), []).append(order)
+    lines_by_order = purchases.line_rows_for_orders(
+        store, [int(order["id"]) for order in all_orders]
+    )
+    last_receipt: dict[int, str] = {}
+    for receipt in store.fetch_all(
+        "SELECT po_id, MAX(received_on) AS last_on FROM goods_receipts"
+        " WHERE status = 'recorded' GROUP BY po_id"
+    ):
+        if receipt["last_on"] is not None:
+            last_receipt[int(receipt["po_id"])] = str(receipt["last_on"])
     performance: list[Payload] = []
     for supplier in supplier_rows:
-        orders = store.fetch_all(
-            f"{purchases.ORDER_SELECT} WHERE purchase_orders.supplier_id = ?"
-            " AND purchase_orders.status IN"
-            " ('placed','partially_received','received')",
-            (supplier["id"],),
-        )
+        orders = orders_by_supplier.get(int(supplier["id"]), [])
         promised: list[int] = []
         actual: list[int] = []
         late_days: list[int] = []
         on_time = 0
         open_overdue = 0
         for order in orders:
-            lines = purchases.line_rows(store, int(order["id"]))
+            lines = lines_by_order[int(order["id"])]
             expected = purchases.expected_on(order, lines)
             ordered = parse_day(str(order["ordered_on"]))
             promised.append((expected - ordered).days)
@@ -84,14 +102,10 @@ def supplier_performance(store: Store, *, as_of: str, supplier_code: str | None 
                 open_overdue += 1
             if order["status"] != "received":
                 continue
-            last = store.fetch_one(
-                "SELECT MAX(received_on) AS last_on FROM goods_receipts"
-                " WHERE po_id = ? AND status = 'recorded'",
-                (order["id"],),
-            )
-            if last is None or last["last_on"] is None:
+            last_on = last_receipt.get(int(order["id"]))
+            if last_on is None:
                 continue
-            delivered = parse_day(str(last["last_on"]))
+            delivered = parse_day(last_on)
             actual.append((delivered - ordered).days)
             if delivered <= expected:
                 on_time += 1
@@ -141,19 +155,36 @@ def reorder_suggestions(store: Store, *, as_of: str, site_code: str | None = Non
         " ORDER BY sites.code, spare_parts.code",
         (site_filter, site_filter),
     )
+    # Best catalogue row per part (cheapest, then fastest, then code)
+    # and open-order quantity per (part, site), each in one query
+    # instead of two queries per low-stock row.
+    best_catalog: dict[int, Row] = {}
+    for catalog_row in store.fetch_all(
+        "SELECT supplier_parts.*, suppliers.code AS supplier_code,"
+        " suppliers.lead_time_days AS supplier_lead_days"
+        " FROM supplier_parts"
+        " JOIN suppliers ON suppliers.id = supplier_parts.supplier_id"
+        " WHERE suppliers.status = 'active'"
+        " ORDER BY supplier_parts.part_id, supplier_parts.unit_price_cents,"
+        " COALESCE(supplier_parts.lead_time_days, suppliers.lead_time_days),"
+        " suppliers.code"
+    ):
+        best_catalog.setdefault(int(catalog_row["part_id"]), catalog_row)
+    on_order_by_key: dict[tuple[int, int], int] = {}
+    for qty_row in store.fetch_all(
+        "SELECT purchase_lines.part_id AS part_id,"
+        " purchase_orders.site_id AS site_id,"
+        " COALESCE(SUM(purchase_lines.quantity"
+        " - purchase_lines.received_quantity), 0) AS qty"
+        " FROM purchase_lines"
+        " JOIN purchase_orders ON purchase_orders.id = purchase_lines.po_id"
+        " WHERE purchase_orders.status IN ('placed','partially_received')"
+        " GROUP BY purchase_lines.part_id, purchase_orders.site_id"
+    ):
+        on_order_by_key[(int(qty_row["part_id"]), int(qty_row["site_id"]))] = int(qty_row["qty"])
     suggestions: list[Payload] = []
     for row in low_rows:
-        catalog = store.fetch_one(
-            "SELECT supplier_parts.*, suppliers.code AS supplier_code,"
-            " suppliers.lead_time_days AS supplier_lead_days"
-            " FROM supplier_parts"
-            " JOIN suppliers ON suppliers.id = supplier_parts.supplier_id"
-            " WHERE supplier_parts.part_id = ? AND suppliers.status = 'active'"
-            " ORDER BY supplier_parts.unit_price_cents,"
-            " COALESCE(supplier_parts.lead_time_days, suppliers.lead_time_days),"
-            " suppliers.code LIMIT 1",
-            (row["part_id"],),
-        )
+        catalog = best_catalog.get(int(row["part_id"]))
         lead = 0
         if catalog is not None:
             lead = int(
@@ -161,16 +192,7 @@ def reorder_suggestions(store: Store, *, as_of: str, site_code: str | None = Non
                 if catalog["lead_time_days"] is not None
                 else catalog["supplier_lead_days"]
             )
-        on_order_row = store.fetch_one(
-            "SELECT COALESCE(SUM(purchase_lines.quantity"
-            " - purchase_lines.received_quantity), 0) AS qty"
-            " FROM purchase_lines"
-            " JOIN purchase_orders ON purchase_orders.id = purchase_lines.po_id"
-            " WHERE purchase_lines.part_id = ? AND purchase_orders.site_id = ?"
-            " AND purchase_orders.status IN ('placed','partially_received')",
-            (row["part_id"], row["site_id"]),
-        )
-        on_order = int(on_order_row["qty"]) if on_order_row else 0
+        on_order = on_order_by_key.get((int(row["part_id"]), int(row["site_id"])), 0)
         balance = int(row["balance"])
         reorder_point = int(row["reorder_point"])
         lead_demand = ceil_div(reorder_point * lead, 30)
