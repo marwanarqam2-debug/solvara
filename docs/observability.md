@@ -137,7 +137,17 @@ their report files rotate away. Inspect it with:
 $ solvara --db fleet.db errors list --kind crash --limit 5
 $ solvara --db fleet.db errors show <report-id-prefix|request-id>
 $ solvara --db fleet.db errors summary   # exit 1 while crashes exist
+$ solvara --db fleet.db errors trend --days 30  # exit 1 if crashes in window
 ```
+
+`errors trend [--days N] [--as-of DATE]` buckets the log by UTC
+day, code and kind over the `N` calendar days ending on `DATE`
+(default 30 ending today), quiet days included, and totals the
+previous equal-length window alongside, so a wrapper can poll
+"are crashes still happening" — exit `1` only while a crash falls
+inside the window, where `errors summary` keeps alerting on any
+crash still on record. Entries whose `ts` cannot be parsed are
+counted as `undated`, never guessed into a bucket.
 
 `errors show` joins the log entry with its full report (traceback
 for crashes) while that file still exists and reports

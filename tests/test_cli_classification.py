@@ -55,6 +55,7 @@ READ_VERBS = (
     "report",
     "show",
     "summary",
+    "trend",
 )
 
 # Leaves whose verb is ambiguous across the surface, classified by

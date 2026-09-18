@@ -110,6 +110,52 @@ def _errors_summary(args: argparse.Namespace, store: Store) -> tuple[Payload, li
     return {"error_summary": summary}, lines, 1 if summary["crashes"] else 0
 
 
+def _errors_trend(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    trend = error_log.trend(
+        _error_dir(args, store),
+        days=int(args.days),
+        as_of=str(args.as_of) if args.as_of else None,
+    )
+    share_bp = trend["crash_share_bp"]
+    share = f"{share_bp / 100:.1f}% crashes" if share_bp is not None else "no entries"
+    lines = [
+        f"{trend['total']} errors ({trend['crashes']} crashes, {share})"
+        f" in {trend['days']} days {trend['window_start']}..{trend['window_end']}"
+    ]
+    if trend["busiest_day"] is not None:
+        busiest = trend["busiest_day"]
+        lines.append(
+            f"busiest {busiest['date']}: {busiest['total']}"
+            f" ({busiest['crashes']} crashes),"
+            f" {trend['active_days']} active days, {trend['quiet_days']} quiet"
+        )
+    change_bp = trend["change_bp"]
+    change = f"{change_bp / 100:+.1f}%" if change_bp is not None else "n/a"
+    lines.append(
+        f"previous {trend['days']} days: {trend['previous_total']}"
+        f" ({trend['previous_crashes']} crashes), change {trend['change']:+d} ({change})"
+    )
+    lines += [f"{code}: {count}" for code, count in trend["by_code"].items()]
+    # Active days only in text: the JSON series carries every
+    # bucket, but thirty (or 3660) zero lines bury the days that
+    # broke. Undated/corrupt counts surface when nonzero because
+    # they are entries the trend could not place, not noise.
+    for row in trend["by_day"]:
+        if row["total"]:
+            codes = ", ".join(f"{code} {count}" for code, count in row["by_code"].items())
+            lines.append(f"{row['date']}: {row['total']} ({row['crashes']} crashes) {codes}")
+    if trend["undated"] or trend["corrupt_lines"]:
+        lines.append(
+            f"undated {trend['undated']}, corrupt_lines {trend['corrupt_lines']}"
+            " (counted, not bucketed)"
+        )
+    # Exit 1 when crashes fall inside the window, mirroring the
+    # summary's alert contract but scoped: a crash that aged out
+    # of the window stops alerting, which is what makes the trend
+    # pollable by a wrapper that summary would keep waking.
+    return {"error_trend": trend}, lines, 1 if trend["crashes"] else 0
+
+
 _user_add = entity_handler(
     "user",
     [],
@@ -217,6 +263,18 @@ def register(sub: Any) -> None:
                 "summary",
                 "error totals by code/kind/command (exit 1 if crashes)",
                 _errors_summary,
+            ),
+            cmd(
+                "trend",
+                "errors per day/code/kind over a window (exit 1 if crashes in window)",
+                _errors_trend,
+                arg(
+                    "--days",
+                    type=int,
+                    default=error_log.DEFAULT_TREND_DAYS,
+                    help=f"window length in days, 1..{error_log.MAX_TREND_DAYS}",
+                ),
+                arg("--as-of", help="last day of window YYYY-MM-DD (default today UTC)"),
             ),
         ),
     )

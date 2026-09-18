@@ -214,11 +214,11 @@ def test_errors_commands_are_reads_in_docs() -> None:
     from solvara.cli import MUTATING, build_parser, leaf_commands
 
     leaves = leaf_commands(build_parser())
-    for leaf in ("errors list", "errors show", "errors summary"):
+    for leaf in ("errors list", "errors show", "errors summary", "errors trend"):
         assert leaf in leaves
         assert leaf not in MUTATING
     docs = Path("docs/commands.md").read_text(encoding="utf-8")
-    for leaf in ("errors list", "errors show", "errors summary"):
+    for leaf in ("errors list", "errors show", "errors summary", "errors trend"):
         assert leaf in docs
 
 

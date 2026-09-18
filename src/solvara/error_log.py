@@ -22,13 +22,23 @@ import contextlib
 import json
 import os
 from collections import Counter
+from datetime import date, timedelta
 from pathlib import Path
 
+from solvara.errors import ValidationError
 from solvara.observability import env_positive_int
 from solvara.render import Payload
+from solvara.timeutil import date_or_today, parse_day, parse_instant, shifted_day
+from solvara.units import ratio_bp
 
 LOG_NAME = "errors.jsonl"
 DEFAULT_KEEP = 1000
+DEFAULT_TREND_DAYS = 30
+# A trend bucket per day is the point of the report, so the window
+# is capped where the per-day series stops being a report and
+# starts being a dump: ten years of buckets, far past the keep
+# bound of the log itself (1000 entries by default).
+MAX_TREND_DAYS = 3660
 
 # Fields copied from a report into its log line. The traceback and
 # platform detail stay in the report file; the log line is the
@@ -212,3 +222,212 @@ def summarize(directory: Path) -> Payload:
         "last_error": entries[-1].get("error") if entries else None,
         "log_file": str(log_path(directory)),
     }
+
+
+def _entry_day(entry: Payload) -> date | None:
+    """The UTC day an entry belongs to, or ``None`` when undated.
+
+    Written entries carry a millisecond ISO-Z ``ts``; a hand-edited
+    log may carry an offset stamp (converted to UTC, so an entry
+    near midnight lands on the day it happened in UTC, not the
+    day its writer's clock showed) or a bare ISO date (read as
+    that day). Anything else — missing, blank, non-text, garbage,
+    or a naive timestamp whose timezone nobody recorded — is
+    undated: counted separately by the caller, never guessed into
+    a bucket and never fatal, matching the tolerant-read contract.
+    """
+    ts = entry.get("ts")
+    if not isinstance(ts, str) or not ts.strip():
+        return None
+    text = ts.strip()
+    try:
+        return parse_instant(text, "ts").date()
+    except ValidationError:
+        pass
+    try:
+        return parse_day(text, "ts")
+    except ValidationError:
+        return None
+
+
+def _quiet_streaks(day_totals: list[int]) -> tuple[int, int]:
+    """``(trailing, longest)`` runs of zero-entry days in a series."""
+    trailing = 0
+    for total in reversed(day_totals):
+        if total:
+            break
+        trailing += 1
+    longest = run = 0
+    for total in day_totals:
+        run = run + 1 if not total else 0
+        longest = max(longest, run)
+    return trailing, longest
+
+
+def trend_entries(
+    entries: list[Payload],
+    *,
+    days: int = DEFAULT_TREND_DAYS,
+    as_of: str | None = None,
+    corrupt_lines: int = 0,
+) -> Payload:
+    """Pure per-day aggregation of log entries over a trailing window.
+
+    The window is ``days`` calendar days ending on ``as_of``
+    (today UTC when omitted), both ends inclusive, bucketed by
+    UTC day with a bucket for every day — quiet days included, so
+    the series is a trend and not just the days that broke. The
+    equal-length window immediately before it is totalled too, so
+    "worse than last month" is a number in the payload rather
+    than arithmetic the reader redoes.
+
+    Every entry is accounted for exactly once: ``total`` (inside
+    the window) + ``before_window`` + ``after_window`` +
+    ``undated`` == ``entries_total``. ``before_window`` includes
+    the previous window; ``older_than_previous`` is the remainder
+    before that. ``corrupt_lines`` is carried through from the
+    tolerant reader — corrupt lines are not entries and never
+    enter any bucket. Shares are basis points (``None`` on a zero
+    denominator), the house ratio shape.
+    """
+    if days < 1:
+        raise ValidationError("days must be positive", code="non_positive_value")
+    if days > MAX_TREND_DAYS:
+        raise ValidationError(f"days must be 1..{MAX_TREND_DAYS}", code="days_out_of_range")
+    if corrupt_lines < 0:
+        raise ValidationError("corrupt_lines must not be negative", code="negative_value")
+    end = date_or_today(as_of, "as_of")
+    # shifted_day refuses a window reaching before year 1 with the
+    # typed out_of_range error instead of a raw OverflowError.
+    start = shifted_day(end, -(days - 1), "as_of")
+    # The previous window may reach before the representable
+    # calendar when the window itself starts near year 1; no entry
+    # can predate date.min, so clamping its start there is exact.
+    previous_start = date.fromordinal(max(1, start.toordinal() - days))
+
+    window_days = [start + timedelta(days=offset) for offset in range(days)]
+    day_totals: Counter[date] = Counter()
+    day_crashes: Counter[date] = Counter()
+    day_codes: dict[date, Counter[str]] = {day: Counter() for day in window_days}
+    day_kinds: dict[date, Counter[str]] = {day: Counter() for day in window_days}
+    by_code: Counter[str] = Counter()
+    by_kind: Counter[str] = Counter()
+    by_command: Counter[str] = Counter()
+    crashes = 0
+    before = after = undated = 0
+    previous_total = previous_crashes = 0
+    for entry in entries:
+        day = _entry_day(entry)
+        if day is None:
+            undated += 1
+            continue
+        if day > end:
+            after += 1
+            continue
+        if day < start:
+            before += 1
+            if day >= previous_start:
+                previous_total += 1
+                if entry.get("kind") == "crash":
+                    previous_crashes += 1
+            continue
+        code = str(entry.get("error", ""))
+        kind = str(entry.get("kind", ""))
+        by_code[code] += 1
+        by_kind[kind] += 1
+        by_command[str(entry.get("command", ""))] += 1
+        day_totals[day] += 1
+        day_codes[day][code] += 1
+        day_kinds[day][kind] += 1
+        if kind == "crash":
+            crashes += 1
+            day_crashes[day] += 1
+
+    by_day: list[Payload] = [
+        {
+            "date": day.isoformat(),
+            "total": day_totals[day],
+            "crashes": day_crashes[day],
+            "crash_share_bp": ratio_bp(day_crashes[day], day_totals[day]),
+            "by_code": dict(day_codes[day].most_common()),
+            "by_kind": dict(day_kinds[day].most_common()),
+        }
+        for day in window_days
+    ]
+    total = sum(int(row["total"]) for row in by_day)
+    active = [row for row in by_day if row["total"]]
+    crash_days = [row for row in by_day if row["crashes"]]
+    # max() keeps the first maximum, so a tie names the earliest
+    # busiest day — the day the trouble started, deterministically.
+    busiest = max(active, key=lambda row: int(row["total"])) if active else None
+    trailing_quiet, longest_quiet = _quiet_streaks([int(row["total"]) for row in by_day])
+    top = by_code.most_common(1)
+    change = total - previous_total
+    return {
+        "days": days,
+        "as_of": end.isoformat(),
+        "window_start": start.isoformat(),
+        "window_end": end.isoformat(),
+        "total": total,
+        "crashes": crashes,
+        "crash_share_bp": ratio_bp(crashes, total),
+        "by_code": dict(by_code.most_common()),
+        "by_kind": dict(by_kind.most_common()),
+        "by_command": dict(by_command.most_common()),
+        "top_code": (
+            {"code": top[0][0], "count": top[0][1], "share_bp": ratio_bp(top[0][1], total)}
+            if top
+            else None
+        ),
+        "by_day": by_day,
+        "busiest_day": (
+            {
+                "date": busiest["date"],
+                "total": busiest["total"],
+                "crashes": busiest["crashes"],
+            }
+            if busiest
+            else None
+        ),
+        "active_days": len(active),
+        "quiet_days": days - len(active),
+        "crash_days": len(crash_days),
+        "first_active_day": active[0]["date"] if active else None,
+        "last_active_day": active[-1]["date"] if active else None,
+        "last_crash_day": crash_days[-1]["date"] if crash_days else None,
+        "trailing_quiet_days": trailing_quiet,
+        "longest_quiet_streak_days": longest_quiet,
+        "previous_window_start": previous_start.isoformat(),
+        "previous_window_end": (start - timedelta(days=1)).isoformat()
+        if start > date.min
+        else None,
+        "previous_total": previous_total,
+        "previous_crashes": previous_crashes,
+        "change": change,
+        "change_bp": ratio_bp(change, previous_total),
+        "entries_total": len(entries),
+        "before_window": before,
+        "older_than_previous": before - previous_total,
+        "after_window": after,
+        "undated": undated,
+        "corrupt_lines": corrupt_lines,
+    }
+
+
+def trend(
+    directory: Path,
+    *,
+    days: int = DEFAULT_TREND_DAYS,
+    as_of: str | None = None,
+) -> Payload:
+    """``trend_entries`` over a directory's log, corrupt lines counted.
+
+    A missing log is an empty trend, not an error — the same
+    contract as ``summarize``: a database that has never failed a
+    command has a flat line, and a wrapper polling the trend
+    should read that as zero, not as a failure of the poll itself.
+    """
+    entries, corrupt = read_entries(directory)
+    result = trend_entries(entries, days=days, as_of=as_of, corrupt_lines=corrupt)
+    result["log_file"] = str(log_path(directory))
+    return result
