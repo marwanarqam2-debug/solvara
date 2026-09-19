@@ -11,7 +11,7 @@ import argparse
 import logging
 from pathlib import Path
 
-from solvara import ops_health, reconciliation, reporting, transfer
+from solvara import backup_drill, ops_health, reconciliation, reporting, transfer
 from solvara.cli_common import (
     lines_handler,
     path_handler,
@@ -128,6 +128,48 @@ def _import(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str],
     lines = [f"{verb} {sum(result['imported'].values())} rows, {len(result['failures'])} failures"]
     lines += [f"{f['table']} row {f['row']}: {f['error']}" for f in result["failures"]]
     return {"import": result}, lines, 1 if result["partial"] else 0
+
+
+def _backup_drill(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    result = backup_drill.drill_backup(
+        store,
+        Path(args.path),
+        expected_sha256=str(getattr(args, "checksum", "") or ""),
+        expected_schema=getattr(args, "expect_schema", None),
+        allow_drift=bool(getattr(args, "allow_drift", False)),
+    )
+    verdict = "passed" if result["valid"] else "FAILED"
+    lines = [
+        f"backup drill {verdict}: schema {result['schema_version']}"
+        f" (live {result['live_schema_version']})"
+        f" integrity {result['integrity']}"
+        f" tables {result['table_count']}/{result['live_table_count']}"
+        f" rows {result['total_rows']}/{result['live_total_rows']}"
+        f" manifest checksum {'match' if result['manifest_checksum_match'] else 'MISMATCH'}"
+        f" file sha256 {str(result['file_sha256'])[:12]}"
+    ]
+    if result["migrated_to"] is not None:
+        lines.append(f"scratch copy migrated to schema {result['migrated_to']}")
+    # Passing checks are noise in text mode (as in health); every
+    # warning, drift and failure gets its line, then the per-table
+    # count differences an operator would chase first.
+    lines += [
+        f"{check['status']} {check['name']}: {check['detail']}"
+        for check in result["checks"]
+        if check["status"] != "pass"
+    ]
+    mismatched = result["mismatched_tables"]
+    lines += [
+        f"count {row['table']}: backup {row['backup_rows']} live {row['live_rows']}"
+        for row in mismatched[:20]
+    ]
+    if len(mismatched) > 20:
+        lines.append(f"count ... and {len(mismatched) - 20} more tables differ")
+    # --strict promotes warnings (loose permissions, WAL sidecar)
+    # to a failing exit for cron wrappers, as in health; the
+    # payload and its valid flag are unchanged either way.
+    strict = bool(getattr(args, "strict", False)) and bool(result["warnings"])
+    return {"backup_drill": result}, lines, 0 if result["valid"] and not strict else 1
 
 
 def _verify(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:

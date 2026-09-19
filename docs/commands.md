@@ -5886,6 +5886,39 @@ starts again at position 1.
   mismatches are refused (exit `2`). `--dry-run` performs the import
   and rolls it back.
 - `backup PATH` — SQLite backup file (0600).
+- `backup-drill PATH [--checksum SHA256] [--expect-schema N]
+  [--allow-drift] [--strict]` — prove a backup restores without
+  restoring it: the file is copied byte for byte into a scratch
+  database in a temporary directory (the copy `restore` would
+  make), then checked — integrity, foreign keys, schema version,
+  registered table set, migration of an older backup to the
+  current schema in scratch — and compared with the live database
+  manifest (table set, per-table row counts in `counts` /
+  `live_counts` / `mismatched_tables`, canonical contents checksum
+  in `manifest_checksum` / `live_manifest_checksum`, schema
+  objects). The payload names every check with its scope:
+  `backup`-scope failures (corrupt, foreign-key violations,
+  unsupported schema, dropped/extra registered tables, a
+  `--checksum` or `--expect-schema` mismatch) always exit `1`;
+  `live`-scope differences (schema, table set, counts, checksum,
+  objects versus the live database as it stands now) exit `1` by
+  default and are reported as `drift` without failing under
+  `--allow-drift`, which is how a scheduled drill of last night's
+  backup against today's fleet should run. Warnings (backup file
+  permissions looser than 0600, a non-empty `-wal`/`-journal`
+  sidecar the backup file does not include) exit `1` only with
+  `--strict`, as in `health`. A missing file, a non-SQLite file,
+  the live database itself, or a malformed `--checksum` /
+  `--expect-schema` is a typed error (exit `2`:
+  `backup_not_found`, `backup_unreadable`,
+  `backup_is_live_database`, `bad_checksum`,
+  `invalid_expected_schema`). The live database and the backup
+  file are never written; the scratch directory is always removed
+  (`scratch_removed`). A read, like `verify` and `health` — not
+  admin-only like `restore` and `import`. Record the file SHA-256
+  when a backup is taken (`file_sha256` in the payload, or
+  `sha256sum`) and pass it back as `--checksum` to prove the file
+  drilled is the file that was written.
 - `restore PATH --to TARGET [--force]` — integrity- and schema-checked.
 - `health [--strict]` — named checks (integrity, foreign keys,
   schema, journal, freelist, audit trail, disk headroom, database
@@ -6246,7 +6279,9 @@ hostile input; the suites in `tests/test_scale_*.py` and
 - `export`, `verify`, `import`, `backup` and `restore` refuse
   truncated, binary or wrong-schema files with a typed error and
   write nothing; `restore` refuses an existing target without
-  `--force`.
+  `--force`. `backup-drill` answers a truncated or tampered
+  backup with a `valid: false` payload (exit `1`) naming the
+  failed checks, and writes nothing outside its scratch directory.
 - Absurd values (`1e100000`, `NaN`, fractional watt-hours) fail
   as validation errors with exit 2, never as crashes, and a
   refused command writes nothing.
