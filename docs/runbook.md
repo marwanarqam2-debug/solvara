@@ -92,11 +92,46 @@ The database is a single SQLite file. Copy it while no writer is active,
 or use the built-in backup command when available. Keep backups with
 `0600` permissions; they contain the full audit trail.
 
+A backup that has never been restored is a hope, not a backup. Drill
+every backup you intend to rely on:
+
+- `solvara --db fleet.db backup backups/fleet-YYYYMMDD.db`, then record
+  its SHA-256 (`sha256sum backups/fleet-YYYYMMDD.db`) with the backup
+  log; the digest is what later proves the file on disk is the file
+  that was written.
+- `solvara --db fleet.db backup-drill backups/fleet-YYYYMMDD.db
+  --checksum <recorded-sha256>` immediately after taking it. Against a
+  just-taken backup the drill must pass clean (exit `0`): it restores
+  the file into a scratch database in a temporary directory, checks
+  integrity, foreign keys, schema version and the registered table
+  set, migrates an older backup to the current schema in scratch, and
+  compares per-table row counts, the contents checksum and the schema
+  objects with the live database. The live database and the backup
+  file are never written, and the scratch copy is always removed.
+- On a schedule (daily is a good default), drill the newest backup
+  with `--allow-drift --strict`: differences from the live database
+  are expected by then and are reported as `drift` without failing,
+  while a corrupt file, foreign-key violations, an unsupported
+  schema, a checksum mismatch, loose permissions or a stray
+  `-wal` sidecar still fail the run. Alert on any non-zero exit and
+  attach the `--json` payload; `failed_checks` names what broke and
+  `mismatched_tables` shows exactly which tables moved.
+- A failing drill means that backup is not restorable as claimed: do
+  not hand-repair it, do not delete the evidence, take a fresh backup
+  and drill that, and treat the gap since the last passing drill as
+  the exposure window. If every backup fails, the live database is
+  the only copy -- say so loudly before doing anything else.
+
 ## Recovery
 
 Restore by pointing `--db` at the backup file and running `init`, which
 applies any pending migrations. A database whose schema is newer than
-the tool is refused rather than downgraded.
+the tool is refused rather than downgraded. Drill the backup first
+(`backup-drill`, above): a passing drill has already proved the file
+restores, migrates and answers with the expected counts, so recovery
+is a copy and an `init`, not an experiment. After restoring, run
+`health` and `status` and compare the row counts with the drill
+payload's `counts` before letting writers back in.
 
 ## When something looks wrong
 
@@ -263,9 +298,11 @@ route around.
 - **Corrupt exchange files.** `verify` before `import`, always.
   Truncated, binary or wrong-schema exports refuse with a typed
   error and write nothing, and `restore` refuses a junk backup
-  and an existing target without `--force`. If a restore target
-  matters, restore to a scratch path first and check `status`
-  counts against the source.
+  and an existing target without `--force`. For backups,
+  `backup-drill` is the scratch restore: it proves the file
+  restores and matches the live manifest (or reports the drift)
+  without touching either, so there is no reason to discover a
+  truncated backup during recovery.
 - **Concurrent operators.** Several processes may open the same
   database; writers serialise through the five-second busy
   timeout. A writer that cannot get the lock fails cleanly with

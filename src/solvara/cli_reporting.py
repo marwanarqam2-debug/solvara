@@ -36,6 +36,7 @@ from solvara.cli_reporting_fields import (
     _reconciliation_report as _reconciliation_report,
     _export as _export,
     _backup as _backup,
+    _backup_drill as _backup_drill,
     _restore_build as _restore_build,
     _restore as _restore,
     _import as _import,
@@ -167,6 +168,23 @@ def register(sub: Any) -> None:
     )
     single_command(sub, "verify", "validate a JSON export", _verify, (arg("path"),))
     single_command(sub, "backup", "back up the database", _backup, (arg("path"),))
+    single_command(
+        sub,
+        "backup-drill",
+        "prove a backup restores into scratch and matches the live database",
+        _backup_drill,
+        (
+            arg("path"),
+            arg("--checksum", default="", help="expected SHA-256 of the backup file"),
+            arg("--expect-schema", type=int, help="expected backup schema version"),
+            arg(
+                "--allow-drift",
+                action="store_true",
+                help="report differences from the live database without failing",
+            ),
+            arg("--strict", action="store_true", help="exit 1 on warnings too"),
+        ),
+    )
     single_command(
         sub,
         "restore",

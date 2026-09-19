@@ -533,8 +533,10 @@ trail in the same transaction as the change.
   between plans, measured completion variance, and throughput /
   equivalent-cycle reporting.
 - Performance reporting (capacity factor, availability, specific
-  yield), JSON export/import, backup/restore, health, metrics, user
-  roles, and a full audit trail.
+  yield), JSON export/import, backup/restore with a scratch-restore
+  drill (`backup-drill`) that proves a backup restores and matches
+  the live manifest, health, metrics, user roles, and a full audit
+  trail.
 - Virtual power plant aggregation: portfolios under one market
   zone, enrolled assets contracted inside their ratings, dispatch
   signals and market bids bounded by active enrolled capacity,
