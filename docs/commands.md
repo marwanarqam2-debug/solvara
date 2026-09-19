@@ -409,6 +409,19 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
   lines (each line recomputed), plus billing periods overlapping the
   settlement and whether its net cents reached an invoice; exits `1`
   on any discrepancy or a finalized-but-unbilled settlement.
+- `settlement aging --as-of DATE [--site SITE] [--disputed-threshold-days N]`
+  — read-only aging of money that has not reached an invoice plus
+  contested money: draft and finalized-but-unbilled settlements aged
+  from period end, and unresolved disputes (open, under review,
+  accepted) on billed settlements aged from when raised, bucketed
+  0-30 / 31-60 / 61-90 / over 90 days with exact signed cents,
+  counts, per-site rollup and the oldest item. A dispute on a
+  finalized-but-unbilled settlement annotates that item instead of
+  double-counting its cents; billed settlements move to
+  `billing aging`, and a dispute item on one is the contested
+  subset of that invoiced money, not additive exposure. Exits `1`
+  when any nonzero amount is over 90 days old or a dispute is
+  unresolved beyond the threshold (default 30 days).
 
 ## Contracts and billing
 
