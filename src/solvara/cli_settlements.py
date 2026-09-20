@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from solvara import reconciliation, settlements
+from solvara import reconciliation, settlement_aging, settlements
 from solvara.cli_common import (
     CODE_ARG,
     FROM_ARG,
@@ -21,6 +21,7 @@ from solvara.cli_common import (
 )
 from solvara.render import Payload, kv, table
 from solvara.store import Store
+from solvara.timeutil import parse_day
 from solvara.units import parse_price_cents_per_kwh
 from solvara.validate import require_actor
 
@@ -91,6 +92,70 @@ def _settlement_reconcile(args: argparse.Namespace, store: Store) -> tuple[Paylo
         for link in report["billing_periods"]
     ]
     return {"reconciliation": report}, lines, 0 if report["reconciled"] else 1
+
+
+def _settlement_aging(args: argparse.Namespace, store: Store) -> tuple[Payload, list[str], int]:
+    report = settlement_aging.settlement_aging(
+        store,
+        as_of=parse_day(args.as_of, "as_of"),
+        site_code=args.site,
+        disputed_threshold_days=args.disputed_threshold_days,
+    )
+    lines = [
+        f"settlement aging as of {report['as_of']}: {report['item_count']} items,"
+        f" {report['total_cents']} cents ({report['total_usd']} USD),"
+        f" {report['unresolved_disputed_cents']} cents unresolved disputed"
+    ]
+    lines += table(
+        list(report["buckets"]),
+        [
+            "band",
+            "count",
+            ("settlement_count", "settlements"),
+            ("dispute_count", "disputes"),
+            ("settlements_cents", "settlement cents"),
+            ("disputed_cents", "disputed cents"),
+            ("total_cents", "total cents"),
+        ],
+    )
+    lines += table(
+        list(report["by_site"]),
+        [
+            "site",
+            "count",
+            ("total_cents", "total cents"),
+            ("over_90_cents", "over-90 cents"),
+            ("oldest_age_days", "oldest days"),
+            ("oldest_code", "oldest"),
+        ],
+    )
+    lines += table(
+        list(report["items"]),
+        [
+            "kind",
+            "code",
+            "site",
+            "status",
+            ("age_days", "age days"),
+            "band",
+            ("amount_cents", "cents"),
+            ("disputed_cents", "disputed cents"),
+        ],
+    )
+    oldest = report["oldest_item"]
+    if oldest is not None:
+        lines.append(
+            f"oldest {oldest['kind']} {oldest['code']} at {oldest['site']}:"
+            f" {oldest['age_days']} days, {oldest['amount_cents']} cents"
+        )
+    if report["disputed_beyond_threshold_count"]:
+        lines.append(
+            f"disputed beyond {report['disputed_threshold_days']} days:"
+            f" {report['disputed_beyond_threshold_count']} disputes,"
+            f" {report['disputed_beyond_threshold_cents']} cents"
+            f" ({', '.join(report['disputed_beyond_threshold'])})"
+        )
+    return {"settlement_aging": report}, lines, 1 if report["attention_required"] else 0
 
 
 _tariff_list = list_handler(
@@ -182,6 +247,20 @@ def register(sub: Any) -> None:
                 ),
             ),
             ("reconcile", "reconcile lines and billing", _settlement_reconcile, (CODE_ARG,)),
+            (
+                "aging",
+                "unsettled and disputed amounts by age band",
+                _settlement_aging,
+                (
+                    arg("--as-of", required=True),
+                    arg("--site"),
+                    arg(
+                        "--disputed-threshold-days",
+                        type=int,
+                        default=settlement_aging.DEFAULT_DISPUTED_THRESHOLD_DAYS,
+                    ),
+                ),
+            ),
             (
                 "void",
                 "void a settlement",
