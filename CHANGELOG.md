@@ -3,6 +3,20 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.41.0] - 2023-12-25
+
+### Added
+
+- ``errors trend``: per-day error-log aggregation over a window
+  (counts by code and kind, crash share, busiest day), exiting 1
+  when crashes occurred in the window.
+- ``backup drill``: restore a backup into a scratch database and
+  verify schema version, integrity and per-table row counts
+  against the live manifest without touching the live database.
+- ``settlement aging``: unsettled and disputed amounts bucketed
+  by age band with per-site rollup, exiting 1 on 90+ day or
+  long-disputed amounts.
+
 ## [1.40.0] - 2023-12-25
 
 ### Changed
