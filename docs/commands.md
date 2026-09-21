@@ -12,6 +12,23 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `init` — create or migrate the database.
 - `status` — version, schema version, and row counts per table.
 - `audit [--entity E] [--code C] [--limit N]` — audit trail, oldest first.
+- `audit summary [--from TIMESTAMP --to TIMESTAMP | --days N
+  [--as-of DATE]] [--entity E] [--code C] [--watch-actor ACTOR]
+  [--watch-action ACTION]` — read-only audit rollup over a window:
+  total, distinct actors/actions/entities/codes, first and last
+  entry, busiest day, and counts with share (basis points) by
+  actor, action, entity and UTC day. `--from`/`--to` form the
+  half-open window `[from, to)`; `--days N` (default 30, 1..3660)
+  is `N` whole UTC calendar days ending on `--as-of` (default
+  today UTC). The two window shapes cannot be combined. `--entity`
+  and `--code` scope the population exactly as in the `audit`
+  listing. `--watch-actor` and `--watch-action` are repeatable
+  alerting rules: an entry trips the watch when its actor exactly
+  matches any watched actor **or** its action exactly matches any
+  watched action (either red flag, not only their intersection),
+  evaluated over
+  the scoped window; the command exits `1` when at least one entry
+  trips, `0` otherwise (an empty window is a clean `0`).
 - `errors list [--code C] [--kind error|crash] [--command PATH] [--limit N]`
   — persistent error log entries, oldest first (`--limit 0` = all).
 - `errors show ID` — one entry by report id, unique id prefix or
