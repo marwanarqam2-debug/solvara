@@ -9,17 +9,18 @@ from __future__ import annotations
 
 import argparse
 
-from solvara import incidents, maintenance, safety
+from solvara import incidents, maintenance, outage_reliability, safety
 from solvara.cli_common import (
     Columns,
     all_keys,
     entity_handler,
+    lines_handler,
     list_handler,
     message_handler,
     show_handler,
     status_note_handler,
 )
-from solvara.render import Payload, kv
+from solvara.render import Payload, kv, table
 from solvara.store import Store
 from solvara.units import parse_percent_bp
 from solvara.validate import require_actor
@@ -171,4 +172,69 @@ _fault_list = list_handler(
         ("detected_at", "detected"),
     ],
     lambda a, s: incidents.list_faults(s, asset_code=a.asset, status=a.status),
+)
+
+
+def _reliability_lines(report: Payload) -> list[str]:
+    """Fleet headline, per-site table, then the chase lists.
+
+    Open-outage ages and repeat assets are the actionable tail, so
+    they render as named lines under the table rather than counts
+    an operator must re-query to act on.
+    """
+    scope = report["site"] or "fleet"
+    lines = [
+        f"{scope} {report['from']}..{report['to']}: {report['outages']} outages"
+        f" ({report['unplanned_outages']} unplanned, {report['planned_outages']} planned),"
+        f" downtime {report['total_duration_minutes']}m"
+        f" mean {report['mean_duration_minutes']}m median {report['median_duration_minutes']}m"
+        f" p90 {report['p90_duration_minutes']}m longest {report['longest_duration_minutes']}m,"
+        f" availability {report['availability']}"
+        f" (min {report['min_availability_bp']}bp)"
+    ]
+    lines += table(
+        list(report["sites"]),
+        [
+            "site",
+            ("unplanned_outages", "outages"),
+            ("total_duration_minutes", "downtime_m"),
+            ("median_duration_minutes", "median_m"),
+            ("longest_duration_minutes", "longest_m"),
+            "availability",
+            ("open_outages", "open"),
+            ("repeat_assets", "repeat"),
+            ("below_threshold", "below"),
+        ],
+    )
+    if report["sites_below_threshold"]:
+        lines.append(
+            "below threshold: " + ", ".join(str(site) for site in report["sites_below_threshold"])
+        )
+    lines += [
+        f"open {row['code']} on {row['asset']} at {row['site']} since {row['starts_at']}:"
+        f" age {row['age_minutes']}m ({row['window_minutes']}m in window)"
+        + (" planned" if row["planned"] else "")
+        for row in report["open_outage_ages"]
+    ]
+    lines += [
+        f"repeat {row['asset']} at {row['site']}: {row['outages']} outages,"
+        f" {row['total_duration_minutes']}m total, longest {row['longest_duration_minutes']}m"
+        for row in report["repeat_assets"]
+    ]
+    return lines
+
+
+_outage_reliability = lines_handler(
+    "outage_reliability",
+    lambda a, s: outage_reliability.reliability_report(
+        s,
+        start=outage_reliability.parse_bound(a.from_at, "from"),
+        end=outage_reliability.parse_bound(a.to_at, "to"),
+        site_code=a.site,
+        min_availability_bp=a.min_availability_bp,
+    ),
+    _reliability_lines,
+    # Exit 1 when the fleet or any in-scope site is under the
+    # availability floor, so a cron wrapper can alert on it.
+    lambda report: bool(report["below_threshold"] or report["sites_below_threshold"]),
 )

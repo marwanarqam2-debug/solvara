@@ -497,6 +497,21 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
 - `outage add CODE --asset ASSET --starts-at TIMESTAMP [--ends-at TIMESTAMP] [--cause fault|maintenance|grid|weather|curtailment|other] [--planned] [--note TEXT]`
   — one open outage per asset.
 - `outage close CODE --ends-at TIMESTAMP`, `outage list [--asset ASSET]`
+- `outage reliability --from DATE --to DATE [--site SITE]
+  [--min-availability-bp N]` — read-only reliability indices over
+  the half-open window (bounds accept a DATE at midnight UTC or a
+  full TIMESTAMP): per-site and fleet outage counts, total/mean/
+  median/p90/longest unplanned duration in exact whole minutes
+  clipped to the window (planned outages counted and their minutes
+  reported separately, never charged), rated-weighted availability
+  in basis points with per-asset interval union over the installed
+  base (assets neither planned nor decommissioned; outages on other
+  assets are excluded), open outages aged at the window end, and
+  repeat-outage assets (2+ unplanned outages). Exits `1` when the
+  fleet or any in-scope site's availability is below
+  `--min-availability-bp` (default `9900`, i.e. 99.00%); a scope
+  with no rated capacity has undefined availability and is not
+  judged.
 
 ## Decommissioning and site restoration
 

@@ -4,7 +4,7 @@ from __future__ import annotations  # noqa: I001
 
 from typing import Any
 
-from solvara import incidents, maintenance, safety
+from solvara import incidents, maintenance, outage_reliability, safety
 from solvara.cli_common import (
     CODE_ARG,
     ENDS_ARG,
@@ -36,6 +36,7 @@ from solvara.cli_maintenance_fields import (
     _inspection_list as _inspection_list,
     _fault_add as _fault_add,
     _fault_list as _fault_list,
+    _outage_reliability as _outage_reliability,
 )
 
 
@@ -237,5 +238,31 @@ def register(sub: Any) -> None:
                 ),
             ),
             ("list", "list outages", _outage_list, (arg("--asset"),)),
+            (
+                "reliability",
+                "outage reliability indices per site and fleet (exit 1 below availability floor)",
+                _outage_reliability,
+                (
+                    arg(
+                        "--from",
+                        dest="from_at",
+                        required=True,
+                        help="window start DATE or TIMESTAMP (inclusive)",
+                    ),
+                    arg(
+                        "--to",
+                        dest="to_at",
+                        required=True,
+                        help="window end DATE or TIMESTAMP (exclusive)",
+                    ),
+                    arg("--site"),
+                    arg(
+                        "--min-availability-bp",
+                        type=int,
+                        default=outage_reliability.DEFAULT_MIN_AVAILABILITY_BP,
+                        help="availability floor in basis points (default 9900 = 99.00%)",
+                    ),
+                ),
+            ),
         ),
     )
