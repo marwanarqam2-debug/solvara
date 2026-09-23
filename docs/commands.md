@@ -1702,6 +1702,25 @@ restoration to a declared target use, and survey proof.
 
 - `crew add CODE --name NAME --role operator|electrician|technician|supervisor [--home-site SITE]`
 - `crew list [--status active|inactive]`, `crew status CODE active|inactive`
+- `crew compliance --as-of DATE [--warn-days N] [--crew CREW]
+  [--include-inactive]` — read-only compliance snapshot (default
+  warn window 30 days, active crew only unless `--include-inactive`
+  or a specific `--crew` is named). Every certification kind is
+  judged per member: `valid`, `expiring` (expires on/before
+  `--as-of` + `--warn-days`; expiry on the as-of day itself still
+  counts as expiring, not expired), `expired`, or `missing` (never
+  held, or not yet issued — the schema has no required-kind-per-role
+  mapping, so missing warns rather than fails). Scheduled-shift
+  load is clipped to the trailing 7 and 28 calendar days ending on
+  `--as-of` (cancelled shifts excluded), flagging over 60 hours in
+  the 7-day window. Rest violations — a scheduled shift starting
+  under 11 hours after the binding previous shift ends, overlaps
+  included — are reported when the later shift starts inside the
+  28-day window; `shift add` refuses such pairs, so one here
+  arrived by import, restore or direct edit. Fleet rollup counts
+  cells/members by band, total and peak load, and violations.
+  Exits `1` when any certification is expired or any rest
+  violation is found; expiring/missing alone exit `0`.
 - `cert add CODE --crew CREW --kind electrical|working_at_height|lockout_tagout|battery|wind_turbine|solar_array --issued-on DATE --expires-on DATE`
 - `cert list [--crew CREW]`
 - `cert expiring --within-days N --as-of DATE`
