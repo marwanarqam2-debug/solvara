@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from solvara import metering
+from solvara import meter_quality, metering
 from solvara.cli_common import (
     CODE_ARG,
     FROM_ARG,
@@ -16,6 +16,7 @@ from solvara.cli_common import (
     cmd,
     command_group,
     entity_handler,
+    lines_handler,
     list_handler,
     message_handler,
     show_handler,
@@ -92,6 +93,56 @@ def _energy_lines(report: Payload) -> list[str]:
     )
 
 
+def _quality_lines(report: Payload) -> list[str]:
+    rollup = report["rollup"]
+    lines = [
+        f"meter quality {report['from']}..{report['to']}: {rollup['meter_count']} meters,"
+        f" {rollup['reading_count']} readings, {rollup['stale_count']} stale,"
+        f" {rollup['rollback_count']} rollbacks, {rollup['reset_count']} resets,"
+        f" {'healthy' if report['healthy'] else 'NOT healthy'}"
+    ]
+    for meter in report["meters"]:
+        expected = meter["expected_readings"]
+        cadence = (
+            f"{meter['reading_count']}/{expected} readings"
+            f" ({meter['completeness_bp']} bp, {meter['cadence_source']} cadence)"
+            if expected is not None
+            else f"{meter['reading_count']} readings (cadence unknown)"
+        )
+        lines.append(
+            f"{meter['meter']} {meter['site']} {meter['kind']} ({meter['status']}):"
+            f" {cadence}, longest gap {meter['longest_gap']['hours']}h"
+            f" ({meter['longest_gap']['kind']})"
+            + (f" [{', '.join(meter['flags'])}]" if meter["flags"] else "")
+        )
+        if meter["stale"]:
+            lines.append(
+                f"  stale: {meter['meter']} last reading {meter['predecessor_at']}"
+                f" ({meter['hours_since_last_reading']}h before window end)"
+            )
+        for event in meter["events"]:
+            lines.append(
+                f"  {event['kind']}: {meter['meter']} at {event['at']}"
+                f" {event['previous_cumulative_wh']} -> {event['cumulative_wh']} Wh"
+            )
+    return lines
+
+
+_meter_quality = lines_handler(
+    "quality",
+    lambda a, s: meter_quality.quality_report(
+        s,
+        start_text=a.from_at,
+        end_text=a.to_at,
+        site_code=a.site,
+        include_retired=bool(a.include_retired),
+        expected_interval_hours=a.expected_interval_hours,
+    ),
+    _quality_lines,
+    lambda report: not report["healthy"],
+)
+
+
 _energy = window_lines_handler(
     "energy",
     lambda a, s, start, end: metering.energy_between(
@@ -129,6 +180,16 @@ def register(sub: Any) -> None:
             ),
             cmd("show", "show one meter", _meter_show, CODE_ARG),
             cmd("retire", "retire a meter", _meter_retire, CODE_ARG),
+            cmd(
+                "quality",
+                "meter data-quality report over a window",
+                _meter_quality,
+                FROM_ARG,
+                TO_ARG,
+                arg("--site"),
+                arg("--include-retired", action="store_true"),
+                arg("--expected-interval-hours", type=int),
+            ),
         ),
     )
     command_group(

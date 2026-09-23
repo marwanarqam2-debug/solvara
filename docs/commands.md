@@ -91,6 +91,26 @@ input or environment. Errors carry a stable `error` code in JSON mode.
 - `meter list [--site SITE] [--kind K] [--status active|retired]`
 - `meter show CODE`
 - `meter retire CODE` — retired meters refuse new readings.
+- `meter quality --from DATE --to DATE [--site CODE]
+  [--include-retired] [--expected-interval-hours N]` — read-only
+  meter data-quality report over the half-open window (bounds accept
+  a DATE at midnight UTC or a full TIMESTAMP): per meter, reading
+  count split actual/estimated, expected vs actual cadence, longest
+  gap (leading, internal, trailing or full-window) in hours, reset
+  and rollback events, and stale meters with no reading in the
+  window, plus fleet and per-site rollups. Meters declare
+  no reading interval, so expected cadence is the declared
+  `--expected-interval-hours` or inferred as the median gap between
+  the meter's most recent pre-window readings (up to 32, at least
+  two gaps, else unknown and completeness is not judged); expected
+  readings are whole intervals in the effective window (clipped at
+  the installed date, and a meter installed after the window is
+  excluded, not stale). A rollback is a counter below its
+  predecessor's without the reset flag — `reading add` refuses
+  those, so one on record arrived by import or direct edit. Retired
+  meters are excluded unless `--include-retired`. Exits `1` when any
+  in-scope meter is stale or has a rollback; flagged resets,
+  estimated readings and overdue gaps are reported, not failures.
 - `reading add METER --at TIMESTAMP --cumulative-kwh KWH [--quality actual|estimated] [--reset --note TEXT]`
   — cumulative counters must not go backwards; a reset (replacement or
   rollover) requires a note and its delta is reported partial.
