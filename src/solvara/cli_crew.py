@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from solvara import crew as c
-from solvara import rostering
+from solvara import crew_compliance, rostering
 from solvara.cli_common import (
     CODE_ARG,
     ENDS_ARG,
@@ -137,6 +137,17 @@ def register(sub: Any) -> None:
             ),
             ("list", "list crew", _crew_list, (arg("--status", choices=("active", "inactive")),)),
             (
+                "compliance",
+                "certification, load and rest compliance report",
+                _crew_compliance,
+                (
+                    arg("--as-of", required=True),
+                    arg("--warn-days", type=int, default=crew_compliance.DEFAULT_WARN_DAYS),
+                    arg("--crew"),
+                    arg("--include-inactive", action="store_true"),
+                ),
+            ),
+            (
                 "status",
                 "activate or deactivate",
                 _crew_status,
@@ -246,4 +257,50 @@ _shift_roster = lines_handler(
     lambda a, s: rostering.roster_report(s, start=a.from_at, end=a.to_at, site_code=a.site),
     _roster_lines,
     "certification_risks",
+)
+
+
+def _compliance_lines(report: Payload) -> list[str]:
+    rollup = report["rollup"]
+    lines = [
+        f"crew compliance as of {report['as_of']} (warn {report['warn_days']}d):"
+        f" {rollup['crew_count']} crew, {rollup['expired_certifications']} expired,"
+        f" {rollup['expiring_certifications']} expiring,"
+        f" {rollup['violation_count']} rest violations,"
+        f" {'compliant' if report['compliant'] else 'NOT compliant'}"
+    ]
+    for member in report["crew"]:
+        lines.append(
+            f"{member['crew']} {member['name']} ({member['role']}, {member['status']}):"
+            f" certs {member['cert_status']},"
+            f" {member['hours_7d']}h/7d, {member['hours_28d']}h/28d"
+            + (f" [{', '.join(member['flags'])}]" if member["flags"] else "")
+        )
+        for cell in member["certifications"]:
+            if cell["status"] in ("expired", "expiring"):
+                lines.append(
+                    f"  {cell['status']}: {member['crew']} {cell['kind']}"
+                    f" {cell['certification']} expires {cell['expires_on']}"
+                    f" ({cell['days_to_expiry']}d)"
+                )
+        for violation in member["violations"]:
+            lines.append(
+                f"  {violation['kind']}: {member['crew']} {violation['previous_shift']}"
+                f" -> {violation['shift']}, {violation['rest_hours']}h rest"
+                f" (min {violation['min_rest_hours']}h)"
+            )
+    return lines
+
+
+_crew_compliance = lines_handler(
+    "compliance",
+    lambda a, s: crew_compliance.compliance_report(
+        s,
+        as_of=a.as_of,
+        warn_days=a.warn_days,
+        crew_code=a.crew,
+        include_inactive=bool(a.include_inactive),
+    ),
+    _compliance_lines,
+    lambda report: not report["compliant"],
 )

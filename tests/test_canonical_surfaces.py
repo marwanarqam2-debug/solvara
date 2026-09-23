@@ -75,6 +75,10 @@ consolidation cannot silently fork again:
   pilot-line groups: 116 registrars, 544 groups, 2,502 leaves.
   Recaptured at v1.34.0 after the ammonia corridor terminal
   groups: 116 registrars, 544 groups, 2,502 leaves.
+  Recaptured for ``crew compliance``: the merged base already
+  carried 117/549/2,521 against the stale 117/548/2,519 snapshot;
+  the new read-only leaf makes 117 registrars, 549 groups, 2,522
+  leaves.
 """
 
 from __future__ import annotations
@@ -217,13 +221,13 @@ def test_every_command_group_registers_exactly_once() -> None:
     # argparse would silently shadow a duplicate registration, so
     # compare against the registrar count and the known snapshot.
     assert len(REGISTRARS) == 117
-    assert len(groups) == 548
+    assert len(groups) == 549
     leaves = 0
     for group in groups.values():
         for action in group._actions:
             if isinstance(action, argparse._SubParsersAction):
                 leaves += len(action.choices)
-    assert leaves == 2519
+    assert leaves == 2522
 
 
 @pytest.mark.parametrize(
