@@ -3,6 +3,19 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [1.42.0] - 2023-12-25
+
+### Added
+
+- ``audit summary``: windowed audit-log rollup by actor, entity
+  and action, with watch rules exiting 1 on a match.
+- ``outage reliability``: per-site and fleet duration and
+  availability indices over a window, exiting 1 below a
+  minimum-availability threshold.
+- ``crew compliance``: certification expiry bands and recent
+  shift load per crew member, exiting 1 on expired
+  certification or rest violations.
+
 ## [1.41.0] - 2023-12-25
 
 ### Added
