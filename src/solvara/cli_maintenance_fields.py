@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 
-from solvara import incidents, maintenance, outage_reliability, safety
+from solvara import incidents, maintenance, outage_reliability, permit_aging, safety
 from solvara.cli_common import (
     Columns,
     all_keys,
@@ -237,4 +237,66 @@ _outage_reliability = lines_handler(
     # Exit 1 when the fleet or any in-scope site is under the
     # availability floor, so a cron wrapper can alert on it.
     lambda report: bool(report["below_threshold"] or report["sites_below_threshold"]),
+)
+
+
+def _aging_lines(report: Payload) -> list[str]:
+    """Headline, per-site table, then the chase lists by name.
+
+    Overdue locks, stale requests and expired-before-activation
+    permits are what an operator must act on, so they render as
+    named lines under the table rather than bare counts.
+    """
+    rollup = report["rollup"]
+    scope = report["site"] or "fleet"
+    lines = [
+        f"{scope} permit aging as of {report['as_of']}: {rollup['total']} permits"
+        f" ({rollup['open']} open, {rollup['terminal']} terminal),"
+        f" {rollup['overdue_active']} overdue active,"
+        f" {rollup['stale_requested']} stale requested"
+        f" (>{report['stale_days']}d),"
+        f" {rollup['issued_expired']} expired before activation"
+    ]
+    lines += table(
+        list(report["sites"]),
+        [
+            "site",
+            "total",
+            "open",
+            ("overdue_active", "overdue"),
+            ("stale_requested", "stale"),
+            ("issued_expired", "issued_expired"),
+            ("oldest_open_age_days", "oldest_open_d"),
+            "compliant",
+        ],
+    )
+    lines += [
+        f"overdue {row['code']} on {row['asset']} at {row['site']}"
+        f" (holder {row['lock_holder'] or '-'}): planned end {row['expires_at']},"
+        f" {row['overdue_days']}d {row['overdue_hours']}h past"
+        for row in report["overdue_active"]
+    ]
+    lines += [
+        f"stale request {row['code']} on {row['asset']} at {row['site']}"
+        f" by {row['requested_by']}: {row['age_days']}d unissued"
+        for row in report["requested_aging"]["permits"]
+        if row["stale"]
+    ]
+    lines += [
+        f"expired unactivated {row['code']} on {row['asset']} at {row['site']}:"
+        f" issued {row['issued_at']}, planned end {row['expires_at']}"
+        for row in report["issued_expired"]
+    ]
+    return lines
+
+
+_permit_aging = lines_handler(
+    "permit_aging",
+    lambda a, s: permit_aging.aging_report(
+        s, as_of=a.as_of, site_code=a.site, stale_days=a.stale_days
+    ),
+    _aging_lines,
+    # Exit 1 only on an overdue active permit (lock past its planned
+    # end); stale requests and expired-unactivated permits warn.
+    lambda report: not report["compliant"],
 )

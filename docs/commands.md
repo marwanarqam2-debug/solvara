@@ -487,6 +487,21 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
 - `permit activate CODE` — apply the lock; one active permit per asset.
   An asset with an active permit cannot return to `operating`.
 - `permit release CODE`, `permit cancel CODE`, `permit list [--asset ASSET]`
+- `permit aging --as-of DATE [--site SITE] [--stale-days N]` —
+  read-only aging/compliance snapshot of safety permits in their
+  current status, evaluated at the end of the as-of day (UTC):
+  counts, age buckets (0–1, 2–7, 8–30, over 30 days in status),
+  mean/max age and the oldest permit per status; active permits
+  past their planned end (`expires_at`, the only end issue records)
+  as overdue releases; requested-but-not-issued aging with stale
+  requests past `--stale-days` (default 7); issued permits that
+  expired before activation; and a per-site rollup including sites
+  holding no permits. Age runs from the stamp the lifecycle writes
+  for the current status (`created_at` requested, `issued_at`
+  issued, `updated_at` active/cancelled, `released_at` released);
+  status history is not reconstructed. Exits `1` only when an
+  active permit is overdue; stale/expired-unactivated warn at `0`.
+  An unknown `--site` is an error, not an empty report.
 - `inspection add CODE --asset ASSET --at TIMESTAMP --inspector NAME --result pass|conditional|fail [--score-percent PCT] [--findings TEXT]`
   — a failed inspection requires findings.
 - `inspection list [--asset ASSET]`
