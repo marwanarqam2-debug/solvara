@@ -4,7 +4,7 @@ from __future__ import annotations  # noqa: I001
 
 from typing import Any
 
-from solvara import incidents, maintenance, outage_reliability, safety
+from solvara import incidents, maintenance, outage_reliability, safety, work_backlog
 from solvara.cli_common import (
     CODE_ARG,
     ENDS_ARG,
@@ -26,6 +26,7 @@ from solvara.cli_maintenance_fields import (
     _work_list as _work_list,
     _work_show as _work_show,
     _work_status as _work_status,
+    _work_backlog as _work_backlog,
     _permit_request as _permit_request,
     _permit_issue as _permit_issue,
     _permit_activate as _permit_activate,
@@ -115,6 +116,28 @@ def register(sub: Any) -> None:
                     CODE_ARG,
                     arg("status", choices=maintenance.WORK_STATUSES),
                     NOTE_ARG,
+                ),
+            ),
+            (
+                "backlog",
+                "open work-order backlog aging by band/status/priority"
+                " (exit 1 beyond --max-age-days)",
+                _work_backlog,
+                (
+                    arg("--as-of", required=True, help="aging date DATE"),
+                    arg("--site"),
+                    arg(
+                        "--max-age-days",
+                        type=int,
+                        default=work_backlog.DEFAULT_MAX_AGE_DAYS,
+                        help="alert when open work is older than this (default 90)",
+                    ),
+                    arg(
+                        "--oldest",
+                        type=int,
+                        default=work_backlog.DEFAULT_OLDEST_LIMIT,
+                        help="oldest items to list (default 10)",
+                    ),
                 ),
             ),
         ),

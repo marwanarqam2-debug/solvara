@@ -501,6 +501,20 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
 - `work status CODE open|in_progress|on_hold|completed|cancelled [--note TEXT]`
   — permit-gated work cannot start without an active permit and cannot
   complete until its permits are released; completion requires a note.
+- `work backlog --as-of DATE [--site SITE] [--max-age-days N]
+  [--oldest N]` — read-only backlog aging for open work orders
+  (`open`, `in_progress`, `on_hold`; completed/cancelled excluded):
+  age in whole days from the scheduled start when set, else from
+  creation (the basis is named per item; future-dated work clamps
+  to age 0 and is flagged), bucketed 0-7, 8-30, 31-60, 61-90 and
+  over 90 days with status/priority cross-counts per band, plus
+  by-status, by-priority, by-kind, per-site and per-asset rollups,
+  mean/median/oldest age, overdue counts against scheduled ends,
+  and the oldest items (default 10). Cost exposure is estimated
+  plus actual (actual includes approved; void excluded) in exact
+  cents, with orders carrying no cost entry counted unpriced.
+  Exits `1` when any open order is older than `--max-age-days`
+  (default `90`).
 - `permit request CODE --work-order WO`
 - `permit issue CODE --lock-holder NAME --expires-at TIMESTAMP` — the
   requester cannot issue their own permit.

@@ -78,10 +78,9 @@ consolidation cannot silently fork again:
   Recaptured for ``crew compliance``: the merged base already
   carried 117/549/2,521 against the stale 117/548/2,519 snapshot;
   the new read-only leaf makes 117 registrars, 549 groups, 2,522
-  leaves. Recaptured for ``meter quality``: the merged base already
-  carried 117/549/2,524 against the stale 2,522 snapshot (the audit
-  summary and outage reliability leaves); the new read-only leaf
-  makes 117 registrars, 549 groups, 2,525 leaves.
+  leaves. Recaptured for ``meter quality`` and ``work backlog``:
+  each new read-only leaf in an existing group makes 117
+  registrars, 549 groups, 2,526 leaves.
 """
 
 from __future__ import annotations
@@ -230,7 +229,7 @@ def test_every_command_group_registers_exactly_once() -> None:
         for action in group._actions:
             if isinstance(action, argparse._SubParsersAction):
                 leaves += len(action.choices)
-    assert leaves == 2525
+    assert leaves == 2526
 
 
 @pytest.mark.parametrize(
