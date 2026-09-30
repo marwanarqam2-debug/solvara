@@ -3,6 +3,14 @@
 All notable changes to Solvara are documented here. The format follows
 Keep a Changelog; versions follow semantic versioning.
 
+## [Unreleased]
+
+### Added
+
+- ``work backlog``: open work-order aging by band, status and
+  priority with per-site/asset rollups and estimated cost
+  exposure, exiting 1 on work older than ``--max-age-days``.
+
 ## [1.42.0] - 2023-12-25
 
 ### Added

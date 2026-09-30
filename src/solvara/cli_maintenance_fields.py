@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 
-from solvara import incidents, maintenance, outage_reliability, safety
+from solvara import incidents, maintenance, outage_reliability, safety, work_backlog
 from solvara.cli_common import (
     Columns,
     all_keys,
@@ -22,6 +22,7 @@ from solvara.cli_common import (
 )
 from solvara.render import Payload, kv, table
 from solvara.store import Store
+from solvara.timeutil import parse_day
 from solvara.units import parse_percent_bp
 from solvara.validate import require_actor
 
@@ -81,6 +82,72 @@ _work_show = show_handler("work_order", _WORK_KEYS, maintenance.get_work_order)
 
 
 _work_status = status_note_handler("work_order", maintenance.set_work_status, "note", "note")
+
+
+def _backlog_lines(report: Payload) -> list[str]:
+    """Headline, band and site tables, then the oldest chase list."""
+    scope = report["site"] or "fleet"
+    lines = [
+        f"{scope} backlog as of {report['as_of']}: {report['open_count']} open"
+        f" (open {report['status_counts']['open']},"
+        f" in progress {report['status_counts']['in_progress']},"
+        f" on hold {report['status_counts']['on_hold']}),"
+        f" mean age {report['mean_age_days']}d median {report['median_age_days']}d"
+        f" oldest {report['oldest_age_days']}d,"
+        f" exposure {report['exposure_usd']} USD"
+        f" (estimated {report['estimated_usd']} USD),"
+        f" {report['overdue_count']} overdue, {report['unpriced_count']} unpriced,"
+        f" {report['beyond_max_age_count']} beyond {report['max_age_days']}d"
+    ]
+    lines += table(
+        list(report["bands"]),
+        [
+            "band",
+            "count",
+            ("exposure_usd", "exposure"),
+            ("overdue_count", "overdue"),
+            ("beyond_max_age_count", "beyond"),
+            ("oldest_age_days", "oldest_d"),
+        ],
+    )
+    lines += table(
+        list(report["by_site"]),
+        [
+            "site",
+            "count",
+            ("asset_count", "assets"),
+            ("exposure_usd", "exposure"),
+            ("overdue_count", "overdue"),
+            ("oldest_code", "oldest"),
+            ("oldest_age_days", "oldest_d"),
+        ],
+    )
+    if report["beyond_max_age"]:
+        lines.append(f"beyond {report['max_age_days']}d: " + ", ".join(report["beyond_max_age"]))
+    lines += [
+        f"oldest {row['code']} on {row['asset']} at {row['site']}:"
+        f" {row['age_days']}d ({row['band']}, {row['status']}, {row['priority']})"
+        f" since {row['basis_at']} exposure {row['exposure_usd']} USD"
+        + (f" overdue {row['days_overdue']}d" if row["overdue"] else "")
+        for row in report["oldest_items"]
+    ]
+    return lines
+
+
+_work_backlog = lines_handler(
+    "work_backlog",
+    lambda a, s: work_backlog.backlog_report(
+        s,
+        as_of=parse_day(a.as_of, "as_of"),
+        site_code=a.site,
+        max_age_days=a.max_age_days,
+        oldest_limit=a.oldest,
+    ),
+    _backlog_lines,
+    # Exit 1 when any open order is older than --max-age-days, so a
+    # cron wrapper can alert on a stale backlog.
+    lambda report: bool(report["attention_required"]),
+)
 _permit_request = entity_handler(
     "permit",
     _PERMIT_KEYS,
