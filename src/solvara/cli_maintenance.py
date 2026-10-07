@@ -4,7 +4,14 @@ from __future__ import annotations  # noqa: I001
 
 from typing import Any
 
-from solvara import incidents, maintenance, outage_reliability, safety, work_backlog
+from solvara import (
+    incidents,
+    maintenance,
+    outage_reliability,
+    permit_aging,
+    safety,
+    work_backlog,
+)
 from solvara.cli_common import (
     CODE_ARG,
     ENDS_ARG,
@@ -33,6 +40,7 @@ from solvara.cli_maintenance_fields import (
     _permit_release as _permit_release,
     _permit_cancel as _permit_cancel,
     _permit_list as _permit_list,
+    _permit_aging as _permit_aging,
     _inspection_add as _inspection_add,
     _inspection_list as _inspection_list,
     _fault_add as _fault_add,
@@ -170,6 +178,21 @@ def register(sub: Any) -> None:
             ("release", "release the lock", _permit_release, (CODE_ARG,)),
             ("cancel", "cancel a permit", _permit_cancel, (CODE_ARG,)),
             ("list", "list permits", _permit_list, (arg("--asset"),)),
+            (
+                "aging",
+                "permit aging/compliance by status and site (exit 1 on overdue active)",
+                _permit_aging,
+                (
+                    arg("--as-of", required=True, help="as-of DATE (end of day, UTC)"),
+                    arg("--site"),
+                    arg(
+                        "--stale-days",
+                        type=int,
+                        default=permit_aging.DEFAULT_STALE_DAYS,
+                        help="requested-but-unissued stale threshold in days (default 7)",
+                    ),
+                ),
+            ),
         ),
     )
     command_group(
