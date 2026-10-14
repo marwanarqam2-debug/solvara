@@ -36,7 +36,13 @@ from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Row, Store
 from solvara.timeutil import parse_day
-from solvara.units import format_cents, half_up_div, mean_int, ratio_bp, require_non_negative
+from solvara.units import (
+    format_cents,
+    mean_int,
+    median_int,
+    ratio_bp,
+    require_non_negative,
+)
 from solvara.validate import optional_code
 
 OPEN_STATUSES = ("open", "in_progress", "on_hold")
@@ -85,16 +91,6 @@ def _band(age_days: int) -> str:
         if high is None or age_days <= high:
             return name
     raise AssertionError("unreachable: last band is open-ended")
-
-
-def _median(values: list[int]) -> int | None:
-    if not values:
-        return None
-    ordered = sorted(values)
-    middle = len(ordered) // 2
-    if len(ordered) % 2:
-        return ordered[middle]
-    return half_up_div(ordered[middle - 1] + ordered[middle], 2)
 
 
 def _item(row: Row, as_of: date, max_age_days: int) -> Payload:
@@ -256,7 +252,7 @@ def backlog_report(
         "unassigned_count": sum(1 for i in items if not i["assigned_to"]),
         "requires_permit_count": sum(1 for i in items if i["requires_permit"]),
         "mean_age_days": mean_int(ages),
-        "median_age_days": _median(ages),
+        "median_age_days": median_int(ages),
         "oldest_age_days": totals["oldest_age_days"],
         "oldest_code": totals["oldest_code"],
         "beyond_max_age_count": len(beyond),

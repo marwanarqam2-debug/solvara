@@ -34,7 +34,7 @@ from solvara.render import Payload
 from solvara.sites import get_site_row
 from solvara.store import Store
 from solvara.timeutil import day_start, parse_day, parse_instant, window_stamps
-from solvara.units import format_bp, half_up_div, mean_int, ratio_bp
+from solvara.units import format_bp, mean_int, median_int, ratio_bp
 
 DEFAULT_MIN_AVAILABILITY_BP = 9900
 REPEAT_OUTAGE_MINIMUM = 2
@@ -46,16 +46,6 @@ def parse_bound(text: str, field: str) -> datetime:
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", stripped):
         return day_start(parse_day(stripped, field))
     return parse_instant(stripped, field)
-
-
-def _median(values: list[int]) -> int | None:
-    if not values:
-        return None
-    ordered = sorted(values)
-    middle = len(ordered) // 2
-    if len(ordered) % 2:
-        return ordered[middle]
-    return half_up_div(ordered[middle - 1] + ordered[middle], 2)
 
 
 def _p90(values: list[int]) -> int | None:
@@ -133,7 +123,7 @@ def _summarize(
         "total_duration_seconds": sum(int(w["overlap_seconds"]) for w in unplanned),
         "planned_duration_minutes": sum(_minutes(window) for window in planned),
         "mean_duration_minutes": mean_int(durations),
-        "median_duration_minutes": _median(durations),
+        "median_duration_minutes": median_int(durations),
         "p90_duration_minutes": _p90(durations),
         "longest_outage": longest,
         "longest_duration_minutes": longest["duration_minutes"] if longest else None,
