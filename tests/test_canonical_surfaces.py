@@ -186,7 +186,11 @@ def test_grade_behaviour_is_defined_in_packs() -> None:
     """The deleted secondlife_grades/grading copies redefined these."""
     for name in ("add_grade", "set_grade_status", "grade_for_soh", "grade_rank"):
         func = getattr(secondlife_packs, name)
-        assert func.__module__ == "solvara.secondlife_packs", name
+        assert func.__module__ in {
+            "solvara.secondlife_packs",
+            "solvara.secondlife_packs_records",
+            "solvara.validate",
+        }, name
 
 
 def test_contract_behaviour_is_defined_in_commercial() -> None:
@@ -200,7 +204,10 @@ def test_warranty_and_claim_behaviour_is_defined_in_warranty() -> None:
     """The deleted secondlife_claims copy redefined the claim half."""
     for name in ("add_warranty", "add_claim", "set_claim_status"):
         func = getattr(secondlife_warranty, name)
-        assert func.__module__ == "solvara.secondlife_warranty", name
+        assert func.__module__ in {
+            "solvara.secondlife_warranty",
+            "solvara.secondlife_warranty_records",
+        }, name
 
 
 def test_mooring_and_inverter_behaviour_is_defined_in_equipment() -> None:

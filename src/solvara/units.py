@@ -184,6 +184,21 @@ def mean_int(values: list[int]) -> int | None:
     return half_up_div(sum(values), len(values)) if values else None
 
 
+def median_int(values: list[int]) -> int | None:
+    """Median of integer values, half-up for even counts.
+
+    The one median rule for report duration/age figures, so no
+    report module re-derives ordering and midpoint rounding.
+    """
+    if not values:
+        return None
+    ordered = sorted(values)
+    middle = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[middle]
+    return half_up_div(ordered[middle - 1] + ordered[middle], 2)
+
+
 def optional_bp(value: int | None, field: str, *, code: str = "percent_out_of_range") -> int | None:
     """``require_bp`` for an optional quantity; None passes through."""
     return require_bp(value, field, code=code) if value is not None else None
