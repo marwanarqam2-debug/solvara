@@ -11,6 +11,7 @@ import argparse
 
 from solvara import (
     incidents,
+    inspection_aging,
     maintenance,
     outage_reliability,
     permit_aging,
@@ -372,5 +373,76 @@ _permit_aging = lines_handler(
     _aging_lines,
     # Exit 1 only on an overdue active permit (lock past its planned
     # end); stale requests and expired-unactivated permits warn.
+    lambda report: not report["compliant"],
+)
+
+
+def _inspection_aging_lines(report: Payload) -> list[str]:
+    """Headline, per-site table, then the chase lists by name.
+
+    Overdue, due-soon and never-inspected assets are what an
+    operator must schedule, so they render as named lines under
+    the table rather than bare counts.
+    """
+    rollup = report["rollup"]
+    scope = report["site"] or "fleet"
+    lines = [
+        f"{scope} inspection aging as of {report['as_of']}: {rollup['subject']} subject"
+        f" assets ({rollup['excluded']} excluded), {rollup['overdue']} overdue"
+        f" ({rollup['beyond_grace']} beyond {report['grace_days']}d grace),"
+        f" {rollup['due_soon']} due within {report['due_within_days']}d,"
+        f" {rollup['never_inspected']} never inspected"
+        f" ({rollup['unknown_basis']} unknown basis),"
+        f" interval {report['interval_days']}d"
+    ]
+    lines += table(
+        list(report["sites"]),
+        [
+            "site",
+            "total",
+            "subject",
+            "overdue",
+            "due_soon",
+            "current",
+            "never_inspected",
+            "unknown_basis",
+            "beyond_grace",
+            ("max_overdue_days", "max_overdue_d"),
+            "compliant",
+        ],
+    )
+    lines += [
+        f"overdue {row['asset']} at {row['site']} ({row['status']}): due {row['due_date']}"
+        f" ({row['basis']} {row['basis_date']}), {row['overdue_days']}d past"
+        f" [{row['overdue_band']}]"
+        for row in report["overdue"]
+    ]
+    lines += [
+        f"due soon {row['asset']} at {row['site']}: due {row['due_date']}"
+        f" in {row['days_until_due']}d ({row['basis']})"
+        for row in report["due_soon"]
+    ]
+    lines += [
+        f"never inspected {row['asset']} at {row['site']}:"
+        f" installed {row['installed_on'] or 'unknown'},"
+        f" due {row['due_date'] or 'unknown'}"
+        for row in report["never_inspected"]
+    ]
+    return lines
+
+
+_inspection_aging = lines_handler(
+    "inspection_aging",
+    lambda a, s: inspection_aging.aging_report(
+        s,
+        as_of=a.as_of,
+        site_code=a.site,
+        interval_days=a.interval_days,
+        grace_days=a.grace_days,
+        due_within_days=a.due_within_days,
+    ),
+    _inspection_aging_lines,
+    # Exit 1 only on a subject asset overdue beyond the grace
+    # window; due-soon and unknown-basis assets warn at 0.
     lambda report: not report["compliant"],
 )
