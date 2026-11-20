@@ -539,6 +539,31 @@ $ solvara --db fleet.db --actor ops.lead plan compliance --as-of 2026-01-15
 - `inspection add CODE --asset ASSET --at TIMESTAMP --inspector NAME --result pass|conditional|fail [--score-percent PCT] [--findings TEXT]`
   — a failed inspection requires findings.
 - `inspection list [--asset ASSET]`
+- `inspection aging --as-of DATE [--site SITE] [--interval-days N]
+  [--grace-days N] [--due-within-days N]` — read-only inspection
+  compliance/aging snapshot evaluated at the end of the as-of day
+  (UTC). No interval or next-due date is stored on an asset or an
+  inspection, so `--interval-days` (default `365`) is explicit
+  caller policy: an in-service asset (`installed`, `operating`,
+  `maintenance`, `faulted`, `curtailed`) is due at its last
+  inspection on or before the as-of day plus the interval, or —
+  never inspected by then — at `installed_on` plus the interval;
+  with neither, the due date is unknown and flagged, never read
+  as current or overdue. Inspections after the as-of day are
+  future evidence, not the last inspection, and no shorter
+  re-inspection interval is invented for a conditional or failed
+  result (the last result is reported and counted). Assets are
+  classified overdue (banded 1–30, 31–90, 91–180, 181–365 and
+  over 365 days, with per-kind counts), due soon (within
+  `--due-within-days`, default `30`, due that day included),
+  current, never inspected, or excluded (`planned` and
+  `decommissioned`, listed but never failing the report), with
+  overdue/due-soon/never-inspected chase lists, a per-site rollup
+  including sites holding no assets, and fleet mean/median/max
+  overdue days. Exits `1` only when a subject asset is overdue
+  by more than `--grace-days` (default `0`); due-soon and
+  unknown-basis assets warn at `0`. An unknown `--site` is an
+  error, not an empty report.
 - `fault add CODE --asset ASSET --detected-at TIMESTAMP --severity minor|major|critical --description TEXT`
   — an operating asset moves to `faulted`.
 - `fault list [--asset ASSET] [--status S]`

@@ -6,6 +6,7 @@ from typing import Any
 
 from solvara import (
     incidents,
+    inspection_aging,
     maintenance,
     outage_reliability,
     permit_aging,
@@ -43,6 +44,7 @@ from solvara.cli_maintenance_fields import (
     _permit_aging as _permit_aging,
     _inspection_add as _inspection_add,
     _inspection_list as _inspection_list,
+    _inspection_aging as _inspection_aging,
     _fault_add as _fault_add,
     _fault_list as _fault_list,
     _outage_reliability as _outage_reliability,
@@ -215,6 +217,34 @@ def register(sub: Any) -> None:
                 ),
             ),
             ("list", "list inspections", _inspection_list, (arg("--asset"),)),
+            (
+                "aging",
+                "inspection aging/compliance by band and site"
+                " (exit 1 on overdue beyond --grace-days)",
+                _inspection_aging,
+                (
+                    arg("--as-of", required=True, help="as-of DATE (end of day, UTC)"),
+                    arg("--site"),
+                    arg(
+                        "--interval-days",
+                        type=int,
+                        default=inspection_aging.DEFAULT_INTERVAL_DAYS,
+                        help="inspection interval in days; none is stored (default 365)",
+                    ),
+                    arg(
+                        "--grace-days",
+                        type=int,
+                        default=inspection_aging.DEFAULT_GRACE_DAYS,
+                        help="overdue days tolerated before exit 1 (default 0)",
+                    ),
+                    arg(
+                        "--due-within-days",
+                        type=int,
+                        default=inspection_aging.DEFAULT_DUE_WITHIN_DAYS,
+                        help="due-soon window in days (default 30)",
+                    ),
+                ),
+            ),
         ),
     )
     command_group(
