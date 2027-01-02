@@ -34,7 +34,7 @@ solvara = "solvara.cli:main"
 
 [project.optional-dependencies]
 observability = [
-  "structlog==24.4.0",
+  "structlog==26.1.0",
   "sentry-sdk==2.19.2",
 ]
 dev = [
@@ -43,7 +43,7 @@ dev = [
   "ruff>=0.0.254",
   "mypy>=1.0",
   "pip-audit==2.7.3",
-  "structlog==24.4.0",
+  "structlog==26.1.0",
   "sentry-sdk==2.19.2",
 ]
 
